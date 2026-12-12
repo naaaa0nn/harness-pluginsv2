@@ -9,7 +9,7 @@
       "name": "testing-strategy",
       "source": "./plugins/testing-strategy",
       "description": "リポジトリ全体のテスト戦略と具体的なテスト設計資料を作るskillを提供する",
-      "version": "3.2.0"
+      "version": "3.3.0"
     }
   ]
 }

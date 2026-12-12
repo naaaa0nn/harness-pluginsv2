@@ -1,6 +1,6 @@
 {
   "name": "testing-strategy",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "品質リスクからテスト戦略、境界・E2Eシナリオ、探索計画、不変条件の持ち場の表を設計する",
   "author": {
     "name": "NaoyaNakamori"
