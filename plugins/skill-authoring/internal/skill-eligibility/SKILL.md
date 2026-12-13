@@ -1,6 +1,6 @@
 ---
 name: skill-eligibility
-description: 繰り返す仕事の判断を skill に置く根拠を確かめる。author-skill が持つ判定基準を、作成と棚卸しで使う。
+description: 繰り返す仕事の判断を skill に置く根拠を確かめる、作成と棚卸しに共通の基準。
 ---
 
 # skill に置く判断の基準
