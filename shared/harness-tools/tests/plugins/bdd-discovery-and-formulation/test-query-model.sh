@@ -29,6 +29,7 @@ rejects() {
 }
 edit() { perl -0pi -e "$1" "$doc"; }
 
+accepts "同梱見本が専用検査を通る" "${checker%/scripts/*}/assets/examples/query-data-model.example.md"
 fresh; accepts "読み取り元が未決でも取得仕様と例は書ける" "$work/f/query-data-model/pending-source.md"
 fresh; accepts "正例" "$doc"
 fresh; edit 's/\| reservation_id \| room_code \| use_on \| status \|/| reservation_id | room_name | use_on | status |/'; rejects "持ち主の列の表に無い列を拒否" "持ち主の列の表に無い列を読んでいる" "$doc"
@@ -40,7 +41,8 @@ output=$(python3 "$checker" check "$doc" 2>&1); status=$?
 fresh; edit 's/\*\*取得結果\*\*\n\n\| 会議室 \| 予約 \|\n\|---\|---\|\n\| A \| R-2 \|\n\| B \| R-1 \|\n//'; rejects "取得結果の無い BDD を拒否" "「**取得結果**」の行が0個ある" "$doc"
 fresh; edit 's/(\*\*取得結果\*\*\n)/$1\n| 会議室 |\n|---|\n| A |\n\n$1/'; rejects "取得結果が二つある BDD を拒否" "「**取得結果**」の行が2個ある" "$doc"
 fresh; edit 's/\[BDD-002\]/[BDD-001]/'; rejects "BDD 番号の重複を拒否" "BDD の番号が" "$doc"
-fresh; printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" "クエリデータモデルが分類の表を持っている" "$doc"
+fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$doc"; accepts "取得の流れを示す Mermaid 図を置ける" "$doc"
+printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" "クエリデータモデルが分類の表を持っている" "$doc"
 fresh; printf '\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `room_code` | text |  | 会議室 |\n' >> "$doc"; rejects "列の表を持つ資料を拒否" "クエリデータモデルが列の表を持っている" "$doc"
 fresh; edit 's/^## 読むテーブル$/## 予約のテーブルだけを読む/m'; accepts "見出しの文言に依らず目印で読む" "$doc"
 fresh; edit 's/\| \[担当者の確認\]\(journey\.md#担当者の確認\) \| 対象外 \|/| [担当者の確認](journey.md#担当者の確認) | クエリデータモデル |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$doc"

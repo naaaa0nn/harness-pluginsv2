@@ -9,7 +9,7 @@
   「系列 | 性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | キー | 意味」の表の列の欄を、
   直前の「### `<テーブル名>`」の見出しのテーブルの列として読む。backtick は外して比べる。
 合格述語: 読むテーブルの表が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
-  分類の表、列の表、Mermaid のブロックを持たない。BDD の見出しは「### [BDD-<3桁以上の数字>] <本文>」で、番号は資料の中で一意である。
+  分類の表と列の表を持たない。BDD の見出しは「### [BDD-<3桁以上の数字>] <本文>」で、番号は資料の中で一意である。
   見出し行が「所与の読み取り元 | 読む事実 | 持ち主」の表は無いか一つで、各行の持ち主は「範囲の外: [持ち主の資料の名前](パスかURL)」の形である。
   BDD の「**所与: <名前>**」の名前は、その表にある。所与の読み取り元だけを読む資料は、読むテーブルの表を持たなくてよい。
   各 BDD に「**取得結果**」の行がちょうど一つあり、その後に表がある。BDD に出たテーブルはすべて読むテーブルの表にあり、
@@ -21,7 +21,7 @@
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/query-data-model/valid.md（持ち主は fixtures/command-data-model/valid.md）。
 反例: scripts/test-query-model.sh の、持ち主の列の表に無い列、読むテーブルの表に無いテーブル、持ち主が分類していないテーブル、
-  取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の表を持つ資料、列の表を持つ資料、Mermaid のブロックを持つ資料、リンクでない根拠、根拠の重複、
+  取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の表を持つ資料、列の表を持つ資料、リンクでない根拠、根拠の重複、
   対応の表の欠け、許されない対応の欄、この資料に無い BDD を指す対応。
 意味評価として残す範囲: 根拠のリンクが必要な計算や場面を指すか、取得結果が計算と場面に合うか、範囲の行の書き方が正しいか、読み取りが本当に実現できるか、
   境界の例が足りるか、物理設計の関心が混ざっていないか。
@@ -141,8 +141,6 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
         problems.append(Problem(f"{label}.classification", "クエリデータモデルが分類の表を持っている", "テーブルはコマンドデータモデルにだけ定義し、この資料では読むテーブルの表で指す"))
     if header_rows(prose, COLUMN_HEADERS):
         problems.append(Problem(f"{label}.columns", "クエリデータモデルが列の表を持っている", "テーブルの列はコマンドデータモデルの列の表にだけ書く"))
-    if any(language == "mermaid" for language, _ in found):
-        problems.append(Problem(f"{label}.mermaid", "Mermaid のブロックがある", "図が要るなら draw.io の .drawio.svg にして資料の隣の .assets/ に置く"))
 
     given: set[str] = set()
     given_starts = header_rows(prose, GIVEN_HEADERS)

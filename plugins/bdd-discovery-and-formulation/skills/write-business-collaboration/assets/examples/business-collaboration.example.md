@@ -27,6 +27,22 @@ sequenceDiagram
     end
 ```
 
+
+```mermaid
+stateDiagram-v2
+    accTitle: 申請の承認と支給結果の確認
+    state "経理が承認を未確認" as Pending
+    state "経理が承認を確認済み" as Approved
+    state "支給日を確認できる" as Paid
+    state "支給できなかった理由を確認できる" as Unpaid
+
+    [*] --> Pending
+    Pending --> Pending: 承認前に支給を求めても確定しない
+    Pending --> Approved: 対象申請の成立済みの承認を確認
+    Approved --> Paid: 経理が支給条件を満たして支給を確定
+    Approved --> Unpaid: 支給できず理由を確認できるようにする
+```
+
 ## BDD
 
 ### 承認前の支給は成立しない
@@ -49,6 +65,15 @@ sequenceDiagram
 - And 経理は 4 月 7 日に振込先口座が無効だと確認し、支給できなかった
 - When 4 月 7 日の営業が終了する
 - Then 申請者は申請 A42 が支給されていないことと、振込先口座が無効だったことを確認できる
+
+
+```mermaid
+timeline
+    accTitle: 申請 A42 の承認受領から結果確認までの期限
+    4月6日 : 経理が承認を受領
+    4月7日 : 口座が無効と確認
+    4月7日 営業終了 : 支給できない理由を確認
+```
 
 ## 未決
 
