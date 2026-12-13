@@ -1,15 +1,13 @@
 {
   "name": "security-design",
-  "version": "2.1.0",
-  "description": "何を守るかを決め、ブラウザ、サーバーサイド、インフラの各層で脅威と対策を分析し、費用と残すリスクのうち入力から決まらないものは未決として返して、層ごとに採る対策を決める",
+  "version": "3.0.0",
+  "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計する",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/decide-what-to-protect",
-    "./skills/analyze-browser-security",
-    "./skills/analyze-server-security",
-    "./skills/analyze-infrastructure-security"
+    "./skills/design-security"
   ],
   "interface": {
     "displayName": "Security Design",
@@ -19,10 +17,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins",
-      "internalPlugins": {
-        "choose-countermeasures": "./internal/choose-countermeasures"
-      }
+      "marketplace": "harness-plugins"
     }
   }
 }
