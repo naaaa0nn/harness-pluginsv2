@@ -14,7 +14,9 @@
 
 ## 読み取り元と実現可否
 
-`courses.capacity` から、`course_reservations.course_id` が対象の開催回と一致する `reservation_id` の件数を引く。区分は[開催回の空席区分](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#開催回の空席区分)に従う。
+`courses.capacity` が対象の開催回の確定定員であり、成立済み予約と同じ基準時点の値だと確認できた場合、その定員から `course_reservations.course_id` が対象の開催回と一致する `reservation_id` の件数を引く。区分は[開催回の空席区分](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#開催回の空席区分)に従う。
+
+窓口が確定定員を照合できず申込の判定を保留している場合、照会側でも許容される遅れの範囲内で確定定員と成立済み予約を同じ時点の事実として確認できなければ、「確認待ち」を返し、空席数と基準時点は示さない。[申込を保留する場面](../../../write-business-collaboration/assets/examples/composed-guarantees.md#bdd-bc-002-定員の案しか確認できない間は主催者に照合する)
 
 | 読むテーブル | 持ち主の資料 |
 | --- | --- |
