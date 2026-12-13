@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""クエリデータモデルの資料（query-data-model）の BDD が読むテーブルと列が、コマンドデータモデルに実在するかを検査する。
+"""照会の資料（query-data-model）の BDD が読むテーブルと列が、永続化の資料に実在するかを検査する。
 
 基準資料: この入口の assets/templates/query-data-model.md の「検査が読む目印」と、永続化資料の目印（分類の表と列の表）。見出しの文言は読まない。
-入力: check は、判定するクエリデータモデル（保存した資料）のパス一本。check-set は、明示されたクエリデータモデルのパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
-正規化: クエリデータモデルでは、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
+入力: check は、判定する照会の資料（保存した資料）のパス一本。check-set は、明示された照会の資料のパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
+正規化: 照会の資料では、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
   「### [BDD-QDM-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
-  「**取得結果**」の行を取得結果の目印として読む。持ち主のコマンドデータモデルでは、見出し行が
+  「**取得結果**」の行を取得結果の目印として読む。持ち主の永続化の資料では、見出し行が
   「系列 | 性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | キー | 意味」の表の列の欄を、
   直前の「### `<テーブル名>`」の見出しのテーブルの列として読む。backtick は外して比べる。
 合格述語: 読むテーブルの表が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
@@ -139,9 +139,9 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     prose, found = split(text.splitlines())
     check_mapping(label, prose, {"対象外", "未決"}, problems)
     if header_rows(prose, CLASSIFICATION_HEADERS):
-        problems.append(Problem(f"{label}.classification", "クエリデータモデルが分類の表を持っている", "テーブルはコマンドデータモデルにだけ定義し、この資料では読むテーブルの表で指す"))
+        problems.append(Problem(f"{label}.classification", "照会の資料が分類の表を持っている", "テーブルは永続化の資料にだけ定義し、この資料では読むテーブルの表で指す"))
     if header_rows(prose, COLUMN_HEADERS):
-        problems.append(Problem(f"{label}.columns", "クエリデータモデルが列の表を持っている", "テーブルの列はコマンドデータモデルの列の表にだけ書く"))
+        problems.append(Problem(f"{label}.columns", "照会の資料が列の表を持っている", "テーブルの列は永続化の資料の列の表にだけ書く"))
 
     given: set[str] = set()
     given_starts = header_rows(prose, GIVEN_HEADERS)
@@ -223,7 +223,7 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     for table, columns in sorted(used.items()):
         where = f"{label}.{table}"
         if table not in reads:
-            problems.append(Problem(where, "BDD に出たテーブルが読むテーブルの表に無い", "読むテーブルの表に、そのテーブルと持ち主のコマンドデータモデルへのリンクを書く"))
+            problems.append(Problem(where, "BDD に出たテーブルが読むテーブルの表に無い", "読むテーブルの表に、そのテーブルと持ち主の永続化の資料へのリンクを書く"))
             continue
         target = (path.parent / reads[table]).resolve()
         if target not in owners:
@@ -233,11 +233,11 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
             unverified.append({"unverified": str(target), "detail": f"持ち主の資料がまだ無いので、`{table}` の列を照合していない"})
             continue
         if table not in owner.classified:
-            problems.append(Problem(where, f"持ち主の資料がこのテーブルを分類していない: {target}", "リンクを、このテーブルを定義したコマンドデータモデルに直す"))
+            problems.append(Problem(where, f"持ち主の資料がこのテーブルを分類していない: {target}", "リンクを、このテーブルを定義した永続化の資料に直す"))
             continue
         missing = sorted(columns - owner.columns.get(table, set()))
         if missing:
-            problems.append(Problem(where, f"持ち主の列の表に無い列を読んでいる: {missing}", "持ち主の列の表の列名を使う。列が本当に無いなら、コマンドデータモデルの欠けとして差し戻す"))
+            problems.append(Problem(where, f"持ち主の列の表に無い列を読んでいる: {missing}", "持ち主の列の表の列名を使う。列が本当に無いなら、永続化の資料の欠けとして差し戻す"))
 
 
 MAPPING_HEADERS = ["読み取りの根拠", "この資料のBDD"]
@@ -276,7 +276,7 @@ def check_mapping(label: str, prose: list[tuple[int, str]], words: set[str], pro
 
 def main() -> int:
     if len(sys.argv) < 3 or sys.argv[1] not in {"check", "check-set"} or (sys.argv[1] == "check" and len(sys.argv) != 3):
-        print(json.dumps({"error": "usage: query_model.py check <保存した資料のパス> | check-set <照合するクエリデータモデルのパス>..."}, ensure_ascii=False))
+        print(json.dumps({"error": "usage: query_model.py check <保存した資料のパス> | check-set <照合する照会の資料のパス>..."}, ensure_ascii=False))
         return 2
     paths = [Path(arg).resolve() for arg in sys.argv[2:]]
     texts: dict[Path, str] = {}

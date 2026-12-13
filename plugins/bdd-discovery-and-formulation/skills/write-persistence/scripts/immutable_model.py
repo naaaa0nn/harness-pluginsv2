@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""コマンドデータモデルの資料（command-data-model）が、イミュータブルデータモデルの型とテーブルの持ち主の決まりに構造上合うかを検査する。
+"""永続化の資料（command-data-model）が、イミュータブルデータモデルの型とテーブルの持ち主の決まりに構造上合うかを検査する。
 
 基準資料: この入口の references/immutable-data-model.md が定める任意の基底イベント規約と
   テーブルの持ち主の決まり。技術処理でどの出来事が要るかは意味評価に残す。
   記法はこの入口の assets/templates/command-data-model.md の「検査が読む目印」。見出しの文言は読まない。
-入力: check は、引数に並べたコマンドデータモデルのパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
-  check-set は、明示されたコマンドデータモデルのパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
+入力: check は、引数に並べた永続化の資料のパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
+  check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の表の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
 正規化: コードブロックの外で見出し行が「系列 | 性質 | 論理テーブル | 保存表現 | 根拠」の表を分類として、
   見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | キー | 意味」の表を、
@@ -421,7 +421,7 @@ def check_references(path: Path, model: Model, models: dict[Path, Model | None],
             problems.append(Problem(where, f"持ち主の資料があるのに「{PENDING}」のまま残っている: {target}", "同じ入口で深めて、持ち主の列に替える"))
             continue
         if name not in owner.classification:
-            problems.append(Problem(where, f"持ち主の資料がこのテーブルを分類していない: {target}", "リンクを、このテーブルへ書く業務のコマンドデータモデルに直す"))
+            problems.append(Problem(where, f"持ち主の資料がこのテーブルを分類していない: {target}", "リンクを、このテーブルへ書く業務の永続化の資料に直す"))
             continue
         missing = [c for c in read if c not in columns_of(owner, name)]
         if missing:
@@ -457,7 +457,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
 
 def main() -> int:
     if len(sys.argv) < 3 or sys.argv[1] not in {"check", "check-set"}:
-        print(json.dumps({"error": "usage: immutable_model.py check <保存した資料のパス> [<ほかのコマンドデータモデルのパス>...] | check-set <照合するコマンドデータモデルのパス>..."}, ensure_ascii=False))
+        print(json.dumps({"error": "usage: immutable_model.py check <保存した資料のパス> [<ほかの永続化の資料のパス>...] | check-set <照合する永続化の資料のパス>..."}, ensure_ascii=False))
         return 2
     paths = [Path(arg).resolve() for arg in sys.argv[2:]]
     texts: dict[Path, str] = {}

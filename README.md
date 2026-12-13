@@ -46,22 +46,25 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-**業務がまだ分かっていなければ、`bdd-discovery-and-formulation` の `discover` から始める。** 依頼の断片をもとに実際の一件をたどり、誰が何を決め、何を守るかを確かめる。課題や価値を見極める仕事には `product-planning`、システムへの要求を整理する仕事には `system-design` の入口を使える。
-
-根拠が揃っている仕事は、欲しい成果物を作る入口から直接始められる。ほかの plugin の成果も、利用者が渡せば案件の資料と同じように判断の材料にできる。
+**すでにある事実・要求・合意を確かめるなら `discover`、まだない答えを選ぶなら `decide`、合意を資料にするなら `write-*` を選ぶ。** いずれも `bdd-discovery-and-formulation` の入口で、問いに応じて使える。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた約束を、設計と実装へ渡す
 
-矢印は、渡せる資料と受け取り先の例を示す。点線の資料は、利用者が選んで渡す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
+矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。両向きの矢印は、一つの対話で事実の確認と選択を行き来できることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
 
 ```mermaid
 flowchart TD
     P["product-planning<br/>課題と価値仮説"]
     R["system-design<br/>要件・非機能要件"]
     A["業務の目的や依頼の断片"]
-    B["bdd-discovery-and-formulation<br/>業務探索・業務知識・連携・ユースケース"]
+    subgraph BDD["bdd-discovery-and-formulation"]
+        X["discover<br/>すでにある答えを確かめる"]
+        C["decide<br/>持ち主が答えを選ぶ"]
+        B["write-*<br/>業務知識・業務連携・ユースケース"]
+        L["write-*<br/>永続化・照会"]
+        X <-->|事実・選ぶ論点| C
+    end
     D["domain-modeling<br/>責務と整合性の境界"]
-    L["bdd-discovery-and-formulation<br/>永続化・照会"]
     DB["rdb-design<br/>制約・索引・トランザクション"]
     V["verification-strategy<br/>公開契約・検証方針・シナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
@@ -69,16 +72,19 @@ flowchart TD
     F["react-convention<br/>表示と操作"]
     E["verification-strategy<br/>変更の検証"]
 
-    A -->|一件から探索| B
+    A -->|確かめたい問い| X
+    A -->|選びたい問い| C
+    A -->|合意と根拠| B
+    A -->|合意と根拠| L
     P -.->|価値仮説と対象利用者| R
-    R -.->|利用者が渡す要求資料| B
+    P -.->|利用者が渡す価値仮説| BDD
+    R -.->|利用者が渡す要求資料| BDD
     B -->|業務知識と BDD| D
-    B -->|業務の結果と事実| L
     L -->|保存の保証と読み取り要求| DB
     B -->|業務の例と利用者が見る結果| V
     B -->|業務知識・利用者の場面| F
     D -->|ドメインモデル| G
-    L -->|コマンド・クエリデータモデル| G
+    L -->|永続化・照会| G
     DB -->|物理設計| G
     V -->|公開契約と受け入れの場面| I
     I -->|実装パターンと進め方| G
@@ -98,7 +104,7 @@ flowchart TD
 | [`product-planning`](plugins/product-planning/README.md) | 課題発見 `discover-hidden-problem`、目指す方向 `set-product-north-star`、戦略 `set-product-strategy` | 具体的な出来事、顧客理解、価値仮説、確定した North Star | 課題と価値仮説、North Star、戦略 | — |
 | [`grill`](plugins/grill/README.md) | 題材を問わず、見えている成果を変える選択を推奨付きで詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
 | [`system-design`](plugins/system-design/README.md) | 要件と非機能要件 `discover-requirements`、クラウド構成 `design-cloud-architecture` | 依頼と根拠資料。構成設計には要件、論理設計、指定クラウド、運用・予算制約 | 要件、非機能要件、インフラ構成とその判断理由 | `product-planning` の価値仮説、`bdd-discovery-and-formulation` の業務用語や論理設計 |
-| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 業務探索 `discover`、業務知識 `write-business-knowledge`、連携 `write-business-collaboration`、ユースケース `write-use-case`、永続化 `write-persistence`、照会 `write-query-model` | 探索は目的や依頼の断片。執筆は合意と根拠 | 発見記録、業務知識、連携、ユースケース、保存・照会の契約と BDD | 既存資料・コード・運用記録、前回の発見記録、利用者が渡す要求や品質資料 |
+| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。執筆には合意と根拠 | 根拠のある既存の答え、持ち主の決定、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`domain-modeling`](plugins/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、索引、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
 | [`formal-verification`](plugins/formal-verification/README.md) | 手法選択 `choose-formal-method`、モデルでの検証 `verify-with-alloy`・`verify-with-quint`、同じ検査の高速化 `speed-up-formal-verification` | 守る性質、業務規則、保存の保証、対象モデル | 手法の判断、モデルと例・反例、前提と探索範囲、同条件での計測 | `bdd-discovery-and-formulation` の業務知識・永続化 |
@@ -107,7 +113,7 @@ flowchart TD
 | [`verification-strategy`](plugins/verification-strategy/README.md) | 戦略と変更方針 `design-verification-strategy`・`design-change-verification`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、持ち場 `design-property-placement`、探索 `plan-exploratory-testing`、照合 `verify-change` | 守る結果、設計とモデル、公開の振る舞い、変更差分、テスト・運用の証拠 | 検証戦略、公開契約とシナリオ、性質ごとの持ち場とテスト、探索計画、変更の判定根拠 | `bdd-discovery-and-formulation` の業務資料、設計・形式検証・実装で得た証拠 |
 | [`development-convention`](plugins/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、入口の保護 `protect-entry-points`、読みやすさ `write-readable-code` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`verification-strategy` の資料 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存と照会の設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`verification-strategy`、`development-convention` |
-| [`react-convention`](plugins/react-convention/README.md) | React の表示と操作をテスト先行で実装 `develop-react-frontend` | 業務知識、利用者の場面、照会モデル、backend の公開契約、該当する入口の保護の宣言 | React の表示・操作とテスト | `bdd-discovery-and-formulation`、`verification-strategy`、`development-convention` |
+| [`react-convention`](plugins/react-convention/README.md) | React の表示と操作をテスト先行で実装 `develop-react-frontend` | 業務知識、利用者の場面、照会、backend の公開契約、該当する入口の保護の宣言 | React の表示・操作とテスト | `bdd-discovery-and-formulation`、`verification-strategy`、`development-convention` |
 | [`pull-request`](plugins/pull-request/README.md) | PR 作成 `open-pull-request`、競合解消 `resolve-pr-conflicts`、レビュー対応 `respond-to-pr-review` | 作業ブランチと差分、対象 PR、履歴、レビューコメント | PR、意図を保った競合解消、採否と検証済みの修正 | — |
 | [`collect-and-digest`](plugins/collect-and-digest/README.md) | 収集 `collect-notes`・`collect-sessions`・`collect-slack`、要約 `digest`・`make-session-digest` | 設定と対象期間、議事録・セッション・Slack、収集済みの素材 | 日付別の収集物、セッションの非公開索引、期間・セッションの要約 | — |
 | [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新 `author-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | — |

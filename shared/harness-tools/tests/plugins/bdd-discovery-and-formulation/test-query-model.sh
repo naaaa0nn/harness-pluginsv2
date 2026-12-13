@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# query_model.py（write-query-model のクエリモデルを検査）を、正例・反例・境界例で確かめる。
+# query_model.py（write-query-model の照会の資料を検査）を、正例・反例・境界例で確かめる。
 # fixture は fixtures/query-data-model/valid.md で、持ち主は fixtures/command-data-model/valid.md である。
-# 反例は一時ディレクトリへ写した fixture を一か所だけ変えて作り、合格述語は「exit 1 と決まった診断の文言」だけにする。
+# 反例は一時ディレクトリへ写した fixture を一か所だけ変えて作り、出口コード 1 と、違反箇所に対応する診断を確かめる。
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
@@ -46,8 +46,8 @@ for invalid in BDD-BK-002 BDD-002 BDD-QDM-02; do
 done
 
 fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$doc"; accepts "取得の流れを示す Mermaid 図を置ける" "$doc"
-printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" "クエリデータモデルが分類の表を持っている" "$doc"
-fresh; printf '\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `room_code` | text |  | 会議室 |\n' >> "$doc"; rejects "列の表を持つ資料を拒否" "クエリデータモデルが列の表を持っている" "$doc"
+printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" '.classification"' "$doc"
+fresh; printf '\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `room_code` | text |  | 会議室 |\n' >> "$doc"; rejects "列の表を持つ資料を拒否" '.columns"' "$doc"
 fresh; edit 's/^## 読むテーブル$/## 予約のテーブルだけを読む/m'; accepts "見出しの文言に依らず目印で読む" "$doc"
 fresh; edit 's/\| \[担当者の確認\]\(journey\.md#担当者の確認\) \| 対象外 \|/| [担当者の確認](journey.md#担当者の確認) | クエリデータモデル |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$doc"
 fresh; edit 's/\| \[予約の確認\]\(journey\.md#予約の確認\) \| BDD-QDM-002 \|/| [予約の確認](journey.md#予約の確認) | BDD-QDM-002、BDD-QDM-007 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-QDM-007 が無い" "$doc"

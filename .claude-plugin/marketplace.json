@@ -8,8 +8,8 @@
     {
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/bdd-discovery-and-formulation",
-      "description": "一件の出来事から業務を探索し、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
-      "version": "16.3.0"
+      "description": "すでにある答えを見つけ、未決の答えを持ち主と決め、業務知識・業務連携・ユースケース・永続化・照会の合意を資料と具体例にする",
+      "version": "16.4.0"
     },
     {
       "name": "collect-and-digest",
