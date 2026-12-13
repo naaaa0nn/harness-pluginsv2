@@ -81,7 +81,7 @@ fresh; edit "$owner" 's/^# 業務の目的 — 誰のために何を守るか？
 fresh; edit "$owner" 's/^## 取り消す日$/## 本人だけが取り消す/m; s/、取り消す日//g'; rejects "制約と導出をまたぐ同じ名前を拒否" "同じ名前が状態不変条件の節にもある" check "$owner"
 fresh; edit "$owner" 's/^### 取り消した（Cancelled）$/### 予約している（Done）/m'; rejects "英名を外すと同じになる状態の名前を拒否" "同じ名前が状態の節にもある" check "$owner"
 
-fresh; edit "$owner" 's/^## 先後関係\n//m'; rejects "必須小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
+fresh; edit "$owner" 's/^## 出来事の順序\n//m'; rejects "必須小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
 fresh; edit "$owner" 's/^### 同一性\n//m'; rejects "概念の小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
 fresh; edit "$owner" 's/^(### 定義\n\n)[^\n]+/$1<!-- 未記入 -->/m'; rejects "空の概念の定義を拒否" "「定義」の本文がない" check "$owner"
 fresh; edit "$named" 's/^\*\*フレーム条件\*\*[^\n]+\n//m'; rejects "行為のフレーム条件の欠けを拒否" "必須項目の見出しが指定と一致しない" check "$named"
