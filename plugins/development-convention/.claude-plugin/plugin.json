@@ -33,7 +33,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "development-convention"
+      "marketplace": "harness-plugins"
     }
   }
 }

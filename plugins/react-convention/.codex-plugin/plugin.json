@@ -26,7 +26,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "react-convention"
+      "marketplace": "harness-plugins"
     }
   }
 }

@@ -5,6 +5,84 @@
   },
   "plugins": [
     {
+      "name": "bdd-discovery-and-formulation",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bdd-discovery-and-formulation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "16.0.0"
+    },
+    {
+      "name": "collect-and-digest",
+      "source": {
+        "source": "local",
+        "path": "./plugins/collect-and-digest"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "7.3.0"
+    },
+    {
+      "name": "development-convention",
+      "source": {
+        "source": "local",
+        "path": "./plugins/development-convention"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "6.2.0"
+    },
+    {
+      "name": "domain-modeling",
+      "source": {
+        "source": "local",
+        "path": "./plugins/domain-modeling"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "9.1.0"
+    },
+    {
+      "name": "formal-verification",
+      "source": {
+        "source": "local",
+        "path": "./plugins/formal-verification"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "1.4.0"
+    },
+    {
+      "name": "go-convention",
+      "source": {
+        "source": "local",
+        "path": "./plugins/go-convention"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "7.2.0"
+    },
+    {
       "name": "grill",
       "source": {
         "source": "local",
@@ -18,6 +96,58 @@
       "version": "5.3.1"
     },
     {
+      "name": "product-planning",
+      "source": {
+        "source": "local",
+        "path": "./plugins/product-planning"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "7.0.0"
+    },
+    {
+      "name": "pull-request",
+      "source": {
+        "source": "local",
+        "path": "./plugins/pull-request"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "7.0.2"
+    },
+    {
+      "name": "rdb-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rdb-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "5.1.0"
+    },
+    {
+      "name": "react-convention",
+      "source": {
+        "source": "local",
+        "path": "./plugins/react-convention"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "3.1.0"
+    },
+    {
       "name": "screen-design",
       "source": {
         "source": "local",
@@ -29,6 +159,71 @@
       },
       "category": "Productivity",
       "version": "1.0.0"
+    },
+    {
+      "name": "security-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/security-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "2.1.0"
+    },
+    {
+      "name": "skill-authoring",
+      "source": {
+        "source": "local",
+        "path": "./plugins/skill-authoring"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "2.6.0"
+    },
+    {
+      "name": "system-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/system-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "6.2.0"
+    },
+    {
+      "name": "verification-strategy",
+      "source": {
+        "source": "local",
+        "path": "./plugins/verification-strategy"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "4.0.0"
+    },
+    {
+      "name": "write-doc",
+      "source": {
+        "source": "local",
+        "path": "./plugins/write-doc"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "16.0.0"
     }
   ]
 }

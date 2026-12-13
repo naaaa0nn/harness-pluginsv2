@@ -14,7 +14,7 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "collect-and-digest"
+      "marketplace": "harness-plugins"
     }
   }
 }

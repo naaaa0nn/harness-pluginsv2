@@ -6,16 +6,107 @@
   "description": "Claude Code と Codex で使うハーネスの plugin",
   "plugins": [
     {
+      "name": "bdd-discovery-and-formulation",
+      "source": "./plugins/bdd-discovery-and-formulation",
+      "description": "業務の問題を問い、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
+      "version": "16.0.0"
+    },
+    {
+      "name": "collect-and-digest",
+      "source": "./plugins/collect-and-digest",
+      "description": "収集とdigest作成のPlaybookを一括提供する",
+      "version": "7.3.0"
+    },
+    {
+      "name": "development-convention",
+      "source": "./plugins/development-convention",
+      "description": "層の規約・内側から外へ進める開発プロセス・YAGNI・根本原因修正の 4 つの独立した入口を提供する",
+      "version": "6.2.0"
+    },
+    {
+      "name": "domain-modeling",
+      "source": "./plugins/domain-modeling",
+      "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
+      "version": "9.1.0"
+    },
+    {
+      "name": "formal-verification",
+      "source": "./plugins/formal-verification",
+      "description": "設計の問いを Alloy 6 と Quint に振り分け、モデルを書いて反例を設計へ戻す",
+      "version": "1.4.0"
+    },
+    {
+      "name": "go-convention",
+      "source": "./plugins/go-convention",
+      "description": "Go の package 配置、コーディング、ドメインモデル、永続化、取得、usecase、handler、エラー、ログ、テストの14の規約と、TDD の一単位を仕上げる1つの skill を提供する",
+      "version": "7.2.0"
+    },
+    {
       "name": "grill",
       "source": "./plugins/grill",
       "description": "答えで成果が変わる問いだけを推奨と理由を添えて1問ずつ確かめ、前提、決定、未決を返す",
       "version": "5.3.1"
     },
     {
+      "name": "product-planning",
+      "source": "./plugins/product-planning",
+      "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
+      "version": "7.0.0"
+    },
+    {
+      "name": "pull-request",
+      "source": "./plugins/pull-request",
+      "description": "PR作成、競合解消、review対応で外しやすい判断",
+      "version": "7.0.2"
+    },
+    {
+      "name": "rdb-design",
+      "source": "./plugins/rdb-design",
+      "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
+      "version": "5.1.0"
+    },
+    {
+      "name": "react-convention",
+      "source": "./plugins/react-convention",
+      "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
+      "version": "3.1.0"
+    },
+    {
       "name": "screen-design",
       "source": "./plugins/screen-design",
       "description": "利用者の課題をどの動線で解くかを、画面の骨組みと、それを取り込んで動線を重ねた図で見せ、UI と UX を議論する資料を作る",
       "version": "1.0.0"
+    },
+    {
+      "name": "security-design",
+      "source": "./plugins/security-design",
+      "description": "何を守るかを決め、ブラウザ、サーバーサイド、インフラの各層で脅威と対策を分析し、費用と残すリスクのうち入力から決まらないものは未決として返して、層ごとに採る対策を決める",
+      "version": "2.1.0"
+    },
+    {
+      "name": "skill-authoring",
+      "source": "./plugins/skill-authoring",
+      "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
+      "version": "2.6.0"
+    },
+    {
+      "name": "system-design",
+      "source": "./plugins/system-design",
+      "description": "要件と非機能要件の資料を書く discover-requirements と、構成図つきのインフラ構成の資料を書く design-cloud-architecture の二つの skill を提供する",
+      "version": "6.2.0"
+    },
+    {
+      "name": "verification-strategy",
+      "source": "./plugins/verification-strategy",
+      "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
+      "version": "4.0.0"
+    },
+    {
+      "name": "write-doc",
+      "source": "./plugins/write-doc",
+      "description": "素材からMarkdown資料を直接執筆して保存する",
+      "category": "Productivity",
+      "version": "16.0.0"
     }
   ]
 }

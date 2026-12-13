@@ -15,7 +15,7 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "bdd-discovery-and-formulation"
+      "marketplace": "harness-plugins"
     }
   }
 }

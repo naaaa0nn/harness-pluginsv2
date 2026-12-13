@@ -34,7 +34,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "go-convention"
+      "marketplace": "harness-plugins"
     }
   }
 }

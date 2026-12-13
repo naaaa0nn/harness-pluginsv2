@@ -38,7 +38,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "verification-strategy",
+      "marketplace": "harness-plugins",
       "internalPlugins": {
         "map-test-coverage": "./internal/map-test-coverage"
       }

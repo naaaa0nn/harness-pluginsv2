@@ -18,7 +18,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "pull-request"
+      "marketplace": "harness-plugins"
     }
   }
 }

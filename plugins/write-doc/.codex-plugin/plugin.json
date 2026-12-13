@@ -16,7 +16,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "write-doc"
+      "marketplace": "harness-plugins"
     }
   }
 }

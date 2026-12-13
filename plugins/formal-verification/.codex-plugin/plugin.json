@@ -19,7 +19,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "formal-verification",
+      "marketplace": "harness-plugins",
       "internalPlugins": {
         "interpret-model-results": "./internal/interpret-model-results"
       }

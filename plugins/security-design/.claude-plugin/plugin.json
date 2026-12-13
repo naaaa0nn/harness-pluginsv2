@@ -13,7 +13,7 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "security-design",
+      "marketplace": "harness-plugins",
       "internalPlugins": {
         "choose-countermeasures": "./internal/choose-countermeasures"
       }
