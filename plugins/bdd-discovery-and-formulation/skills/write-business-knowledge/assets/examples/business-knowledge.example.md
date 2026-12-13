@@ -66,6 +66,16 @@
 
 一件の貸出は本一冊と借り手一人を結ぶ。
 
+```mermaid
+classDiagram
+    direction LR
+    class Loan["貸出"]
+    class Book["本"]
+    class Borrower["借り手"]
+    Loan --> "1" Book : 対象
+    Loan --> "1" Borrower : 返却を求める相手
+```
+
 # 外部との約束 — 何を前提に何を保証するか？
 
 ## 前提

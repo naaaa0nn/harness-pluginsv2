@@ -192,6 +192,16 @@ When: 倉庫担当者がM-103の結果を照会する
 Then: Cの受付の確認が追記され、AとCを引き渡せる。Cの再手配は発生せず、Bの拒否とCの初回の未確認の記録も残る
 ```
 
+```mermaid
+sequenceDiagram
+    participant W as 倉庫担当者
+    participant C as 運送会社
+    Note over W: 初回の記録では荷物Cは未確認
+    W->>C: 明細M-103の結果を照会
+    C-->>W: M-103は受付済み
+    Note over W: 受付の確認を追記し、初回の記録を保つ
+```
+
 ## 業務シナリオ3　同じ予定は重ねて実施しない
 
 ```gherkin
