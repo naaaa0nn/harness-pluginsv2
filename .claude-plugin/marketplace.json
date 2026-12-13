@@ -81,7 +81,7 @@
       "name": "skill-authoring",
       "source": "./plugins/work/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
-      "version": "3.0.0"
+      "version": "3.0.1"
     },
     {
       "name": "system-design",
