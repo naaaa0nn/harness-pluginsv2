@@ -46,17 +46,20 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-製品や業務の判断を根拠のある資料にし、その約束を設計、テスト、実装で守るための plugin 群である。**新しい開発で要件を整理するなら `system-design` の `discover-requirements` から始める。** 誰のどんな課題を解くかが曖昧なら `product-planning` の `discover-hidden-problem`、業務上の成立条件を対話で詰めるなら `bdd-discovery-and-formulation` の `discover` を使う。根拠が揃っている仕事は、欲しい成果物を作る入口から直接始められる。
+**業務がまだ分かっていなければ、`bdd-discovery-and-formulation` の `discover` から始める。** 依頼の断片をもとに実際の一件をたどり、誰が何を決め、何を守るかを確かめる。課題や価値を見極める仕事には `product-planning`、システムへの要求を整理する仕事には `system-design` の入口を使える。
+
+根拠が揃っている仕事は、欲しい成果物を作る入口から直接始められる。ほかの plugin の成果も、利用者が渡せば案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた約束を、設計と実装へ渡す
 
-矢印は、渡す資料とそれを受け取る plugin を示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
+矢印は、渡せる資料と受け取り先の例を示す。点線の資料は、利用者が選んで渡す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
 
 ```mermaid
 flowchart TD
     P["product-planning<br/>課題と価値仮説"]
     R["system-design<br/>要件・非機能要件"]
-    B["bdd-discovery-and-formulation<br/>業務知識・連携・ユースケース"]
+    A["業務の目的や依頼の断片"]
+    B["bdd-discovery-and-formulation<br/>業務探索・業務知識・連携・ユースケース"]
     D["domain-modeling<br/>責務と整合性の境界"]
     L["bdd-discovery-and-formulation<br/>永続化・照会"]
     DB["rdb-design<br/>制約・索引・トランザクション"]
@@ -66,8 +69,9 @@ flowchart TD
     F["react-convention<br/>表示と操作"]
     E["verification-strategy<br/>変更の検証"]
 
-    P -->|価値仮説と対象利用者| R
-    R -->|合意した目的と要求| B
+    A -->|一件から探索| B
+    P -.->|価値仮説と対象利用者| R
+    R -.->|利用者が渡す要求資料| B
     B -->|業務知識と BDD| D
     B -->|業務の結果と事実| L
     L -->|保存の保証と読み取り要求| DB
@@ -87,14 +91,14 @@ flowchart TD
 
 ### 作りたい成果から公開入口を選ぶ
 
-「頼る plugin」には、入口の入力として成果物を受け取れる主な上流を示す。上流の成果物は、案件ですでに確定した資料からも渡せる。
+「渡せる関連資料」には、利用者が入口に渡せる資料の例を示す。案件ですでに確定した資料も使える。
 
-| plugin | 受け持つ仕事と公開入口 | 主な入力 | 主な出力 | 頼る plugin |
+| plugin | 受け持つ仕事と公開入口 | 主な入力 | 主な出力 | 渡せる関連資料 |
 |---|---|---|---|---|
 | [`product-planning`](plugins/product-planning/README.md) | 課題発見 `discover-hidden-problem`、目指す方向 `set-product-north-star`、戦略 `set-product-strategy` | 具体的な出来事、顧客理解、価値仮説、確定した North Star | 課題と価値仮説、North Star、戦略 | — |
-| [`grill`](plugins/grill/README.md) | 成果を変える問いを一つずつ詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
+| [`grill`](plugins/grill/README.md) | 題材を問わず、見えている成果を変える選択を推奨付きで詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
 | [`system-design`](plugins/system-design/README.md) | 要件と非機能要件 `discover-requirements`、クラウド構成 `design-cloud-architecture` | 依頼と根拠資料。構成設計には要件、論理設計、指定クラウド、運用・予算制約 | 要件、非機能要件、インフラ構成とその判断理由 | `product-planning` の価値仮説、`bdd-discovery-and-formulation` の業務用語や論理設計 |
-| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 問答 `discover`、業務知識 `write-business-knowledge`、連携 `write-business-collaboration`、ユースケース `write-use-case`、永続化 `write-persistence`、照会 `write-query-model` | 目的、合意済みの業務・品質要求、取得仕様と読み取り元 | 合意と未決、業務知識、連携、ユースケース、保存・照会の契約と BDD | `system-design` の要件と品質要求 |
+| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 業務探索 `discover`、業務知識 `write-business-knowledge`、連携 `write-business-collaboration`、ユースケース `write-use-case`、永続化 `write-persistence`、照会 `write-query-model` | 探索は目的や依頼の断片。執筆は合意と根拠 | 発見記録、業務知識、連携、ユースケース、保存・照会の契約と BDD | 既存資料・コード・運用記録、前回の発見記録、利用者が渡す要求や品質資料 |
 | [`domain-modeling`](plugins/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、索引、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
 | [`formal-verification`](plugins/formal-verification/README.md) | 手法選択 `choose-formal-method`、モデルでの検証 `verify-with-alloy`・`verify-with-quint`、同じ検査の高速化 `speed-up-formal-verification` | 守る性質、業務規則、保存の保証、対象モデル | 手法の判断、モデルと例・反例、前提と探索範囲、同条件での計測 | `bdd-discovery-and-formulation` の業務知識・永続化 |
