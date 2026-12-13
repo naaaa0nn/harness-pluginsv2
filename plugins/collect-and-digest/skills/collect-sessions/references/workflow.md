@@ -14,11 +14,12 @@ Claude Codeは`sessionId`を主セッションのnative IDとし、subagentは`s
 - auth、settings、history、shell snapshotなどを読まない。
 - IDは保存先固有saltによるHMACで不透明化する。
 - state directoryは0700、ファイルは0600にする。
-- 本文、ID、pathを成功時の報告へ出さない。
 
 ## 更新
 
 同じsource IDのfingerprintが不変なら`unchanged`、変化したら`updated`。書き込み中の末尾不完全行は保存対象に含めず`provisional`とする。索引の壊れた行やJSONL中間の真にparse不能な行は無視せず停止する。
+
+`state_dir/index.jsonl` は収集履歴を保持する。引き渡す `artifact.index` は、今回の設定で対象日に収集したレコードだけを含む `state_dir/<対象日>.jsonl` を指す。同じ日を再収集したら、その日の索引を今回の収集結果で置き換える。
 
 ## 飛ばしたfileの記録
 

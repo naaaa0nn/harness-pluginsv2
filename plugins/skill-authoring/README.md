@@ -15,7 +15,7 @@
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
 | [`author-skill`](skills/author-skill/SKILL.md) | 対象リポジトリと規約、依頼と対象 skill、実際の利用場面・似た例・反例 | リポジトリの契約に沿う自己完結した skill、典型例・負例・境界例での確認結果 |
-| [`triage-agent-memory`](skills/triage-agent-memory/SKILL.md) | 記憶の置き場と対象リポジトリ、昇格先を探す plugin の作業場所、資料の保存先 | 昇格提案・案件に留める・破棄提案を、根拠と提案先付きでまとめた資料 |
+| [`triage-agent-memory`](skills/triage-agent-memory/SKILL.md) | 記憶の置き場と対象リポジトリ、昇格先を探す plugin の作業場所、資料の保存先 | 昇格・留置・破棄の提案と未決を、根拠と提案先付きでまとめた資料 |
 
 skill の境界は、工程の数より、独立して必要な成果が一つかで決めます。本文には、エージェントが自分では外しやすい判断と、その判断が変わる条件を置きます。
 

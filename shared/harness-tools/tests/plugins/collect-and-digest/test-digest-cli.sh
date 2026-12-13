@@ -18,14 +18,14 @@ validate_session_digest_material_fixture() {
   local fixture="$TMP_ROOT/session-digest-material"
   local script="$ENTRY_DIR/make-session-digest/scripts/material.py"
   local status=0
-  mkdir -p "$fixture/non-git"
+  mkdir -p "$fixture/non-git" "$fixture/provisional" "$fixture/absent"
   fixture=$(cd "$fixture" && pwd -P)
 
   printf '%s\n' '{}' > "$fixture/source.jsonl"
   local fingerprint
   fingerprint=$(shasum -a 256 "$fixture/source.jsonl" | cut -d ' ' -f 1) || return 1
-  printf '%s\n' '{"schema":1,"source":"fixture","source_id":"root","activity_dates":["2026-09-02"],"relation":"root","parent_source_id":null,"state":"quiescent","provisional":false,"source_ref":{"path":"'"$fixture/source.jsonl"'","fingerprint":"'"$fingerprint"'"},"observed_at":"2026-09-02T00:00:00Z","collector":"fixture"}' > "$fixture/day-index.jsonl"
-  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/day-index.jsonl" --date 2026-09-02) > "$fixture/generated.json" || status=1
+  printf '%s\n' '{"schema":1,"source":"fixture","source_id":"root","activity_dates":["2026-09-02"],"relation":"root","parent_source_id":null,"state":"quiescent","provisional":false,"source_ref":{"path":"'"$fixture/source.jsonl"'","fingerprint":"'"$fingerprint"'"},"observed_at":"2026-09-02T00:00:00Z","collector":"fixture"}' > "$fixture/2026-09-02.jsonl"
+  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/2026-09-02.jsonl" --date 2026-09-02) > "$fixture/generated.json" || status=1
   jq -e '.decision=="written" and
     (.artifact|keys|sort)==["input_hash","material","session_count","target_date"] and
     (.artifact.material|type=="array" and length==1) and
@@ -39,18 +39,19 @@ validate_session_digest_material_fixture() {
   [ -z "$(find "$fixture" -name 'session-material-*')" ] || status=1
 
   # 対象日に0件なら exit 4 で止まり、空の最終資料も作らない。
-  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/day-index.jsonl" --date 2026-09-03) >/dev/null 2>&1
+  touch "$fixture/2026-09-03.jsonl"
+  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/2026-09-03.jsonl" --date 2026-09-03) >/dev/null 2>&1
   [ "$?" -eq 4 ] || status=1
 
   # provisionalは完成済み素材ではないため、documentへ進まず止まる（exit 2）。
-  jq -c '.provisional=true' "$fixture/day-index.jsonl" > "$fixture/provisional-index.jsonl"
-  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/provisional-index.jsonl" --date 2026-09-02) >/dev/null 2>&1
+  jq -c '.provisional=true' "$fixture/2026-09-02.jsonl" > "$fixture/provisional/2026-09-02.jsonl"
+  (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/provisional/2026-09-02.jsonl" --date 2026-09-02) >/dev/null 2>&1
   [ "$?" -eq 2 ] || status=1
 
   # 反例: 原文が無い、相対path。
-  jq -c '.source_ref.path="'"$fixture/absent.jsonl"'"' "$fixture/day-index.jsonl" > "$fixture/absent-index.jsonl"
-  if (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/absent-index.jsonl" --date 2026-09-02) >/dev/null 2>&1; then status=1; fi
-  if (cd "$fixture" && python3 "$script" --day-index day-index.jsonl --date 2026-09-02) >/dev/null 2>&1; then status=1; fi
+  jq -c '.source_ref.path="'"$fixture/absent.jsonl"'"' "$fixture/2026-09-02.jsonl" > "$fixture/absent/2026-09-02.jsonl"
+  if (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/absent/2026-09-02.jsonl" --date 2026-09-02) >/dev/null 2>&1; then status=1; fi
+  if (cd "$fixture" && python3 "$script" --day-index 2026-09-02.jsonl --date 2026-09-02) >/dev/null 2>&1; then status=1; fi
   return "$status"
 }
 
@@ -81,13 +82,19 @@ validate_digest_material && pass "digest material.py の設定読み取り・期
 # 合格述語: materials の各要素の key が date / source / title / url / occurred_at の部分集合で、path と dir を持たない。
 # 診断: FAIL の行。正例: path と dir を持つ素材。反例: 素材が object の配列でない（exit 2）。
 validate_doc_meta_skeleton() {
-  local repo="$TMP_ROOT/doc-meta-repo" status=0 out
+  local repo="$TMP_ROOT/doc-meta-repo" status=0 out materials
   mkdir -p "$repo/.harness-plugins"
   cp "$ENTRY_DIR/digest/assets/digest.config.example.yml" "$repo/.harness-plugins/digest.config.yml"
   out=$(python3 "$ENTRY_DIR/digest/scripts/doc-meta.py" skeleton --config "$repo/.harness-plugins/digest.config.yml" --digest daily \
     --from 2026-09-15 --to 2026-09-15 --materials '[{"path":"/home/u/notes/a.md","dir":"/home/u/notes","date":"2026-09-15","source":"notes","source_id":"a","url":"https://example.com/a","title":"t","occurred_at":"","parts":false,"bytes":1}]') || status=1
-  jq -e '(.materials|length)==1 and all(.materials[]; (keys - ["date","source","title","url","occurred_at"])==[])' <<<"$out" >/dev/null || status=1
-  if python3 "$ENTRY_DIR/digest/scripts/doc-meta.py" skeleton --config "$repo/.harness-plugins/digest.config.yml" --digest daily --materials '"x"' >/dev/null 2>&1; then status=1; fi
+  jq -e '.materials == [{"date":"2026-09-15","source":"notes","title":"t","url":"https://example.com/a","occurred_at":""}]
+      and (.labels | index("source:notes") != null)' <<<"$out" >/dev/null || status=1
+  out=$(python3 "$ENTRY_DIR/digest/scripts/doc-meta.py" skeleton --config "$repo/.harness-plugins/digest.config.yml" --digest daily 2>&1)
+  [ "$?" -eq 2 ] || status=1
+  for materials in '"x"' '[]' '['; do
+    out=$(python3 "$ENTRY_DIR/digest/scripts/doc-meta.py" skeleton --config "$repo/.harness-plugins/digest.config.yml" --digest daily --materials "$materials")
+    [ "$?" -eq 2 ] && jq -e 'has("error")' <<<"$out" >/dev/null || status=1
+  done
   return "$status"
 }
 validate_doc_meta_skeleton && pass "digest doc-meta.py skeleton は素材の手元のpathを載せない" || fail "digest doc-meta.py skeleton"

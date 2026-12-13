@@ -377,9 +377,8 @@ def collect(cfg, requested_day, dry_run):
     lock_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o600)
     with os.fdopen(lock_fd, "r+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        index_path = state_dir / "index.jsonl"; existing = read_index(index_path)
-        if not cfg["collection"]["include_subagents"]:
-            existing = [r for r in existing if r.get("relation") != "subagent"]
+        index_path = state_dir / "index.jsonl"
+        existing = read_index(index_path)
         by_key = {(r["source"], r["source_id"]): r for r in existing}
         written = updated = unchanged = 0
         for item in items:
@@ -396,9 +395,11 @@ def collect(cfg, requested_day, dry_run):
         # （index.jsonlのsource_ref.pathと同じ扱い）。
         skipped_log = state_dir / "skipped.jsonl"
         atomic_jsonl(skipped_log, sorted(unrecognized, key=lambda r: (r["source"], r["path"])))
+        day_index = state_dir / (requested_day + ".jsonl")
+        atomic_jsonl(day_index, sorted(items, key=lambda r: (r["source"], r["source_id"])))
     decision = "updated" if updated else ("written" if written else "unchanged")
     return {"decision": decision, "reason": "session index reconciled", "artifact": {
-        "target_date": requested_day, "index": str(index_path),
+        "target_date": requested_day, "index": str(day_index),
         "session_items": len(items), "provisional": sum(i["provisional"] for i in items),
         "skipped_log": str(skipped_log)},
         "counts": {"discovered": len(items), "written": written, "updated": updated,

@@ -15,23 +15,20 @@ description: 収集物（議事録や Slack など、日付ディレクトリの
 
 ## 判断基準
 
-- **資料を作る依頼か、定義と素材数を知りたい依頼か。** 「どんなdigestがあるか」「素材は何件か」なら手順1と2だけを行い、設定の `digests` と `sources` 、`material.py list` の件数（選択と除外）を示して終える。取得不能な範囲があれば、その理由も添える。
-- **依頼はどのdigest定義に当たるか。** 依頼を `digests[].name` と `period` へ照合し、`digest_name` と基準時刻（省略時は今日）を確定する。依頼の語（「今週」「日次」など）から一つに絞れるなら、選んだ定義と照合の根拠を報告する。どの定義にも当たらず絞れないなら、資料を書いても無意味になるので候補を示して止まる。
+依頼を定義の名前と期間に照合する。照会では該当する定義と収集元を列挙し、件数を求められたら手順2で定義ごとに期間、選択・除外件数と取得不能の理由を報告する。`digest_name` を一つに確定するのは資料を作るときである。確定できなければ候補と推奨理由を返して止まる。
 
 ## 手順
 
-1. **設定を読み、依頼を照合する。** `python3 scripts/config.py read --repo <repository配下のpath>` で `<git root>/.harness-plugins/digest.config.yml` を読む。設定が無いか形が違えば（`type` が `period-digest` 以外も含む）、終了code `2` と診断が返るので止まる。`values.digests` と `values.sources` を依頼と照合し、対象の `digest_name` と `reference_time` を確定する。以降の `material.py` / `doc-meta.py` の `--config` には `read` が返した `config` の絶対pathを渡す。
+1. **設定を読む。** `python3 scripts/config.py read --repo <repository配下のpath>` で `<git root>/.harness-plugins/digest.config.yml` を読む。終了コード `2` なら診断を返して止まる。`values.digests` と `values.sources` を判断に使い、後続の `--config` には `read` が返した `config` の絶対pathを渡す。
 2. **素材を選ぶ。** `python3 scripts/material.py list --config <設定file> --digest <digest_name> [--ref <YYYY-MM-DD>]` を実行する（明示期間は `--from` / `--to` の両方）。出力の `items` と `skipped` は[素材の扱い](references/sourcing.md)に従って読む。終了コード `2` の場合は診断を報告して止まる。
-3. **静的情報の骨格を作る。** `python3 scripts/doc-meta.py skeleton --config <設定file> --digest <digest_name> --from <from> --to <to> [--label <label>] [--materials <items JSON>]` を実行する。出力は参加者だけが空の骨格JSONで、素材は日付、収集元、題名、元のURLだけを持ち、手元のpathを持たない。資料は共有されるからである。終了codeは `0` = 作った、`2` = 不備。参加者を埋め、人が読む表と同じ内容のJSON（Markdownは `<!-- doc-meta:begin ... doc-meta:end -->` のHTML comment）として資料の末尾に載せる。
-4. **資料を書く。** 素材は、選択した各素材のfile、静的情報の骨格、空でなければ追加prompt。この入口の `assets/templates/period-digest.md` の区画と目印に従い、`assets/examples/period-digest.example.md` で判断の違いを確かめ、入力の `references` があればそれにも従って書く。保存先は、素材選択の出力 `output.dir` と、digest 名と期間から決めた `.md` ファイル名。同じpathの既存資料は、利用者が更新を明示した場合だけ書き直す。素材から区画を埋められず資料が成り立たないときは、書かずに足りないものを報告して止まる。
+3. **静的情報の骨格を作る。** 素材選択の出力を使い、`python3 scripts/doc-meta.py skeleton --config <設定file> --digest <digest_name> --from <from> --to <to> --label <label> --materials <items JSON>` を実行する。共有する素材の属性は `doc-meta.py` の `SHAREABLE_MATERIAL_KEYS` が定める。終了コード `2` なら診断を返して止まる。骨格JSONの参加者を埋め、人が読む表と同じ内容を `<!-- doc-meta:begin ... doc-meta:end -->` のHTML commentとして資料の末尾に載せる。
+4. **資料を書く。** 素材は、選択した各素材のfile、静的情報の骨格、空でなければ追加prompt。この入口の `assets/templates/period-digest.md` の区画と目印に従い、`assets/examples/period-digest.example.md` で判断の違いを確かめ、入力の `references` があればそれにも従って書く。保存先は、素材選択の出力 `output.dir` と、digest 名と期間から決めた `.md` ファイル名。既存資料は、この入口で作った資料の更新を明示された場合に書き直す。それ以外の既存資料に当たる場合は、対象と変更案を返して止まる。
 5. **報告する。** 期間と `label`、素材の件数と拾わなかった件数、書いたfileの絶対path、付いたラベル（後で `doc-meta.py group` で束ねる手がかり）。
 
 ## 停止条件
 
 止まるのは次の場合である。診断または `reason` を報告し、資料が書けたことにしない。
 
-- `config.py` が `2` を返した。
-- 依頼がどの `digests[].name` にも当たらず、依頼の語からも一つに絞れない。候補を示して止まる（必須入力の欠落）。
 - 素材が0件、または取得不能な素材によって結論が変わり得る。[素材の扱い](references/sourcing.md)に従って報告する。
 - 素材から区画を埋められず、資料が成り立たない。足りないものを返す。
 

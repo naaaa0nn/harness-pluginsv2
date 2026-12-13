@@ -12,6 +12,7 @@ exit 0 = 組み立てた / 2 = 引数・索引の不備、provisional または�
 """
 
 import argparse
+from datetime import date
 import hashlib
 import json
 import re
@@ -52,6 +53,12 @@ def main():
     source = Path(args.day_index)
     if not source.is_absolute():
         fail("day index must be an absolute path")
+    try:
+        target_date = date.fromisoformat(args.date).isoformat()
+    except ValueError:
+        fail("date must be a real YYYY-MM-DD value")
+    if args.date != target_date or source.name != target_date + ".jsonl":
+        fail("day index must match the requested date: collect again")
     if source.is_symlink() or not source.is_file():
         fail("day index is absent")
     records = []
@@ -84,6 +91,8 @@ def main():
                 number, ", ".join(sorted(missing))))
         if (not isinstance(rec["source"], str) or not rec["source"] or
                 not isinstance(rec["source_id"], str) or not rec["source_id"] or
+                (relation == "subagent" and
+                 (not isinstance(rec["parent_source_id"], str) or not rec["parent_source_id"])) or
                 not isinstance(rec["provisional"], bool) or
                 not isinstance(rec["source_ref"], dict) or
                 not isinstance(rec["observed_at"], str) or not rec["observed_at"] or

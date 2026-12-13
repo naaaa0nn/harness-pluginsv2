@@ -14,10 +14,8 @@
                     --messages-file <jsonl> [--thread-ref <json>] [--label "#dev"] [--url ...]
       -> {"decision": "...", "path": "...", "added": N, "total": N}
 
-bucket は保存の単位。チャンネルなら channel ID、メンション束なら "mentions" など。
-messages-file は1行1 JSON:
-  {"ts":"1723526400.000100","user":"U123","user_name":"naoya","text":"…",
-   "thread_ts":"…","permalink":"https://…","matched":"mention_direct"}
+bucket は保存の単位。チャンネル ID か、計画と参照で決まるスレッド名を使う。
+messages-file の形式は references/workflow.md の保存工程に従う。
 """
 
 import argparse
@@ -598,7 +596,13 @@ def cmd_append_locked(args, cfg):
     bucket = safe_name(args.bucket)
     path = os.path.join(date_dir, "{}.md".format(bucket))
 
+    channel_id = thread_ref["channel_id"] if thread_ref else op["bucket"]
     incoming = read_messages(args.messages_file)
+    for message in incoming:
+        if message.get("channel_id") != channel_id:
+            fail("messages-file の発言の channel_id が保存操作と一致しない")
+        if thread_ref and message.get("thread_ts", message["ts"]) != thread_ref["thread_ts"]:
+            fail("messages-file の発言のスレッドが thread-ref と一致しない")
     require_permalinks(incoming)
     # 既知の認証情報フォーマットに機械的に一致したメッセージは、判断や停止を
     # 挟まずその場で1件だけ本文をpermalink+固定注記へ差し替えて収集を続ける。
@@ -661,7 +665,7 @@ def cmd_append_locked(args, cfg):
         "content_hash": content_hash,
         "omitted": [o for o in (args.omitted or "").split(",") if o],
         # チャンネルと当該リンクは必ずタグに入る。指定が無ければ組み立てる。
-        "tags": build_tags(args, incoming, thread_ref["channel_id"] if thread_ref else args.bucket),
+        "tags": build_tags(args, incoming, channel_id),
         "thread_ts": thread_ref["thread_ts"] if thread_ref else args.thread_ts or None,
         "thread_permalink": args.thread_permalink or None,
     }

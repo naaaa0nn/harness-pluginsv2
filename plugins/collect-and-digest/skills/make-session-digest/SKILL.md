@@ -20,7 +20,7 @@ description: collect-sessionsの非公開索引を使い、対象日に活動し
 ## 手順
 
 1. **素材をまとめる。** `python3 scripts/material.py --day-index <index> --date <target_date> [--include-subagents]` を実行する。標準出力のJSONの `artifact.material` がセッションごとのrecords、`artifact.input_hash` が素材のhashである。終了code `2` は索引の不備、対象セッションが書きかけ、または原文の欠落や索引との不一致を示すので止まり、`4` は0件なので空の資料を書かずに0件と報告する。
-2. **既存の記録と比べる。** `<output_directory>/<target_date>.md` が既にあれば、そのfront matterの `input_hash` と比べる。同じなら何もせず「変更なし」と報告する。違うときは、利用者がその既存fileの更新を明示している場合だけ進む。明示が無ければ、既存fileの上書きには許可が要るので、差分があることを報告して止まる。
+2. **既存の記録を確認する。** `<output_directory>/<target_date>.md` が既にあれば、`input_hash` で素材の同一性を確認する。既存の記録は、この入口で作った記録の更新を明示された場合に、今回の素材、日付境界、公開用の別名、追加資料を使って作り直す。それ以外は対象と更新案を返して止まる。素材が同じでも、書き方の入力が変われば資料は変わる。
 3. **資料を書く。** 素材は、`artifact.material` のJSONと、front matterへそのまま置く `artifact.input_hash`、`artifact.session_count`、`artifact.target_date`。この入口の `assets/templates/agent-session-digest.md` の節構成と目印に従い、`assets/examples/agent-session-digest.example.md` で判断の違いを確かめ、入力の `references` があればそれにも従って書く。保存先は `output_directory` と `<target_date>.md`（更新なら既存fileを書き直す）。前後の日の記録は文脈に使い、対象日の成果には索引の作成に使ったタイムゾーンで対象日に起きた事実だけを含める。保存前に手順1を再実行し、指紋が変わったり検証できなくなったりしたら、その素材で作った内容の確定を止める。素材から要約を書けないときは、足りないものを報告する。
 
 ## 出力
