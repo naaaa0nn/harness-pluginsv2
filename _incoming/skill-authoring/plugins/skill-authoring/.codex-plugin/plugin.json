@@ -1,0 +1,28 @@
+{
+  "name": "skill-authoring",
+  "version": "2.6.0",
+  "description": "自己完結skillを利用場面と境界事例から作成・更新し、agentの記憶と案件の規約をpluginへの昇格・留置・破棄に振り分ける",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/author-skill",
+    "./skills/triage-agent-memory"
+  ],
+  "interface": {
+    "displayName": "Skill Authoring",
+    "shortDescription": "自己完結したskillを作成・更新する",
+    "longDescription": "利用場面、非該当例、境界事例から責務と判断規律を定め、解釈の曖昧さを減らした自己完結skillを作成・更新します。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": "一つの仕事を完了する自己完結skillを作成または更新してください。"
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "skill-authoring"
+    }
+  }
+}
