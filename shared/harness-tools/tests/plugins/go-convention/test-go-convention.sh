@@ -54,15 +54,15 @@ text = path.read_text()
 loop_end = "\t\t\tassert.Equal(t, tt.wantDueDay, got.Due().Day())\n\t\t})\n\t}\n}\n"
 sut_line = "\t\t\tborrower := lending.NewBorrower(lending.NewStanding(tt.lent, tt.overdue))\n"
 edits = {
-    "dup-id": ('"7c2e19"', '"91d6c8"'),
+    "dup-id": ('"7c2e19"', '"BDD-BK-001"'),
     "dup-name": ('"4冊借りている利用者は5冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
-    "empty-id": ('"91d6c8"', '""'),
+    "empty-id": ('"7c2e19"', '""'),
     "package-comment": ("package lending_test\n", "package lending_test // external package\n"),
     "commented-test": ("func TestBorrower_Borrow(t *testing.T) {", "func TestBorrower_Borrow(t *testing.T) {\n/*"),
     "internal-package": ("package lending_test\n", "package lending\n"),
     "one-line-case": (
-        '\t\t\tid:   "91d6c8",\n\t\t\tname: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
-        '\t\t\tid: "91d6c8", name: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
+        '\t\t\tid:   "7c2e19",\n\t\t\tname: "4冊借りている利用者は5冊目を借りられる",\n',
+        '\t\t\tid: "7c2e19", name: "4冊借りている利用者は5冊目を借りられる",\n',
     ),
     # 負例。別ファイルのテスト関数に同じ id があれば、ディレクトリ内の重複として拒む
     "dup-id-across-files": ("package lending_test\n", "package lending_test\n"),
@@ -88,6 +88,14 @@ edits = {
     ),
     # 正例。同じディレクトリに TestMain だけの main_test.go があっても、TestMain を Test* として扱わない
     "testmain-accepted": ("package lending_test\n", "package lending_test\n"),
+    "input-only": (
+        'tests := []struct',
+        'inputs := []struct',
+    ),
+    "case-table-format": (
+        'tests := []struct',
+        'var scenarios = []struct',
+    ),
 }
 old, new = edits[sys.argv[2]]
 if old not in text:
@@ -110,6 +118,13 @@ if sys.argv[2] == "testmain-accepted":
         "package lending_test\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\n"
         "func TestMain(m *testing.M) {\n\tos.Exit(m.Run())\n}\n"
     )
+if sys.argv[2] == "input-only":
+    text = path.read_text().split("\tfor _, tt := range tests {")[0]
+    path.write_text(text + "\tassert.NotEmpty(t, inputs)\n}\n")
+if sys.argv[2] == "case-table-format":
+    text = path.read_text().replace("range tests", "range scenarios")
+    text = text.replace('tt.id+" "+tt.name', 'fmt.Sprintf("%s %s", tt.id, tt.name)')
+    path.write_text(text.replace('import (\n', 'import (\n\t"fmt"\n', 1))
 PY
   python3 "$CHECK_CASES" "$dir" >"$dir/out" 2>&1
   local code=$?
@@ -144,6 +159,8 @@ mutated_case "Testと同じidを持つBenchmark（併合しない）" benchmark-
 mutated_case "被験体のidフィールド（ケースと見なさない）" sut-id-ignored accept
 mutated_case "エスケープした引用符を含むname" escaped-quote-name accept
 mutated_case "TestMainだけを持つmain_test.go（Test*として扱わない）" testmain-accepted accept
+mutated_case "同じフィールドを持つ入力データしか無いテスト" input-only reject "に id:"
+mutated_case "変数宣言とサブテスト名の組み立て方を変えたケース表" case-table-format accept
 
 # check-bdd-coverage.py（repository 全体の BDD の追跡）: tests/bdd-coverage を正例に、1 点だけ変えた複製を反例・境界例にする
 BDD_CHECK="$SKILL/scripts/check-bdd-coverage.py"
@@ -208,6 +225,20 @@ elif key == "fenced-example":
 elif key == "invalid-heading":
     doc = root / "docs/lending/業務知識.md"
     doc.write_text(doc.read_text() + "\n## [BDD-BK-04] 桁不足\n")
+elif key == "missing-heading-separator":
+    doc = root / "docs/lending/業務知識.md"
+    doc.write_text(doc.read_text() + "\n## [BDD001] 区切りの無い見出し\n")
+elif key == "heading-format":
+    doc = root / "docs/lending/業務知識.md"
+    edit(doc, "## [BDD-BK-001] 延滞の無い利用者が本を借りると貸出中の貸出が生まれる",
+         "###   [BDD-BK-001]\t延滞の無い利用者が本を借りると貸出中の貸出が生まれる ###")
+elif key == "input-only":
+    edit(domain, "tests := []struct", "inputs := []struct")
+    text = domain.read_text().split("\tfor _, tt := range tests {")[0]
+    domain.write_text(text + "\tif len(inputs) == 0 {\n\t\tt.Fatal(\"empty input\")\n\t}\n}\n")
+elif key == "case-table-format":
+    edit(domain, "tests := []struct", "var scenarios = []struct")
+    edit(domain, "range tests", "range scenarios")
 elif key == "changed-title":
     edit(domain, 'name: "5冊借りている利用者は6冊目を借りられない"', 'name: "6冊目を借りられる"')
 elif key == "changed-description":
@@ -257,6 +288,10 @@ bdd_mutated "Benchmark の同じ BDD ID" benchmark accept
 bdd_mutated "文字列中の BDD ID と資料宣言" raw-string accept
 bdd_mutated "コードブロック内の BDD 見出し" fenced-example accept
 bdd_mutated "桁不足の BDD 見出し" invalid-heading reject "BDD 見出しの形式"
+bdd_mutated "区切りを欠く BDD 見出し" missing-heading-separator reject "BDD 見出しの形式"
+bdd_mutated "見出しの深さと空白だけが異なる BDD" heading-format accept
+bdd_mutated "ケース表と同じフィールドを持つ入力データのみの BDD" input-only reject "どのテストの id: にも"
+bdd_mutated "変数宣言を変えたケース表の BDD" case-table-format accept
 bdd_mutated "資料から変えたケース名" changed-title reject "name が資料と一致しない"
 bdd_mutated "資料から変えた結果の記述" changed-description reject "description が資料と一致しない"
 bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"

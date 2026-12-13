@@ -38,7 +38,7 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	}
 	lent, err := domain.NewLentCount(int(row.ActiveCount))
 	if err != nil {
-		return domain.Borrower{}, fmt.Errorf("%w: 利用者 %s の借りている冊数: %s", ErrStoredLoanCorrupted, user.Value(), err.Error())
+		return domain.Borrower{}, fmt.Errorf("%w: 保存された貸出冊数が不正", ErrStoredLoanCorrupted)
 	}
 	overdue := domain.NoOverdue
 	if row.HasOverdue {

@@ -24,6 +24,7 @@ from go_test_cases import read_test_files, test_files
 
 BDD_ID = r"BDD-(?:[A-Z]+-)?[0-9]{3,}"
 ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
+BDD_HEADING_CANDIDATE_RE = re.compile(r"^\[BDD(?=[^A-Za-z]|[A-Z]+-[0-9]|$)")
 BDD_HEADING_RE = re.compile(rf"^\[({BDD_ID})\][ \t]+(\S.*)$")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 ID_VALUE_RE = re.compile(BDD_ID)
@@ -79,7 +80,7 @@ def read_scenarios(path: str, text: str) -> tuple[dict[str, Scenario], list[str]
             continue
         current = None
         title = re.sub(r"[ \t]+#+[ \t]*$", "", heading[2]).strip()
-        if not title.startswith("[BDD-"):
+        if not BDD_HEADING_CANDIDATE_RE.match(title):
             continue
         match = BDD_HEADING_RE.fullmatch(title)
         if len(heading[1]) not in (2, 3) or not match:

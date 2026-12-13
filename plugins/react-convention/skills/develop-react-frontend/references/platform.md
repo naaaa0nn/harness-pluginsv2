@@ -4,4 +4,4 @@
 
 Server Function は外から直接呼べる入口であり、SPA ではブラウザが呼ぶ HTTP の入口が同じ役割を持つ。入口の宣言に必要な認証、認可、利用上限、偽装要求への対策を配線する。Server Function を通す状態の変更は POST に、SPA の変更は backend の更新用入口に置く。Server Function 自身が保存する構成では、その関数が業務を実行する境界になる。
 
-route は URL と読み取り・描画をつなぎ、Server Function は外部から呼べる入口にする。秘密と backend への接続は Server 専用の処理に置く。Server Components を利用できる構成では、イベント、ブラウザ API、state、送信中の表示が必要な葉まで Client 境界を絞る。実行基盤が要求する境界を明示し、build の生成物でも確認する。
+route は URL と読み取り・描画をつなぎ、Server Function は外部から呼べる入口にする。秘密を扱う処理と、サーバー専用の資格や権限を使う backend への接続は Server 側に置く。Server Components を利用できる構成では、イベント、ブラウザ API、state、送信中の表示が必要な葉まで Client 境界を絞る。実行基盤が要求する境界を明示し、build の生成物でも確認する。

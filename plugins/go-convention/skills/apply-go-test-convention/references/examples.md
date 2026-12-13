@@ -2,9 +2,7 @@
 
 規約を満たしたテストファイルを一つ置く。書き始める前に一度読む。写すのは形である。テーブルの struct のフィールドの並び、ループ本体に一回だけ書く実行と検証、`require` と `assert` の使い分けがこれに当たる。写さないのは題材である。テスト関数と型の名前、BDD の ID、値は、対象の資料から取る。
 
-コードは、リポジトリの `tests/examples/` にある Go のモジュール（Go 1.27）と同じで、`go vet` と `go test -shuffle=on` が通る。テストの対象は、図書館の貸出の「本を借りる」だけを持つ小さな package で、具体エラーは、見本が使う二つの分類だけを持つ小さな分類の package の `Define` で定義している。モジュールは、`write-go-code` の lint の設定でそのまま通る。
-
-資料 `docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-BK-001、BDD-BK-003、BDD-BK-004）を、ID、見出し、gherkin をそのまま写している。資料に無い二つ（上限の直前、延滞と上限の両方に当たる組）は、生成した id で後ろに足している。
+資料 `docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-BK-001、BDD-BK-003、BDD-BK-004）を、ID、見出し、gherkin をそのまま写している。資料に無い上限直前のケースには、生成した id を使う。延滞と上限に同時に当たったときの公開の拒否理由は資料から決まらないため、順位は未決として持ち主に返す。
 
 被験体の公開 API は次のとおりである。
 
@@ -106,17 +104,6 @@ Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である
 			overdue:    none,
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
-		},
-		{
-			id:   "91d6c8",
-			name: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",
-			description: `Given: 利用者は延滞の貸出を1冊持ち、借りている冊数は5冊である
-When: 利用者が2026年10月20日 10:00に本を借りる
-Then: 延滞の貸出がある利用者が本を借りるとして拒まれる`,
-			lent:    five,
-			overdue: one,
-			lentAt:  lending.NewLentAt(time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC)),
-			wantErr: lending.ErrUserHasOverdue,
 		},
 	}
 

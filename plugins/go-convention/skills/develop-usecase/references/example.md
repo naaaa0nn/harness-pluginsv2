@@ -55,6 +55,8 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 
 ## 手順：延滞の通知の発行
 
+手順の処理契約では、`Claim` が確定した回収と送信済みの記録を照合し、再処理できる要求だけを回収する。同じ要求の確定結果を確認できない間は保留する。送信先は同じ要求の識別子で副作用が重複しないことを保証する。
+
 ```go
 // PublishOverdueNotices は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNotices struct {
@@ -85,7 +87,7 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context) error {
 		if !handlingFound || !levelFound || handling.Spreads {
 			return err // 表の更新漏れか、全体に及ぶ失敗。残りを試さずに返す
 		}
-		u.logger.LogAttrs(ctx, level, "延滞の通知の一件を送れなかったため、リースが切れた後の回収に任せて次へ進む",
+		u.logger.LogAttrs(ctx, level, "延滞の通知の処理を確定できなかったため次へ進む",
 			slog.String("request_id", c.RequestID().Value()),
 			slog.Bool("reprocessable", handling.Reprocessable),
 			slog.Any("err", err),
@@ -95,7 +97,6 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context) error {
 }
 
 // publishOne は、回収と記録をそれぞれのトランザクションで確定させ、送るのはその間の外で行う。
-// 送れなかった要求は記録せずに残し、リースが切れた後の回収に任せる。
 // コマンドデータモデルに打ち切りの表が無いので、この手順は打ち切らない。
 func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.ClaimCandidate) error {
 	var claim contract.Claim
