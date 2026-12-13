@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # 収集した索引と設定から、素材の選択と共有メタデータを作る CLI を検査する。
 set -uo pipefail
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)
 TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/collect-and-digest-test.XXXXXX") || exit 2
 trap 'rm -rf "$TMP_ROOT"' EXIT
 failed=0
 pass() { printf 'PASS: %s\n' "$1"; }
 fail() { printf 'FAIL: %s\n' "$1"; failed=1; }
-ENTRY_DIR="$ROOT/plugins/collect-and-digest/skills"
+ENTRY_DIR="$ROOT/plugins/work/collect-and-digest/skills"
 
 # make-session-digest material.py: 索引からmaterialを標準出力へ返す。fileは書かない。
 # 基準資料: 索引のschema（選択に必要な項目と REQUIRED_MATERIAL_KEYS）。入力: --day-index の絶対pathと --date。正規化: JSONL行ごとのparse。

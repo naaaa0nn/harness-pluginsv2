@@ -10,7 +10,7 @@ python3 "$TOOLS/validate-plugin-repository.py" "$ROOT"
 python3 "$TOOLS/check-workflow-actions.py" "$ROOT"
 
 shopt -s nullglob
-for test in "$TESTS"/test* "$TESTS"/plugins/*/test*; do
+for test in "$TESTS"/test* "$TESTS"/plugins/*/*/test*; do
   case "$test" in
     *.py) python3 "$test" ;;
     *.sh) bash "$test" ;;

@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, relative
+from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, plugin_categories, relative
 
 
 def skill_name(path: Path) -> str:
@@ -83,8 +83,6 @@ def validate_package(
 ) -> None:
     name, version, source = identity
     package = repository / relative(source, f"{name} source")
-    if package.is_symlink() or not package.is_dir():
-        fail(f"package のディレクトリが無い: {package}")
     for path in package.rglob("*"):
         if path.is_symlink():
             fail(f"package の中に symlink がある: {path}")
@@ -439,6 +437,36 @@ def validate_payload(package: Path, internal_entries: dict[str, Path], example_e
         validate_example_links(entry, markdown_links)
 
 
+def reject_manifests(directory: Path) -> None:
+    for runtime in RUNTIMES:
+        forbidden = directory / f".{runtime}-plugin"
+        if forbidden.exists() or forbidden.is_symlink():
+            fail(f"配布ディレクトリの外に manifest を置かない: {forbidden}")
+
+
+def package_sources(repository: Path) -> set[str]:
+    plugins = repository / "plugins"
+    if not plugins.is_dir() or plugins.is_symlink():
+        fail(f"plugins/ が実ディレクトリではない: {plugins}")
+    reject_manifests(plugins)
+    categories = plugin_categories(repository)
+    sources = set()
+    for category in sorted(plugins.iterdir()):
+        if category.is_symlink():
+            fail(f"分類のディレクトリに symlink を使わない: {category}")
+        if not category.is_dir():
+            continue
+        if category.name not in categories:
+            fail(f"配布契約にある分類の直下に plugin を置く: {category}")
+        reject_manifests(category)
+        for package in sorted(category.iterdir()):
+            if package.is_symlink():
+                fail(f"配布ディレクトリに symlink を使わない: {package}")
+            if package.is_dir():
+                sources.add(f"./{package.relative_to(repository).as_posix()}")
+    return sources
+
+
 def validate_repository(repository: Path) -> None:
     if not repository.is_absolute() or not repository.is_dir():
         fail(f"repository は実在する絶対パスで渡す: {repository}")
@@ -449,14 +477,7 @@ def validate_repository(repository: Path) -> None:
     if not license_text:
         fail(f"repository の LICENSE が空: {license_path}")
     name, entries = matching_catalogs(repository)
-    plugins = repository / "plugins"
-    if not plugins.is_dir() or plugins.is_symlink():
-        fail(f"plugins/ が実ディレクトリではない: {plugins}")
-    for runtime in RUNTIMES:
-        forbidden = plugins / f".{runtime}-plugin"
-        if forbidden.exists() or forbidden.is_symlink():
-            fail(f"plugins/ 直下に manifest を置かない: {forbidden}")
-    paths = {"./plugins/" + path.name for path in plugins.iterdir() if path.is_dir() or path.is_symlink()}
+    paths = package_sources(repository)
     registered = {source for _, _, source in entries}
     if paths != registered:
         fail(f"marketplace の登録漏れ={sorted(paths - registered)}、存在しない配布元={sorted(registered - paths)}")

@@ -4,9 +4,9 @@
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/bdd-discovery-and-formulation/skills/write-business-knowledge/scripts/business_knowledge.py"
+checker="$ROOT/plugins/discover/bdd-discovery-and-formulation/skills/write-business-knowledge/scripts/business_knowledge.py"
 fixtures="$TEST_DIR/fixtures/business-knowledge"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }

@@ -7,7 +7,7 @@ from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 import zlib
 
-ASSETS = Path(__file__).resolve().parents[5] / "plugins/write-doc/skills/write-doc/assets"
+ASSETS = Path(__file__).resolve().parents[6] / "plugins/work/write-doc/skills/write-doc/assets"
 
 
 def graph_model(diagram):

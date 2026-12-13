@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[6]
 
 def load(name, relative):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)
@@ -21,8 +21,8 @@ def load(name, relative):
     spec.loader.exec_module(module)
     return module
 
-slack = load('slack', 'plugins/collect-and-digest/skills/collect-slack/scripts/message.py')
-meeting = load('meeting', 'plugins/collect-and-digest/skills/collect-notes/scripts/note.py')
+slack = load('slack', 'plugins/work/collect-and-digest/skills/collect-slack/scripts/message.py')
+meeting = load('meeting', 'plugins/work/collect-and-digest/skills/collect-notes/scripts/note.py')
 store = slack.collection_store
 
 
@@ -70,7 +70,7 @@ class CollectionIntegrity(unittest.TestCase):
 
         saved = save('C1', cfg)
         self.assertEqual(saved['decision'], 'written')
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         self.assertEqual(digest.read_front_matter(saved['artifact']['path'])['thread_ts'], '1788566401.000001')
         with self.assertRaises(SystemExit) as error:
             save('C1', cfg, include_ref=False)
@@ -103,7 +103,7 @@ class CollectionIntegrity(unittest.TestCase):
             slack.load_config(json.dumps({'collection_plan': {'operations': []}}))
 
     def test_session_storage_rejects_unknown_git_status(self):
-        sessions = load('sessions', 'plugins/collect-and-digest/skills/collect-sessions/scripts/session.py')
+        sessions = load('sessions', 'plugins/work/collect-and-digest/skills/collect-sessions/scripts/session.py')
         for results, allowed in (
             ([subprocess.CompletedProcess([], 128, '', 'not a git repository')], True),
             ([subprocess.CompletedProcess([], 0, '', ''), subprocess.CompletedProcess([], 0, '', '')], True),
@@ -123,7 +123,7 @@ class CollectionIntegrity(unittest.TestCase):
                         self.assertFalse(target.exists())
 
     def test_digest_selects_only_current_meeting(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         body = self.root / 'body.txt'
         body.write_text('minutes and transcript')
         args = SimpleNamespace(source='notion', source_id='page', target_date='2026-09-05',
@@ -145,7 +145,7 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertTrue(Path(first['path']).is_file())
 
     def test_digest_reports_missing_current_copy_instead_of_using_history(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         body = self.root / 'body.txt'
         body.write_text('minutes')
         old_id = 'aaaa1111-bbbb-2222-cccc-3333dddd4444'
@@ -185,7 +185,7 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(call(meeting.cmd_check, args, self.cfg)['decision'], 'new')
 
     def test_digest_reports_unreadable_source(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         day = date(2026, 9, 5)
         with patch.object(digest.os, 'listdir', side_effect=PermissionError('fixture')):
             items, skipped = digest.gather([{'dir': str(self.root)}], day, day, False)
@@ -194,7 +194,7 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertIn('読めない', skipped[0]['reason'])
 
     def test_digest_reports_unreadable_date_directory(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         day = date(2026, 9, 5)
         directory = self.root / day.isoformat()
         sources = [{'dir': str(self.root)}]
@@ -214,7 +214,7 @@ class CollectionIntegrity(unittest.TestCase):
                          [(str(directory), 'unavailable')])
 
     def test_digest_requires_period_and_validates_effective_output(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
         cfg = {'version': 1, 'sources': [{'dir': str(self.root)}], 'labels': [],
                'output': {'dir': str(self.root / 'output'), 'format': 'markdown'},
                'digests': [{'name': 'daily', 'type': 'period-digest', 'prompt': '', 'period': 'daily'}]}
@@ -232,7 +232,7 @@ class CollectionIntegrity(unittest.TestCase):
                 digest.validate_config(cfg | {'digests': [bad]}, 'fixture')
 
     def test_session_digest_material_matches_current_source(self):
-        script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        script = ROOT / 'plugins/work/collect-and-digest/skills/make-session-digest/scripts/material.py'
         source = self.root / 'source.jsonl'
         source.write_text('{}\n')
         index = self.root / '2026-09-05.jsonl'
@@ -265,7 +265,7 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
 
     def test_session_digest_rejects_stale_index(self):
-        script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        script = ROOT / 'plugins/work/collect-and-digest/skills/make-session-digest/scripts/material.py'
         source = self.root / 'source.jsonl'
         index = self.root / '2026-09-05.jsonl'
         source.write_text('{"revision":2}\n')
@@ -287,8 +287,8 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertNotEqual(run()[1]['artifact']['input_hash'], updated['artifact']['input_hash'])
 
     def test_session_digest_uses_current_scan_scope_and_preserves_history(self):
-        sessions = load('sessions', 'plugins/collect-and-digest/skills/collect-sessions/scripts/session.py')
-        material = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        sessions = load('sessions', 'plugins/work/collect-and-digest/skills/collect-sessions/scripts/session.py')
+        material = ROOT / 'plugins/work/collect-and-digest/skills/make-session-digest/scripts/material.py'
         state = self.root / 'state'
         day = '2026-09-05'
         timestamp = day + 'T03:00:00Z'
@@ -323,7 +323,7 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(digest(str(state / 'index.jsonl'))[0], 2)
 
     def test_doc_meta_rejects_invalid_records_and_reports_paths(self):
-        script = ROOT / 'plugins/collect-and-digest/skills/digest/scripts/doc-meta.py'
+        script = ROOT / 'plugins/work/collect-and-digest/skills/digest/scripts/doc-meta.py'
         for n, value in enumerate(([], 2, {'labels': [2]}, {'period': []})):
             (self.root / f'bad-{n}.md').write_text(
                 f'<!-- doc-meta:begin\n{json.dumps(value)}\ndoc-meta:end -->')
@@ -338,7 +338,7 @@ class CollectionIntegrity(unittest.TestCase):
             self.assertIn('bad-3.md', result.stderr)
 
     def test_doc_meta_labels_come_from_selected_sources(self):
-        meta = load('doc_meta', 'plugins/collect-and-digest/skills/digest/scripts/doc-meta.py')
+        meta = load('doc_meta', 'plugins/work/collect-and-digest/skills/digest/scripts/doc-meta.py')
         cfg = {'sources': [{'dir': '/fixture/private-home'}],
                'digests': [{'name': 'daily', 'type': 'period-digest'}]}
         args = SimpleNamespace(config=json.dumps(cfg), digest_name='daily', label='',
@@ -462,25 +462,25 @@ class CollectionIntegrity(unittest.TestCase):
     # 反例: keyの追加・欠落・型違い・許容外の値を拒否する。境界例: digestの空sourcesは構造上合法（material.py listで停止）。
     # 意味評価: 設定値が利用者の収集目的に合うかは本文を読む。
     def test_config_examples_match_schema_and_reject_mutations(self):
-        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
-        sessions = load('sessions', 'plugins/collect-and-digest/skills/collect-sessions/scripts/session.py')
+        digest = load('digest', 'plugins/work/collect-and-digest/skills/digest/scripts/material.py')
+        sessions = load('sessions', 'plugins/work/collect-and-digest/skills/collect-sessions/scripts/session.py')
         cases = [
-            (slack, 'plugins/collect-and-digest/skills/collect-slack/assets/collect-slack.config.example.yml',
+            (slack, 'plugins/work/collect-and-digest/skills/collect-slack/assets/collect-slack.config.example.yml',
              [lambda c: c.__setitem__('extra', 1), lambda c: c['collect'].pop('max_bytes'),
               lambda c: c.__setitem__('instructions', {'collection': {'directive': 'x'}}),
               lambda c: c['collect']['targets'].__setitem__('direct_mentions', 'yes'),
               lambda c: (c['collect'].__setitem__('channels', 'all'), c['collect']['targets'].__setitem__('channel_messages', True)),
               lambda c: c['collect'].__setitem__('channels', []),
               lambda c: (c['collect']['targets'].__setitem__('group_mentions', True), c['collect'].__setitem__('groups', []))]),
-            (meeting, 'plugins/collect-and-digest/skills/collect-notes/assets/collect-notes.config.example.yml',
+            (meeting, 'plugins/work/collect-and-digest/skills/collect-notes/assets/collect-notes.config.example.yml',
              [lambda c: c.__setitem__('extra', 1), lambda c: c['collect'].pop('transcript'),
               lambda c: c['collect']['sources'].__setitem__('slack', {'enabled': True}),
               lambda c: c.__setitem__('timezone', 'Mars/Olympus')]),
-            (sessions, 'plugins/collect-and-digest/skills/collect-sessions/assets/collect-sessions.config.example.yml',
+            (sessions, 'plugins/work/collect-and-digest/skills/collect-sessions/assets/collect-sessions.config.example.yml',
              [lambda c: c.__setitem__('extra', 1), lambda c: c['collection'].pop('max_scan_files'),
               lambda c: (c['sources']['claude_code'].__setitem__('enabled', False), c['sources']['codex'].__setitem__('enabled', False)),
               lambda c: c['collection'].__setitem__('max_scan_files', 0)]),
-            (digest, 'plugins/collect-and-digest/skills/digest/assets/digest.config.example.yml',
+            (digest, 'plugins/work/collect-and-digest/skills/digest/assets/digest.config.example.yml',
              [lambda c: c.__setitem__('steps', []), lambda c: c['digests'][0].__setitem__('type', 'tutorial'),
               lambda c: c['output'].__setitem__('format', 'html'), lambda c: c['digests'].append(dict(c['digests'][0]))]),
         ]
@@ -504,7 +504,7 @@ class CollectionIntegrity(unittest.TestCase):
         repo = self.root / 'repo'
         (repo / '.harness-plugins').mkdir(parents=True)
         for module, name, key in ((slack, 'collect-slack', 'slack_dir'), (meeting, 'collect-notes', 'notes_dir')):
-            source = ROOT / f'plugins/collect-and-digest/skills/{name}/assets/{name}.config.example.yml'
+            source = ROOT / f'plugins/work/collect-and-digest/skills/{name}/assets/{name}.config.example.yml'
             target = repo / '.harness-plugins' / f'{name}.config.yml'
             target.write_text(source.read_text().replace(f'{key}: ~/meeting-notes', f'{key}: notes'))
             cfg = module.load_config(str(target))
@@ -524,7 +524,7 @@ class CollectionIntegrity(unittest.TestCase):
     # 意味評価: 設定値が収集目的に合うかは本文を読む。
     def test_config_tool_contract(self):
         def run(entry, *args, env=None):
-            script = ROOT / f'plugins/collect-and-digest/skills/{entry}/scripts/config.py'
+            script = ROOT / f'plugins/work/collect-and-digest/skills/{entry}/scripts/config.py'
             merged = dict(**__import__('os').environ)
             merged.update(env or {})
             result = subprocess.run([sys.executable, str(script), *args], capture_output=True, text=True, env=merged)
@@ -535,7 +535,7 @@ class CollectionIntegrity(unittest.TestCase):
         (repo / 'sub').mkdir()
         subprocess.run(['git', 'init', '-q', str(repo)], check=True)
         for entry in ('collect-notes', 'collect-slack', 'digest'):
-            example = ROOT / f'plugins/collect-and-digest/skills/{entry}/assets/{entry}.config.example.yml'
+            example = ROOT / f'plugins/work/collect-and-digest/skills/{entry}/assets/{entry}.config.example.yml'
             (repo / '.harness-plugins' / f'{entry}.config.yml').write_text(example.read_text())
             expected = str((repo / '.harness-plugins' / f'{entry}.config.yml').resolve())
             code, out, _ = run(entry, 'check', '--repo', str(repo / 'sub'))
@@ -568,7 +568,7 @@ class CollectionIntegrity(unittest.TestCase):
 
         xdg = self.root / 'xdg'
         (xdg / 'harness-plugins').mkdir(parents=True)
-        example = ROOT / 'plugins/collect-and-digest/skills/collect-sessions/assets/collect-sessions.config.example.yml'
+        example = ROOT / 'plugins/work/collect-and-digest/skills/collect-sessions/assets/collect-sessions.config.example.yml'
         target = xdg / 'harness-plugins/collect-sessions.config.yml'
         target.write_text(example.read_text())
         code, out, _ = run('collect-sessions', 'check', env={'XDG_CONFIG_HOME': str(xdg)})
