@@ -47,4 +47,4 @@ description: 見つける・決める・書く入口が使う内部知識。条�
 
 ## 同梱書式の共通規約
 
-書く資料の固定節は[該当なしの記録](references/recording.md#書く側は根拠を引き継ぐ)に従う。資料に番号を付けて参照するときは [BDD と採番](references/bdd-format.md)、関係や変化を図にするときは[図の規約](references/figures.md)を参照する。
+書く資料の固定節は[該当なしの記録](references/recording.md#書く側は根拠を引き継ぐ)に従う。資料に番号を付けて参照するときは [BDD と採番](references/bdd-format.md)、関係や変化を図にするときは[図の規約](references/figures.md)を参照する。見本を作るときと選ぶときは、[見本の題材](references/example-worlds.md)を参照する。
