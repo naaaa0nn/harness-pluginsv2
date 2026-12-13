@@ -1,0 +1,21 @@
+{
+  "name": "bdd-discovery-and-formulation",
+  "interface": {
+    "displayName": "BDD Discovery and Formulation"
+  },
+  "plugins": [
+    {
+      "name": "bdd-discovery-and-formulation",
+      "source": {
+        "source": "local",
+        "path": "./plugins/bdd-discovery-and-formulation"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "16.0.0"
+    }
+  ]
+}
