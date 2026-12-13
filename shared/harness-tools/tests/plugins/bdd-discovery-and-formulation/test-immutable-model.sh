@@ -32,6 +32,7 @@ rejects() {
 # edit <perl の置換>: 一時ディレクトリの valid.md を書き換える。
 edit() { perl -0pi -e "$1" "$work/m/valid.md"; }
 
+accepts "同梱見本が専用検査を通る" "${checker%/scripts/*}/assets/examples/command-data-model.example.md"
 fresh; accepts "左欄にBDDと業務シナリオを併記した構造の正例" "$work/m/valid.md"
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
@@ -61,7 +62,8 @@ fresh; edit 's/(### `reservation_cancelled_events`[^\n]*\n\n[^\n]*\n)\n\| 列 .*
 fresh; edit 's/(## テーブル定義\n)/$1\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `note` | text |  | メモ |\n/'; rejects "定義の見出しの外の列の表を拒否" "列の表がテーブルの定義の見出しの下に無い" "$work/m/valid.md"
 fresh; edit 's/\| `reason` \| text \|  \|/| `reason` | text | 主キー |/'; rejects "許されないキーの欄を拒否" "列の行が" "$work/m/valid.md"
 fresh; edit 's/(\| `reservation_base_events` \| `reservation_cancelled_events` [^\n]*)/$1\n| `reservations` | `rooms` | 多対1 | 予約した会議室 |/'; rejects "分類にも参照にも無いテーブルを結ぶ関係を拒否" "関係の表のテーブルが分類表にも参照の表にも無い" "$work/m/valid.md"
-fresh; rm "$work/m/valid.assets/model.drawio.svg"; rejects "実在しない図の参照を拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
+fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$work/m/valid.md"; accepts "保存する事実を示す Mermaid 図を置ける" "$work/m/valid.md"
+rm "$work/m/valid.assets/model.drawio.svg"; rejects "実在しない図の参照を拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/`reservation_id`、`guest_name`/' "$work/m/reader.md"; rejects "持ち主の列の表に無い読む列を拒否" "読む列が持ち主の列の表に無い" "$work/m/reader.md"
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
