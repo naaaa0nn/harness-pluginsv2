@@ -2,7 +2,7 @@
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/testing-strategy-validation.XXXXXX") || exit 2
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/verification-strategy-validation.XXXXXX") || exit 2
 trap 'rm -rf "$TMP_ROOT"' EXIT
 failed=0
 

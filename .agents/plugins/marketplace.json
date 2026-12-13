@@ -1,21 +1,21 @@
 {
-  "name": "testing-strategy",
+  "name": "verification-strategy",
   "interface": {
-    "displayName": "Testing Strategy"
+    "displayName": "Verification Strategy"
   },
   "plugins": [
     {
-      "name": "testing-strategy",
+      "name": "verification-strategy",
       "source": {
         "source": "local",
-        "path": "./plugins/testing-strategy"
+        "path": "./plugins/verification-strategy"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "3.3.0"
+      "version": "4.0.0"
     }
   ]
 }

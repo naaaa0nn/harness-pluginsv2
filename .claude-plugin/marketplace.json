@@ -1,15 +1,15 @@
 {
-  "name": "testing-strategy",
+  "name": "verification-strategy",
   "owner": {
     "name": "NaoyaNakamori"
   },
-  "description": "品質リスクからテスト戦略、境界・E2Eシナリオ、探索計画、不変条件の持ち場の表を設計する単一package marketplace",
+  "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
   "plugins": [
     {
-      "name": "testing-strategy",
-      "source": "./plugins/testing-strategy",
-      "description": "リポジトリ全体のテスト戦略と具体的なテスト設計資料を作るskillを提供する",
-      "version": "3.3.0"
+      "name": "verification-strategy",
+      "source": "./plugins/verification-strategy",
+      "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
+      "version": "4.0.0"
     }
   ]
 }
