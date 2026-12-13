@@ -106,7 +106,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.2.1"
+      "version": "6.0.0"
     },
     {
       "name": "react-convention",
@@ -184,7 +184,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.1.1"
+      "version": "6.0.0"
     },
     {
       "name": "write-doc",
