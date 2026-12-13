@@ -6,7 +6,7 @@
 
 ## 場面
 
-申請者が受付結果を確かめると、審査を待てるかが分かる。審査を行うのは選考委員であり、確定した採否と理由は申請者に届いてはじめて、その人の判断に使える。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#申請を審査に回す)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+申請者が受付結果を確かめると、審査を待てるかが分かる。審査を行うのは選考委員であり、確定した採否と理由は申請者に届いてはじめて、その人の判断に使える。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#申請を審査に回す)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BC-003](../../../write-business-collaboration/assets/examples/transfer-of-authority.md)
 
 ### [BDD-UJ-001] 申請者は審査に進んだことを確認できる
 
@@ -19,16 +19,16 @@ Then: 林はR-8が審査に進んだと確認できる。林は採否を待ち�
 ### [BDD-UJ-002] 委員が採択を確定し、申請者が結果と理由を受け取る
 
 ```gherkin
-Given: 会員の林が2026年7月1日10時に計画書を付けて提出した申請R-8は審査待ちである
-When: 7月2日14時に選考委員の岸が調査の実現性を評価してR-8の採択を示す
+Given: 会員の林が2026年7月1日10時に計画書を付けて提出した申請R-8は審査待ちだった。7月2日14時に選考委員の岸がR-8の採択と調査の実現性を評価したという理由を確定した
+When: 林が事務局からR-8の結果の説明を受ける
 Then: 林はR-8の採択と調査の実現性を評価したという理由を受け取り、支援の対象になったと分かる。受付判定と計画書は保たれる
 ```
 
 ### [BDD-UJ-003] 見送りの理由で、審査の結果だと分かる
 
 ```gherkin
-Given: 会員の林が2026年7月1日10時に計画書を付けて提出した申請R-8は審査待ちである
-When: 7月2日14時に選考委員の岸が調査の実現性を低く評価してR-8の見送りを示す
+Given: 会員の林が2026年7月1日10時に計画書を付けて提出した申請R-8は審査待ちだった。7月2日14時に選考委員の岸がR-8の見送りと調査の実現性が低いという理由を確定した
+When: 林が事務局からR-8の結果の説明を受ける
 Then: 林はR-8の見送りと調査の実現性が低いという評価の理由を受け取り、審査の結果だと分かる。受付判定と計画書は保たれる
 ```
 
@@ -38,14 +38,14 @@ Then: 林はR-8の見送りと調査の実現性が低いという評価の理�
 Given: 2026年7月1日10時、林は計画書を付けずに申請R-8を提出した。提出時点の林に会員資格がある
 When: 受付担当の三浦がR-8の受付を判定する
 Then: 林は「計画書なし」で受付を拒まれたと分かり、次回に向けて計画書を用意すべきだと判断できる。R-8の採否は確定しない
-  NOTE: Rule: 応募条件を満たさない理由
+  NOTE: Rule: [応募条件を満たさない理由](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#応募条件を満たさない理由)
     Reason: 提出時点の林に会員資格はあるが、計画書の添付がない
 ```
 
 ## 未達と回復
 
-採否と評価の理由をまだ受け取っていなければ、林は採否を判断できない。受付拒否の理由を受け取った場合は、次回の募集に向けて該当する条件を補えるか確かめる。見送りの場合は、受け取った評価の理由を今後の計画に使える。[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+R-8の採否が確定していても、林に評価理由を伴う結果が届かなければ目的は未達である。事務局が確定済みのR-8を確認できれば、審査をやり直さず説明に使える。受付拒否の理由を受け取った場合は、次回の募集に向けて該当する条件を補えるか確かめる。見送りの場合は、受け取った評価の理由を今後の計画に使える。[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
 
 ## 照合・決定待ち
 
-要照合。委員が確定した結果が申請者に届かないとき、同じ申請番号を使ってどこで確認できるかは選考の合意を照合する。この資料の達成は、結果と理由を実際に受け取れた場面で確かめる。
+未決。R-8の結果が届かないときに林が確かめ直せる経路と担い手は、[業務連携の照合・決定待ち](../../../write-business-collaboration/assets/examples/transfer-of-authority.md#照合決定待ち)で決める。採否が確定した時点と、林が結果と理由を受け取った時点を分けて扱う。

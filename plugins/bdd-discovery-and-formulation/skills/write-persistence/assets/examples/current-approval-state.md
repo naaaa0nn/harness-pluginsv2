@@ -4,11 +4,11 @@
 
 ## 残す事実と時点
 
-現在の申請の状態、担当部署、承認待ちの段階と期限を残せば、次に判断できる役職と最終結果を答えられる。品目と金額は提出時の事実として保つ。各段階で使った過去の状態やカレンダーの復元はこの保証の対象外である。
+現在の申請の状態、担当部署、承認待ちの段階と期限を残せば、次に判断できる役職と最終結果を答えられる。承認時点は調達への引渡しを後から照合するために残す。品目と金額は提出時の事実として保つ。
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-| --- | --- | --- | --- | --- |
-| リソース系 | 業務 | `purchase_requests` | 現在状態 | 承認待ちの担当役職と承認期限 |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| --- | --- | --- | --- |
+| 業務 | `purchase_requests` | 現在状態 | 承認待ちの担当役職と承認期限 |
 
 ## 論理テーブル
 
@@ -19,31 +19,46 @@
 | 列 | 型 | キー | 意味 |
 | --- | --- | --- | --- |
 | `request_id` | 識別子 | PK | 申請番号 |
-| `applicant` | 文字列 |  | 申請者 |
+| `applicant` | 識別子 |  | 申請者の社員識別子 |
 | `department` | 文字列 |  | 提出時の部署 |
 | `item` | 文字列 |  | 品目 |
 | `amount` | 円 |  | 申請金額 |
 | `status` | 文字列 |  | 課長の承認待ち・部長の承認待ち・承認済み・差し戻し済み |
-| `due_on` | 日付 |  | 現在の承認期限。確定後は値なし |
+| `due_on` | 日付 |  | 現在の承認期限。決着後は値なし |
+| `approved_at` | 日時 |  | 承認済みになった時点。承認済み以外は値なし |
 
 ## 保存の保証
 
 #### 業務制約: 承認待ちの担当役職は一つ
 
-承認の申出は確定済みの申請と申出時点の役職の割当てを根拠に判定する。新しい期限を定めるときは[営業日カレンダー](../../../write-business-knowledge/assets/examples/deadline-obligation.md#営業日カレンダーと役職の割当て)から営業日を数える。期限の翌日0時には期限の到来を先に適用し、課長から部長への移行と新しい期限を同じ申請に確定する。期限を過ぎた課長の申出には権限がないと返す。承認が成立した場合は受付と申請番号を返す。[状態不変条件1　承認待ちの担当役職は一つ](../../../write-business-knowledge/assets/examples/deadline-obligation.md)
+承認の申出は確定済みの申請と申出時点の役職の割当てを根拠に判定する。期限の翌日0時には期限の到来を先に適用し、課長から部長への移行と新しい期限を同じ申請に確定する。承認が成立した場合は、受付と申請番号を返し、承認済みの状態と承認時点を一緒に残す。後から承認担当が元の申請番号と承認時点で引渡しを照合できる。照合期限を求めるには、これらの事実に加えて、承認日の翌営業日を確かめる必要がある。[状態不変条件1　承認待ちの担当役職は一つ](../../../write-business-knowledge/assets/examples/deadline-obligation.md)、[BDD-BC-001](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md)
+
+### 所与の読み取り元
+
+| 所与の読み取り元 | 読む事実 | 持ち主 |
+| --- | --- | --- |
+| 営業日カレンダー | 課長の期限の翌日0時に適用する会社の営業日 | 範囲の外: [総務](../../../write-business-knowledge/assets/examples/deadline-obligation.md#営業日カレンダーと役職の割当て) |
+| 役職の割当て | 提出時の所属部署で、承認または差し戻しの申出時に該当役職に就く人 | 範囲の外: [人事](../../../write-business-knowledge/assets/examples/deadline-obligation.md#判定時点) |
+
+総務は期限を求める基準時点に適用できる営業日を、人事は申出時点に有効な役職を示す。確定には、その基準時点に対して有効と確認できた事実を使う。申出後に役職者が交代しても、判定に使うのは申出時点の割当てである。
+
+担当者を確認できなければ申出を拒否する。部長の期限を確認できなければ、期限を伴う部長への移行は確定できない。この間も課長の期限は延びず、期限後の課長の申出を拒否する。[申請を判断する](../../../write-business-knowledge/assets/examples/deadline-obligation.md#申請を判断する)、[部長の承認期限を求められない場合](../../../write-business-knowledge/assets/examples/deadline-obligation.md#部長の承認期限を求められない場合)
 
 ## 根拠とBDDの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-001 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-002 |
 | [BDD-BK-003](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-003 |
 | [BDD-BK-004](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-004 |
+| [BDD-BC-001](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-CDM-001 |
 
 ## 照合・決定待ち
 
-該当なし。ここで扱う保証に関して、照合・決定を待つ論点はない。
+**未決。** 部長の期限を確認できない間の担当と申請者への案内、およびカレンダー・役職割当ての遡及訂正を受けた確定済みの期限・判断の扱いは、購買承認の責任者の判断を待つ。訂正前の判断を説明する保証が決まれば、当時の役職やカレンダーの根拠をどこまで残すかが変わる。[部長の承認期限を求められない場合](../../../write-business-knowledge/assets/examples/deadline-obligation.md#部長の承認期限を求められない場合)、[遷移制約](../../../write-business-knowledge/assets/examples/deadline-obligation.md#遷移制約)
+
+**未決。** 営業日の変更後に受領の照合期限を求め直す場合は、[業務連携の照合・決定待ち](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md#照合決定待ち)で定めるカレンダーの適用時点に従う。
 
 ## 物理設計への申し送り
 
@@ -54,9 +69,9 @@
 ### [BDD-CDM-001] 期限の日の承認が現在の状態になる
 
 ```gherkin
-Given: 田中が2026年6月1日に総務部から提出したP-0001は2026年6月5日が期限で、鈴木は総務部の課長である。
+Given: 田中（申請者の識別子はE-001）が2026年6月1日に総務部から提出したP-0001は課長の承認待ちで、期限は2026年6月5日である。鈴木（E-002）は総務部の課長である。
 When: 2026年6月5日 23:59に鈴木がP-0001を承認する。
-Then: 承認が確定し、鈴木に受付とP-0001を返す。品目と金額は保つ。
+Then: 承認済みの状態と2026年6月5日23:59の承認時点が一緒に確定する。鈴木に受付とP-0001を返す。品目と金額は保つ。
 ```
 
 #### データの状態
@@ -65,17 +80,23 @@ Then: 承認が確定し、鈴木に受付とP-0001を返す。品目と金額�
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 | ― |
+
+**所与: 役職の割当て**
+
+| 有効な時点 | 部署 | 役職 | 役職者 |
+| --- | --- | --- | --- |
+| 2026年6月5日 23:59 | 総務部 | 課長 | 鈴木（E-002） |
 
 **After**
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | **承認済み** | **―** |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **承認済み** | **―** | **2026年6月5日 23:59** |
 
 ### [BDD-CDM-002] 課長の期限の翌日には担当役職と期限が一緒に変わる
 
@@ -91,17 +112,23 @@ Then: P-0001は部長の承認待ちになり、期限は2026年6月12日にな�
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 | ― |
+
+**所与: 営業日カレンダー**
+
+| 基準時点 | 以後の最初の五営業日 |
+| --- | --- |
+| 2026年6月6日 00:00 | 2026年6月8日、9日、10日、11日、12日 |
 
 **After**
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | **部長の承認待ち** | **2026年6月12日** |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **部長の承認待ち** | **2026年6月12日** | ― |
 
 ### [BDD-CDM-003] 部長の期限の翌日には差し戻しになる
 
@@ -117,25 +144,25 @@ Then: P-0001の差し戻しが確定する。
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |
 
 **After**
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | **差し戻し済み** | **―** |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **差し戻し済み** | **―** | ― |
 
 ### [BDD-CDM-004] 期限の翌日ちょうどに課長が承認しても成立しない
 
 ```gherkin
-Given: 2026年6月6日 00:00の到来を適用済みで、P-0001は部長の承認待ちである。鈴木は総務部の課長である。
+Given: 2026年6月6日 00:00の到来を適用済みで、P-0001は部長の承認待ちである。鈴木（E-002）は総務部の課長である。
 When: 同時刻の鈴木の承認の申出を判定する。
 Then: 現在の担当者に該当しないとして拒否し、P-0001の状態と期限を保つ。
-NOTE: Rule: 承認待ちの担当役職は一つ
+NOTE: Rule: 申請を判断する（BDD-BK-004）
 Reason: 期限の到来を先に適用したため、部長だけが担当する。
 ```
 
@@ -145,14 +172,20 @@ Reason: 期限の到来を先に適用したため、部長だけが担当する
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |
+
+**所与: 役職の割当て**
+
+| 有効な時点 | 部署 | 役職 | 役職者 |
+| --- | --- | --- | --- |
+| 2026年6月6日 00:00 | 総務部 | 課長 | 鈴木（E-002） |
 
 **After**
 
 **`purchase_requests`**
 
-| request_id | applicant | department | item | amount | status | due_on |
-| --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 田中 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 |
+| request_id | applicant | department | item | amount | status | due_on | approved_at |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |

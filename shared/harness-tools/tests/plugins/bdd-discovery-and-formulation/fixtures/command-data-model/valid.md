@@ -4,14 +4,14 @@
 
 ## リソース系とイベント系
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-|---|---|---|---|---|
-| リソース系 | 業務 | `reservations` | 現在状態 | 予約の業務知識 |
-| イベント系 | 業務 | `reservation_base_events` | イベント列 | 予約の業務知識 |
-| イベント系 | 業務 | `reservation_cancelled_events` | イベント列 | 予約取消の業務知識 |
-| イベント系 | 技術 | `cancel_notice_requested_events` | イベント列 | 取消を知らせる要求 |
-| イベント系 | 技術 | `cancel_notice_claimed_events` | イベント列 | 取消を知らせる要求 |
-| イベント系 | 技術 | `cancel_notice_succeeded_events` | イベント列 | 取消を知らせる要求 |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+|---|---|---|---|
+| 業務 | `reservations` | 現在状態 | 予約の業務知識 |
+| 業務 | `reservation_base_events` | イベント列 | 予約の業務知識 |
+| 業務 | `reservation_cancelled_events` | イベント列 | 予約取消の業務知識 |
+| 技術 | `cancel_notice_requested_events` | イベント列 | 取消を知らせる要求 |
+| 技術 | `cancel_notice_claimed_events` | イベント列 | 取消を知らせる要求 |
+| 技術 | `cancel_notice_succeeded_events` | イベント列 | 取消を知らせる要求 |
 
 ## 予約と出来事の関係
 
@@ -93,7 +93,7 @@
 
 ## 業務知識のBDDとの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 |---|---|
 | [BDD-BK-001](../business-knowledge/予約/business-knowledge.md) | 対象外 |
 | [BDD-BK-002](../business-knowledge/予約/business-knowledge.md) | クエリデータモデル |

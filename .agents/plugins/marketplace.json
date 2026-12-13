@@ -109,19 +109,6 @@
       "version": "7.1.0"
     },
     {
-      "name": "pull-request",
-      "source": {
-        "source": "local",
-        "path": "./plugins/pull-request"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools",
-      "version": "8.0.0"
-    },
-    {
       "name": "rdb-design",
       "source": {
         "source": "local",
