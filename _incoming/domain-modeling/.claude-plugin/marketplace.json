@@ -1,0 +1,15 @@
+{
+  "name": "domain-modeling",
+  "owner": {
+    "name": "NaoyaNakamori"
+  },
+  "description": "業務知識と実装の間で判断の持ち主と境界を議論するドメインモデルの叩き台を作るpackageを配布するmarketplace",
+  "plugins": [
+    {
+      "name": "domain-modeling",
+      "source": "./plugins/domain-modeling",
+      "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
+      "version": "9.1.0"
+    }
+  ]
+}
