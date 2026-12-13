@@ -45,13 +45,13 @@ for invalid in BDD-BK-002 BDD-002 BDD-QDM-02; do
 done
 
 fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$doc"; accepts "取得の流れを示す Mermaid 図を置ける" "$doc"
-printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" '.classification"' "$doc"
+printf '\n| 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|\n' >> "$doc"; rejects "分類の表を持つ資料を拒否" '.classification"' "$doc"
 fresh; printf '\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `room_code` | text |  | 会議室 |\n' >> "$doc"; rejects "列の表を持つ資料を拒否" '.columns"' "$doc"
 fresh; edit 's/^## 読むテーブル$/## 予約のテーブルだけを読む/m'; accepts "見出しの文言に依らず目印で読む" "$doc"
 fresh; edit 's/\| \[担当者の確認\]\(journey\.md#担当者の確認\) \| 対象外 \|/| [担当者の確認](journey.md#担当者の確認) | クエリデータモデル |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$doc"
 fresh; edit 's/\| \[予約の確認\]\(journey\.md#予約の確認\) \| BDD-QDM-002 \|/| [予約の確認](journey.md#予約の確認) | BDD-QDM-002、BDD-QDM-007 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-QDM-007 が無い" "$doc"
 fresh; edit 's/\[指定日の予約\]\(calculation\.md#指定日の予約\)/指定日の予約/'; rejects "リンクでない根拠を拒否" "根拠への Markdown リンク" "$doc"
-fresh; edit 's/\[予約の確認\]\(journey\.md#予約の確認\)/[別名](calculation.md#指定日の予約)/'; rejects "同じリンク先の重複を拒否" "根拠のリンク先" "$doc"
+fresh; edit 's/\[予約の確認\]\(journey\.md#予約の確認\)/[別名](calculation.md#指定日の予約)/'; rejects "同じリンク先の重複を拒否" "が二行ある" "$doc"
 fresh; edit 's/^\| 読み取りの根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。取得仕様から直接例を導ける。\n/m'; accepts "表で対応づける根拠が無ければ該当なしの一行を通す" "$doc"
 fresh; edit 's/\| BDD-QDM-001 \|/| BDD-QDM-001、BDD-QDM-002 |/'; accepts "一つの計算から複数BDDへの対応" "$doc"
 fresh; edit 's/^\| \[指定日の予約\][^\n]*\n//m'; accepts "場面だけを根拠にする対応" "$doc"

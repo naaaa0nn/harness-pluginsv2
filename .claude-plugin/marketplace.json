@@ -54,12 +54,6 @@
       "version": "7.1.0"
     },
     {
-      "name": "pull-request",
-      "source": "./plugins/pull-request",
-      "description": "PR の競合調査・解消とレビュー指摘の評価・修正",
-      "version": "8.0.0"
-    },
-    {
       "name": "rdb-design",
       "source": "./plugins/rdb-design",
       "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",

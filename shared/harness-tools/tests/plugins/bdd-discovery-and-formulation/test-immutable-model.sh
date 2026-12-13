@@ -37,27 +37,26 @@ fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$w
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
-fresh; edit 's/^\| 業務知識のBDD [^\n]*\n(?:\|[^\n]*\n)*/該当なし。保存の根拠は合意にあり、対応する業務シナリオはない。\n/m'; accepts "対応する業務シナリオが無ければ該当なしの一行を通す" "$work/m/valid.md"
+fresh; edit 's/^\| 根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。保存の根拠は合意にあり、対応する業務シナリオはない。\n/m'; accepts "対応する業務シナリオが無ければ該当なしの一行を通す" "$work/m/valid.md"
 fresh; accepts "持ち主を参照する資料との組の正例" "$work/m/valid.md" "$work/m/reader.md"
 fresh; accepts "条件付きNULL・状態・削除フラグを含むだけでは拒まない" "$work/m/conditional-null.md"
 fresh; edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "列名が契約と違う分類表を拒否" "分類表が0個ある" "$work/m/valid.md"
-fresh; edit 's/\| 現在状態 \|/| イベント列 |/'; rejects "リソース系でイベント列を選んだ分類を拒否" "リソース系の論理テーブルに対し、分類表の「保存表現」列でイベント列を選択している" "$work/m/valid.md"
 fresh; rejects "性質が派生のテーブルを拒否" "許可値ではない: 派生" "$work/m/derived.md"
 fresh; rejects "未分類のテーブルを拒否" "定義したテーブルが分類表にも参照の表にも無い" "$work/m/unclassified.md"
 fresh; edit 's/`occurred_at` \| timestamptz \|  \| 要求した時点/`requested_at` | timestamptz |  | 要求した時点/'; rejects "occurred_at の無い技術イベントを拒否" "occurred_at の列が無い" "$work/m/valid.md"
 fresh; edit 's/(\| `reason` \| text \|  \| 取消の理由 \|)/$1\n| `occurred_at` | timestamptz |  | 取り消した時点 |/'; rejects "occurred_at を持つ詳細イベントを拒否" "詳細イベントが occurred_at の列を持つ" "$work/m/valid.md"
 fresh; edit 's/(\| `reason` \| text \|  \| 取消の理由 \|)/$1\n| `cancelled_at` | timestamptz |  | 取り消した時点 |/'; accepts "名前が _at で終わるだけの詳細イベントの列は拒まない" "$work/m/valid.md"
 fresh; edit 's/(\| `occurred_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "名前が _at で終わるだけの基底イベントの列は拒まない" "$work/m/valid.md"
-fresh; edit 's/reservation_base_events/reservation_header/g'; rejects "_events で終わらないイベント表を拒否" "_eventsで終わらない" "$work/m/valid.md"
+fresh; edit 's/reservation_base_events/reservation_header/g'; rejects "_events で終わらないイベント表を拒否" "_events で終わらない" "$work/m/valid.md"
 fresh; edit 's/\n\| `version` \| bigint \|  \| 予約の中の順序 \|//'; rejects "version の無い基底イベントを拒否" "基底イベントに適用後のバージョン version が無い" "$work/m/valid.md"
 fresh; edit 's/\n\| `current_version` [^\n]*//'; accepts "導出した現在のバージョンを論理リソースに要求しない" "$work/m/valid.md"
 fresh; edit 's/\n\| `status` \| text \|  \| いまの状態 \|//'; accepts "導出した現在状態を論理リソースに要求しない" "$work/m/valid.md"
-fresh; edit 's/\n\| `reservations` \| `reservation_base_events` [^\n]*//'; rejects "リソースと結ばれていない基底イベントを拒否" "リソース系・業務のテーブルと結ばれていない" "$work/m/valid.md"
-fresh; edit 's/\n\| イベント系 \| 技術 \| `cancel_notice_succeeded_events`[^\n]*//; s/\n### `cancel_notice_succeeded_events`.*?(?=\n## )//s'; accepts "要求と完了の形を一律に強制しない" "$work/m/valid.md"
+fresh; edit 's/\n\| `reservations` \| `reservation_base_events` [^\n]*//'; rejects "リソースと結ばれていない基底イベントを拒否" "イベント列以外で保存する業務のテーブルと結ばれていない" "$work/m/valid.md"
+fresh; edit 's/\n\| 技術 \| `cancel_notice_succeeded_events`[^\n]*//; s/\n### `cancel_notice_succeeded_events`.*?(?=\n## )//s'; accepts "要求と完了の形を一律に強制しない" "$work/m/valid.md"
 fresh; edit 's/\n\| `version` \| bigint \|  \| 要求の中の回収の順序 \|//'; accepts "回収のバージョンを一律に強制しない" "$work/m/valid.md"
 fresh; edit 's/(\| `reason` \| text \|  \| 取消の理由 \|)/$1\n| `refund_due_on` | date |  | 返金の期限 |/'; accepts "詳細イベントの日付の列は拒まない" "$work/m/valid.md"
 fresh; edit 's/^## リソース系とイベント系$/## 予約は現在状態、出来事はイベント列で残す/m; s/^## 予約と出来事の関係$/## 予約と二つのイベント表/m'; accepts "見出しの文言に依らず目印で読む" "$work/m/valid.md"
-fresh; printf '\n| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|---|\n' >> "$work/m/valid.md"; rejects "分類の表が二つある資料を拒否" "分類表が2個ある" "$work/m/valid.md"
+fresh; printf '\n| 性質 | 論理テーブル | 保存表現 | 根拠 |\n|---|---|---|---|\n' >> "$work/m/valid.md"; rejects "分類の表が二つある資料を拒否" "分類表が2個ある" "$work/m/valid.md"
 fresh; edit 's/(### `reservation_cancelled_events`[^\n]*\n\n[^\n]*\n)\n\| 列 .*?\n(?=\n### )/$1/s'; rejects "列の表の無いテーブルを拒否" "分類したテーブルに列の表が無い" "$work/m/valid.md"
 fresh; edit 's/(## テーブル定義\n)/$1\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `note` | text |  | メモ |\n/'; rejects "定義の見出しの外の列の表を拒否" "列の表がテーブルの定義の見出しの下に無い" "$work/m/valid.md"
 fresh; edit 's/\| `reason` \| text \|  \|/| `reason` | text | 主キー |/'; rejects "許されないキーの欄を拒否" "列の行が" "$work/m/valid.md"
@@ -69,13 +68,13 @@ fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
 [ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "まだ無い持ち主は未確認として報告し、合否に数えない" || fail "まだ無い持ち主の扱い（exit ${status}）"
 fresh; perl -0pi -e 's/reservation_base_events/room_base_events/g' "$work/m/derived.md"; accepts "残りの引数の資料の違反では判定する資料を落とさない" "$work/m/valid.md" "$work/m/derived.md"
-fresh; edit 's/(\| リソース系 \| 業務 \| `reservations` [^\n]*\n)/$1| リソース系 | 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `external_subject` | text | PK | 外部の認証の識別子 |\n| `user_id` | uuid |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
-fresh; perl -0pi -e 's/(\| リソース系 \| 業務 \| `entries`[^\n]*\n)/$1| リソース系 | 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `reservation_id` | uuid | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
+fresh; edit 's/(\| 業務 \| `reservations` [^\n]*\n)/$1| 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `external_subject` | text | PK | 外部の認証の識別子 |\n| `user_id` | uuid |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
+fresh; perl -0pi -e 's/(\| 業務 \| `entries`[^\n]*\n)/$1| 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `reservation_id` | uuid | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
 rejects "残りの引数の資料も同じテーブルを分類していれば判定する資料で拒否" "同じテーブルをほかの資料も分類している" "$work/m/valid.md" "$work/m/reader.md"
 fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
 fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | BDD-CDM-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-CDM-009 が無い" "$work/m/valid.md"
-fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | クエリデータモデル |/; s/BDD-BK-002/BDD-BK-0001/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "業務知識の BDD-BK-0001 が二行ある" "$work/m/valid.md"
-fresh; edit 's/BDD-BK-002/BDD-BK-000/'; rejects "番号が0の業務知識の BDDを拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | クエリデータモデル |/; s/BDD-BK-002/BDD-BK-0001/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "根拠の BDD-BK-0001 が二行ある" "$work/m/valid.md"
+fresh; edit 's/BDD-BK-002/BDD-BK-000/'; rejects "番号が0の業務知識の BDDを拒否" "BDD の根拠に資料と有効な ID が必要" "$work/m/valid.md"
 fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-BK-003 |/'; rejects "右欄の業務知識の IDを拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
 fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-CDM-101 |/'
 cat >> "$work/m/valid.md" <<'EOF'
@@ -109,8 +108,8 @@ for invalid in BDD-BK-001 BDD-001 BDD-CDM-01; do
   fresh; perl -0pi -e "s/BDD-CDM-001/$invalid/" "$work/m/technical-only.md"
   rejects "永続化の見出しで $invalid を拒否" "BDD の見出しが" "$work/m/technical-only.md"
 done
-for invalid in BDD-CDM-001 BDD-001 BDD-BK-01; do
-  fresh; edit "s/BDD-BK-001/$invalid/"; rejects "業務知識を指す左欄で $invalid を拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
+for invalid in BDD-001 BDD-BK-01; do
+  fresh; edit "s/BDD-BK-001/$invalid/"; rejects "根拠を指す左欄で $invalid を拒否" "BDD の根拠に資料と有効な ID が必要" "$work/m/valid.md"
 done
 fresh; perl -0pi -e 's/\z/
 ### [BDD-CDM-001] 重複した見出し
@@ -124,7 +123,7 @@ output=$(python3 "$checker" check-set "$work/m/valid.md" "$work/m/reader.md" 2>&
 [ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "複数資料の検査でも持ち主の欠けは未確認にとどめる" || fail "複数資料の未確認（exit ${status}）"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"; rejects "持ち主の資料があるのに残った未定を拒否" "持ち主の資料があるのに「未定」のまま残っている" "$work/m/reader.md"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/' "$work/m/reader.md"; rejects "未定の参照を関係の表に載せた資料を拒否" "読む列が「未定」の参照を関係の表に載せている" "$work/m/reader.md"
-fresh; edit 's/(\| イベント系 \| 技術 \| `cancel_notice_succeeded_events`[^\n]*\n)/$1| イベント系 | 技術 | `cancel_notice_batch_completed_events` | イベント列 | 取消を知らせる要求 |\n/; s/(### `reservations`)/### `cancel_notice_batch_completed_events`（単位の完了）\n\n単位を終えた事実。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `batch_id` | uuid | PK | 単位 |\n| `occurred_at` | timestamptz |  | 終えた時点 |\n\n$1/'; accepts "単位の集合を別表に置かない型を許す" "$work/m/valid.md"
+fresh; edit 's/(\| 技術 \| `cancel_notice_succeeded_events`[^\n]*\n)/$1| 技術 | `cancel_notice_batch_completed_events` | イベント列 | 取消を知らせる要求 |\n/; s/(### `reservations`)/### `cancel_notice_batch_completed_events`（単位の完了）\n\n単位を終えた事実。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `batch_id` | uuid | PK | 単位 |\n| `occurred_at` | timestamptz |  | 終えた時点 |\n\n$1/'; accepts "単位の集合を別表に置かない型を許す" "$work/m/valid.md"
 fresh; edit 's/(\| `reason` \| text \|  \| 取消の理由 \|)/$1\n| `room_code` | text |  | 会議室 |/'
 output=$(python3 "$checker" check "$work/m/valid.md" 2>&1); status=$?
 [ "$status" -eq 0 ] && rg -F '"warning": "reservations.room_code"' <<< "$output" >/dev/null && pass "リソースと詳細イベントの同じ名前の列は警告にとどめる" || fail "写しの警告（exit ${status}）"

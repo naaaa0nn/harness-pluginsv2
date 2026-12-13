@@ -2,9 +2,9 @@
 
 ## リソース系とイベント系
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-|---|---|---|---|---|
-| リソース系 | 派生 | `reservation_base_events` | 派生 | 予約の業務知識 |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+|---|---|---|---|
+| 派生 | `reservation_base_events` | 派生 | 予約の業務知識 |
 
 ## テーブル定義
 
@@ -22,7 +22,7 @@
 
 ## 業務知識のBDDとの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 |---|---|
 | [BDD-BK-001](../business-knowledge/予約/business-knowledge.md) | 対象外 |
 | [BDD-BK-002](../business-knowledge/予約/business-knowledge.md) | クエリデータモデル |

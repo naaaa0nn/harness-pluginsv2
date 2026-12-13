@@ -98,8 +98,72 @@ class AuditRegressions(unittest.TestCase):
                         path.write_text(original)
 
     def test_mapping_header_spacing(self):
-        self.mutate(self.cdm, "| 業務知識のBDD | この資料のBDD |", "|業務知識のBDD|この資料のBDD|")
+        self.mutate(self.cdm, "| 根拠 | この資料のBDD |", "|根拠|この資料のBDD|")
         self.check("CDM", self.cdm)
+
+    def test_persistence_checks_id_from_another_responsibility(self):
+        (self.cdm.parent / "handoff.md").write_text("## [BDD-BC-001] 受領する\n")
+        self.mutate(
+            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
+            "[BDD-BC-009](handoff.md)",
+        )
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.", detail="BDD-BC-009 が無い")
+        self.mutate(self.cdm, "BDD-BC-009", "BDD-BC-001")
+        self.check("CDM", self.cdm)
+
+    def test_persistence_rejects_the_previous_mapping_header(self):
+        self.mutate(self.cdm, "| 根拠 | この資料のBDD |", "| 業務知識のBDD | この資料のBDD |")
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping")
+
+    def test_persistence_rejects_classification_with_series(self):
+        self.check("CDM", self.delivery)
+        self.mutate(
+            self.delivery, "| 性質 | 論理テーブル | 保存表現 | 根拠 |",
+            "| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |",
+        )
+        self.check("CDM", self.delivery, status=1, diagnostic=".classification")
+
+    def test_persistence_reports_unreadable_bdd_source_as_unverified(self):
+        self.mutate(
+            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
+            "[BDD-BC-001](missing.md)",
+        )
+        records = self.check("CDM", self.cdm)
+        self.assertEqual(records[0]["unverified"], str(self.cdm.parent / "missing.md"))
+        self.assertEqual(records[-1]["unverified"], 1)
+
+    def test_persistence_accepts_non_bdd_source(self):
+        self.mutate(
+            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
+            "[営業日の契約](contracts.md#営業日の定義)",
+        )
+        self.check("CDM", self.cdm)
+
+    def test_same_section_reached_by_two_local_paths(self):
+        for identifier, link in (
+            ("BDD-BK-001", "contracts.md#営業日の定義"),
+            ("BDD-BK-002", "./contracts.md#営業日の定義"),
+        ):
+            self.mutate(
+                self.cdm, f"[{identifier}](../business-knowledge/予約/business-knowledge.md)",
+                f"[契約]({link})",
+            )
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.", detail="が二行ある")
+        self.mutate(self.cdm, "./contracts.md#営業日の定義", "contracts.md#休日の決定")
+        self.check("CDM", self.cdm)
+
+    def test_persistence_rejects_ambiguous_given_source(self):
+        header = "| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n"
+        rows = (
+            "| 営業日カレンダー | 営業日 | 範囲の外: [営業日](a.md) |\n"
+            "| 営業日カレンダー | 営業日 | 範囲の外: [休日](b.md) |\n"
+        )
+        heading = "### [BDD-CDM-001]"
+        self.mutate(self.delivery, heading, header + rows + "\n" + heading)
+        self.check("CDM", self.delivery, status=1, diagnostic=".given_sources.")
+        self.mutate(self.delivery, "| 営業日カレンダー | 営業日 | 範囲の外: [休日](b.md) |",
+                    "| 休業日の告知 | 臨時休業日 | 範囲の外: [休日](b.md) |")
+        self.check("CDM", self.delivery)
 
     def test_detail_needs_its_base_relationship_when_declared(self):
         relation = "| `reservation_base_events` | `reservation_cancelled_events` | 1対0か1 | 取消の事実 |\n"
@@ -116,6 +180,34 @@ class AuditRegressions(unittest.TestCase):
         )
         self.mutate(self.qdm, "## 読み取りの根拠との対応", header + rows + "\n## 読み取りの根拠との対応")
         self.check("QDM", self.qdm, status=1, diagnostic=".given_sources.")
+
+    def test_given_snapshot_requires_a_declared_source_and_readable_rows(self):
+        declaration = (
+            "| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n"
+            "| 営業日カレンダー | 営業日 | 範囲の外: [営業日](calendar.md) |\n\n"
+        )
+        snapshot = "**所与:  営業日カレンダー**\n\n| 営業日 |\n|---|\n| 6月8日 |\n\n"
+        for kind, path in (("CDM", self.delivery), ("QDM", self.qdm)):
+            with self.subTest(kind=kind):
+                original = path.read_text()
+                with_snapshot = original.replace("**Before**\n\n", "**Before**\n\n" + snapshot, 1)
+                self.assertNotEqual(original, with_snapshot)
+                try:
+                    path.write_text(with_snapshot)
+                    self.check(kind, path, status=1, detail="所与の読み取り元の表に無い")
+
+                    valid = declaration + with_snapshot
+                    path.write_text(valid)
+                    self.check(kind, path)
+
+                    path.write_text(valid.replace("| 6月8日 |", "| 6月8日 | 余分な値 |", 1))
+                    self.check(kind, path, status=1, detail="Before の表を読み取れない")
+
+                    if kind == "CDM":
+                        path.write_text(declaration + original.replace("**After**\n\n", "**After**\n\n" + snapshot, 1))
+                        self.check(kind, path, status=1, diagnostic=".After.所与.")
+                finally:
+                    path.write_text(original)
 
     def test_query_result_requires_table_rows(self):
         self.mutate(self.qdm, "|---|---|\n| A | R-2 |\n| B | R-1 |\n", "")
