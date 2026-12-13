@@ -106,7 +106,7 @@
       "source": "./plugins/write-doc",
       "description": "素材からMarkdown資料を直接執筆して保存する",
       "category": "Productivity",
-      "version": "16.1.0"
+      "version": "16.1.1"
     }
   ]
 }
