@@ -5,7 +5,7 @@
 入力: 標準入力の Markdown 本文と --source で指定する業務知識資料。
 合格述語: 要素・関係の表が契約の列で一つずつあり、要素の識別子と名前が空でなく識別子が一意で所定の形を満たし、種別と関係の種類が許容値で、関係の両端が宣言済みで、本文中の BDD 参照が業務知識資料に存在し、Mermaid ブロックが無い。
 失敗時の診断: 標準エラーへ違反を1行ずつ出し、終了コード2。
-正例: assets/templates/domain-model.md、assets/examples/domain-model.example.md、tests/fixtures/library-lending/domain-model.md、設計候補の仮名や業務知識に未記載のクラスを含む資料。
+正例: assets/templates/domain-model.md、assets/examples/domain-model.example.md、共通テスト領域の domain-modeling の fixtures/library-lending/domain-model.md、設計候補の仮名や業務知識に未記載のクラスを含む資料。
 反例: 表の欠落・不正な列/識別子/種別（ドメインサービスを含む）/関係の種類・未宣言要素への関係・未知の BDD 参照・Mermaid ブロック。
 意味評価として残す範囲: 図と表の一致、仮説が明示されているか、境界や責務、型の選択、業務上の妥当性と十分性。
 

@@ -9,7 +9,7 @@
 合格述語: package 共有の document.check の述語（H1 と冒頭の本文と H2、Mermaid が無い、図のファイルが
   <資料名>.assets/ に実在し draw.io の定義を埋め込んでいる）。
 失敗時の診断: 標準エラーに `FAIL: <理由>` を1件。終了コード 2。
-正例: tests/fixtures/requirements-discovery.md、tests/fixtures/non-functional-requirements.md。
+正例: 共通テスト領域の system-design の fixtures/requirements-discovery.md、fixtures/non-functional-requirements.md。
 反例: tests/test_check.py の負例（H1 が無い、冒頭の本文が無い、Mermaid、無い図、定義を埋め込んでいない図、
   別の置き場の図）。
 意味評価として残す範囲: 要件と手段の分け方、事実と決定と推定と未決の書き分け、数値の出し方と時間窓、

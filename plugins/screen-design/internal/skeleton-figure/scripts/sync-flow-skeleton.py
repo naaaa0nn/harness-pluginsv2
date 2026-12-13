@@ -14,7 +14,7 @@
   2. `skeleton` が指すファイルが実在し、名前が `.drawio.svg` で終わる
   3. 置き換えた後の style の `image=` は `data:image/svg+xml,<元のファイルの base64>` と一致する
 失敗時の診断: 違反した object の id と理由。失敗したらファイルを書き換えない
-正例: test-package.py の、画面の骨組みを取り込んだ動線の骨組み
+正例: 共通テスト領域の screen-design の test_skeleton_documents.py の、画面の骨組みを取り込んだ動線の骨組み
 反例: `skeleton` が無い定義、指す図が無い、子の mxCell が無い
 意味評価として残す範囲: どの画面のどの状態を取り込むか、矢印の引き方、動線と本文の対応
 

@@ -82,6 +82,10 @@ class PackageContractTests(unittest.TestCase):
         self.edit_json("plugins/one/.codex-plugin/plugin.json", lambda data: data.update(version="2.0.0"))
         self.validate("manifest（名前・version・skills・metadata.harness）が一致しない")
 
+    def test_distributed_license_matches_repository_license(self):
+        self.write("plugins/one/LICENSE", "different license\n")
+        self.validate("ルートのライセンス本文と一致しない")
+
     def test_dangling_documented_script(self):
         self.append("```bash\npython3 scripts/missing.py\n```\n")
         self.validate("実行先が存在しない")

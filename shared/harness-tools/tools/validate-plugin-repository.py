@@ -77,7 +77,9 @@ def validate_internal(package: Path, internal_name: str) -> bool:
     return True
 
 
-def validate_package(repository: Path, identity: tuple[str, str, str], marketplace: str) -> None:
+def validate_package(
+    repository: Path, identity: tuple[str, str, str], marketplace: str, license_text: bytes,
+) -> None:
     name, version, source = identity
     package = repository / relative(source, f"{name} source")
     if package.is_symlink() or not package.is_dir():
@@ -86,8 +88,8 @@ def validate_package(repository: Path, identity: tuple[str, str, str], marketpla
         if path.is_symlink():
             fail(f"package の中に symlink がある: {path}")
     license_path = package / "LICENSE"
-    if not license_path.is_file() or not license_path.stat().st_size:
-        fail(f"配布物の LICENSE が無いか空: {license_path}")
+    if not license_path.is_file() or license_path.read_bytes().rstrip() != license_text:
+        fail(f"配布物の LICENSE がルートのライセンス本文と一致しない: {license_path}")
 
     manifests = [load_object(package / f".{rt}-plugin/plugin.json", f"{name} {rt} manifest") for rt in RUNTIMES]
     compared = []
@@ -277,8 +279,12 @@ def validate_payload(package: Path) -> None:
 def validate_repository(repository: Path) -> None:
     if not repository.is_absolute() or not repository.is_dir():
         fail(f"repository は実在する絶対パスで渡す: {repository}")
-    if not (repository / "LICENSE").is_file() or (repository / "LICENSE").is_symlink():
-        fail(f"repository の LICENSE が無いか symlink: {repository}")
+    license_path = repository / "LICENSE"
+    if not license_path.is_file() or license_path.is_symlink():
+        fail(f"repository の LICENSE が無いか symlink: {license_path}")
+    license_text = license_path.read_bytes().rstrip()
+    if not license_text:
+        fail(f"repository の LICENSE が空: {license_path}")
     name, entries = matching_catalogs(repository)
     plugins = repository / "plugins"
     if not plugins.is_dir() or plugins.is_symlink():
@@ -292,7 +298,7 @@ def validate_repository(repository: Path) -> None:
     if paths != registered:
         fail(f"marketplace の登録漏れ={sorted(paths - registered)}、存在しない配布元={sorted(registered - paths)}")
     for identity in entries:
-        validate_package(repository, identity, name)
+        validate_package(repository, identity, name, license_text)
     print(f"配布契約: {len(entries)} plugin 合格")
 
 

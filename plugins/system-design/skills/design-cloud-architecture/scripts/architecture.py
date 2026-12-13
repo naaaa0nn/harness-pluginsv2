@@ -8,7 +8,7 @@
 合格述語: package 共有の document.check の述語（H1 と冒頭の本文と H2、Mermaid が無い、図のファイルが
   <資料名>.assets/ に実在し draw.io の定義を埋め込んでいる）に加え、題名のすぐ下に構成図がある。
 失敗時の診断: 標準エラーに `FAIL: <理由>` を1件。終了コード 2。
-正例: tests/fixtures/cloud-architecture.md。
+正例: 共通テスト領域の system-design の fixtures/cloud-architecture.md。
 反例: tests/test_check.py の負例（題名の下に構成図が無い、Mermaid の構成図、無い図、定義を埋め込んでいない図）。
 意味評価として残す範囲: 利用者が指定したプロバイダーと構成の一致、選んだ理由と比べた候補の妥当性、
   障害時の振る舞い、図が判断に効く境界と流れを示しているか、図と本文の名前の一致。

@@ -19,7 +19,7 @@
   区切ったものか 対象外・未決 で、右に書いた BDD はこの資料の「### [BDD-<番号>]」の見出しにある。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
-正例: repository の scripts/fixtures/query-data-model/valid.md（持ち主は scripts/fixtures/command-data-model/valid.md）。
+正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/query-data-model/valid.md（持ち主は fixtures/command-data-model/valid.md）。
 反例: scripts/test-query-model.sh の、持ち主の列の表に無い列、読むテーブルの表に無いテーブル、持ち主が分類していないテーブル、
   取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の表を持つ資料、列の表を持つ資料、Mermaid のブロックを持つ資料、リンクでない根拠、根拠の重複、
   対応の表の欠け、許されない対応の欄、この資料に無い BDD を指す対応。
