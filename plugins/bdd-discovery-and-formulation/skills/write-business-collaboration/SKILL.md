@@ -7,8 +7,28 @@ description: 複数の業務責任の間で、何を前提に誰が何を引き�
 
 確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って受け取る。責任の境界、引受けのきっかけ、期限や途中の結果で変わる保証は[五つの資料の境界から業務連携の知識](../../internal/knowledge/SKILL.md#五つの資料の境界)をたどって照合する。
 
-[テンプレート](assets/templates/business-collaboration.md)に沿って書き、引受けや結果が切り替わる場面を BDD にする。書き方は[見本](assets/examples/business-collaboration.example.md)を参照する。BDD の ID は `BDD-BC` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
+[テンプレート](assets/templates/business-collaboration.md)に沿って書き、引受けや結果が切り替わる場面を BDD にする。BDD の ID は `BDD-BC` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
 主体、前提、結果、期限が根拠から確定しない箇所は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。照合で足りるか、約束の持ち主の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
+
+## 見本
+
+分ける条件が合う見本だけを読み、判断の確かめ方を使う。見本固有の条件や結果は写さない。
+
+| 分ける条件 | 題材 | 見本 |
+|---|---|---|
+| 別の責任が保証する識別結果を、自分が確定する約束の前提にする | 図書館の貸出 | [貸出時に使える識別結果](assets/examples/verified-fact.md) |
+| 依頼の到達で引受けと期限が始まり、未受領と受領後の無応答で回復を担う人が変わる | 購買申請の承認 | [到達の確認と回答期限](assets/examples/receipt-and-deadline.md) |
+| 前の依頼の回答が遅れて届くか再度届き、到着順では適用先を決められない | 倉庫の出荷と集荷 | [回答を適用する明細](assets/examples/response-identity.md) |
+| 一括で依頼しても引受けは明細単位で、一部の不成立や未確認が残る | 倉庫の出荷と集荷 | [明細ごとの引渡しと残りの確認](assets/examples/partial-fulfillment.md) |
+| 独立して確定する事実が同じ対象についてそろうと、次の判断に進める | 講座の予約 | [定員の確定と受付開始](assets/examples/composed-guarantees.md) |
+| 前の責任が案件を渡せる状態にすると、次の責任に別の判断を確定する権限が生まれる | 研究助成の選考 | [審査に渡す条件と採否の権限](assets/examples/transfer-of-authority.md) |
+| 相手の事実は参照だけに使い、別の約束の条件を持ち込むと閲覧できる範囲が変わる | 部署宛てのお知らせ | [閲覧と通知に使う条件](assets/examples/read-without-transfer.md) |
+| 引渡し後の訂正を反映する判断と、引渡し時の説明とで使う事実が異なる | 部署宛てのお知らせ | [説明に使う時点](assets/examples/correction-after-handoff.md) |
+| 次の責任が引き受けた仕事の途中で元の定義が更新されても、開始時に受け取った内容を使い続ける | 申込フォームの定義 | [回答中に使う版](assets/examples/retain-started-version.md) |
+
+## 完了条件
+
+保存先の絶対パスを [業務連携の検査](scripts/business_collaboration.py) の `check` に渡し、BDD の番号、Gherkin の構造、他の資料の BDD への参照を検査する。
 
 確定した約束から BDD の結果を導けることを読み、関連資料がある場合は利用者の目的や保存・照会で観測できる事実とも照合する。
