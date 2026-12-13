@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """保存された業務知識の見出し、記法、参照を検査する。
 
-基準資料: 同梱の assets/templates/business-knowledge.md と references/judgment.md。
+基準資料: 同梱の assets/templates/business-knowledge.md。
 入力: check は資料のパス一本、check-set は照合する資料のパス一本以上。
 合格述語:
   表題を置かず、テンプレートと同じ章を同じ順に置く。固定の小見出し、概念ごとの
