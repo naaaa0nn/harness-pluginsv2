@@ -17,7 +17,7 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "screen-design",
+      "marketplace": "harness-plugins",
       "internalPlugins": {
         "skeleton-figure": "./internal/skeleton-figure"
       }
