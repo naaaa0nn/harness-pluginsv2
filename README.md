@@ -46,11 +46,11 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-**すでにある事実・要求・合意を確かめるなら `discover`、まだない答えを選ぶなら `decide`、合意を資料にするなら `write-*` を選ぶ。** いずれも `bdd-discovery-and-formulation` の入口で、問いに応じて使える。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+**すでにある事実・要求・合意を確かめるなら `discover`、少数の原則で一貫した答えを決めるなら `decide`、確定した答えを資料にするなら `write-*` を選ぶ。** いずれも `bdd-discovery-and-formulation` の入口で、問いに応じて使える。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた約束を、設計と実装へ渡す
 
-矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。両向きの矢印は、一つの対話で事実の確認と選択を行き来できることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
+矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。両向きの矢印は、一つの対話で事実の確認と決定を行き来できることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
 
 ```mermaid
 flowchart TD
@@ -59,10 +59,10 @@ flowchart TD
     A["業務の目的や依頼の断片"]
     subgraph BDD["bdd-discovery-and-formulation"]
         X["discover<br/>すでにある答えを確かめる"]
-        C["decide<br/>持ち主が答えを選ぶ"]
+        C["decide<br/>原則から答えを導く"]
         B["write-*<br/>業務知識・業務連携・ユースケース"]
         L["write-*<br/>永続化・照会"]
-        X <-->|事実・選ぶ論点| C
+        X <-->|根拠と論点| C
     end
     D["domain-modeling<br/>責務と整合性の境界"]
     DB["rdb-design<br/>制約・索引・トランザクション"]
@@ -73,9 +73,9 @@ flowchart TD
     E["verification-strategy<br/>変更の検証"]
 
     A -->|確かめたい問い| X
-    A -->|選びたい問い| C
-    A -->|合意と根拠| B
-    A -->|合意と根拠| L
+    A -->|決めたい問い| C
+    A -->|確定した答えと根拠| B
+    A -->|確定した答えと根拠| L
     P -.->|価値仮説と対象利用者| R
     P -.->|利用者が渡す価値仮説| BDD
     R -.->|利用者が渡す要求資料| BDD
@@ -104,7 +104,7 @@ flowchart TD
 | [`product-planning`](plugins/product-planning/README.md) | 課題発見 `discover-hidden-problem`、目指す方向 `set-product-north-star`、戦略 `set-product-strategy` | 具体的な出来事、顧客理解、価値仮説、確定した North Star | 課題と価値仮説、North Star、戦略 | — |
 | [`grill`](plugins/grill/README.md) | 題材を問わず、見えている成果を変える選択を推奨付きで詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
 | [`system-design`](plugins/system-design/README.md) | 要件と非機能要件 `discover-requirements`、クラウド構成 `design-cloud-architecture` | 依頼と根拠資料。構成設計には要件、論理設計、指定クラウド、運用・予算制約 | 要件、非機能要件、インフラ構成とその判断理由 | `product-planning` の価値仮説、`bdd-discovery-and-formulation` の業務用語や論理設計 |
-| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。執筆には合意と根拠 | 根拠のある既存の答え、持ち主の決定、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
+| [`bdd-discovery-and-formulation`](plugins/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`domain-modeling`](plugins/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、索引、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
 | [`formal-verification`](plugins/formal-verification/README.md) | 手法選択 `choose-formal-method`、モデルでの検証 `verify-with-alloy`・`verify-with-quint`、同じ検査の高速化 `speed-up-formal-verification` | 守る性質、業務規則、保存の保証、対象モデル | 手法の判断、モデルと例・反例、前提と探索範囲、同条件での計測 | `bdd-discovery-and-formulation` の業務知識・永続化 |
