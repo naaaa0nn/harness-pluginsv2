@@ -24,7 +24,6 @@
   持ち主の資料があるのに「未定」が残っていれば違反である。判定する資料が分類したテーブルを、残りの引数の資料が分類していない。
   基底イベント規約を宣言した資料では、同じ基底イベントに結ばれた業務リソースと詳細イベントに、キーでない同名の列があれば警告を出す。
   残りの引数の資料そのものの違反は判定しない。
-  分類表で性質「業務」のテーブルがあれば対応の表は一つ、全テーブルが技術なら任意。
   対応の表を置いた場合、その見出し行が「業務知識のBDD | この資料のBDD」で、各行の左は業務知識へのリンクと BDD-BK の資料内 ID。リンク先を読めれば ID の実在を照合する。
   右は BDD-CDM-<3桁以上の番号> を「、」で区切ったもの・対象外・クエリデータモデルのいずれかである。
   この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
@@ -406,12 +405,12 @@ def find_copies(model: Model) -> list[dict]:
     return warnings
 
 
-def check_mapping(path, prose, own, problems, unverified, *, required):
+def check_mapping(path, prose, own, problems, unverified):
     tables = table_rows(prose, MAPPING_HEADERS)
-    if not tables and not required:
+    if not tables:
         return
     if len(tables) != 1:
-        problems.append(Problem(f"{path}.mapping", f"業務知識とのBDD対応表が{len(tables)}個ある", "業務上の保存を扱う資料では対応表を一つ置く"))
+        problems.append(Problem(f"{path}.mapping", f"業務知識とのBDD対応表が{len(tables)}個ある", "対応表は一つにまとめる"))
         return
     seen = set()
     sources = {}
@@ -487,8 +486,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models[subject] = model
     prose, fences = split_fences(texts[subject].splitlines())
     own_bdd = check_bdds(label, prose, fences, model, problems)
-    required = any(row["性質"] == "業務" for row in model.classification.values())
-    check_mapping(subject, prose, own_bdd, problems, unverified, required=required)
+    check_mapping(subject, prose, own_bdd, problems, unverified)
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
     check_figures(label, subject, texts[subject].splitlines(), problems)

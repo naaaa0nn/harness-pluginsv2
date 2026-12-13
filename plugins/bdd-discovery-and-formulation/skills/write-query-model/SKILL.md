@@ -15,6 +15,6 @@ description: 確定した取得仕様を受け取り、読み取り元があれ�
 
 ## 取得結果と読み取り元の書式
 
-依頼元が資料の書式や検査を指定している場合は、その指定を優先する。同梱書式では[テンプレート](assets/templates/query-data-model.md)と[見本](assets/examples/query-data-model.example.md)を参照する。同梱書式の BDD の ID は `BDD-QDM` の種別を使う。[採番と図の共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)を参照する。
+[テンプレート](assets/templates/query-data-model.md)と[見本](assets/examples/query-data-model.example.md)を参照する。BDD の ID は `BDD-QDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
-保存後は採用する構造検査を通し、取得仕様と導出できる範囲をそれぞれ読み取れるか確認する。同梱の検査には `scripts/query_model.py` に `check <資料の絶対パス>` を渡す。
+保存後は `scripts/query_model.py` に `check <資料の絶対パス>` を渡して構造を検査する。取得仕様と導出できる範囲は本文と表を読んで照合する。

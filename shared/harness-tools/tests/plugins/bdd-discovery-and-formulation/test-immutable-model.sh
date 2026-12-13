@@ -38,7 +38,7 @@ fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$w
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
-fresh; edit 's/\| 業務知識のBDD \| この資料のBDD \|/| 業務知識 | この資料 |/'; rejects "業務の資料はBDD対応表を要する" "業務知識とのBDD対応表が0個ある" "$work/m/valid.md"
+fresh; edit 's/^\| 業務知識のBDD [^\n]*\n(?:\|[^\n]*\n)*/該当なし。保存の根拠は合意にあり、対応する業務シナリオはない。\n/m'; accepts "対応する業務シナリオが無ければ該当なしの一行を通す" "$work/m/valid.md"
 fresh; accepts "持ち主を参照する資料との組の正例" "$work/m/valid.md" "$work/m/reader.md"
 fresh; accepts "条件付きNULL・状態・削除フラグを含むだけでは拒まない" "$work/m/conditional-null.md"
 fresh; edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "列名が契約と違う分類表を拒否" "分類表が0個ある" "$work/m/valid.md"

@@ -15,14 +15,14 @@
   各 BDD の gherkin、Before の入力表、取得結果表の構造を検査する。BDD に出たテーブルはすべて読むテーブルの表にあり、
   リンク先の資料があれば、そのテーブルを分類しており、BDD の表の見出しの列名はすべて、持ち主のそのテーブルの列の表にある。
   リンク先の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。
-  見出し行が「読み取りの根拠 | この資料のBDD」の対応の表が一つだけあり、各行の左は Markdown リンク（リンク先の重複なし）、右は BDD-QDM-<番号> を「、」で
+  見出し行が「読み取りの根拠 | この資料のBDD」の対応の表を置く場合は一つとし、各行の左は Markdown リンク（リンク先の重複なし）、右は BDD-QDM-<番号> を「、」で
   区切ったものか 対象外・未決 で、右に書いた BDD はこの資料の「### [BDD-QDM-<番号>]」の見出しにある。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/query-data-model/valid.md（持ち主は fixtures/command-data-model/valid.md）。
 反例: scripts/test-query-model.sh の、持ち主の列の表に無い列、読むテーブルの表に無いテーブル、持ち主が分類していないテーブル、
   取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の表を持つ資料、列の表を持つ資料、リンクでない根拠、根拠の重複、
-  対応の表の欠け、許されない対応の欄、この資料に無い BDD を指す対応。
+  許されない対応の欄、この資料に無い BDD を指す対応。
 意味評価として残す範囲: 根拠のリンクが必要な計算や場面を指すか、取得結果が計算と場面に合うか、範囲の行の書き方が正しいか、読み取りが本当に実現できるか、
   境界の例が足りるか、物理設計の関心が混ざっていないか。
 """
@@ -243,12 +243,14 @@ MAPPING_HEADERS = ["読み取りの根拠", "この資料のBDD"]
 
 
 def check_mapping(path, prose, own, problems, unverified):
-    """読み取りの根拠との対応の表を一つ読み、欄の形と、指したこの資料のBDDが実在するかを見る。"""
+    """対応の表があれば、欄の形と、指した BDD が実在するかを見る。"""
     label = str(path)
     words = {"対象外", "要照合", "未決", "未着手"}
     starts = header_rows(prose, MAPPING_HEADERS)
-    if len(starts) != 1:
-        problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(MAPPING_HEADERS)} |』の対応の表が{len(starts)}個ある", "読み取りの根拠との対応の表を資料に一つだけ置く"))
+    if not starts:
+        return
+    if len(starts) > 1:
+        problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(MAPPING_HEADERS)} |』の対応の表が{len(starts)}個ある", "対応表は一つにまとめる"))
         return
     seen = set()
     sources = {}
