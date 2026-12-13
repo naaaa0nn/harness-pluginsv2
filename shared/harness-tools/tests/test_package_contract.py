@@ -90,6 +90,57 @@ class PackageContractTests(unittest.TestCase):
         self.append("```bash\npython3 scripts/missing.py\n```\n")
         self.validate("実行先が存在しない")
 
+    def internal_skill(self):
+        self.write("plugins/one/internal/judge/SKILL.md", "---\nname: judge\ndescription: Skill\n---\n")
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json",
+                           lambda data: data["metadata"]["harness"].update(internalPlugins={"judge": "./internal/judge"}))
+
+    def test_internal_skill_identifier_requires_local_link(self):
+        self.internal_skill()
+        self.append("判断は `judge` を読む。\n")
+        self.validate("内部入口へのリンクが必要")
+
+    def test_internal_skill_identifier_links_to_its_entry(self):
+        self.internal_skill()
+        self.append("判断は [`judge`](../../internal/judge/SKILL.md) を読む。\n")
+        self.validate()
+
+    def test_internal_skill_identifier_link_cannot_point_elsewhere(self):
+        self.internal_skill()
+        self.append("判断は [`judge`](SKILL.md) を読む。\n")
+        self.validate("内部入口へのリンクが必要")
+
+    def test_internal_skill_can_use_reference_style_markdown_link(self):
+        self.internal_skill()
+        self.append("`judge` の[判断][internal]を使う。\n\n"
+                    "[internal]: ../../internal/judge/SKILL.md\n")
+        self.validate()
+
+    def test_unused_reference_definition_does_not_make_internal_skill_reachable(self):
+        self.internal_skill()
+        self.append("`judge` を使う。\n\n"
+                    "[internal]: ../../internal/judge/SKILL.md\n")
+        self.validate("内部入口へのリンクが必要")
+
+    def test_image_does_not_make_internal_skill_reachable(self):
+        self.internal_skill()
+        self.append("`judge` を使う。\n"
+                    "![資料](../../internal/judge/SKILL.md)\n"
+                    "![図][internal]\n\n[internal]: ../../internal/judge/SKILL.md\n")
+        self.validate("内部入口へのリンクが必要")
+
+    def test_internal_skill_link_with_missing_destination_is_rejected(self):
+        self.internal_skill()
+        self.append("判断は [`judge`](../../internal/judge/missing.md) に従う。\n")
+        self.validate("リンク先が存在しない")
+
+    def test_internal_skill_example_and_comment_are_not_references(self):
+        self.internal_skill()
+        self.append("judge は英単語である。\n<!-- 説明の例 `judge` -->\n"
+                    "```markdown\n`judge`\n```\n")
+        self.validate()
+
     def test_positive_references_and_examples(self):
         self.write("plugins/one/skills/one/references/補足.md", "# 補足\n")
         self.write("plugins/one/skills/one/scripts/check.py", "pass\n")

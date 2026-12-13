@@ -37,14 +37,14 @@ assert CancelledIsFinal { always all r: Reservation | r.status = Cancelled impli
 // 空振りの確認：同じ枠に二件の予約があり、そのうち一件が確定まで進む
 run sameSlotConfirmReachable {
   some disj a, b: Reservation | a.slot = b.slot and eventually confirm[a]
-} for 3 but 1..6 steps expect 1
+} for 3 but 1..8 steps expect 1
 // 取消も実際に起きる
-run cancelReachable { eventually some r: Reservation | cancel[r] } for 3 but 1..6 steps expect 1
+run cancelReachable { eventually some r: Reservation | cancel[r] } for 3 but 1..8 steps expect 1
 
 // どの予約の状態も、その予約への確定か取消でしか変わらない（フレーム条件の書き忘れを見つける）
 check statusChangesOnlyByActions {
   always all r: Reservation | r.status' != r.status implies (confirm[r] or cancel[r])
-} for 3 but 1..6 steps expect 0
+} for 3 but 1..8 steps expect 0
 
 check OneConfirmedPerSlot for 3 but 1..8 steps expect 0
 check CancelledIsFinal for 3 but 1..8 steps expect 0

@@ -144,7 +144,7 @@ def validate_package(
     for path in list(package.rglob(".codex-plugin")) + list(package.rglob(".claude-plugin")):
         if path.parent != package and path.parent not in sidecars:
             fail(f".claude-plugin / .codex-plugin は package 直下と hook の部品の直下にだけ置く: {path}")
-    validate_payload(package)
+    validate_payload(package, {entry: package / location / "SKILL.md" for entry, location in internal.items()})
 
 
 def validate_capabilities(package: Path, manifest: dict) -> list[str]:
@@ -190,7 +190,8 @@ def validate_hooks(root: Path, manifests: list[dict], *, required: bool) -> None
 MARKDOWN_DESTINATION = r'(<[^\n]+?>|(?:[^\s()\\]|\\.|\([^()\n]*\))+)'
 MARKDOWN_LINK = re.compile(r'(?<!\\)\[[^\]\n]*\]\(' + MARKDOWN_DESTINATION
                            + r'(?:[ \t]+["\'][^\n]*?["\'])?[ \t]*\)')
-REFERENCE_LINK = re.compile(r'^ {0,3}\[[^\]\n]+\]:[ \t]*' + MARKDOWN_DESTINATION)
+REFERENCE_LINK = re.compile(r'^ {0,3}\[(?P<label>[^\]\n]+)\]:[ \t]*' + MARKDOWN_DESTINATION)
+REFERENCE_USE = re.compile(r'(?<!\\)!?\[(?P<label>[^\]\n]+)\](?:\[(?P<ref>[^\]\n]*)\])?(?![\[(])')
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
 INLINE_CODE = re.compile(r'(`+)([^\n]*?)\1')
 SCRIPT_PATH = re.compile(r'(?<![\w./-])(?P<path>(?:(?:\.{1,2}/)+)?scripts/[\w./-]+\.(?:py|sh|bash))\b')
@@ -221,13 +222,19 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
     fail(f"別の skill の内部ファイルを参照: {source}: {location}")
 
 
-def validate_markdown(package: Path, path: Path) -> None:
+def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Path]) -> None:
     parts = path.relative_to(package).parts
     scope = package.joinpath(*parts[:2]) if parts[0] in {"skills", "internal"} else package
     fence = ""
     shell = False
+    comment = False
+    named_entries = set()
+    linked_targets = set()
+    definitions = {}
+    references = set()
+    public_entry = parts == ("skills", scope.name, "SKILL.md")
     for line in path.read_text(encoding="utf-8").splitlines():
-        marker = FENCE.match(line)
+        marker = FENCE.match(line) if not comment else None
         if marker:
             if not fence:
                 fence, info = marker.groups()
@@ -236,23 +243,50 @@ def validate_markdown(package: Path, path: Path) -> None:
                 fence = ""
             continue
         if not fence:
-            # リンクのラベルに含まれるインラインコードは除き、行中のコード例は実リンクとして扱わない。
-            prose = INLINE_CODE.sub("", line)
+            visible = []
+            while line:
+                before, delimiter, line = line.partition("-->" if comment else "<!--")
+                if not comment:
+                    visible.append(before)
+                if delimiter:
+                    comment = not comment
+            line = "".join(visible)
+            # インラインコードを伏せても位置は保ち、リンクラベルと内部入口の名前を照合する。
+            prose = INLINE_CODE.sub(lambda match: " " * len(match[0]), line)
             links = list(MARKDOWN_LINK.finditer(prose))
-            reference = REFERENCE_LINK.match(prose)
-            if reference:
-                links.append(reference)
+            definition = REFERENCE_LINK.match(prose)
+            if public_entry:
+                named_entries.update(
+                    token[2].strip() for token in INLINE_CODE.finditer(line)
+                    if token[2].strip() in internal_entries
+                )
+                if not definition:
+                    for match in REFERENCE_USE.finditer(prose):
+                        if match[0].startswith("!"):
+                            continue
+                        key = match.span("ref" if match["ref"] else "label")
+                        references.add(" ".join(line[key[0]:key[1]].casefold().split()))
+            if definition:
+                links.append(definition)
             for match in links:
-                raw = match[1].removeprefix("<").removesuffix(">")
+                destination = match[2] if match is definition else match[1]
+                raw = destination.removeprefix("<").removesuffix(">")
                 if not raw or "<" in raw or ">" in raw:
                     continue
-                if parts[2:4] == ("assets", "templates") and match[0].startswith("[<") and match[1].startswith("<"):
+                if parts[2:4] == ("assets", "templates") and match[0].startswith("[<") and destination.startswith("<"):
                     # ラベルとリンク先を両方埋めるひな形。
                     continue
                 link = urlsplit(raw)
                 if link.scheme or link.netloc or not link.path:
                     continue
-                resolve_reference(package, path.parent, path, unquote(link.path))
+                location = unquote(link.path)
+                resolve_reference(package, path.parent, path, location)
+                target = (path.parent / location).resolve()
+                if match is definition:
+                    first, last = definition.span("label")
+                    definitions.setdefault(" ".join(line[first:last].casefold().split()), target)
+                elif not (match.start() and prose[match.start() - 1] == "!"):
+                    linked_targets.add(target)
         if fence:
             commands = [line] if shell else []
         else:
@@ -261,13 +295,18 @@ def validate_markdown(package: Path, path: Path) -> None:
             for match in SCRIPT_PATH.finditer(command):
                 resolve_reference(package, scope, path, match["path"], executable=True)
 
+    linked_targets.update(definitions[key] for key in references if key in definitions)
+    for entry in sorted(named_entries):
+        if internal_entries[entry] not in linked_targets:
+            fail(f"内部入口へのリンクが必要: {path}: {entry}")
 
-def validate_payload(package: Path) -> None:
+
+def validate_payload(package: Path, internal_entries: dict[str, Path]) -> None:
     for path in sorted(package.rglob("*")):
         if not path.is_file():
             continue
         if path.suffix == ".md":
-            validate_markdown(package, path)
+            validate_markdown(package, path, internal_entries)
         elif path.suffix == ".py":
             compile(path.read_bytes(), str(path), "exec")
         elif path.suffix in {".sh", ".bash"}:
