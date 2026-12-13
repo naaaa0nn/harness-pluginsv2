@@ -1,18 +1,19 @@
 {
   "name": "system-design",
-  "version": "6.2.0",
-  "description": "要件と非機能要件を根拠付きで書き、その資料からクラウドのインフラ構成を設計する",
+  "version": "6.3.0",
+  "description": "業務の要件、測れる非機能要件、指定されたクラウド内の構成を、別々の入口で一資料ずつ決める",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/discover-requirements",
+    "./skills/define-non-functional-requirements",
     "./skills/design-cloud-architecture"
   ],
   "interface": {
     "displayName": "システム設計",
     "shortDescription": "要件と非機能要件から、クラウドの構成を根拠付きで決める",
-    "longDescription": "discover-requirements は、要件と非機能要件の資料を、事実、決めたこと、推定、未決を書き分けて一本ずつ書きます。design-cloud-architecture は、その二つの資料と指定されたプロバイダー（aws か gcp）から、編集できる構成図を先頭に置き、選んだ理由と比べた候補、障害時の振る舞い、費用の見込みを持つインフラ構成の資料を書きます。",
+    "longDescription": "discover-requirements は守る業務の結果と範囲を、define-non-functional-requirements は品質を守る条件と水準を、それぞれ資料一つにまとめます。design-cloud-architecture は、要件、非機能要件と指定された一つのプロバイダーをもとに、編集できる構成図、選定理由、障害時の振る舞い、費用見込みを持つ資料一つを作ります。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -28,7 +29,10 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions"
+      }
     }
   }
 }

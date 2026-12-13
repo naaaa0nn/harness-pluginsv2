@@ -1,6 +1,6 @@
 {
   "name": "product-planning",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "見えない課題の発見、Product North StarとProduct Strategyの立案・反証を行う自己完結skill 3つを提供する",
   "author": {
     "name": "NaoyaNakamori"
@@ -18,7 +18,10 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "planning-decisions": "./internal/planning-decisions"
+      }
     }
   }
 }

@@ -5,7 +5,7 @@
 入力: 図の絶対パスと、探す根の絶対パス
 合格述語（挙げる条件）:
   Markdown のインラインリンク（画像を含む）と図の `skeleton` 属性を相対パスとして解決する。
-  渡した図にこれらの参照をたどって到達する資料と図を挙げる。
+  元の画面図、またはその図を直接取り込んだ動線図を参照する資料と、その動線図を挙げる。
 失敗時の診断: 図か根が無い、絶対パスでない、定義が読めないときに理由を出して終了コード 2
 正例: 元の図を表示する資料と、元の図を取り込んだ動線図を表示する資料
 反例: 別の状態の図だけを指す資料、コードブロックにだけ図の参照がある資料
@@ -18,10 +18,8 @@ from collections import defaultdict
 import os
 from pathlib import Path
 import sys
-import xml.etree.ElementTree as ET
-import zlib
 
-from skeleton_assets import definition, imports, links, markdown_lines, relative_path
+from skeleton_assets import definition, imports, links, markdown_lines, relative_path, source_figure
 
 SKIP = {'.git', 'node_modules'}
 
@@ -33,42 +31,27 @@ def files(root):
             yield Path(directory) / child
 
 
-def references(path):
-    if path.suffix == '.md':
-        for _, line in markdown_lines(path.read_text(encoding='utf-8')):
-            yield from links(line)
-    elif path.name.endswith(('.drawio', '.drawio.svg')):
-        try:
-            model = definition(path)
-        except (ET.ParseError, zlib.error, ValueError) as error:
-            raise ValueError(f'図の定義を読めない: {path}: {error}') from error
-        if model is not None:
-            yield from (node.get('skeleton') for node in imports(model))
-
-
 def users(figure, root):
-    dependents = defaultdict(set)
+    definition(figure)
+    documents_by_figure = defaultdict(set)
+    figures = set()
     for path in files(root):
-        for link in references(path):
-            try:
-                target = relative_path(path, link)
-            except ValueError:
-                continue
-            dependents[target].add(path)
+        if path.name.endswith(('.drawio', '.drawio.svg')):
+            for node in imports(definition(path)):
+                if source_figure(path, node) == figure:
+                    figures.add(path.resolve())
+        elif path.suffix == '.md':
+            for _, line in markdown_lines(path.read_text(encoding='utf-8')):
+                for link in links(line):
+                    try:
+                        target = relative_path(path, link)
+                    except ValueError:
+                        continue
+                    documents_by_figure[target].add(path)
 
-    documents, figures = set(), set()
-    visited = {figure}
-    pending = [figure]
-    while pending:
-        for path in dependents.get(pending.pop(), ()):
-            if path.suffix == '.md':
-                documents.add(path)
-                continue
-            target = path.resolve()
-            if target not in visited:
-                visited.add(target)
-                figures.add(path)
-                pending.append(target)
+    documents = documents_by_figure[figure].copy()
+    for flow in figures:
+        documents.update(documents_by_figure[flow])
     return sorted(documents), sorted(figures)
 
 

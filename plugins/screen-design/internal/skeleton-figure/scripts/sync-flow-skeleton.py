@@ -11,7 +11,7 @@
 入力: 動線図の絶対パス 1 つ
 合格述語:
   1. `skeleton` を持つ object が一つ以上あり、どれも子に vertex の mxCell をちょうど一つ持つ
-  2. `skeleton` が指すファイルが実在し、名前が `.drawio.svg` で終わる
+  2. `skeleton` が、別の図を取り込んでいない編集可能な画面の `.drawio.svg` を指す
   3. 置き換えた後の style の `image=` は `data:image/svg+xml,<元のファイルの base64>` と一致する
 失敗時の診断: 違反したファイルか object と理由。失敗時は既存ファイルを保全する
 正例: 画面を取り込んだ動線図。SVG だけがあれば埋め込み定義から同じ場所に `.drawio` を作る
@@ -28,8 +28,6 @@ import stat
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
-
-import zlib
 
 from skeleton_assets import data_uri, definition, imports, source_figure, vertex
 
@@ -62,8 +60,6 @@ def sync(figure):
     if from_svg and (target.exists() or target.is_symlink()):
         raise ValueError(f'{target}: 既存の .drawio を同期の入力に使う')
     root = definition(figure)
-    if root is None:
-        raise ValueError(f'{figure}: draw.io の定義を読めない')
     objects = list(imports(root))
     if not objects:
         raise ValueError(f'{figure}: skeleton を持つ object が無い')
@@ -86,7 +82,7 @@ def main():
     args = parser.parse_args()
     try:
         count = sync(args.definition)
-    except (ValueError, OSError, ET.ParseError, zlib.error) as error:
+    except (ValueError, OSError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1
     target = args.definition.with_suffix('') if args.definition.name.endswith('.drawio.svg') else args.definition

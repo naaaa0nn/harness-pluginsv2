@@ -56,7 +56,7 @@ class SkeletonDocumentTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix='screen-design-doc-')
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         (self.root / '画面/.assets').mkdir(parents=True)
         (self.root / '体験.assets').mkdir()
         self.screen = self.root / '画面/.assets/骨組み-一覧.drawio.svg'
@@ -89,10 +89,55 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.document.write_text(self.document.read_text().replace('![一覧の画面]', '![]'))
         self.assertIn('代替テキストが空', self.problems())
 
-    def test_not_editable(self):
-        self.screen.write_text(svg(None))
-        self.export()
-        self.assertIn('定義を埋め込んでいない', self.problems())
+    def test_uneditable_source_is_rejected_without_changing_outputs(self):
+        for content in (None, '<mxfile/>', mxfile(''), '<mxfile><diagram><mxGraphModel/></diagram></mxfile>'):
+            with self.subTest(content=content):
+                self.screen.write_text(svg(content))
+                before = self.flow_definition.read_bytes(), self.flow.read_bytes()
+                result = self.sync_command(self.flow_definition)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(str(self.screen), result.stderr)
+                self.assertEqual((self.flow_definition.read_bytes(), self.flow.read_bytes()), before)
+                self.assertIn('draw.io の定義', self.problems())
+
+    def test_empty_definition_in_direct_reference(self):
+        self.screen.write_text(svg('<mxfile/>'))
+        self.document.write_text(f'![一覧]({self.screen.relative_to(self.root)})\n')
+        self.assertIn('draw.io の定義', self.problems())
+
+    def test_hidden_markers_and_links_are_ignored(self):
+        self.document.write_text(
+            f'![一覧]({self.screen.relative_to(self.root)})\n'
+            '<!-- ②\n## 見出し\n![図](missing.svg)\n-->\n① 一覧を選ぶ。\n'
+        )
+        self.assertEqual(self.problems(), '')
+
+    def test_twenty_first_marker_is_checked(self):
+        self.document.write_text(
+            f'![一覧]({self.screen.relative_to(self.root)})\n㉑ 一覧を選ぶ。\n'
+        )
+        self.assertIn('本文の ㉑ が、直前の図に無い', self.problems())
+        self.screen.write_text(svg(mxfile(BUTTON.replace('ボタン', '㉑ 一覧を選ぶ'))))
+        self.assertEqual(self.problems(), '')
+
+    def test_other_circled_number_styles_are_reported(self):
+        self.document.write_text(
+            f'![一覧]({self.screen.relative_to(self.root)})\n❶ 一覧を選ぶ。\n'
+        )
+        self.assertIn('本文の ❶ は未対応の丸数字', self.problems())
+
+    def test_existing_image_can_support_ux_without_promising_editability(self):
+        image = self.root / '既存画面.svg'
+        image.write_text(svg(None))
+        self.document.write_text(f'![一覧]({image.name})\n項目を選ぶ。\n')
+        args = [sys.executable, SCRIPTS / 'check-skeleton-doc.py', self.document]
+        self.assertEqual(subprocess.run(args, capture_output=True).returncode, 1)
+        result = subprocess.run([*args, '--ux'], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        image.unlink()
+        result = subprocess.run([*args, '--ux'], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('資料が指す図が無い', result.stderr)
 
     def test_stale_flow(self):
         self.screen.write_text(self.screen.read_text().replace('一覧から選ぶ', '項目を選ぶ'))
@@ -178,15 +223,40 @@ class SkeletonDocumentTests(unittest.TestCase):
             syncer.sync(self.flow_definition)
 
 
-    def test_lists_direct_and_indirect_users_of_only_the_requested_state(self):
+    def list_users(self):
+        return subprocess.run(
+            [sys.executable, SCRIPTS / 'list-skeleton-users.py', self.screen, self.root],
+            text=True, capture_output=True,
+        )
+
+    def test_unreadable_figure_prevents_claim_of_no_users(self):
+        unreadable = self.flow.with_name('定義が無い.drawio.svg')
+        unreadable.write_text(svg(None))
+        result = self.list_users()
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn(str(unreadable), result.stderr)
+        self.assertNotIn('使っているものは無い', result.stdout)
+
+    def test_nested_import_rejected_by_check_sync_and_reverse_lookup(self):
+        nested_import = IMPORT.format(id='s2', source=self.flow.name)
+        nested = self.flow.with_name('別の動線.drawio.svg')
+        cell = nested_import.replace('opacity=80;', f'opacity=80;image={data_uri(self.flow)};')
+        nested.write_text(svg(mxfile(cell)))
+        self.document.write_text(f'![動線]({nested.relative_to(self.root)})\n')
+        self.assertIn('動線図を取り込めない', self.problems())
+        result = self.sync_command(nested)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn('動線図を取り込めない', result.stderr)
+        self.assertFalse(nested.with_suffix('').exists())
+        result = self.list_users()
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn('動線図を取り込めない', result.stderr)
+
+    def test_lists_only_users_of_the_requested_screen_state(self):
         another = self.root / '別の体験.md'
         another.write_text(f'[画面]({self.screen.relative_to(self.root)})\n')
         indirect = self.root / '動線だけを参照.md'
         indirect.write_text(f'![動線]({self.flow.relative_to(self.root)})\n')
-        nested = self.flow.with_name('動線の例.drawio.svg')
-        nested.write_text(svg(mxfile(IMPORT.format(id='s1', source=self.flow.name))))
-        nested_document = self.root / '動線の例を参照.md'
-        nested_document.write_text(f'![動線の例]({nested.relative_to(self.root)})\n')
         empty_flow = self.flow.with_name('空の動線.drawio.svg')
         empty_flow.write_text(svg(mxfile(IMPORT.format(id='s1', source='../画面/.assets/骨組み-空.drawio.svg'))))
         unrelated = self.root / '無関係.md'
@@ -201,10 +271,8 @@ class SkeletonDocumentTests(unittest.TestCase):
             f'資料: {self.document}',
             f'資料: {another}',
             f'資料: {indirect}',
-            f'資料: {nested_document}',
             f'取り込んだ図: {self.flow_definition}',
             f'取り込んだ図: {self.flow}',
-            f'取り込んだ図: {nested}',
         }
         self.assertCountEqual(output.splitlines(), expected)
 
