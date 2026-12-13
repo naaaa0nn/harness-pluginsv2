@@ -30,7 +30,7 @@ expect_error() {
   grep -qF "$wanted" "$TMP/err" && ok "$wanted" || ng "expected $wanted / got: $(head -3 "$TMP/err")"
 }
 
-for fixture in "$ROOT"/tests/fixtures/*; do
+for fixture in "$TEST_DIR"/fixtures/*; do
   if python3 "$PB/scripts/verify.py" --source "$fixture/business-knowledge.md" < "$fixture/domain-model.md" >"$TMP/out" 2>"$TMP/err"; then
     ok "fixture: $(basename "$fixture")"
   else
