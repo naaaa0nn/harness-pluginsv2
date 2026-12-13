@@ -219,7 +219,23 @@ Google Cloud の公式のアーキテクチャ図と同じく、角丸の区画�
 
 ## 実際の表示で確かめる
 
-Mermaid は Markdown のプレビューで、図の欠落、ラベルの重なり、遷移や分岐の条件、線の接続先を確かめる。配色は表示先に合わせ、条件や境界を色だけで伝えず、線種やラベルでも示す。draw.io の図は、次の手順で書き出して確認する。
+Mermaid は Markdown のプレビューで、図の欠落、ラベルの重なり、遷移や分岐の条件、線の接続先を確かめる。ライトとダークの両方で、箱の文字と枠が読めることを確かめる。draw.io の図は、次の手順で書き出して確認する。
+
+## Mermaid の配色
+
+背景・通常の文字・通常の線には閲覧側のテーマを使う。判断に効く箱には、暗い塗り、意味を示す色の枠、明るい文字を組にして指定する。条件や結果はラベルにも書き、色を見分けにくい読み手にも伝える。
+
+```text
+classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
+classDef warning fill:#2b2410,stroke:#facc15,color:#f2f2f2,stroke-width:2px
+classDef failed fill:#2e1216,stroke:#ff1f2a,color:#f2f2f2,stroke-width:2px,stroke-dasharray:5 3
+classDef done fill:#153126,stroke:#85cfa6,color:#f2f2f2,stroke-width:2px
+```
+
+- **フローチャート**は `flowchart TB` で縦に積み、`classDef` と `class` で箱に色を付ける。拒否・反例の経路は `-.->` とし、経路そのものを区別する必要がある場合だけ `linkStyle` で赤い線を指定する。色で区別したい関係図にも `flowchart TB` を使う。
+- **状態遷移図**は `stateDiagram-v2` の名前を付けた状態に `classDef` と `class` を使う。`[*]` と遷移線はテーマの配色に任せ、遷移の意味はラベルで示す。
+- **シーケンス図**は注目する区間だけを `rect rgba(R,G,B,0.12)` で囲む。通常・依頼は `138,182,236`、注意・遅延は `250,204,21`、失敗・反例は `229,9,20`、完了は `133,207,166` を使う。この図種で使える着色は `rect` で、`classDef`、`style`、`linkStyle` は使えない。
+- **タイムライン**にはテーマの配色を使い、`themeVariables` による指定は使わない。期間の端を色で区別する必要がある場合は draw.io、時系列に沿って状態の意味を色で示す場合は縦のフローチャートを使う。
 
 ## draw.io の配色と書き出し
 
