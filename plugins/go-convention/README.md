@@ -1,43 +1,60 @@
 # go-convention
 
-**Go 1.27 の実装とテストの規約を、層ごとの5つの skill と、層をまたぐ5つの skill から適用します。** package manifestが`skills/<name>/SKILL.md`を直接公開し、規約の基準資料は各skillの`SKILL.md`と`references/`です。
+**合意済みの業務・設計資料から、Go の業務処理、保存・取得、外部の入口を、層ごとの実装とテストにする plugin です。エラー、ログ、トランザクションなど複数の層で共有する約束も扱います。**
 
-## これは何か／何ではないか
+## どういう時に使うか
 
-これは、Go でドメイン駆動設計の層（ドメインモデル・永続化・取得・usecase・handler）と横断的関心事（エラー・ログ）とテストを、同じ前提で書くための規約です。前提は、状態ごとに型を分けた集約、生成の時点で検証する値オブジェクト、sqlc と pgx、Connect-RPC、実物を通す古典派のテスト、BDD 資料の ID をそのまま使うテストです。
+対象の層と、コードを通して確かめたい場面を指定して頼みます。複数の層が必要なときも、依頼で選んだ一つの実装単位から進められます。
 
-これは、層とは何か・開発プロセス（内側から外へ、BDD 通過ゲート、ATDD）を決めるものではありません。確定済みの論理責務と集約境界を受け取り、Go 固有の package 配置へ写すところからを扱います。
+- 「この集約の状態遷移と拒否を Go で実装し、テストを書いて」なら `develop-domain-model`。
+- 「保存した結果とロールバックを PostgreSQL で確かめて」なら `develop-repository`。
+- 「照会モデルの一覧と順位を実装して、取得結果をテストして」なら `develop-query-service`。
+- 「この RPC を実装し、本番と同じ組み立てを通して確かめて」なら `develop-handler`。
+- 「この外部エラーの分類と翻訳を定めて」なら `handle-errors`。
 
-## 入口
+似た依頼では、欲しい成果に応じて入口を選びます。
 
-層の skill は、実装とそのテストを一つに持ち、テストを先に赤で置いてから実装する一つの単位を仕上げます。
+- 「どの層に業務判断を置き、どの順に実装するか決めて」なら `development-convention`。
+- 「利用者の操作と結果の表示を React で実装して」なら `react-convention`。
 
-| 入口 | 何をするか |
-|---|---|
-| `develop-domain-model` | ドメインモデルの資料から、値オブジェクト、集約、イベント、永続化ポートとそのテストを書く |
-| `develop-repository` | 集約のリポジトリと手順の口と、その実 DB のテストを sqlc と pgx で書く |
-| `develop-query-service` | 読み取りのポートを満たす Query の実装（クエリサービス）と、取得結果を突き合わせる実 DB のテストを sqlc と pgx で書く |
-| `develop-usecase` | command、単純なパターンの手順、query の usecase と、配線と境界を確かめるテストを書く |
-| `develop-handler` | Connect-RPC の入口、interceptor、組み立てと、本番の組み立てを通す API のテストを書く |
-| `write-go-code` | 言語の規約（型で業務を運ぶ、丸めない、関数の形、interface、名前、コメント、package の木、ツール）で書く・直す |
-| `apply-crosscutting-contracts` | トランザクション、ctx の executor、翻訳、時計、ID ジェネレーター、分類の表を引く関数の契約を定める |
-| `handle-errors` | エラーを15の分類から定義し、運び、翻訳し、付け替え、応答の表と処理の表で扱う |
-| `write-logs` | ログレベルの意味と分類からの表、境界で一度だけ記録する場所、logger の注入、属性と秘匿 |
-| `apply-go-test-convention` | Go での赤と緑の観測、テストの共通の形（テーブル駆動、id / name / description、差し替えてよい境界、Builder、実 DB）、遷移の列のステートフル PBT |
+## 何ができるか
 
-赤の定義と一つの単位の進め方は呼び手から受け取り、Go での赤と緑の観測は `apply-go-test-convention` が持ちます。どの層の単位から書くかは依頼が決めます。
+| 入口 | 受け取るもの | 返すもの |
+|---|---|---|
+| [`write-go-code`](skills/write-go-code/SKILL.md) | 対象の Go コード、業務上の語と設計の根拠 | 型・関数・インターフェース・名前・パッケージの規約を適用した Go コード |
+| [`apply-crosscutting-contracts`](skills/apply-crosscutting-contracts/SKILL.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラー翻訳・分類表などの契約と、その定義や使用箇所 |
+| [`handle-errors`](skills/handle-errors/SKILL.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と分類、外部エラーの翻訳、応答や続行の扱い |
+| [`write-logs`](skills/write-logs/SKILL.md) | 対象処理と境界、エラーの分類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
+| [`apply-go-test-convention`](skills/apply-go-test-convention/SKILL.md) | 対象の Go の振る舞い、資料の具体例や不変条件、既存テスト | 公開 API で観測する Go テスト。必要に応じて実 DB や生成した操作列を使う検査 |
+| [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、ドメインモデル、確定済みなら保存契約 | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
+| [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル、物理設計、対象の保存単位 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
+| [`develop-query-service`](skills/develop-query-service/SKILL.md) | クエリデータモデル、物理設計、照会の窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
+| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・照会、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、照会のいずれか一つの実装と、配線・確定範囲のテスト |
+| [`develop-handler`](skills/develop-handler/SKILL.md) | 入口の公開契約、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、本番の組み立てを通す API テスト |
 
-## 入力
+層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装します。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合します。
 
-- 対象のパッケージと、書く・直す対象（型・関数・RPC）
-- BDD 資料（business-knowledge / domain-model / command-data-model / query-data-model）があればその絶対パス
-- 既存のコード・テスト（あれば）
-- `references`: 追加で従う資料の絶対パス配列（任意）。プロジェクト固有の規約は対象 repository の AGENTS.md / CLAUDE.md と `references` で渡します
+## 何をしないか
 
-## 出力
+業務の決まりやモデルの境界の設計は、それぞれ `bdd-discovery-and-formulation` と `domain-modeling` が扱います。
 
-各skillの `SKILL.md`「報告」の節を参照してください。
+データベースの保証を成立させる物理設計は `rdb-design`、言語をまたいだ実装順や層の責務は `development-convention` が扱います。
 
-## 設定
+## ほかの plugin との関係
 
-独自設定はありません。前提は Go 1.27 と、各 skill が明記する最新版のライブラリです。
+業務知識、ドメインモデル、保存と照会のモデル、物理設計、API の公開契約を、対象の層が必要とする範囲で受け取ります。
+
+`verification-strategy` の公開契約を入口の実装に使い、実装後はテスト結果を変更の検証へ渡せます。案件内の既存資料も入力にできます。
+
+各 plugin は個別に使えます。案件で揃えた資料も入力にでき、どの成果を次の仕事へ渡すかは案件側で決めます。
+
+## 導入
+
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+bash "$repo/install-plugins.sh" --local --plugin go-convention
+```
+
+片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
