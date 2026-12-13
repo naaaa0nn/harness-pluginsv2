@@ -12,12 +12,6 @@
       "version": "16.7.1"
     },
     {
-      "name": "collect-and-digest",
-      "source": "./plugins/work/collect-and-digest",
-      "description": "収集とdigest作成のPlaybookを一括提供する",
-      "version": "7.4.1"
-    },
-    {
       "name": "development-convention",
       "source": "./plugins/implement/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
