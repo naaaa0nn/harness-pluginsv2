@@ -1,0 +1,24 @@
+{
+  "name": "product-planning",
+  "version": "7.0.0",
+  "description": "見えない課題の発見、Product North StarとProduct Strategyの立案・反証を行う自己完結skill 3つを提供する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/discover-hidden-problem",
+    "./skills/set-product-north-star",
+    "./skills/set-product-strategy"
+  ],
+  "interface": {
+    "displayName": "Product Planning",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "product-planning"
+    }
+  }
+}
