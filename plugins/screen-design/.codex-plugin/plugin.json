@@ -1,0 +1,26 @@
+{
+  "name": "screen-design",
+  "version": "1.0.0",
+  "description": "利用者の課題をどの動線で解くかを、画面の骨組みと、それを取り込んで動線を重ねた図で見せ、UI と UX を議論する資料を作る",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/draft-screen-skeleton",
+    "./skills/draft-ux-story"
+  ],
+  "interface": {
+    "displayName": "Screen Design",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "screen-design",
+      "internalPlugins": {
+        "skeleton-figure": "./internal/skeleton-figure"
+      }
+    }
+  }
+}
