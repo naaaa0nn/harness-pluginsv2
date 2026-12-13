@@ -32,6 +32,7 @@
 | [BDD-CDM-001](../../../write-persistence/assets/examples/fixed-version.md) | BDD-QDM-001 |
 | [BDD-BC-001](../../../write-business-collaboration/assets/examples/retain-started-version.md) | BDD-QDM-001、BDD-QDM-002、BDD-QDM-003、BDD-QDM-005 |
 | [BDD-UJ-001](../../../write-use-case/assets/examples/resume-on-original-version.md) | BDD-QDM-001 |
+| [成立済みの版を置く `form_versions` の定義](../../../write-persistence/assets/examples/fixed-version.md#form_versions) | BDD-QDM-004 |
 
 ## 照合・決定待ち
 
