@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """保存された業務知識の見出し、記法、参照を検査する。
 
-基準資料: 同梱の assets/templates/business-knowledge.md と references/judgment.md。
+基準資料: 同梱の assets/templates/business-knowledge.md。
 入力: check は資料のパス一本、check-set は照合する資料のパス一本以上。
 合格述語:
   表題を置かず、テンプレートと同じ章を同じ順に置く。固定の小見出し、概念ごとの
   三項目、行為ごとの七項目をテンプレートどおりに置く。各章と項目に本文か、
   状態遷移図では Mermaid、業務シナリオでは gherkin の中身がある。
-  状態不変条件と業務シナリオの項目には、各章で一意の正整数の番号がある。
+  状態不変条件と業務シナリオの項目には、各章で一意の正整数の番号がある。業務シナリオの ID は BDD-BK-<3桁以上の番号>。
   前提、状態不変条件、状態、導出の項目名は相互に一意で、読点を含まない。
   行為名は行為と反応の章で一意。定型の参照行、判定の前提、判断の表および
   NOTE: Rule: の参照先は、それぞれに定めた項目名と一致する。判定の前提は循環しない。
@@ -62,8 +62,8 @@ ENUM = re.compile(r"^列挙：\s*(.+?)\s*=\s*(.+?)\s*$")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 ENGLISH_SUFFIX = re.compile(r"（[^（）]*）$")
 SEPARATOR = re.compile(r"^\|?(\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?$")
-SCENARIO_HEADING_START = re.compile(r"^業務シナリオ[0-9]")
-SCENARIO_HEADING = re.compile(r"^業務シナリオ([0-9]+)　(\S.*)$")
+SCENARIO_HEADING_START = re.compile(r"^\[BDD-")
+SCENARIO_HEADING = re.compile(r"^\[BDD-BK-([0-9]{3,})\] (\S.*)$")
 INV_ANY = re.compile(r"^状態不変条件[0-9]")
 INV = re.compile(r"^状態不変条件([0-9]+)　(\S.*)$")
 RULE = re.compile(r"^\s*NOTE:\s*Rule:\s*(.+?)\s*$")
@@ -272,6 +272,8 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
                 document.prereqs.setdefault(item, []).append((number, split_names(stripped[len(PREREQ):])))
             continue
         level, title = len(match.group(1)), match.group(2)
+        if SCENARIO_HEADING_START.match(title) and (section != "業務シナリオ" or level != 2):
+            problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの章の外にあるか、見出しの階層が違う", "業務シナリオの章の `##` にだけ ID を付ける"))
         if level == 1:
             chapter = heading_name(title)
             section = SECTION_KINDS.get(chapter, chapter)
@@ -284,8 +286,6 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
         named_fact = level == 3 and (section, subsection) in {
             ("前提", "前提"), (STATE_SECTION, "状態")
         }
-        if SCENARIO_HEADING_START.match(title) and (section != "業務シナリオ" or level != 2):
-            problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの章の外にあるか、見出しの階層が違う", "業務シナリオの章の `##` にだけ番号を付ける"))
         if INV_ANY.match(title) and (section != "状態不変条件" or level != 2):
             problems.append(Problem(f"{label}.line[{number}]", "状態不変条件の章の外にあるか、見出しの階層が違う", "状態不変条件の章の `##` にだけ番号を付ける"))
         if not (named_item or named_fact):
@@ -293,11 +293,11 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
         if section == "業務シナリオ":
             scenario = SCENARIO_HEADING.match(title)
             if not scenario:
-                problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの見出しが「## 業務シナリオ<番号>　<業務結果>」の形ではない", "番号と業務結果の間に全角空白を置く"))
+                problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの見出しが「## [BDD-BK-<3桁以上の番号>] <業務結果>」の形ではない", "BDD-BK- に続けて3桁以上の番号を置く"))
             elif (value := int(scenario.group(1))) == 0:
                 problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの番号が 0 である", "番号は 1 以上にする"))
             elif value in scenario_numbers:
-                problems.append(Problem(f"{label}.業務シナリオ{scenario.group(1)}", f"業務シナリオの番号が {scenario_numbers[value]} 行目と重複している", "業務シナリオの番号を資料の中で一意にする"))
+                problems.append(Problem(f"{label}.BDD-BK-{scenario.group(1)}", f"業務シナリオの番号が {scenario_numbers[value]} 行目と重複している", "業務シナリオの番号を資料の中で一意にする"))
             else:
                 scenario_numbers[value] = number
         if section == "状態不変条件":

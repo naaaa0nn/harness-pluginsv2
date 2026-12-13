@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 HEADING = re.compile(r"^(#{1,6})[ ]+(.+?)[ ]*$")
-BDD_ID = re.compile(r"\[(BDD-\d{3,})\]")
+BDD_ID = re.compile(r"^\[(BDD-(?:[A-Z]+-)?[0-9]{3,})\](?:\s|$)")
 
 
 def regular_file(raw: str, label: str) -> Path:
@@ -21,7 +21,7 @@ def regular_file(raw: str, label: str) -> Path:
 
 
 def bdd_ids(source: Path) -> set[str]:
-    """コードフェンス外の H3 `### [BDD-<番号>]` 見出しの識別子を返す。"""
+    """コードフェンス外にある H2 と H3 の BDD 見出しの ID を返す。"""
     ids: set[str] = set()
     in_fence = False
     for line in source.read_text(encoding="utf-8").splitlines():
@@ -31,6 +31,8 @@ def bdd_ids(source: Path) -> set[str]:
         if in_fence:
             continue
         match = HEADING.match(line)
-        if match and len(match.group(1)) == 3:
-            ids.update(BDD_ID.findall(match.group(2)))
+        if match and len(match.group(1)) in (2, 3):
+            bdd = BDD_ID.match(match.group(2))
+            if bdd:
+                ids.add(bdd.group(1))
     return ids

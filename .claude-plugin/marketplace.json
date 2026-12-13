@@ -8,8 +8,8 @@
     {
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/bdd-discovery-and-formulation",
-      "description": "業務の問題を問い、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
-      "version": "16.2.0"
+      "description": "一件の出来事から業務を探索し、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
+      "version": "16.3.0"
     },
     {
       "name": "collect-and-digest",
@@ -27,7 +27,7 @@
       "name": "domain-modeling",
       "source": "./plugins/domain-modeling",
       "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
-      "version": "9.1.0"
+      "version": "9.2.0"
     },
     {
       "name": "formal-verification",
@@ -39,7 +39,7 @@
       "name": "go-convention",
       "source": "./plugins/go-convention",
       "description": "Go の package 配置、コーディング、ドメインモデル、永続化、取得、usecase、handler、エラー、ログ、テストの14の規約と、TDD の一単位を仕上げる1つの skill を提供する",
-      "version": "7.3.0"
+      "version": "7.4.0"
     },
     {
       "name": "grill",
@@ -99,7 +99,7 @@
       "name": "verification-strategy",
       "source": "./plugins/verification-strategy",
       "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
-      "version": "4.0.0"
+      "version": "4.1.0"
     },
     {
       "name": "write-doc",

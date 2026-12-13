@@ -1,7 +1,7 @@
 {
   "name": "bdd-discovery-and-formulation",
-  "version": "16.2.0",
-  "description": "業務の問題を問い、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
+  "version": "16.3.0",
+  "description": "一件の出来事から業務を探索し、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -15,7 +15,10 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "knowledge": "./internal/knowledge"
+      }
     }
   }
 }

@@ -21,6 +21,6 @@ description: 業務知識から、判断の持ち主、同一性と生涯、一�
 
 ## 成果物
 
-既存の形式か [テンプレート](assets/templates/domain-model.md) を使う。形式と図は判断の共有に役立つものを選ぶ。[見本](assets/examples/domain-model.example.md) は論点の示し方を参照する。テンプレートの検査用の表を使い、入力に対応する BDD 見出しがある場合は、保存した資料に `python3 scripts/verify.py --source <業務知識資料の絶対パス> < <保存資料の絶対パス>` をかける。この検査は構造と参照の実在を確かめる。
+既存の形式か [テンプレート](assets/templates/domain-model.md) を使う。形式と図は判断の共有に役立つものを選ぶ。[見本](assets/examples/domain-model.example.md) は論点の示し方を参照する。テンプレートの検査用の表を使い、入力に対応する BDD 見出しがある場合は、保存した資料に `python3 scripts/verify.py --source <業務知識資料の絶対パス> < <保存資料の絶対パス>` をかける。出典には業務知識にある BDD の ID をそのまま書く。この検査は構造と参照の実在を確かめる。
 
 結論、残る保証と未決、保存した場合は資料の絶対パスを返す。

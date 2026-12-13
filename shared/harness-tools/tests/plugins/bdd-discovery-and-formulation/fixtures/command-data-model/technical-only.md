@@ -16,7 +16,7 @@
 | `source_id` | uuid | FK | 起因する変更 |
 | `occurred_at` | timestamptz |  | 要求した時点 |
 
-### [BDD-001] 変更と要求を同時に確定する
+### [BDD-CDM-001] 変更と要求を同時に確定する
 
 ```gherkin
 Given: 起因する変更が未確定

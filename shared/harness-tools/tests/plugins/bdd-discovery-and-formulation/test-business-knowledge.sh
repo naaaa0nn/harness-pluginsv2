@@ -81,15 +81,15 @@ fresh; edit "$owner" 's/^# 業務の目的 — 誰のために何を守るか？
 fresh; edit "$owner" 's/^## 取り消す日$/## 本人だけが取り消す/m; s/、取り消す日//g'; rejects "制約と導出をまたぐ同じ名前を拒否" "同じ名前が状態不変条件の節にもある" check "$owner"
 fresh; edit "$owner" 's/^### 取り消した（Cancelled）$/### 予約している（Done）/m'; rejects "英名を外すと同じになる状態の名前を拒否" "同じ名前が状態の節にもある" check "$owner"
 
-fresh; edit "$owner" 's/^## 先後関係\n//m'; rejects "必須小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
+fresh; edit "$owner" 's/^## 出来事の順序\n//m'; rejects "必須小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
 fresh; edit "$owner" 's/^### 同一性\n//m'; rejects "概念の小見出しの欠けを拒否" "必須項目の見出しが指定と一致しない" check "$owner"
 fresh; edit "$owner" 's/^(### 定義\n\n)[^\n]+/$1<!-- 未記入 -->/m'; rejects "空の概念の定義を拒否" "「定義」の本文がない" check "$owner"
 fresh; edit "$named" 's/^\*\*フレーム条件\*\*[^\n]+\n//m'; rejects "行為のフレーム条件の欠けを拒否" "必須項目の見出しが指定と一致しない" check "$named"
 fresh; edit "$named" 's/^(\*\*事前条件\*\*)[^\n]+/$1/m'; rejects "行為の空の事前条件を拒否" "「事前条件」の本文がない" check "$named"
 fresh; edit "$owner" 's/^(## 状態遷移図)$/\1 — 予約の状態/m'; accepts "固定の小見出しに説明を添えられる" check "$owner"
-fresh; edit "$owner" 's/^(## 業務シナリオ1[^\n]*\n)/$1\n式：日時 = 日付 + 時刻\n/m'; rejects "シナリオ内の式による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
-fresh; edit "$owner" 's/^(## 業務シナリオ1[^\n]*\n)/$1\n列挙：状態 = 未成立 | 成立\n/m'; rejects "シナリオ内の列挙による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
-fresh; edit "$owner" 's/^(## 業務シナリオ1[^\n]*\n)/$1\n| 条件 | 答え |\n|---|---|\n| 成立 | 承認 |\n/m'; rejects "シナリオ内の決定表による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
+fresh; edit "$owner" 's/^(## \[BDD-BK-001\][^\n]*\n)/$1\n式：日時 = 日付 + 時刻\n/m'; rejects "シナリオ内の式による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
+fresh; edit "$owner" 's/^(## \[BDD-BK-001\][^\n]*\n)/$1\n列挙：状態 = 未成立 | 成立\n/m'; rejects "シナリオ内の列挙による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
+fresh; edit "$owner" 's/^(## \[BDD-BK-001\][^\n]*\n)/$1\n| 条件 | 答え |\n|---|---|\n| 成立 | 承認 |\n/m'; rejects "シナリオ内の決定表による定義を拒否" "業務シナリオに値の定義がある" check "$owner"
 
 # 反例: 状態不変条件の番号
 fresh; edit "$owner" 's/^## 状態不変条件2　本人だけが取り消す$/## 本人だけが取り消す/m'; rejects "番号の無い制約を拒否" "状態不変条件の見出しが" check "$owner"
@@ -162,15 +162,17 @@ fresh; edit "$owner" 's/^列挙：取り消す人 = 本人 \| 本人ではない
 
 # 業務シナリオ
 fresh; edit "$owner" 's/^(When: [^\n]*\n)/$1Then: 取り消される\nWhen: もう一度予約する\n/m'; rejects "二つの When を持つシナリオを拒否" "When が二つ以上ある" check "$owner"
-fresh; edit "$owner" 's/業務シナリオ2　/業務シナリオ1　/'; rejects "シナリオ番号の重複を拒否" "業務シナリオの番号が" check "$owner"
-fresh; edit "$owner" 's/業務シナリオ2　/業務シナリオ2 /'; rejects "番号の後が半角空白のシナリオを拒否" "業務シナリオの見出しが" check "$owner"
-fresh; edit "$owner" 's/^## 取り消す日$/## 業務シナリオ9　取り消す日/m; s/、取り消す日//g'; rejects "章の外のシナリオ番号を拒否" "業務シナリオの章の外にある" check "$owner"
+fresh; edit "$owner" 's/\[BDD-BK-002\]/[BDD-BK-001]/'; rejects "シナリオ番号の重複を拒否" "業務シナリオの番号が" check "$owner"
+for invalid in BDD-CDM-002 BDD-002 BDD-BK-02; do
+  fresh; edit "$owner" "s/BDD-BK-002/$invalid/"; rejects "業務知識の見出しで $invalid を拒否" "業務シナリオの見出しが" check "$owner"
+done
+fresh; edit "$owner" 's/^## 取り消す日$/## [BDD-BK-009] 取り消す日/m; s/、取り消す日//g'; rejects "章の外のシナリオ番号を拒否" "業務シナリオの章の外にある" check "$owner"
 fresh; edit "$owner" 's/^# 業務シナリオ — どんな例で答えが分かるか？\n/# 業務シナリオ — どんな例で答えが分かるか？\n\n## 取り消しの例\n/m'; rejects "番号の無いシナリオ見出しを拒否" "の形ではない" check "$owner"
 fresh; edit "$owner" 's/Rule: 本人だけが取り消す/Rule: 取り消す日/'; rejects "導出の名前を指す Rule を拒否" "状態不変条件、前提、状態、行為のいずれにも無い" check "$owner"
 fresh; edit "$user" 's/Rule: 予約した本人だけが入る/Rule: 本人ではない/'; rejects "どの項目にも無い Rule を拒否" "状態不変条件、前提、状態、行為のいずれにも無い" check "$user"
 
-fresh; edit "$owner" 's/業務シナリオ2　/業務シナリオ01　/'; rejects "桁の違う同じシナリオ番号を拒否" "業務シナリオの番号が" check "$owner"
-fresh; edit "$owner" 's/業務シナリオ2　/業務シナリオ0　/'; rejects "シナリオ番号の 0 を拒否" "業務シナリオの番号が 0 である" check "$owner"
+fresh; edit "$owner" 's/BDD-BK-002/BDD-BK-0001/'; rejects "桁の違う同じシナリオ番号を拒否" "業務シナリオの番号が" check "$owner"
+fresh; edit "$owner" 's/BDD-BK-002/BDD-BK-000/'; rejects "シナリオ番号の 0 を拒否" "業務シナリオの番号が 0 である" check "$owner"
 fresh; edit "$owner" 's/Rule: 本人だけが取り消す/Rule: 取り消す/'; accepts "拒否の根拠として行為を指せる" check "$owner"
 
 # 反例: 資料の組
