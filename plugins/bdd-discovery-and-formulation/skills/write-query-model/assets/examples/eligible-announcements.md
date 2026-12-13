@@ -10,7 +10,7 @@
 
 ## 読み取り元と実現可否
 
-人事の異動判断から社員の閲覧時点の所属を求める。[異動履歴の時点の扱い](as-of-with-correction.md)に従い、対象時点と把握時点にはともに閲覧時点を使う。広報の公開記録から閲覧時点に公開済みで、宛先部署がその所属と一致するお知らせだけを選ぶ。
+人事の異動判断から社員の閲覧時点の所属を求める。[指定時点の所属](../../../write-business-knowledge/assets/examples/retrospective-correction.md#指定時点の所属)に従い、対象時点と把握時点にはともに閲覧時点を使う。広報の公開記録から閲覧時点に公開済みで、宛先部署がその所属と一致するお知らせだけを選ぶ。
 
 | 読むテーブル | 持ち主の資料 |
 | --- | --- |
@@ -28,6 +28,8 @@
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-002 |
 | [BDD-BK-003](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-003 |
 | [BDD-BK-004](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-004 |
+| [BDD-BC-001](../../../write-business-collaboration/assets/examples/read-without-transfer.md) | BDD-QDM-002 |
+| [BDD-UJ-003](../../../write-use-case/assets/examples/immediate-setting.md) | BDD-QDM-001、BDD-QDM-002 |
 
 ## 照合・決定待ち
 
@@ -138,7 +140,7 @@ Then: 閲覧を受け付け、0件を返す。
 Given: 2026年7月3日 09:00の佐藤の所属は調達部で、総務部宛てのAと宛先不明のCが公開済みである。
 When: 鈴木が佐藤のお知らせを照会する。
 Then: 閲覧を拒み、件数も対象も渡さない。
-NOTE: Rule: お知らせを読む
+NOTE: Rule: [お知らせを読む](../../../write-business-knowledge/assets/examples/read-centered.md#お知らせを読む)
 Reason: 要求者と対象者が一致しない。
 ```
 
