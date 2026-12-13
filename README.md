@@ -1,33 +1,51 @@
 # harness-pluginsv2
 
-Claude Code と Codex の両方で使う harness plugins の source 群である。各サブディレクトリが独立した git repository で、GitHub の `nakamori-naoya/<repo>` を marketplace として公開している。エージェントへの共通の指示は [/Users/naoya-nakamori/Documents/Github/harness-pluginsv2/AGENTS.md](/Users/naoya-nakamori/Documents/Github/harness-pluginsv2/AGENTS.md) にある。
-
-入口の選び方と成果物の照合は、[ハーネスプラグインの設計原則](docs/ハーネスプラグインの設計原則.md)にまとめた。
-
-要件から業務知識、ドメインモデル、データモデル、設計、テスト、Go・React の実装へ渡す判断の関係は[要件から実装と検証までの全体像](docs/要件から実装と検証までの全体像.md)にまとめた。
+Claude Code と Codex で使うハーネスの plugin を、一つのリポジトリの marketplace から個別に導入・更新できる。
 
 ## 導入と更新
 
-plugin は必ず GitHub の marketplace 経由で導入する。ローカル checkout を marketplace として登録すると、CI で検証した配布物と違うものが動くからである。
+リポジトリ直下の `install-plugins.sh` は、両 marketplace にある宣言から導入する plugin と版を読む。`--local` で現在の checkout を配布元にする。GitHub を配布元にする場合は、`naaaa0nn/harness-pluginsv2` の公開と対象版の反映が前提になる。
+
+リポジトリ内で次のコマンドを実行する。`--plugin` を省略すると全件、`--runtime` を省略すると両 runtime が対象になる。
 
 ```bash
-bash /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/install-plugins.sh                 # Claude Code と Codex の両方
-bash /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/install-plugins.sh --runtime claude
-bash /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/install-plugins.sh --runtime codex
+repo=$(git rev-parse --show-toplevel)
+bash "$repo/install-plugins.sh" --local --plugin grill
+bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 
-導入先は personal 設定である。Claude Code は `CLAUDE_CONFIG_DIR`（未設定なら `~/.claude-personal`）、Codex は `CODEX_HOME`（未設定なら `~/.codex-personal`）を使う。何度実行しても同じ結果になる。Claude Code の対話セッションへ反映するには再起動が要る。導入する marketplace の一覧は /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/harness-tools/tools/install-plugins.sh の `MARKETPLACES` にある。
-
-## リリースの手順
-
-version を上げるときは、`python3 ../harness-tools/tools/release.py --repo <repository の絶対パス> --plugin <名前> --version <semver> --apply` で両 marketplace と両 manifest の version を同時に更新する。release の記録ファイルは作らず、変更の要点は commit と PR に書く。PR を main へマージしたら、その repository の local の main を fast-forward し、上の導入コマンドを実行する。
-
-導入の後は、両 runtime の plugin 一覧で、対象 plugin の version と source がマージした main と一致することを確かめる。片方の runtime で導入か照合が失敗したら、完了とせず、失敗した runtime と plugin を報告する。同じ version の中身を入れ直すときも、cache を直接編集せず、marketplace の更新と plugin の再導入で行う。新しい plugin repository を足すときは、マージの前に `MARKETPLACES` へ登録する。
+Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使う。導入処理は有効な版と配布元を照合する。Claude Code の対話セッションに反映するときは再起動する。
 
 ## 開発
 
-各 repository の変更は、その repository で `bash scripts/validate.sh` を、この workspace で `bash /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/scripts/validate.sh <repository の絶対パス>` を実行して検証する。保守用の tool（root の検査、release、install と CI の共通 step）の実装は /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/harness-tools にだけあり、各 repository は `../harness-tools/tools/` を呼ぶ。
+plugin の配布物は `plugins/<plugin名>/` に置く。文章だけの plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+
+検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah 版 `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存が揃ったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+bash "$repo/scripts/validate.sh"
+git -C "$repo" diff --check
+```
+
+plugin 固有の実行時機能は [共通のテスト領域](shared/harness-tools/README.md#テストを置く場所) で検査する。成果物の判断は [評価題材](shared/validation-cases/README.md) で確かめる。
+
+## リリースの手順
+
+`release.py` に plugin 名と新しい版を渡す。`--apply` を付けると、その plugin の版だけを両 marketplace と両 manifest で更新する。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version 5.3.2
+python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version 5.3.2 --apply
+bash "$repo/scripts/validate.sh"
+git -C "$repo" diff --check
+```
+
+対象の plugin を両 runtime に導入し、版と配布元を照合する。GitHub から導入する場合は、公開済みの版と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
 
 ## 共通 agent 艦隊
 
 このディレクトリ配下で使う艦隊定義は /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/.agent-fleet に置く。`agent-fleet-plugins/scripts/fleet-runtime` へ Fleet YAML の絶対パスを渡し、起動の前に `fleet-runtime plan` で検査する。実起動（`fleet-runtime start <yaml> --execute`）は、利用者が依頼したときだけ行う。
+
+## plugin の関係

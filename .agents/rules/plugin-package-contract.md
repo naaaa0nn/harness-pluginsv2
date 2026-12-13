@@ -1,38 +1,23 @@
-# plugin package の配置と、ほかの plugin への頼り方
+# plugin の配布契約
 
-plugin の repository は、すべて次の一つの形を取る。インストールの単位は package で、利用者が直接頼める仕事の入口（公開入口）は、manifest の `skills` が並べる skill である。
+Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。
 
-```text
-<repository>/
-├── .claude-plugin/marketplace.json     plugins[].source = "./plugins/<package>"
-├── .agents/plugins/marketplace.json    plugins[].source = {source: local, path: "./plugins/<package>"}
-└── plugins/<package>/
-    ├── .claude-plugin/plugin.json      両 runtime の manifest は package の直下にだけ置く
-    ├── .codex-plugin/plugin.json
-    ├── skills/<entry>/                 公開入口。SKILL.md の name = <entry>
-    │   └── SKILL.md  references/  scripts/  assets/
-    ├── internal/<name>/                内部 skill。SKILL.md の name = <name>
-    └── <共有のコード>/                  skill でない実行コード。SKILL.md を置かない
-```
+## marketplace と manifest の宣言を揃える
 
-## manifest は両 runtime で一致させる
+[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
 
-二つの marketplace と二つの manifest は、同じ package を同じ名前と version で宣言する。manifest の `skills` は `./skills/<entry>` の一覧で、`skills/` の直下にあるディレクトリと過不足なく一致する。`metadata.harness` には、marketplace の名前を `marketplace` に置き、内部 skill があれば `internalPlugins` に `{<name>: ./internal/<name>}` で並べる。Codex の manifest の `interface` は比べない。
+配布ディレクトリ直下の `.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` は、同じ名前・版・公開入口・`metadata.harness` を持つ。名前と版は marketplace の項目に合わせる。`metadata.harness.marketplace` は marketplace の名前に合わせる。
 
-## 内部 skill は、二つ以上の公開入口が同じ判断を共有するときだけ置く
+## runtime に見せる入口を宣言する
 
-一つの公開入口からしか使わない判断は、その入口の中に置く。内部 skill を呼ぶだけの包みの入口も作らない。runtime の hook だけを担う部品は、`internal/<name>/` に hooks を宣言した両 runtime の manifest を持ち、SKILL.md を持たない。symlink は置かない。変えるのは source だけで、導入済みの cache は編集しない。
+両 manifest の `skills` は `./skills/<入口名>` の一覧で、公開入口のディレクトリと過不足なく一致する。Codex の capability は公開入口があるときに `Skills` を含める。ルートの `Scripts` capability や `Hooks` capability を宣言した場合は、対応する配布物も置く。
 
-## skill は自分のファイルだけで仕事を終える
+同じ判断を複数の入口で使う場合は `internal/<名前>/` に置き、`metadata.harness.internalPlugins` に名前とパスを宣言する。内部 skill と公開入口は、それぞれの `SKILL.md` にディレクトリ名と同じ `name` と、入口の役割を示す `description` を持つ。hook を担う内部部品は、両 manifest と実在する hook 定義を持つ。配布物の symlink は使わない。
 
-skill は、自分の SKILL.md、references、scripts、assets だけを読む。同じ package の別の skill のファイルを読ませたり、先に実行したことを前提にしたりしない。「この判断はあちらが持つ」と示すために、別の skill の名前を挙げるのはよい。スクリプトは、入口のディレクトリからの相対パス（`scripts/check.py`）で示す。
+## 配布元を離れても資料と実行先に届くようにする
 
-設定は、呼び出しの入力で受け取るのが基本である。repository ごとに永続する設定が要るときは、一つのファイルだけを読み、層を重ねて上書きしない。
+仕事で使うファイルは skill 自身のディレクトリか、同じ package の共有領域から読めるようにする。公開入口から同じ package の内部判断を使う場合は、内部入口へのローカルリンクを明示する。同梱された見本間の参照も同じ配布範囲に置く。
 
-## ほかの plugin には、公開入口の入出力だけで頼る
+ほかの plugin を使うときは、その plugin が公開する入口の入出力または公開資料の契約を使う。配布パスの違いに依存するため、同じ checkout 上だけで解決する相対リンクをほかの package へ張らない。
 
-ほかの plugin を使うときは、その plugin の公開入口に、入口が宣言した入力を渡し、宣言した出力を受け取る。ただし、ほかの package が公開している template は、直接読んでよい（例：model-domain が write-doc の template を読む）。それ以外（相手の references、scripts、内部 skill、設定のキー、工程の名前、終了コード）には頼らない。相手の作りを知って書いた依存は、相手が内部を直しただけで壊れるからである。資料の形（文書型のひな形や見本）は、その型を持つ plugin の template が決め、使う側は写しを持たない。
-
-## 検証
-
-変更したら、その repository の `bash scripts/validate.sh` と、workspace の `bash /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/scripts/validate.sh <repository の絶対パス>` を実行する。後者は、/Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/harness-tools/tools/validate-plugin-repository.py でこの文書の配置と manifest を検査する。検査の宣言は、そのスクリプトの docstring にある。
+検査はリポジトリ直下の [検査入口](../../scripts/validate.sh) が実行する。配布物の責務や資料の分かりやすさは [意味評価](evaluation-cases.md) で確かめる。

@@ -1,22 +1,18 @@
 # harness-pluginsv2
 
-このディレクトリは、Claude Code と Codex の両方で使う plugin の repository を束ねる workspace である。各サブディレクトリが独立した git repository で、このディレクトリ自体は git repository ではない。ここに置くのは、全 repository に共通する指示だけである。各 repository の AGENTS.md は、この文書を指す一行と、その repository だけの規則を持つ。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と版の単位は `plugins/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/` に置く。
 
-## 作業の前に読むもの
+## 作業の前に読む資料
 
-次の四つを読み、すべての変更と評価に当てはめる。
+- [ハーネスの原則](.agents/rules/harness-principles.md) は、判断と指示をどこに持つかを定める。
+- [検査の境界](.agents/rules/deterministic-validation.md) は、検査の対象と意味評価の境界を定める。
+- [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置と参照の範囲を定める。
+- [評価の規約](.agents/rules/evaluation-cases.md) は、五つの題材、固定入力、採点の判断を定める。
 
-- /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/.agents/rules/harness-principles.md は、判断の原則である。
-- /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/.agents/rules/deterministic-validation.md は、検査スクリプトに判定させてよいことの境界である。
-- /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/.agents/rules/plugin-package-contract.md は、plugin package の配置と、ほかの plugin への頼り方である。
-- /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/.agents/rules/evaluation-cases.md は、評価に使う五つの題材、入力と完成資料の扱い、採点の境界を定める。
-
-skill を作るときに固有の判断は、skill-authoring の `author-skill` が持つ。
-
-安全と事前許可は、利用者全体の指示 /Users/naoya-nakamoriq/.config/ai-instructions/global.md に従う。ここでは書き直さない。
+skill 固有の設計判断は `author-skill` が持つ。安全と事前許可は利用者全体の指示に従う。
 
 ## 完了判定とリリース
 
-plugin の repository の変更は、その repository で `git diff --check` と `bash scripts/validate.sh` が通ったときに完了とする。あわせて、この workspace で `bash /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/scripts/validate.sh <repository の絶対パス>` を実行する。検査の共通の部分は /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/harness-tools にだけ置き、各 repository は複製を持たない。
+変更後はリポジトリの `scripts/validate.sh` と `git diff --check` を実行し、変更した資料・実装が目的に合うことを確認する。ローカルと CI は同じ検査入口を使う。機能テストを追加するときは、利用者の仕事中に使う機能と守る結果を対応させる。
 
-version を上げて main へマージしたら、/Users/naoya-nakamori/Documents/Github/harness-pluginsv2/install-plugins.sh で両 runtime へ導入し、導入された version と中身がマージした main と一致するのを確かめるまでを一つの作業とする。手順は /Users/naoya-nakamori/Documents/Github/harness-pluginsv2/README.md にある。
+リリースでは指定された plugin の版を両 marketplace と両 manifest で更新する。対象の版と配布元を両 runtime で確認するまでを一つの作業とする。コマンドは [導入とリリースの手順](README.md) にある。

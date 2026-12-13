@@ -30,11 +30,11 @@ plugin の repository、規約、スクリプト、資料のすべてに当て�
 
 ## 検査スクリプトは、意味が一意に決まることだけを見る
 
-判定してよいことと、エージェントが読んで評価することの境界は、/Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/.agents/rules/deterministic-validation.md が持つ。
+判定してよいことと、エージェントが読んで評価することの境界は、[検査の境界](deterministic-validation.md) が持つ。
 
 ## 見出しと文章で書き、形は使い方から決める
 
-人が読む文書は、判断の大半を決める少数の本質を先に書き、見出しと地の文で構造を作る。書き方の細部は、write-doc の書くときの規範 /Users/naoya-nakamoriq/Documents/Github/harness-pluginsv2/write-doc-plugins/plugins/write-doc/skills/write-doc/references/writing-norms.md が持つ。成果物の形は、使う人がそれで何をするかから決め、網羅や検査の都合で決めない。議論に使うものは議論しやすく、読むものは読みやすくする。
+人が読む文書は、判断の大半を決める少数の本質を先に書き、見出しと地の文で構造を作る。書き方の細部は、write-doc の書くときの規範 [書くときの規範](../../plugins/write-doc/skills/write-doc/references/writing-norms.md) が持つ。成果物の形は、使う人がそれで何をするかから決め、網羅や検査の都合で決めない。議論に使うものは議論しやすく、読むものは読みやすくする。
 
 ## 業務の言葉で名付ける
 
