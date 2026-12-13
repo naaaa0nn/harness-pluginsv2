@@ -1,0 +1,15 @@
+{
+  "name": "system-design",
+  "owner": {
+    "name": "NaoyaNakamori"
+  },
+  "description": "要件と非機能要件を根拠付きで書き、その資料からクラウドのインフラ構成を設計する単一 package の marketplace",
+  "plugins": [
+    {
+      "name": "system-design",
+      "source": "./plugins/system-design",
+      "description": "要件と非機能要件の資料を書く discover-requirements と、構成図つきのインフラ構成の資料を書く design-cloud-architecture の二つの skill を提供する",
+      "version": "6.2.0"
+    }
+  ]
+}

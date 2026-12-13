@@ -1,0 +1,34 @@
+{
+  "name": "system-design",
+  "version": "6.2.0",
+  "description": "要件と非機能要件を根拠付きで書き、その資料からクラウドのインフラ構成を設計する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/discover-requirements",
+    "./skills/design-cloud-architecture"
+  ],
+  "interface": {
+    "displayName": "システム設計",
+    "shortDescription": "要件と非機能要件から、クラウドの構成を根拠付きで決める",
+    "longDescription": "discover-requirements は、要件と非機能要件の資料を、事実、決めたこと、推定、未決を書き分けて一本ずつ書きます。design-cloud-architecture は、その二つの資料と指定されたプロバイダー（aws か gcp）から、編集できる構成図を先頭に置き、選んだ理由と比べた候補、障害時の振る舞い、費用の見込みを持つインフラ構成の資料を書きます。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills",
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "この素材から要件の資料を作って。",
+      "この要件から、守る順位と測れる目標を持つ非機能要件を決めて。",
+      "要件と非機能要件から、AWS のインフラ構成を候補と比べて決めて。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "system-design"
+    }
+  }
+}
