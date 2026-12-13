@@ -18,8 +18,8 @@ description: 設定timezone上の対象日（既定は今日）のSlackを集め
 ## 手順
 
 1. **設定を読み、計画を組む。** `python3 scripts/config.py read --repo <repository配下のpath>` で `<git root>/.harness-plugins/collect-slack.config.yml` を読む。設定が無いか形が違えば、終了code `2` と診断が返るので止まる。記入例は [`assets/collect-slack.config.example.yml`](assets/collect-slack.config.example.yml) にある。続けて `python3 scripts/message.py plan --config <readが返したconfig>` で計画を得る。
-2. **対象日を決める。** 指定が無ければ設定の `timezone` の当日にし、報告に書く。範囲の ts は `scripts/date-range.py --date <YYYY-MM-DD> --timezone <timezone>` で得る。
-3. **計画を順に実行する。** バケットごとに、取る前に `message.py check` の `decision` を見る。`new` と `updated` は取得して書き、`unchanged` は何もせず、`recheck` は対象日の全範囲を取り直して編集を突き合わせる。
+2. **対象日を決める。** 指定が無ければ設定の `timezone` の当日にし、報告に書く。計画の範囲計算にその日を渡す。
+3. **計画を順に実行する。** バケットごとに、取る前に `message.py check` の `decision` を見る。`new`、`updated`、`recheck` のいずれも対象日の全範囲を取得する。`recheck` では既存の写しと編集を突き合わせる。
 4. **書く。** 取得した発言を1行1 JSONの一時fileにし、[保存工程](references/workflow.md)の `message.py append` へ渡す。重複排除、整列、front matter、台帳の更新はscriptが行う。`check` か `append` が `2` を返したバケットは、保存済みとして扱わない。
 5. **報告する。** 対象日、見たワークスペース、バケットごとの新規と総数、`credential_redacted` の合計、飛ばした対象とその理由、保存先を報告する。0件でも0件と書く。
 

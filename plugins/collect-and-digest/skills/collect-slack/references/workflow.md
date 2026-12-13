@@ -8,14 +8,17 @@
 {"ts":"1723526400.000100","user":"U123","text":"…","permalink":"https://…","matched":"mention_direct"}
 ```
 
+計画の保存操作の `id` と `bucket` を渡す。スレッドの例では、`merge-thread-refs` が返した参照を `--thread-ref` に、`read-matched-threads` のバケット指定を具体化した値を `--bucket` に渡す。チャンネル投稿では `--thread-ref` は不要で、計画が返した固定の `bucket` を使う。
+
 ```bash
 python3 scripts/message.py append --config "$CONFIG" \
-  --operation-id <planのoperation.id> --bucket <planのbucket> \
-  --target-date <YYYY-MM-DD> --messages-file /tmp/msgs.jsonl \
-  --label "#dev" --url "https://<workspace>.slack.com/archives/<channel>" \
-  --thread-ts "<thread_ts>" --thread-permalink "<親のpermalink>" \
-  --omitted "files,reactions"
+  --operation-id read-matched-threads --bucket thread-C1-1788566401000001 \
+  --target-date 2026-09-05 --messages-file /tmp/msgs.jsonl \
+  --thread-ref '{"channel_id":"C1","thread_ts":"1788566401.000001"}' \
+  --label "#dev" --omitted "files,reactions"
 ```
+
+この例は `C1` を収集範囲に含む設定で、計画にスレッド読み取りがある場合のもの。参照が欠けているか、設定外のチャンネルであれば、`check` と `append` は終了コード `2` を返す。
 
 `ts`で統合して時系列に並べる。同tsの編集は旧レコードを`versions`へ保持する。明示的な削除通知は`{"ts":"...","permalink":"...","deleted":true}`として渡し、保存済み本文を保持したtombstoneにする。入力に無いだけのレコードは保持する。各実行で指定対象日の全範囲（スレッドは取得可能な全返信）を再取得する。指定外の過去日は更新しない。APIが返さない編集・削除は反映できず、現行snapshotの保証はしない。保存directoryの排他とredo journalで本文・台帳を同期し、中断後は次のcheck/append時に回復する。
 

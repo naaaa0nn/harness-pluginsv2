@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """素材を期間で選び、共通形の一覧にして返す。
 
-このスクリプトは**収集プラグインにも資料化プラグインにも依存しない**。
-知っているのは「日付ディレクトリの下に front matter 付きの md が並ぶ」という
-置き方だけで、それを作ったのが collect-notes でも collect-slack でも
-人手でも同じに扱う。
+日付ディレクトリの front matter 付き Markdown を読む。議事録に台帳が
+あれば履歴を除き、現在有効な版から期間内の文書を選ぶ。
 
   material.py period --period weekly [--ref YYYY-MM-DD]
       -> {"from": "...", "to": "...", "label": "2026-W33"}
@@ -24,7 +22,11 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import collection_store
 
 JST = timezone(timedelta(hours=9))
 
@@ -52,9 +54,7 @@ def validate_config(cfg, path):
         fail("sources は {dir: <path>} の配列")
     if not isinstance(cfg["labels"], list) or any(not isinstance(l, str) for l in cfg["labels"]):
         fail("labels は文字列の配列")
-    output = cfg["output"]
-    if not isinstance(output, dict) or set(output) != {"dir", "format"} or not isinstance(output["dir"], str) or not output["dir"] or output["format"] != "markdown":
-        fail("output は dir(文字列) と format: markdown だけを持つ")
+    validate_output(cfg["output"])
     if not isinstance(cfg["digests"], list) or not cfg["digests"]:
         fail("digests は1件以上の配列")
     names = []
@@ -71,9 +71,21 @@ def validate_config(cfg, path):
             fail("digests[].include_parts はboolean")
         if "output" in item and (not isinstance(item["output"], dict) or set(item["output"]) - {"dir", "format"}):
             fail("digests[].output は dir / format だけを持つ")
+        validate_output(effective_output(cfg, item))
     if len(names) != len(set(names)):
         fail("digests[].name が重複")
     return cfg
+
+
+def validate_output(output):
+    if (not isinstance(output, dict) or set(output) != {"dir", "format"}
+            or not isinstance(output["dir"], str) or not output["dir"].strip()
+            or output["format"] != "markdown"):
+        fail("output は空でない dir と format: markdown を持つ")
+
+
+def effective_output(cfg, digest):
+    return {**cfg["output"], **digest.get("output", {})}
 
 
 def load_config(raw):
@@ -149,58 +161,91 @@ def read_front_matter(path):
     front matter を乗っ取る（title や url を差し替えられる）。
     """
     fm = {}
-    try:
-        with open(path, encoding="utf-8") as f:
-            first = f.readline()
-            if first.strip() != "---":
+    with open(path, encoding="utf-8") as stream:
+        if stream.readline().strip() != "---":
+            return None
+        for number, line in enumerate(stream):
+            if number >= FM_MAX_LINES:
                 return None
-            for n, line in enumerate(f):
-                if n >= FM_MAX_LINES:
-                    return None  # 閉じ --- が見つからない＝壊れている
-                s = line.rstrip("\n")
-                if s.strip() == "---":
-                    return fm
-                if not s or s.startswith((" ", "\t")):
-                    # ネストは親キーの存在だけ拾えれば足りる
-                    continue
-                # 散文が1行でも混ざっていたら、それは front matter ではない。
-                # 閉じ --- を書き忘れたファイルは、本文の途中にある区切り線で
-                # 閉じたことにされ、本文の key: value が title や url を乗っ取る。
-                # 「key: value でない行が無いこと」を条件にすると、この経路が塞がる。
-                if not FM_LINE_RE.match(s):
-                    return None
-                k, _, v = s.partition(":")
-                v = v.strip()
-                if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
-                    v = v[1:-1]
-                # | と > は YAML のリテラルブロックの印であって値ではない。
-                # そのまま拾うと title が "|" になる。中身は次行以降の字下げにある。
-                if v in ("|", ">", "|-", ">-", "|+", ">+"):
-                    v = ""
-                fm[k.strip()] = v
-    except OSError:
+            line = line.rstrip("\n")
+            if line.strip() == "---":
+                return fm
+            if not line or line.startswith((" ", "\t")):
+                continue
+            if not FM_LINE_RE.match(line):
+                return None
+            key, _, value = line.partition(":")
+            fm[key.strip()] = front_matter_scalar(value.strip())
+    return None
+
+
+def front_matter_scalar(value):
+    # 収集側の文字列は JSON 文字列として引用される。
+    if value.startswith('"') and value.endswith('"'):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value[1:-1]
+    if value.startswith("'") and value.endswith("'"):
+        return value[1:-1].replace("''", "'")
+    if value.lower() in ("null", "~") or value in ("|", ">", "|-", ">-", "|+", ">+"):
         return None
-    return None  # 閉じ --- が無い＝壊れている
+    return value
 
 
 def date_dirs(root, dfrom, dto):
     """<root>/<YYYY-MM-DD>/ のうち期間に入るものを返す。"""
-    out = []
-    try:
-        names = sorted(os.listdir(root))
-    except OSError:
-        return out
-    for name in names:
-        p = os.path.join(root, name)
-        if not os.path.isdir(p):
+    for name in sorted(os.listdir(root)):
+        if not DATE_RE.fullmatch(name):
             continue
         try:
-            d = datetime.strptime(name, "%Y-%m-%d").date()
+            day = datetime.strptime(name, "%Y-%m-%d").date()
         except ValueError:
             continue
-        if dfrom <= d <= dto:
-            out.append((d, p))
-    return out
+        path = os.path.join(root, name)
+        if dfrom <= day <= dto and os.path.isdir(path):
+            yield day, path
+
+
+def gather_directory(root, dfrom, dto, include_parts, items, skipped):
+    with collection_store.read_snapshot(root):
+        current, archived = collection_store.note_material_paths(Path(root))
+        start, end = dfrom.isoformat(), dto.isoformat()
+        for path, (day, is_part) in current.items():
+            if (start <= day <= end and (include_parts or not is_part)
+                    and not path.exists()):
+                skipped.append({"path": str(path), "reason": "台帳の現行版が見つからない", "status": "unavailable"})
+        for day, directory in date_dirs(root, dfrom, dto):
+            try:
+                filenames = sorted(os.listdir(directory))
+            except OSError as exc:
+                skipped.append({"path": directory, "reason": f"置き場を読めない: {exc}", "status": "unavailable"})
+                continue
+            for filename in filenames:
+                if not filename.endswith(".md"):
+                    continue
+                path = os.path.join(directory, filename)
+                if Path(path).resolve() in archived:
+                    continue
+                try:
+                    fm = read_front_matter(path)
+                    size = os.path.getsize(path)
+                except (OSError, UnicodeError) as exc:
+                    skipped.append({"path": path, "reason": f"素材を読めない: {exc}", "status": "unavailable"})
+                    continue
+                if fm is None:
+                    skipped.append({"path": path, "reason": "front matter が無いか閉じていない"})
+                    continue
+                if "part" in fm and not include_parts:
+                    skipped.append({"path": path, "reason": "part（{}）".format(fm.get("part"))})
+                    continue
+                title = fm.get("title") or fm.get("label") or fm.get("bucket") or os.path.splitext(filename)[0]
+                items.append({
+                    "path": path, "dir": root, "date": day.isoformat(),
+                    "source": fm.get("source", ""), "source_id": fm.get("source_id", ""),
+                    "url": fm.get("url", ""), "title": title, "occurred_at": fm.get("occurred_at", ""),
+                    "parts": "parts" in fm, "bytes": size,
+                })
 
 
 def gather(source_dirs, dfrom, dto, include_parts):
@@ -208,48 +253,22 @@ def gather(source_dirs, dfrom, dto, include_parts):
     for spec in source_dirs:
         root = spec["dir"]
         if not os.path.isdir(root):
-            # 黙って0件にしない。設定ミスと「その期間に何も無い」は別。
-            skipped.append({"path": root, "reason": "置き場が無い"})
-            continue
-        found_any = False
-        for d, ddir in date_dirs(root, dfrom, dto):
-            for fn in sorted(os.listdir(ddir)):
-                if not fn.endswith(".md"):
-                    continue
-                path = os.path.join(ddir, fn)
-                fm = read_front_matter(path)
-                if fm is None:
-                    skipped.append({"path": path, "reason": "front matter が無いか閉じていない"})
-                    continue
-                if "part" in fm and not include_parts:
-                    # 文字起こしなど。既定では素材にしない（数万字あるため）
-                    skipped.append({"path": path, "reason": "part（{}）".format(fm.get("part"))})
-                    continue
-                found_any = True
-                try:
-                    size = os.path.getsize(path)
-                except OSError:
-                    size = 0
-                # 見出しに使う名前のキーは収集元ごとに違う（議事録は title、
-                # Slack はチャンネル名の label）。どれか1つに寄せて渡す。
-                # 無ければファイル名。**素材を無題のまま渡さない。**
-                title = (fm.get("title") or fm.get("label")
-                         or fm.get("bucket") or os.path.splitext(fn)[0])
-                items.append({
-                    "path": path,
-                    "dir": root,
-                    "date": d.isoformat(),
-                    "source": fm.get("source", ""),
-                    "source_id": fm.get("source_id", ""),
-                    "url": fm.get("url", ""),
-                    "title": title,
-                    "occurred_at": fm.get("occurred_at", ""),
-                    "parts": "parts" in fm,
-                    "bytes": size,
-                })
-        if not found_any:
-            skipped.append({"path": root, "reason": "期間内に日付ディレクトリの素材が無い"})
-    items.sort(key=lambda x: (x["date"], x["source"], x["path"]))
+            # stat が失敗する場合、無いと断定せず下の読み取りで理由を返す。
+            try:
+                os.stat(root)
+            except FileNotFoundError:
+                skipped.append({"path": root, "reason": "置き場が無い", "status": "unavailable"})
+                continue
+            except OSError:
+                pass
+        item_count, skip_count = len(items), len(skipped)
+        try:
+            gather_directory(root, dfrom, dto, include_parts, items, skipped)
+        except (OSError, ValueError) as exc:
+            skipped.append({"path": root, "reason": f"置き場を読めない: {exc}", "status": "unavailable"})
+        if len(items) == item_count and len(skipped) == skip_count:
+            skipped.append({"path": root, "reason": "期間内に日付ディレクトリの素材が無い", "status": "empty"})
+    items.sort(key=lambda x: (x["date"], x["source"] or "", x["path"]))
     return items, skipped
 
 
@@ -277,7 +296,7 @@ def validate(pl):
         fail("digest '{}' の type が使えない: {}。digest から使えるのは {} のみ。"
              "他の型はこの入口の範囲の外である。"
              .format(name, t, " / ".join(ALLOWED_TYPES)))
-    pr = pl.get("period", "weekly")
+    pr = pl.get("period")
     if pr not in ("day", "daily", "week", "weekly", "month", "monthly"):
         fail("digest '{}' の period が不正: {}（daily / weekly / monthly）".format(name, pr))
     if not isinstance(pl.get("prompt"), str):
@@ -310,7 +329,7 @@ def cmd_period(args):
 
 def cmd_list(args):
     cfg = load_config(args.config)
-    pl = validate(find_digest(cfg, args.digest_name))
+    pl = find_digest(cfg, args.digest_name)
 
     root = cfg.get("repo_root") or os.getcwd()
     source_dirs = cfg.get("sources") or []
@@ -327,20 +346,20 @@ def cmd_list(args):
         dto = parse_date(args.date_to, "--to")
         # 明示した期間が、その digest の period とちょうど一致するなら
         # 期間名（2026-W33 など）を使う。ファイル名が二重にならないようにする。
-        pf, pt, plabel = period_range(pl.get("period", "weekly"), dfrom)
+        pf, pt, plabel = period_range(pl.get("period"), dfrom)
         if (pf, pt) == (dfrom, dto):
             label = plabel
         else:
             label = "{}_{}".format(dfrom.isoformat(), dto.isoformat())
     else:
-        dfrom, dto, label = period_range(pl.get("period", "weekly"), ref)
+        dfrom, dto, label = period_range(pl.get("period"), ref)
     if dfrom > dto:
         fail("--from が --to より後になっている")
 
     items, skipped = gather(dirs, dfrom, dto, bool(pl.get("include_parts")))
 
-    # type と出力設定は resolver が検査済みのものを載せるだけ。
-    # ここでは判断しない。
+    output = effective_output(cfg, pl)
+    output["dir"] = resolve_dir(root, output["dir"])
     print(json.dumps({
         "digest": pl.get("name"),
         "from": dfrom.isoformat(),
@@ -350,7 +369,7 @@ def cmd_list(args):
         "items": items,
         "skipped": skipped,
         "type": pl.get("type") or "",
-        "output": pl.get("output") or {},
+        "output": output,
         "prompt": pl.get("prompt"),
     }, ensure_ascii=False))
 

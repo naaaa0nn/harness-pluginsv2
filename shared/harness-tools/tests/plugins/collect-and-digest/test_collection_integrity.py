@@ -1,4 +1,6 @@
 import contextlib
+from datetime import date
+import hashlib
 import importlib.util
 import io
 import json
@@ -38,7 +40,7 @@ def append(args, cfg):
 class CollectionIntegrity(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.cfg = {'slack_dir': str(self.root / 'slack'), 'notes_dir': str(self.root / 'notes'), 'timezone': 'UTC',
                     'collect': {'credential_redaction': False, 'transcript': True},
                     'collection_plan': {'operations': [{'id': 'channel', 'bucket': 'C1'}]}}
@@ -51,6 +53,222 @@ class CollectionIntegrity(unittest.TestCase):
         path.write_text(json.dumps({'ts': ts, 'text': text, 'permalink': 'https://slack.test/message', **extra}) + '\n')
         return SimpleNamespace(target_date='2026-09-05', operation_id='channel', bucket='C1', thread_ref='',
                                messages_file=str(path), label='test', url='', omitted='', tags='', thread_ts='', thread_permalink='')
+
+    def test_thread_save_requires_configured_channel_and_reference(self):
+        cfg = {'version': 1, 'slack_dir': str(self.root / 'slack'), 'timezone': 'UTC',
+               'collect': {'channels': ['C1'], 'groups': [], 'max_bytes': 100000, 'credential_redaction': False,
+                           'targets': {'channel_messages': False, 'direct_mentions': True,
+                                       'group_mentions': False, 'authored_threads': False}}}
+        def save(channel, config, include_ref=True):
+            args = self.args()
+            args.operation_id = 'read-matched-threads'
+            args.bucket = f'thread-{channel}-1788566401000001'
+            if include_ref:
+                args.thread_ref = json.dumps({'channel_id': channel, 'thread_ts': '1788566401.000001'})
+            return call(slack.cmd_append, args, slack.load_config(json.dumps(config)))
+
+        saved = save('C1', cfg)
+        self.assertEqual(saved['decision'], 'written')
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        self.assertEqual(digest.read_front_matter(saved['artifact']['path'])['thread_ts'], '1788566401.000001')
+        with self.assertRaises(SystemExit) as error:
+            save('C1', cfg, include_ref=False)
+        self.assertEqual(error.exception.code, 2)
+        with self.assertRaises(SystemExit):
+            save('C2', cfg)
+        self.assertFalse((self.root / 'slack/2026-09-05/thread-C2-1788566401000001.md').exists())
+        cfg['collect']['channels'].append('C2')
+        self.assertEqual(save('C2', cfg)['decision'], 'written')
+
+    def test_supplied_slack_plan_does_not_bypass_config_validation(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+            slack.load_config(json.dumps({'collection_plan': {'operations': []}}))
+
+    def test_session_storage_rejects_unknown_git_status(self):
+        sessions = load('sessions', 'plugins/collect-and-digest/skills/collect-sessions/scripts/session.py')
+        for results, allowed in (
+            ([subprocess.CompletedProcess([], 128, '', 'not a git repository')], True),
+            ([subprocess.CompletedProcess([], 0, '', ''), subprocess.CompletedProcess([], 0, '', '')], True),
+            ([subprocess.CompletedProcess([], 0, '', ''), subprocess.CompletedProcess([], 1, '', '')], False),
+            ([subprocess.CompletedProcess([], 129, '', '')], False),
+        ):
+            with self.subTest(results=results):
+                target = self.root / 'session-state'
+                with patch('subprocess.run', side_effect=results):
+                    if allowed:
+                        sessions.private_dir(target)
+                        self.assertTrue(target.is_dir())
+                        target.rmdir()
+                    else:
+                        with self.assertRaises(sessions.CollectError):
+                            sessions.private_dir(target)
+                        self.assertFalse(target.exists())
+
+    def test_digest_selects_only_current_meeting(self):
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        body = self.root / 'body.txt'
+        body.write_text('minutes and transcript')
+        args = SimpleNamespace(source='notion', source_id='page', target_date='2026-09-05',
+                               body_file=str(body), transcript_file=str(body), props='', url='',
+                               title='meeting', occurred_at='', attendees='', recording_url='',
+                               source_updated_at='one', omitted='')
+        first = call(meeting.cmd_write, args, self.cfg)['artifact']
+        args.target_date = '2026-09-06'
+        call(meeting.cmd_write, args, self.cfg)
+        dirs = [{'dir': self.cfg['notes_dir']}]
+        september = (date(2026, 9, 1), date(2026, 9, 30))
+        items, _ = digest.gather(dirs, *september, True)
+        self.assertEqual([(i['date'], i['source_id']) for i in items],
+                         [('2026-09-06', 'page'), ('2026-09-06', 'page#transcript')])
+        self.assertTrue(all(i['occurred_at'] in (None, '') for i in items))
+        args.target_date = '2026-10-01'
+        call(meeting.cmd_write, args, self.cfg)
+        self.assertEqual(digest.gather(dirs, *september, True)[0], [])
+        self.assertTrue(Path(first['path']).is_file())
+
+    def test_digest_reports_missing_current_copy_instead_of_using_history(self):
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        body = self.root / 'body.txt'
+        body.write_text('minutes')
+        old_id = 'aaaa1111-bbbb-2222-cccc-3333dddd4444'
+        current_id = old_id.replace('-', '')
+        args = SimpleNamespace(source='notion', source_id=old_id, target_date='2026-09-05',
+                               body_file=str(body), transcript_file='', props='', url='',
+                               title='meeting', occurred_at='', attendees='', recording_url='',
+                               source_updated_at='one', omitted='')
+        old = call(meeting.cmd_write, args, self.cfg)['artifact']['path']
+        args.target_date, args.source_id = '2026-09-06', current_id
+        current = call(meeting.cmd_write, args, self.cfg)['artifact']['path']
+
+        # Before ID normalization, an index could retain a hyphenated ID.
+        ledger = self.root / 'notes/index.jsonl'
+        original, revised = (json.loads(line) for line in ledger.read_text().splitlines())
+        original['source_id'] = old_id
+        ledger.write_text(''.join(json.dumps(record) + '\n' for record in (original, revised)))
+        dirs = [{'dir': self.cfg['notes_dir']}]
+        period = (date(2026, 9, 5), date(2026, 9, 6))
+        self.assertEqual([item['path'] for item in digest.gather(dirs, *period, False)[0]], [current])
+        Path(current).unlink()
+        items, skipped = digest.gather(dirs, *period, False)
+        self.assertEqual(items, [])
+        self.assertTrue(Path(old).is_file())
+        self.assertEqual([(entry['path'], entry['status']) for entry in skipped],
+                         [(current, 'unavailable')])
+
+    def test_missing_transcript_is_retrieved(self):
+        body = self.root / 'body.txt'
+        body.write_text('record')
+        args = SimpleNamespace(source='notion', source_id='page', target_date='2026-09-05',
+                               body_file=str(body), transcript_file=str(body), props='', url='',
+                               title='meeting', occurred_at='', attendees='', recording_url='',
+                               source_updated_at='one', omitted='')
+        result = call(meeting.cmd_write, args, self.cfg)
+        Path(result['artifact']['transcript_path']).unlink()
+        self.assertEqual(call(meeting.cmd_check, args, self.cfg)['decision'], 'new')
+
+    def test_digest_reports_unreadable_source(self):
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        day = date(2026, 9, 5)
+        with patch.object(digest.os, 'listdir', side_effect=PermissionError('fixture')):
+            items, skipped = digest.gather([{'dir': str(self.root)}], day, day, False)
+        self.assertEqual(items, [])
+        self.assertEqual(skipped[0]['path'], str(self.root))
+        self.assertIn('読めない', skipped[0]['reason'])
+
+    def test_digest_requires_period_and_validates_effective_output(self):
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        cfg = {'version': 1, 'sources': [{'dir': str(self.root)}], 'labels': [],
+               'output': {'dir': str(self.root / 'output'), 'format': 'markdown'},
+               'digests': [{'name': 'daily', 'type': 'period-digest', 'prompt': '', 'period': 'daily'}]}
+        args = SimpleNamespace(config=json.dumps(cfg), digest_name='daily', ref='2026-09-05',
+                               date_from='', date_to='')
+        self.assertEqual(call(digest.cmd_list, args)['output'], cfg['output'])
+        cfg['digests'][0]['output'] = {'dir': 'local'}
+        args.config = json.dumps(cfg)
+        self.assertEqual(call(digest.cmd_list, args)['output']['format'], 'markdown')
+        for mutation in ({'period': None}, {'output': {'dir': 1}}, {'output': {'format': 'pdf'}}):
+            bad = cfg['digests'][0] | mutation
+            if 'period' in mutation:
+                bad.pop('period')
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                digest.validate_config(cfg | {'digests': [bad]}, 'fixture')
+
+    def test_session_digest_material_matches_current_source(self):
+        script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        source = self.root / 'source.jsonl'
+        source.write_text('{}\n')
+        index = self.root / 'day.jsonl'
+        rec = {'schema': 1, 'source': 'codex', 'source_id': 'root', 'activity_dates': ['2026-09-05'],
+               'relation': 'root', 'parent_source_id': None, 'state': 'quiescent', 'provisional': False,
+               'source_ref': {'path': str(source), 'fingerprint': hashlib.sha256(source.read_bytes()).hexdigest()},
+               'observed_at': '2026-09-05T00:00:00Z', 'collector': 'fixture'}
+        child = rec | {'source_id': 'child', 'relation': 'subagent', 'parent_source_id': 'root',
+                       'provisional': True}
+        def run(*flags, records):
+            index.write_text(''.join(json.dumps(r) + '\n' for r in records))
+            result = subprocess.run([sys.executable, str(script), '--day-index', str(index),
+                                     '--date', '2026-09-05', *flags], capture_output=True, text=True)
+            return result.returncode, json.loads(result.stdout)
+
+        code, initial = run(records=[rec])
+        self.assertEqual(code, 0)
+        rec['observed_at'] = '2026-09-05T00:01:00Z'
+        code, rescanned = run(records=[rec])
+        self.assertEqual(code, 0)
+        self.assertEqual(rescanned['artifact']['input_hash'], initial['artifact']['input_hash'])
+        self.assertEqual(run(records=[rec, child])[0], 0)
+        self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
+        child.pop('source_ref')
+        self.assertEqual(run(records=[rec, child])[0], 0)
+        self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
+
+    def test_session_digest_rejects_stale_index(self):
+        script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        source = self.root / 'source.jsonl'
+        index = self.root / 'day.jsonl'
+        source.write_text('{"revision":2}\n')
+        rec = {'schema': 1, 'source': 'codex', 'source_id': 'root', 'activity_dates': ['2026-09-05'],
+               'relation': 'root', 'parent_source_id': None, 'state': 'quiescent', 'provisional': False,
+               'source_ref': {'path': str(source), 'fingerprint': hashlib.sha256(b'{"revision":1}\n').hexdigest()},
+               'observed_at': '2026-09-05T00:00:00Z', 'collector': 'fixture'}
+        def run():
+            index.write_text(json.dumps(rec) + '\n')
+            result = subprocess.run([sys.executable, str(script), '--day-index', str(index),
+                                     '--date', '2026-09-05'], capture_output=True, text=True)
+            return result.returncode, json.loads(result.stdout)
+        self.assertEqual(run()[0], 2)
+        rec['source_ref']['fingerprint'] = hashlib.sha256(source.read_bytes()).hexdigest()
+        code, updated = run()
+        self.assertEqual(code, 0)
+        source.write_text('{"revision":3}\n')
+        rec['source_ref']['fingerprint'] = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.assertNotEqual(run()[1]['artifact']['input_hash'], updated['artifact']['input_hash'])
+
+    def test_doc_meta_rejects_invalid_records_and_reports_paths(self):
+        script = ROOT / 'plugins/collect-and-digest/skills/digest/scripts/doc-meta.py'
+        for n, value in enumerate(([], 2, {'labels': [2]}, {'period': []})):
+            (self.root / f'bad-{n}.md').write_text(
+                f'<!-- doc-meta:begin\n{json.dumps(value)}\ndoc-meta:end -->')
+        (self.root / 'valid.md').write_text(
+            '<!-- doc-meta:begin\n{"labels":["topic:demo"],"period":{"label":"day"}}\ndoc-meta:end -->')
+        for args in (['index'], ['group', '--by', 'topic']):
+            result = subprocess.run([sys.executable, str(script), *args, str(self.root)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('valid.md', result.stdout)
+            self.assertIn('bad-0.md', result.stderr)
+            self.assertIn('bad-3.md', result.stderr)
+
+    def test_doc_meta_labels_come_from_selected_sources(self):
+        meta = load('doc_meta', 'plugins/collect-and-digest/skills/digest/scripts/doc-meta.py')
+        cfg = {'sources': [{'dir': '/fixture/private-home'}],
+               'digests': [{'name': 'daily', 'type': 'period-digest'}]}
+        args = SimpleNamespace(config=json.dumps(cfg), digest_name='daily', label='',
+                               date_from='2026-09-05', date_to='2026-09-05',
+                               materials='[{"source":"notion","url":null}]')
+        result = call(meta.cmd_skeleton, args)
+        self.assertIn('source:notion', result['labels'])
+        self.assertNotIn('source:private-home', result['labels'])
 
     def test_parallel_append_retains_all_and_ledger_matches(self):
         args = [self.args(f'178856640{i}.000001') for i in range(1, 9)]
@@ -276,7 +494,7 @@ class CollectionIntegrity(unittest.TestCase):
         target = xdg / 'harness-plugins/collect-sessions.config.yml'
         target.write_text(example.read_text())
         code, out, _ = run('collect-sessions', 'check', env={'XDG_CONFIG_HOME': str(xdg)})
-        self.assertEqual((code, out), (0, {'status': 'ok', 'config': str(target)}))
+        self.assertEqual((code, out), (0, {'status': 'ok', 'config': str(target.resolve())}))
         code, out, _ = run('collect-sessions', 'read', env={'XDG_CONFIG_HOME': str(xdg)})
         self.assertEqual((code, out['config'], out['values']['version']), (0, str(target), 1))
         code, out, err = run('collect-sessions', 'check', '--repo', str(repo), env={'XDG_CONFIG_HOME': str(xdg)})

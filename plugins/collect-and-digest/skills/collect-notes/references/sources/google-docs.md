@@ -10,20 +10,18 @@
 
 ## 対象日で絞る
 
-Drive のクエリ構文で `mimeType` と時刻を指定する。日付は対象日の設定 `timezone` の 0:00をUTCへ直して渡す。翌日境界も翌日のローカル0:00から求め、24時間固定にしない。
+Drive の検索は候補を見つけるために使う。会議と編集は別の日になり得るので、既定では `mimeType = 'application/vnd.google-apps.document'` で検索し、タイトルの手掛かり（`Notes by Gemini`、`のメモ`、会議名）で議事録の候補を選ぶ。ページが分かれる場合は候補を最後まで確認する。
 
-```text
-mimeType = 'application/vnd.google-apps.document' and modifiedTime >= '<対象日 00:00 の UTC 表記>' and modifiedTime < '<翌日 00:00 の UTC 表記>'
-```
+本文や会議記録で開催日時を確認し、設定の `timezone` における対象日の 0:00 から翌日 0:00 の直前までに入るものを収集する。作成・更新日時は候補を探す手掛かりにできる。開催日時が確認できず対象日を判定できない候補は未確認として報告する。
 
-議事録の絞り込みはタイトルの手掛かり（`Notes by Gemini` / `のメモ` / 会議名）を併用する。設定 `collect.sources.google_docs.drive_query` があればそれを優先する。
+`collect.sources.google_docs.drive_query` があれば、その条件で候補の範囲を絞る。編集日時や対象フォルダを指定した場合、候補から漏れ得る範囲を報告する。
 
 | front matter | 取得元 |
 |---|---|
 | `source_id` | Drive のファイル ID |
 | `url` | `viewUrl` |
 | `title` | ファイル名 |
-| `occurred_at` | 会議の開催日時。取れなければ `createdTime` |
+| `occurred_at` | 確認した会議の開催日時 |
 | `attendees` | 本文の参加者セクションの記載どおり。補完も推定もしない |
 | `source_updated_at` | `modifiedTime` |
 
