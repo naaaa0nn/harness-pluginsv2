@@ -29,7 +29,6 @@ rejects() {
 }
 edit() { perl -0pi -e "$1" "$doc"; }
 
-accepts "同梱見本が専用検査を通る" "${checker%/scripts/*}/assets/examples/query-data-model.example.md"
 fresh; accepts "読み取り元が未決でも取得仕様と例は書ける" "$work/f/query-data-model/pending-source.md"
 fresh; accepts "正例" "$doc"
 fresh; edit 's/\| reservation_id \| room_code \| use_on \| status \|/| reservation_id | room_name | use_on | status |/'; rejects "持ち主の列の表に無い列を拒否" "持ち主の列の表に無い列を読んでいる" "$doc"

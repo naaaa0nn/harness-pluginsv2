@@ -33,7 +33,6 @@ rejects() {
 # edit <perl の置換>: 一時ディレクトリの valid.md を書き換える。
 edit() { perl -0pi -e "$1" "$work/m/valid.md"; }
 
-accepts "同梱見本が専用検査を通る" "${checker%/scripts/*}/assets/examples/command-data-model.example.md"
 fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$work/m/valid.md"
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"

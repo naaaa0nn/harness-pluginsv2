@@ -5,6 +5,7 @@
 | 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
 |---|---|---|---|---|
 | イベント系 | 技術 | `delivery_requested_events` | イベント列 | 後続処理を失わない品質要求 |
+| イベント系 | 技術 | `delivery_completed_events` | イベント列 | 完了した要求を再実行しない品質要求 |
 
 ### `delivery_requested_events`（後続処理の要求）
 
@@ -15,6 +16,13 @@
 | `request_id` | uuid | PK | 要求 |
 | `source_id` | uuid | FK | 起因する変更 |
 | `occurred_at` | timestamptz |  | 要求した時点 |
+
+### `delivery_completed_events`（後続処理の完了）
+
+| 列 | 型 | キー | 意味 |
+|---|---|---|---|
+| `request_id` | uuid | PK、FK | 完了した要求 |
+| `occurred_at` | timestamptz |  | 完了した時点 |
 
 ### [BDD-CDM-001] 変更と要求を同時に確定する
 
@@ -32,6 +40,12 @@ Then: 要求の行も同時に増える
 |---|---|---|
 | （行なし） | | |
 
+**`delivery_completed_events`**
+
+| request_id | occurred_at |
+|---|---|
+| （行なし） | |
+
 **After**
 
 **`delivery_requested_events`**
@@ -39,3 +53,33 @@ Then: 要求の行も同時に増える
 | request_id | source_id | occurred_at |
 |---|---|---|
 | R-1 | S-1 | 2026-10-01 10:00 |
+
+**`delivery_completed_events`**
+
+| request_id | occurred_at |
+|---|---|
+| （行なし） | |
+
+### [BDD-CDM-002] 完了した要求を記録する
+
+```gherkin
+Given: 起因する変更と要求R-1が確定している
+When: 後続処理R-1が完了する
+Then: 完了が記録される
+```
+
+**Before**
+
+**`delivery_completed_events`**
+
+| request_id | occurred_at |
+|---|---|
+| （行なし） | |
+
+**After**
+
+**`delivery_completed_events`**
+
+| request_id | occurred_at |
+|---|---|
+| R-1 | 2026-10-01 10:01 |
