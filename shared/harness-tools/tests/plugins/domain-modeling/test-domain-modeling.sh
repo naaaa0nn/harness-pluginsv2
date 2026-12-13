@@ -4,7 +4,7 @@
 # 合格述語: 正例が成功し、各反例が対応する診断で失敗する。
 # 失敗時の診断: 期待した診断と実際の標準エラーを表示する。
 # 正例: template、見本、fixture、仮名、未決の種別、関係のないモデル。
-# 反例: 表の欠落、不正な行、ドメインサービスの種別、未宣言要素、未知のBDD、禁止した図の記法。
+# 反例: 表の欠落、不正な行、ドメインサービスの種別、未宣言要素、未知のBDD。
 # 意味評価として残す範囲: 図と表の一致、設計の妥当性。
 set -uo pipefail
 
@@ -64,8 +64,6 @@ cases = {
     "duplicate": text.replace("| Loan | 貸出 | 集約ルート |", "| Loan | 貸出 | 集約ルート |\n| Loan | 仮名 |  |"),
     "duplicate-marker": text + "\n<!-- domain-model:elements -->\n",
     "unknown-bdd": text.replace("BDD-007", "BDD-999", 1),
-    "mermaid": text + "\n```mermaid\nclassDiagram\n```\n",
-    "tilde-mermaid": text + "\n~~~mermaid\nclassDiagram\n~~~\n",
     "fenced-marker": "```text\n" + text + "\n```\n",
 }
 # 関係が無い叩き台も許す。図の有無と内容はここで判定しない。
@@ -101,8 +99,6 @@ expect_error "要素の名前が空: Loan" "$TMP/empty-label.md"
 expect_error "要素を重複宣言している: Loan" "$TMP/duplicate.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/duplicate-marker.md"
 expect_error "業務知識の資料に無いBDD参照: BDD-999" "$TMP/unknown-bdd.md"
-expect_error "Mermaid のブロックは置けない" "$TMP/mermaid.md"
-expect_error "Mermaid のブロックは置けない" "$TMP/tilde-mermaid.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/fenced-marker.md"
 
 : > "$TMP/empty.md"

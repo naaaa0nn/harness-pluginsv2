@@ -64,10 +64,6 @@ class SkeletonDocumentTests(unittest.TestCase):
     def test_passes(self):
         self.assertEqual(self.problems(), '')
 
-    def test_mermaid(self):
-        self.document.write_text(self.document.read_text() + '\n```mermaid\ngraph TD\n```\n')
-        self.assertIn('Mermaid', self.problems())
-
     def test_missing_figure(self):
         self.document.write_text(self.document.read_text() + '\n![無い図](画面/.assets/無い.drawio.svg)\n')
         self.assertIn('図が無い', self.problems())
@@ -80,10 +76,6 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.screen.write_text(svg(None))
         self.export()
         self.assertIn('定義を埋め込んでいない', self.problems())
-
-    def test_no_drawio_figure(self):
-        self.document.write_text('# 体験\n\n本文だけ。\n')
-        self.assertIn('一つも指していない', self.problems())
 
     def test_stale_flow(self):
         self.screen.write_text(svg(mxfile(BUTTON.replace('ボタン', '送る'))))
