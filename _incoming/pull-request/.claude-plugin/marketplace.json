@@ -1,0 +1,15 @@
+{
+  "name": "pull-request",
+  "owner": {
+    "name": "NaoyaNakamori"
+  },
+  "description": "Pull Requestの作成、競合の解消、reviewへの対応の判断を配るmarketplace",
+  "plugins": [
+    {
+      "name": "pull-request",
+      "source": "./plugins/pull-request",
+      "description": "PR作成、競合解消、review対応で外しやすい判断",
+      "version": "7.0.2"
+    }
+  ]
+}
