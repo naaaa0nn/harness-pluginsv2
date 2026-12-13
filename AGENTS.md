@@ -1,18 +1,20 @@
 # harness-pluginsv2
 
-このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と版の単位は `plugins/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/` に置く。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と版の単位は `plugins/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
 
 ## 作業の前に読む資料
 
-- [ハーネスの原則](.agents/rules/harness-principles.md) は、判断と指示をどこに持つかを定める。
-- [検査の境界](.agents/rules/deterministic-validation.md) は、検査の対象と意味評価の境界を定める。
-- [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置と参照の範囲を定める。
-- [評価の規約](.agents/rules/evaluation-cases.md) は、五つの題材、固定入力、採点の判断を定める。
+- [ハーネスの原則](.agents/rules/harness-principles.md) は、判断と指示をどこに置くかを定める。
+- [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置、公開入口と参照の範囲を定める。
+- [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
+- [評価の規約](.agents/rules/evaluation-cases.md) は、初見の作業者に渡す資料、条件ごとの採点と記録を定める。
 
-skill 固有の設計判断は `author-skill` が持つ。安全と事前許可は利用者全体の指示に従う。
+skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
+
+図の標準は Markdown 本文の Mermaid とする。位置を固定することが意味を保つために必要な図には draw.io を使う。
 
 ## 完了判定とリリース
 
-変更後はリポジトリの `scripts/validate.sh` と `git diff --check` を実行し、変更した資料・実装が目的に合うことを確認する。ローカルと CI は同じ検査入口を使う。機能テストを追加するときは、利用者の仕事中に使う機能と守る結果を対応させる。
+変更後は `scripts/validate.sh` と `git diff --check` を実行し、[検証の規約](.agents/rules/deterministic-validation.md) に従って変更に必要なレビューと評価の根拠を確認する。検査入口はローカルと CI で共通である。
 
-リリースでは指定された plugin の版を両 marketplace と両 manifest で更新する。対象の版と配布元を両 runtime で確認するまでを一つの作業とする。コマンドは [導入とリリースの手順](README.md) にある。
+リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の版を揃える。両 runtime で導入した版と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。
