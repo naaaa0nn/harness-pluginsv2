@@ -19,8 +19,8 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: shared/harness-tools/tests/plugins/go-convention/examples/go.mod
-          cache-dependency-path: shared/harness-tools/tests/plugins/go-convention/examples/go.sum
+          go-version-file: shared/harness-tools/tests/plugins/implement/go-convention/examples/go.mod
+          cache-dependency-path: shared/harness-tools/tests/plugins/implement/go-convention/examples/go.sum
       - name: Install test tools
         run: |
           sudo apt-get update

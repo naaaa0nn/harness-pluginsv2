@@ -8,7 +8,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": {
         "source": "local",
-        "path": "./plugins/bdd-discovery-and-formulation"
+        "path": "./plugins/discover/bdd-discovery-and-formulation"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -21,7 +21,7 @@
       "name": "collect-and-digest",
       "source": {
         "source": "local",
-        "path": "./plugins/collect-and-digest"
+        "path": "./plugins/work/collect-and-digest"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -34,7 +34,7 @@
       "name": "development-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/development-convention"
+        "path": "./plugins/implement/development-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -47,7 +47,7 @@
       "name": "domain-modeling",
       "source": {
         "source": "local",
-        "path": "./plugins/domain-modeling"
+        "path": "./plugins/design/domain-modeling"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -60,7 +60,7 @@
       "name": "formal-verification",
       "source": {
         "source": "local",
-        "path": "./plugins/formal-verification"
+        "path": "./plugins/verify/formal-verification"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -73,7 +73,7 @@
       "name": "go-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/go-convention"
+        "path": "./plugins/implement/go-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -86,7 +86,7 @@
       "name": "grill",
       "source": {
         "source": "local",
-        "path": "./plugins/grill"
+        "path": "./plugins/discover/grill"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -99,7 +99,7 @@
       "name": "product-planning",
       "source": {
         "source": "local",
-        "path": "./plugins/product-planning"
+        "path": "./plugins/discover/product-planning"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -112,7 +112,7 @@
       "name": "rdb-design",
       "source": {
         "source": "local",
-        "path": "./plugins/rdb-design"
+        "path": "./plugins/design/rdb-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -125,7 +125,7 @@
       "name": "react-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/react-convention"
+        "path": "./plugins/implement/react-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -138,7 +138,7 @@
       "name": "screen-design",
       "source": {
         "source": "local",
-        "path": "./plugins/screen-design"
+        "path": "./plugins/design/screen-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -151,7 +151,7 @@
       "name": "security-design",
       "source": {
         "source": "local",
-        "path": "./plugins/security-design"
+        "path": "./plugins/design/security-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -164,7 +164,7 @@
       "name": "skill-authoring",
       "source": {
         "source": "local",
-        "path": "./plugins/skill-authoring"
+        "path": "./plugins/work/skill-authoring"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -177,7 +177,7 @@
       "name": "system-design",
       "source": {
         "source": "local",
-        "path": "./plugins/system-design"
+        "path": "./plugins/design/system-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -190,7 +190,7 @@
       "name": "verification-strategy",
       "source": {
         "source": "local",
-        "path": "./plugins/verification-strategy"
+        "path": "./plugins/verify/verification-strategy"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -203,7 +203,7 @@
       "name": "write-doc",
       "source": {
         "source": "local",
-        "path": "./plugins/write-doc"
+        "path": "./plugins/work/write-doc"
       },
       "policy": {
         "installation": "AVAILABLE",

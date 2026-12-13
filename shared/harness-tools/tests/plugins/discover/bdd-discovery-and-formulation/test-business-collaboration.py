@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[5]
-SKILL = ROOT / "plugins/bdd-discovery-and-formulation/skills/write-business-collaboration"
+ROOT = Path(__file__).resolve().parents[6]
+SKILL = ROOT / "plugins/discover/bdd-discovery-and-formulation/skills/write-business-collaboration"
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """## [BDD-BC-001] 受付を確かめる
 

@@ -9,8 +9,8 @@ import sys
 import tempfile
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[5]
-SKILL = ROOT / "plugins/rdb-design/skills/design-rdb-physical"
+ROOT = Path(__file__).resolve().parents[6]
+SKILL = ROOT / "plugins/design/rdb-design/skills/design-rdb-physical"
 FIXTURE = Path(__file__).parent / "fixtures/library-lending"
 sys.path.insert(0, str(SKILL / "scripts"))
 from physical_design import check, read_text

@@ -12,6 +12,6 @@
 
 ## テストを置く場所
 
-共通の契約違反や導入・リリースの回帰は `tests/` に置く。plugin 固有の機能は `tests/plugins/<plugin名>/` に置く。検査入口は、両方の直下にある `test*.py` と `test*.sh` を実行する。
+共通の契約違反や導入・リリースの回帰は `tests/` に置く。plugin 固有の機能は、配布ディレクトリと同じ分類の `tests/plugins/<分類>/<plugin名>/` に置く。検査入口は、両方の直下にある `test*.py` と `test*.sh` を実行する。
 
 開発環境の前提と実行方法は [リポジトリの開発手順](../../README.md#開発) にある。指示内容は [検証の規約](../../.agents/rules/deterministic-validation.md) に従ってレビューし、作業成果は [共通の評価記録の型](../validation-cases/README.md#評価記録の型) で判定と根拠を残す。

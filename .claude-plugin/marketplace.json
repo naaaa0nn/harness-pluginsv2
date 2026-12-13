@@ -7,97 +7,97 @@
   "plugins": [
     {
       "name": "bdd-discovery-and-formulation",
-      "source": "./plugins/bdd-discovery-and-formulation",
+      "source": "./plugins/discover/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
       "version": "16.7.0"
     },
     {
       "name": "collect-and-digest",
-      "source": "./plugins/collect-and-digest",
+      "source": "./plugins/work/collect-and-digest",
       "description": "収集とdigest作成のPlaybookを一括提供する",
       "version": "7.4.1"
     },
     {
       "name": "development-convention",
-      "source": "./plugins/development-convention",
+      "source": "./plugins/implement/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
       "version": "6.3.1"
     },
     {
       "name": "domain-modeling",
-      "source": "./plugins/domain-modeling",
+      "source": "./plugins/design/domain-modeling",
       "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
       "version": "9.3.1"
     },
     {
       "name": "formal-verification",
-      "source": "./plugins/formal-verification",
+      "source": "./plugins/verify/formal-verification",
       "description": "設計の問いを Alloy 6 と Quint に振り分け、モデルを書いて反例を設計へ戻す",
       "version": "1.5.1"
     },
     {
       "name": "go-convention",
-      "source": "./plugins/go-convention",
+      "source": "./plugins/implement/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
       "version": "7.5.1"
     },
     {
       "name": "grill",
-      "source": "./plugins/grill",
+      "source": "./plugins/discover/grill",
       "description": "設計や方針を詰める対話で、成果を変える未決を一問ずつ利用者に確かめ、根拠付きの前提、決定、未決を返す",
       "version": "5.4.1"
     },
     {
       "name": "product-planning",
-      "source": "./plugins/product-planning",
+      "source": "./plugins/discover/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
       "version": "7.1.1"
     },
     {
       "name": "rdb-design",
-      "source": "./plugins/rdb-design",
+      "source": "./plugins/design/rdb-design",
       "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
       "version": "5.2.1"
     },
     {
       "name": "react-convention",
-      "source": "./plugins/react-convention",
+      "source": "./plugins/implement/react-convention",
       "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
       "version": "3.2.1"
     },
     {
       "name": "screen-design",
-      "source": "./plugins/screen-design",
+      "source": "./plugins/design/screen-design",
       "description": "状態ごとの画面の骨組みと、既存の図や画像から目的への動線を示す UX 資料を作る",
       "version": "1.2.1"
     },
     {
       "name": "security-design",
-      "source": "./plugins/security-design",
+      "source": "./plugins/design/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計する",
       "version": "4.0.0"
     },
     {
       "name": "skill-authoring",
-      "source": "./plugins/skill-authoring",
+      "source": "./plugins/work/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
       "version": "3.0.0"
     },
     {
       "name": "system-design",
-      "source": "./plugins/system-design",
+      "source": "./plugins/design/system-design",
       "description": "要件、非機能要件、指定されたクラウド内の構成を、それぞれ独立した入口で資料にする",
       "version": "6.3.1"
     },
     {
       "name": "verification-strategy",
-      "source": "./plugins/verification-strategy",
+      "source": "./plugins/verify/verification-strategy",
       "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
       "version": "5.1.1"
     },
     {
       "name": "write-doc",
-      "source": "./plugins/write-doc",
+      "source": "./plugins/work/write-doc",
       "description": "素材からMarkdown資料を直接執筆して保存する",
       "category": "Productivity",
       "version": "16.2.1"

@@ -8,9 +8,9 @@
 # 意味評価として残す範囲: 図と表の一致、設計の妥当性。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PB="$ROOT/plugins/domain-modeling/skills/model-domain"
+PB="$ROOT/plugins/design/domain-modeling/skills/model-domain"
 FIX="$TEST_DIR/fixtures/library-lending"
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/domain-modeling-test.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT

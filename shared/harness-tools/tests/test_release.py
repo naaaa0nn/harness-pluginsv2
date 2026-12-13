@@ -16,15 +16,16 @@ class ReleaseTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name).resolve()
+        self.write(".agents/rules/plugin-categories.json", {"categories": ["design"]})
         for runtime, catalog in CATALOGS.items():
             entries = []
             for name in ("one", "two"):
-                path = f"./plugins/{name}"
+                path = f"./plugins/design/{name}"
                 self.write(f"{path}/.{runtime}-plugin/plugin.json", {"name": name, "version": "1.0.0"})
                 source = path if runtime == "claude" else {"source": "local", "path": path}
                 entries.append({"name": name, "version": "1.0.0", "source": source})
             self.write(catalog, {"name": "fixture", "plugins": entries})
-            self.write(f"plugins/one/internal/hook/.{runtime}-plugin/plugin.json",
+            self.write(f"plugins/design/one/internal/hook/.{runtime}-plugin/plugin.json",
                        {"name": "hook", "version": "9.1.0"})
         self.before = self.snapshot()
 
@@ -57,11 +58,11 @@ class ReleaseTests(unittest.TestCase):
             before_items = json.loads(self.before[catalog])["plugins"]
             after_items = json.loads(after[catalog])["plugins"]
             self.assertEqual(after_items, [dict(before_items[0], version="2.0.0"), before_items[1]])
-            manifest = json.loads(after[f"plugins/one/.{runtime}-plugin/plugin.json"])
+            manifest = json.loads(after[f"plugins/design/one/.{runtime}-plugin/plugin.json"])
             self.assertEqual(manifest["version"], "2.0.0")
 
     def test_missing_manifest_leaves_other_files_untouched(self):
-        (self.repo / "plugins/one/.claude-plugin/plugin.json").unlink()
+        (self.repo / "plugins/design/one/.claude-plugin/plugin.json").unlink()
         before = self.snapshot()
         self.assertNotEqual(self.release("2.0.0", "--apply").returncode, 0)
         self.assertEqual(self.snapshot(), before)

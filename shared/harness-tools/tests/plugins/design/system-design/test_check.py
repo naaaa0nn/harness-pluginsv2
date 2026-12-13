@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[5]
-SKILLS = ROOT / "plugins/system-design/skills"
+ROOT = Path(__file__).resolve().parents[6]
+SKILLS = ROOT / "plugins/design/system-design/skills"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REQUIREMENTS = SKILLS / "discover-requirements/scripts/check.py"
 QUALITY = SKILLS.parent / "scripts/document.py"
