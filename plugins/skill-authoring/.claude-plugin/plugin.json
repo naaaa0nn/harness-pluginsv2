@@ -1,9 +1,10 @@
 {
   "name": "skill-authoring",
   "version": "2.8.0",
-  "description": "自己完結skillを利用場面と境界事例から作成・更新し、agentの記憶と案件の規約をpluginへの昇格・留置・破棄に振り分ける",
+  "description": "繰り返す仕事の skill を作成・改訂し、使った成果を評価し、記憶と案件の規約を棚卸しする",
   "skills": [
     "./skills/author-skill",
+    "./skills/evaluate-skill",
     "./skills/triage-agent-memory"
   ],
   "author": {
@@ -11,7 +12,10 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "skill-eligibility": "./internal/skill-eligibility"
+      }
     }
   }
 }
