@@ -77,11 +77,30 @@ def test_input_errors():
         assert "error" in json.loads(output.getvalue())
 
 
+def test_markdown_visibility():
+    model = "#### 業務制約: X\n"
+    decision = "### 物理制約: X\n"
+    for code in ("``例 ` <!--``", "``例\n記号 <!--``"):
+        inline_example = f"コメント開始は {code} と書く。\n\n"
+        assert check(inline_example + model, ""), code
+        assert check(inline_example + model, decision) == [], code
+        assert check(model, decision + "\n" + inline_example + decision), code
+    assert check(model, "<!-- 例 -->" + decision)
+    assert check(model, "<!-- 例\n-->" + decision)
+    assert check(model, decision.rstrip() + " <!-- 補足 -->\n") == []
+
+    inline_references = "![図](example.svg) [資料](example.md) BDD-999"
+    indented_example = "    ### 物理制約: 架空\n    " + inline_references + "\n    <!--\n\n"
+    assert check(model, indented_example + decision) == []
+    for introduction, indent in (("100. 資料の一覧\n\n", "     "), ("資料の一覧\n", "    ")):
+        assert check(model, introduction + indent + inline_references + "\n\n" + decision) == []
+
 
 if __name__ == "__main__":
     test_constraint_mapping()
     test_constraint_heading_regressions()
     test_input_errors()
+    test_markdown_visibility()
     subprocess.run([
         sys.executable, SKILL / "scripts/physical_design.py",
         "--command-model-file", FIXTURE / "command-data-model.md",

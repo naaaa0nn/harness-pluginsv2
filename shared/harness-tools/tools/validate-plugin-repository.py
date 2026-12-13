@@ -200,7 +200,9 @@ MARKDOWN_LINK = re.compile(r'(?<!\\)\[[^\]\n]*\]\(' + MARKDOWN_DESTINATION
 REFERENCE_LINK = re.compile(r'^ {0,3}\[(?P<label>[^\]\n]+)\]:[ \t]*' + MARKDOWN_DESTINATION)
 REFERENCE_USE = re.compile(r'(?<!\\)!?\[(?P<label>[^\]\n]+)\](?:\[(?P<ref>[^\]\n]*)\])?(?![\[(])')
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})(.*)$')
-INLINE_CODE = re.compile(r'(`+)([^\n]*?)\1')
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)]) {1,4}(?=\S)")
+BLOCK_START = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|>|<!--|(?:[-*_] *){3,}$|=+ *$)")
+INLINE = re.compile(r"\\[\\`<]|(`+)|<!--|-->")
 SCRIPT_PATH = re.compile(r'(?<![\w./-])(?P<path>(?:(?:\.{1,2}/)+)?scripts/[\w./-]+\.(?:py|sh|bash))\b')
 HOOK_SCRIPT = re.compile(r'\$(?:\{(?:CLAUDE|CODEX)_PLUGIN_ROOT\}|(?:CLAUDE|CODEX)_PLUGIN_ROOT)/(?P<path>[\w./-]+)')
 
@@ -229,14 +231,121 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
     fail(f"別の skill の内部ファイルを参照: {source}: {location}")
 
 
+def code_span_end(lines, row, column, delimiter, *, paragraph, base):
+    """同じインライン範囲内で、同じ長さの backtick の終端を探す。"""
+    closing = re.compile(r"(?<!`)" + delimiter + r"(?!`)")
+    for index in range(row, len(lines)):
+        line = lines[index]
+        if index != row:
+            content = line.expandtabs(4)[base:]
+            if not paragraph or not content.strip() or BLOCK_START.match(content) or FENCE.match(content) or LIST_ITEM.match(content):
+                break
+        match = closing.search(line, column if index == row else 0)
+        if match:
+            return index, match.start(), match.end()
+    return None
+
+
+def markdown_content(text: str):
+    """本文とリンク探索用の文字列、実行例、参照定義の可否を行ごとに返す。"""
+    fence = ""
+    fence_indent = 0
+    shell = False
+    in_comment = False
+    in_comment_block = False
+    paragraph = False
+    list_indents: list[int] = []
+    lines = text.splitlines()
+    code_row, code_column = -1, 0
+    for row, line in enumerate(lines):
+        if in_comment_block:
+            in_comment_block = "-->" not in line
+            continue
+        expanded = line.expandtabs(4)
+        indent = len(expanded) - len(expanded.lstrip(" "))
+        if fence:
+            if not expanded.strip() or indent >= fence_indent:
+                marker = FENCE.match(expanded[fence_indent:])
+                if marker and marker[1].startswith(fence) and not marker[2].strip():
+                    fence = ""
+                elif shell:
+                    yield "", "", [line], False
+                continue
+            fence = ""
+        if not in_comment:
+            if not expanded.strip():
+                paragraph = False
+                continue
+            while list_indents and list_indents[-1] > indent:
+                list_indents.pop()
+            base = list_indents[-1] if list_indents else 0
+            content = expanded[base:]
+            if indent - base >= 4 and not paragraph:
+                continue
+            item = LIST_ITEM.match(content)
+            if item:
+                base += item.end()
+                list_indents.append(base)
+                content = expanded[base:]
+            marker = FENCE.match(content)
+            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+                fence = marker[1]
+                fence_indent = base
+                shell = marker[2].strip().split()[:1] in (["sh"], ["bash"], ["shell"], ["zsh"])
+                paragraph = False
+                continue
+            paragraph = not BLOCK_START.match(content)
+            comment = re.match(r"^ {0,3}<!--", content)
+            if comment:
+                in_comment_block = "-->" not in content[comment.end():]
+                continue
+
+        # コメントの位置を残し、離れた断片から見出しや参照が生まれるのを防ぐ。
+        started_in_comment = in_comment
+        visible = list(line)
+        snippets = []
+        spans = []
+        position = len(line) if row < code_row else code_column if row == code_row else 0
+        if position:
+            spans.append((0, position))
+        while position < len(line):
+            if in_comment:
+                closing = line.find("-->", position)
+                end = len(line) if closing < 0 else closing + 3
+                visible[position:end] = " " * (end - position)
+                in_comment = closing < 0
+                position = end
+                continue
+            token = INLINE.search(line, position)
+            if not token:
+                break
+            position = token.end()
+            if token[0] == "<!--":
+                visible[token.start():position] = " " * len(token[0])
+                in_comment = True
+            elif token[1]:
+                closing = code_span_end(lines, row, position, token[1], paragraph=paragraph, base=base)
+                if closing:
+                    code_row, closing_start, code_column = closing
+                    if code_row == row:
+                        snippets.append(line[position:closing_start])
+                    else:
+                        snippets.append(" ".join([line[position:], *lines[row + 1:code_row], lines[code_row][:closing_start]]))
+                    position = code_column if code_row == row else len(line)
+                    spans.append((token.start(), position))
+        shown = "".join(visible)
+        # コードを伏せても位置を保ち、リンクラベルを元の文字列と照合する。
+        for start, end in spans:
+            visible[start:end] = " " * (end - start)
+        can_define = not started_in_comment and line.lstrip(" ").startswith("[")
+        yield shown, "".join(visible), snippets, can_define
+
+
 def validate_markdown(
     package: Path, path: Path, internal_entries: dict[str, Path],
 ) -> tuple[set[Path], set[Path]]:
     parts = path.relative_to(package).parts
     scope = package.joinpath(*parts[:2]) if parts[0] in {"skills", "internal"} else package
-    fence = ""
-    shell = False
-    comment = False
     named_entries = set()
     linked_targets = set()
     embedded_targets = set()
@@ -244,65 +353,41 @@ def validate_markdown(
     references = set()
     embedded_references = set()
     public_entry = parts == ("skills", scope.name, "SKILL.md")
-    for line in path.read_text(encoding="utf-8").splitlines():
-        marker = FENCE.match(line) if not comment else None
-        if marker:
-            if not fence:
-                fence, info = marker.groups()
-                shell = info.strip().split()[:1] in (["sh"], ["bash"], ["shell"], ["zsh"])
-            elif marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
-            continue
-        if not fence:
-            visible = []
-            while line:
-                before, delimiter, line = line.partition("-->" if comment else "<!--")
-                if not comment:
-                    visible.append(before)
-                if delimiter:
-                    comment = not comment
-            line = "".join(visible)
-            # インラインコードを伏せても位置は保ち、リンクラベルと内部入口の名前を照合する。
-            prose = INLINE_CODE.sub(lambda match: " " * len(match[0]), line)
-            links = list(MARKDOWN_LINK.finditer(prose))
-            definition = REFERENCE_LINK.match(prose)
-            if public_entry:
-                named_entries.update(
-                    token[2].strip() for token in INLINE_CODE.finditer(line)
-                    if token[2].strip() in internal_entries
-                )
-            if not definition:
-                for match in REFERENCE_USE.finditer(prose):
-                    first, last = match.span("ref" if match["ref"] else "label")
-                    uses = embedded_references if match[0].startswith("!") else references
-                    uses.add(" ".join(line[first:last].casefold().split()))
-            if definition:
-                links.append(definition)
-            for match in links:
-                destination = match[2] if match is definition else match[1]
-                raw = destination.removeprefix("<").removesuffix(">")
-                if not raw or "<" in raw or ">" in raw:
-                    continue
-                if parts[2:4] == ("assets", "templates") and match[0].startswith("[<") and destination.startswith("<"):
-                    # ラベルとリンク先を両方埋めるひな形。
-                    continue
-                link = urlsplit(raw)
-                if link.scheme or link.netloc or not link.path:
-                    continue
-                location = unquote(link.path)
-                resolve_reference(package, path.parent, path, location)
-                target = (path.parent / location).resolve()
-                if match is definition:
-                    first, last = definition.span("label")
-                    definitions.setdefault(" ".join(line[first:last].casefold().split()), target)
-                elif match.start() and prose[match.start() - 1] == "!":
-                    embedded_targets.add(target)
-                else:
-                    linked_targets.add(target)
-        if fence:
-            commands = [line] if shell else []
-        else:
-            commands = [match[2] for match in INLINE_CODE.finditer(line)]
+    for line, prose, commands, can_define in markdown_content(path.read_text(encoding="utf-8")):
+        links = list(MARKDOWN_LINK.finditer(prose))
+        definition = REFERENCE_LINK.match(prose) if can_define else None
+        if public_entry and line:
+            named_entries.update(
+                command.strip() for command in commands if command.strip() in internal_entries
+            )
+        if not definition:
+            for match in REFERENCE_USE.finditer(prose):
+                first, last = match.span("ref" if match["ref"] else "label")
+                uses = embedded_references if match[0].startswith("!") else references
+                uses.add(" ".join(line[first:last].casefold().split()))
+        if definition:
+            links.append(definition)
+        for match in links:
+            destination = match[2] if match is definition else match[1]
+            raw = destination.removeprefix("<").removesuffix(">")
+            if not raw or "<" in raw or ">" in raw:
+                continue
+            if parts[2:4] == ("assets", "templates") and match[0].startswith("[<") and destination.startswith("<"):
+                # ラベルとリンク先を両方埋めるひな形。
+                continue
+            link = urlsplit(raw)
+            if link.scheme or link.netloc or not link.path:
+                continue
+            location = unquote(link.path)
+            resolve_reference(package, path.parent, path, location)
+            target = (path.parent / location).resolve()
+            if match is definition:
+                first, last = definition.span("label")
+                definitions.setdefault(" ".join(line[first:last].casefold().split()), target)
+            elif match.start() and prose[match.start() - 1] == "!":
+                embedded_targets.add(target)
+            else:
+                linked_targets.add(target)
         for command in commands:
             for match in SCRIPT_PATH.finditer(command):
                 resolve_reference(package, scope, path, match["path"], executable=True)

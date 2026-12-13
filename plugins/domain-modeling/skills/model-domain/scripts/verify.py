@@ -3,7 +3,7 @@
 
 基準資料: assets/templates/domain-model.md の「検査が読む目印」と、業務知識の BDD 見出し（source.py）。
 入力: 標準入力の Markdown 本文と --source で指定する業務知識資料。
-合格述語: 要素・関係の表が契約の列で一つずつあり、要素の識別子と名前が空でなく識別子が一意で所定の形を満たし、関係の種類が許容値で、関係の両端が宣言済みで、本文中の BDD 参照が業務知識資料に存在し。
+合格述語: 要素・関係の表が契約の列で一つずつあり、要素の識別子と名前が空でなく識別子が一意で所定の形を満たし、関係の種類が許容値で、関係の両端が宣言済みで、本文中の BDD 参照が業務知識資料に存在する。
 失敗時の診断: 標準エラーへ違反を1行ずつ出し、終了コード2。
 正例: assets/templates/domain-model.md、assets/examples/domain-model.example.md、共通テスト領域の domain-modeling の fixtures/library-lending/domain-model.md、設計候補の仮名や業務知識に未記載のクラスを含む資料。
 反例: 表の欠落・不正な列/識別子/関係の種類・未宣言要素への関係・未知の BDD 参照・逆順の BDD 参照範囲。
@@ -23,23 +23,38 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from source import bdd_ids, markdown_lines, regular_file  # noqa: E402
 
-BDD_REF = re.compile(r"BDD-((?:[A-Z]+-)?)([0-9]{3,})(?:〜(?:BDD-\1)?([0-9]{3,}))?(?![A-Za-z0-9-])")
+BDD_REF = re.compile(r"BDD-((?:[A-Z]+-)?)([0-9]{3,})(?![A-Za-z0-9-])"
+                     r"(?:〜(?:(BDD-(?:[A-Z]+-)?)?([0-9]{3,})(?![A-Za-z0-9-]))?)?")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 RELATION_KINDS = {"参照", "依存", "構成", "集約", "継承", "実現", "関連"}
 
 
 def check_references(line: str, known: set[str], errors: list[str]) -> None:
     for match in BDD_REF.finditer(line):
-        prefix, start, end = match.groups()
-        first, last = int(start), int(end or start)
-        if first > last:
-            errors.append(f"BDD参照範囲が逆順: {match[0]}")
+        prefix, start, end_prefix, end = match.groups()
+        if "〜" in match[0] and (end is None or end_prefix not in (None, f"BDD-{prefix}")):
+            errors.append(f"BDD参照範囲を解釈できない: {line[match.start():]}")
             continue
-        for number in range(first, last + 1):
+        start_id = f"BDD-{prefix}{start}"
+        if end is not None:
+            first, last = int(start), int(end)
+            if first > last:
+                errors.append(f"BDD参照範囲が逆順: {match[0]}")
+                continue
+        if start_id not in known:
+            errors.append(f"業務知識の資料に無いBDD参照: {start_id}")
+            continue
+        if end is None:
+            continue
+        for number in range(first + 1, last):
             reference = f"BDD-{prefix}{number:0{len(start)}d}"
             if reference not in known:
                 errors.append(f"業務知識の資料に無いBDD参照: {reference}")
                 break
+        else:
+            end_id = f"BDD-{prefix}{end}"
+            if end_id not in known:
+                errors.append(f"業務知識の資料に無いBDD参照: {end_id}")
 
 
 def table(lines: list[str], marker: str, headers: list[str], errors: list[str]) -> list[list[str]]:

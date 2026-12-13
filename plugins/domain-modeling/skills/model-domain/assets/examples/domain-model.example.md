@@ -11,7 +11,7 @@ flowchart TD
   B -->|"返却の期限"| D["返却期限"]
   B -->|"どの一冊か"| N["資料番号"]
   R["貸せる残りが一冊で別の二冊を同時に頼まれた場合、確定は高々一件"] -.-> A
-  S["利用者をまたぐ貸出の確定"] -.->|"同じ本を同時に頼まれたら確定は高々一件"| N
+  S["利用者をまたぐ貸出の確定"] -.->|"資料番号が同じ同時貸出の確定は高々一件"| N
   classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
   classDef warning fill:#2b2410,stroke:#facc15,color:#f2f2f2,stroke-width:2px
   class A,B,U,D,N,S normal
@@ -29,6 +29,7 @@ flowchart TD
 | DueDate | 返却期限 | 値オブジェクト |
 | UserNumber | 利用者番号 | 値オブジェクト・文脈共有 |
 | BookNumber | 資料番号 | 値オブジェクト・文脈共有 |
+| LoanConfirmation | 利用者をまたぐ貸出の確定 | 横断責務 |
 
 <!-- domain-model:relations -->
 
@@ -38,6 +39,7 @@ flowchart TD
 | CurrentLoan | DueDate | 構成 |  |
 | BorrowerLoans | UserNumber | 参照 | 誰の貸出か |
 | CurrentLoan | BookNumber | 参照 | どの一冊か |
+| LoanConfirmation | BookNumber | 参照 | 資料番号が同じ同時貸出の確定は高々一件 |
 
 ## 一人の貸出と、一冊の重複には別の保証が要る
 
