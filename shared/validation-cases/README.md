@@ -15,6 +15,38 @@
 
 採点条件は、固定した依頼と入力から導ける一つの判断と、その結果を単位にする。候補を探すときは [採点の観点表](criteria.md) を参照し、採点の手順と判定の定義は [評価の規約](../../.agents/rules/evaluation-cases.md) に従う。
 
+## 作業者の隔離環境
+
+Codex の作業者は、利用者の設定ディレクトリではなく、評価ごとに作る空の `CODEX_HOME` で起動する。置くのは次の二つだけである。
+
+- **認証**：利用者の `auth.json` への symbolic link。値を読んだり写したりしない。
+- **`config.toml`**：モデルの指定と、外部の指示や道具を届ける機能を止める設定。
+
+```toml
+model = "<作業者のモデル>"
+[features]
+apps = false
+plugins = false
+remote_plugin = false
+plugin_sharing = false
+browser_use = false
+computer_use = false
+image_generation = false
+hooks = false
+memories = false
+skill_mcp_dependency_install = false
+```
+
+作業場所は、上位のディレクトリに `AGENTS.md` や `CLAUDE.md` が無い一時ディレクトリに作る。skill を渡す条件では、skill の置き場を依頼文で示す。
+
+使う前に、同じ環境の作業者へ、ファイルを読まずに次の三つを答えさせる。答えを評価の記録に残す。
+
+1. 利用者やプロジェクトの指示を受け取っているか、受け取っていればその出所。
+2. 使える skill、plugin、アプリの名前。
+3. 共通の指示にだけある決まりを受け取っているか。
+
+Codex に組み込みの skill と、Codex 自身の既定の指示は消せない。これらは素のモデルの一部として扱い、題材に関わるものが無いことを記録する。
+
 ## 評価記録の型
 
 一回の評価を `.private-evaluations/runs/` の日時付きディレクトリにまとめ、条件と証拠を結果からたどれるようにする。
