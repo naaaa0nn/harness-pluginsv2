@@ -1,0 +1,15 @@
+{
+  "name": "security-design",
+  "owner": {
+    "name": "NaoyaNakamori"
+  },
+  "description": "何を守るかから始めてセキュリティを設計するskillを配布するmarketplace",
+  "plugins": [
+    {
+      "name": "security-design",
+      "source": "./plugins/security-design",
+      "description": "何を守るかを決め、ブラウザ、サーバーサイド、インフラの各層で脅威と対策を分析し、費用と残すリスクのうち入力から決まらないものは未決として返して、層ごとに採る対策を決める",
+      "version": "2.1.0"
+    }
+  ]
+}

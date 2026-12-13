@@ -1,0 +1,21 @@
+{
+  "name": "security-design",
+  "interface": {
+    "displayName": "Security Design"
+  },
+  "plugins": [
+    {
+      "name": "security-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/security-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "2.1.0"
+    }
+  ]
+}
