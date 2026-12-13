@@ -4,9 +4,21 @@
 
 ## 貸出の境界と、番号で指す相手
 
-![借りている冊数と返却期限は利用者の貸出で揃え、一冊の重複と本の存在は貸出の確定を引き受ける横断の責務が守る](.assets/domain-model-relations.drawio.svg)
+```mermaid
+flowchart TD
+  A["利用者の貸出"] -->|"借りている一冊を持つ"| B["借りている一冊"]
+  A -->|"誰の貸出か"| U["利用者番号"]
+  B -->|"返却の期限"| D["返却期限"]
+  B -->|"どの一冊か"| N["資料番号"]
+  R["貸せる残りが一冊で別の二冊を同時に頼まれた場合、確定は高々一件"] -.-> A
+  S["利用者をまたぐ貸出の確定"] -.->|"同じ本を同時に頼まれたら確定は高々一件"| N
+  classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
+  classDef warning fill:#2b2410,stroke:#facc15,color:#f2f2f2,stroke-width:2px
+  class A,B,U,D,N,S normal
+  class R warning
+```
 
-図の箱と線は、表の行と一つずつ対応させる。
+残り一冊の枠を守る判断は利用者の貸出が持つ。同じ資料番号の重複を防ぐ保証は、複数の利用者にまたがる貸出の確定が持つ。
 
 <!-- domain-model:elements -->
 

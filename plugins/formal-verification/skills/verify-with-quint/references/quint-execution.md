@@ -1,0 +1,15 @@
+# Quint の実行と分割
+
+## 状態機械を読み込む
+
+invariant、テストの `run`、ガードを外した step が増えて一つのファイルで追えなくなったら、状態機械（型、変数、`init`、行い、`step`）の module と、検査（invariant の `val`、`run`、外した版の step）の module を別のファイルに分け、検査の側から `import <状態機械の module 名>.* from "./<ファイル名>"` で読み込む。import は状態変数を写さずに共有するので、検査の側を `--main` に指定した `run` と `test` は、同じ状態機械を調べる（0.35.0 で確認済み。`verify` は未確認）。
+
+import に書くのは module の名前で、ファイルの名前ではない。二つは別々に決められる。module の名前に使えるのは ASCII の識別子だけで、ファイルの名前には日本語も使える。分けたモデルでは、どの module を検査するかを `--main` で必ず指定し、期待した検査が走ったか（`test` のテスト名と件数、`run` が検査した invariant の名前）を出力で確かめる。終了値だけでは、走らなかった検査に気付けない。
+
+Quint には、すべての検査に課す前提を別に書く場所（Alloy の `fact`）が無い。環境の前提は、step にどの行いを入れるかで表す。
+
+## 検査を実行する
+
+Quint は npm の `@informalsystems/quint` で入れる。0.35.0 で、`typecheck`、`test`、`run`（既定は Rust の評価器）、`verify`（Apalache または TLC）が動くことを確かめた。`verify` は JDK を要し、`JAVA_HOME` の JDK を使う。Apalache は初回に自動で取得される。引数と既定値は版で変わるので、`quint <command> --help` で確かめる。`quint run` と `quint verify` は、違反を見つけると 0 以外で終わる。
+
+トレースを実装のテストへ渡すときは、`--out-itf` で ITF 形式（JSON）に書き出す。

@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "9.2.0"
+      "version": "9.3.0"
     },
     {
       "name": "formal-verification",
@@ -67,7 +67,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.4.0"
+      "version": "1.5.0"
     },
     {
       "name": "go-convention",
@@ -132,7 +132,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.1.0"
+      "version": "5.2.0"
     },
     {
       "name": "react-convention",
@@ -210,7 +210,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.0.0"
+      "version": "5.1.0"
     },
     {
       "name": "write-doc",

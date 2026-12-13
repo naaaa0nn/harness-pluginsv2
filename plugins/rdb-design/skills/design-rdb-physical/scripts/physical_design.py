@@ -9,20 +9,22 @@
   業務制約に当たらない分離性判断の見出しは問わない。名前は前後の空白と backtick を除いて比べる。
 失敗時の診断: {"problem"} の JSON を1行ずつ標準出力へ出し、終了コード 1。入力を読めなければ {"error"} と終了コード 2。
 正例: 共通テスト領域にある rdb-design の library-lending fixture と物理制約を持つテンプレート。
-反例: どちらの見出しも無い業務制約、業務制約に無い物理制約、同じ名前の物理制約が二つある資料、
-  同じ業務制約に物理制約と分離性判断の両方がある資料。
-境界例: コードブロックの中の見出しは読まない。
+反例: 判断の欠落・重複、入力に無い物理制約、同名で同一性を識別できない業務制約。
+境界例: コードブロック・引用・コメント中の見出しは読まない。
 意味評価として残す範囲: 物理制約が業務制約を本当に守るか、外部キーの削除時、物理写像、index と Read、分離レベルと繰り返しの回数、検証状態の妥当性。
 """
 
 import argparse
+from collections import Counter, defaultdict
 import json
 import os
 import re
 
-BUSINESS_CONSTRAINT = re.compile(r"^####\s+業務制約:\s*(.+?)\s*$")
-PHYSICAL_CONSTRAINT = re.compile(r"^###\s+物理制約:\s*(.+?)\s*$")
-ISOLATION_DECISION = re.compile(r"^>?\s*###\s+分離性判断:\s*(.+?)\s*$")
+BUSINESS_CONSTRAINT = re.compile(r"^ {0,3}####[ \t]+業務制約:\s*(.+?)\s*$")
+PHYSICAL_CONSTRAINT = re.compile(r"^ {0,3}###[ \t]+物理制約:\s*(.+?)\s*$")
+ISOLATION_DECISION = re.compile(r"^ {0,3}###[ \t]+分離性判断:\s*(.+?)\s*$")
+
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
 def emit(value):
@@ -33,44 +35,66 @@ def read_text(path, label):
     if not os.path.isabs(path) or os.path.islink(path) or not os.path.isfile(path):
         emit({"error": f"{label}は symlink でない既存ファイルの絶対パスにする: {path}"})
         raise SystemExit(2)
-    with open(path, encoding="utf-8") as stream:
-        return stream.read()
+    try:
+        with open(path, encoding="utf-8") as stream:
+            return stream.read()
+    except (OSError, UnicodeError) as error:
+        emit({"error": f"{label}を読めない: {path}: {error}"})
+        raise SystemExit(2) from error
 
 
 def prose_lines(text):
-    """コードブロックの外の行を返す。"""
-    lines, fenced = [], False
-    for line in text.splitlines():
-        if line.strip().startswith("```"):
-            fenced = not fenced
+    """コード例とコメントを除き、本文の行番号を保持する。"""
+    fence = ""
+    in_comment = False
+    for number, line in enumerate(text.splitlines(), 1):
+        marker = FENCE.match(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
             continue
-        if not fenced:
-            lines.append(line)
-    return lines
+        if not in_comment and marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+            continue
+        visible = []
+        while line:
+            before, delimiter, line = line.partition("-->" if in_comment else "<!--")
+            if not in_comment:
+                visible.append(before)
+            if delimiter:
+                in_comment = not in_comment
+        yield number, "".join(visible)
 
 
-def business_constraints(text):
-    return {m.group(1).replace("`", "").strip() for line in prose_lines(text) if (m := BUSINESS_CONSTRAINT.match(line))}
-
-
-def headings(text, pattern):
-    return [m.group(1).replace("`", "").strip() for line in prose_lines(text) if (m := pattern.match(line))]
-
-
-def physical_constraints(text, problems):
-    names = headings(text, PHYSICAL_CONSTRAINT)
-    problems += [f"物理制約『{n}』の見出しが{names.count(n)}個ある（1個にする）" for n in sorted(set(names)) if names.count(n) > 1]
-    return set(names)
+def headings(lines, pattern):
+    for number, line in lines:
+        match = pattern.match(line)
+        if match:
+            yield number, match[1].strip().strip("`").strip()
 
 
 def check(model_text, design_text):
     problems = []
-    business = business_constraints(model_text)
-    physical = physical_constraints(design_text, problems)
-    isolation = set(headings(design_text, ISOLATION_DECISION))
-    problems += [f"コマンドデータモデルの業務制約『{n}』を守る物理制約か分離性判断の見出しが無い" for n in sorted(business - physical - isolation)]
-    problems += [f"業務制約『{n}』に物理制約と分離性判断の両方の見出しがある（どちらか一つにする）" for n in sorted(business & physical & isolation)]
-    problems += [f"物理制約『{n}』はコマンドデータモデルの業務制約に無い" for n in sorted(physical - business)]
+    business = defaultdict(list)
+    for line, name in headings(prose_lines(model_text), BUSINESS_CONSTRAINT):
+        business[name].append(line)
+    for name, lines in sorted(business.items()):
+        if len(lines) > 1:
+            occurrences = "、".join(str(line) for line in lines)
+            problems.append(f"業務制約『{name}』の同一性が不明（入力の {occurrences} 行）。別名で区別するか、定義を一つにして参照する")
+
+    design = list(prose_lines(design_text))
+    physical = Counter(name for _, name in headings(design, PHYSICAL_CONSTRAINT))
+    isolation = Counter(name for _, name in headings(design, ISOLATION_DECISION))
+    decisions = physical + isolation
+    for name in sorted(business):
+        count = decisions[name]
+        if count == 0:
+            problems.append(f"コマンドデータモデルの業務制約『{name}』を守る物理制約か分離性判断の見出しが無い")
+        elif count > 1:
+            problems.append(f"業務制約『{name}』に対応する判断の見出しが{count}個ある（1個にする）")
+    for name in sorted(physical.keys() - business.keys()):
+        problems.append(f"物理制約『{name}』はコマンドデータモデルの業務制約に無い")
     return problems
 
 

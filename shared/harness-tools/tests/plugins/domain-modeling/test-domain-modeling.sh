@@ -4,7 +4,7 @@
 # 合格述語: 正例が成功し、各反例が対応する診断で失敗する。
 # 失敗時の診断: 期待した診断と実際の標準エラーを表示する。
 # 正例: template、見本、fixture、仮名、未決の種別、関係のないモデル。
-# 反例: 表の欠落、不正な行、ドメインサービスの種別、未宣言要素、未知のBDD。
+# 反例: 表の欠落、不正な行、未宣言要素、未知・逆順のBDD。
 # 意味評価として残す範囲: 図と表の一致、設計の妥当性。
 set -uo pipefail
 
@@ -59,7 +59,7 @@ out = Path(sys.argv[2])
 cases = {
     "provisional": text.replace("| Loan | 貸出 |", "| Loan | 貸出候補 |"),
     "no-stereotype": text.replace("| 値オブジェクト・文脈共有 |", "|  |", 1),
-    "bad-stereotype": text.replace("| 値オブジェクト・文脈共有 |", "| 文脈共有 |", 1),
+    "custom-stereotype": text.replace("| 値オブジェクト・文脈共有 |", "| 文脈共有 |", 1),
     "domain-service": text.replace("| 値オブジェクト・文脈共有 |", "| ドメインサービス |", 1),
     "no-elements": text.replace("<!-- domain-model:elements -->", ""),
     "no-relations": text.replace("<!-- domain-model:relations -->", ""),
@@ -74,8 +74,12 @@ cases = {
     "duplicate-marker": text + "\n<!-- domain-model:elements -->\n",
     "wrong-kind": text.replace("BDD-BK-007", "BDD-BC-007", 1),
     "range": text + "\n出典は BDD-BK-013〜BDD-BK-014。\n",
+    "range-reversed": text + "\n出典は BDD-BK-014〜000。\n",
+    "mermaid": text + "\n```mermaid\nflowchart TD\n  A --> B\n```\n",
+    "comment": text + "\n<!-- 出典の例\nBDD-BK-999\n-->\n",
+    "range-huge": text + "\n出典は BDD-BK-017〜999999999999。\n",
     "range-missing": text + "\n出典は BDD-BK-017〜018。\n",
-    "unknown-bdd": text.replace("BDD-BK-007", "BDD-BK-999", 1),
+    "unknown-bdd": text + "\n出典は BDD-BK-999。\n",
     "fenced-marker": "```text\n" + text + "\n```\n",
 }
 # 関係が無い叩き台も許す。図の有無と内容はここで判定しない。
@@ -96,9 +100,8 @@ PYTEST
 expect_ok "$TMP/provisional.md" "設計上の仮名を許す"
 expect_ok "$TMP/no-stereotype.md" "種別の未決を許す"
 expect_ok "$TMP/no-edges.md" "関係のないモデルを許す"
-expect_error "種別が契約に無い: 文脈共有" "$TMP/bad-stereotype.md"
-# ドメインサービスは置かない。横断の判断は usecase か Outbox の後続の手順が持つので、種別に無い。
-expect_error "種別が契約に無い: ドメインサービス" "$TMP/domain-service.md"
+expect_ok "$TMP/custom-stereotype.md" "根拠に沿った種別を記述できる"
+expect_ok "$TMP/domain-service.md" "横断保証の担い手は意味評価で判断する"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/no-elements.md"
 expect_error "表の目印は一つ必要: domain-model:relations" "$TMP/no-relations.md"
 expect_error "関係が未宣言要素を参照している: MissingNumber" "$TMP/bad-relation.md"
@@ -112,7 +115,28 @@ expect_error "要素を重複宣言している: Loan" "$TMP/duplicate.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/duplicate-marker.md"
 expect_error "業務知識の資料に無いBDD参照: BDD-BC-007" "$TMP/wrong-kind.md"
 expect_ok "$TMP/range.md" "接頭辞付きの範囲を展開する"
+expect_error "BDD参照範囲が逆順" "$TMP/range-reversed.md"
+expect_ok "$TMP/mermaid.md" "Mermaid を本文の構造検査から除く"
+expect_ok "$TMP/comment.md" "説明コメントを出典と数えない"
 expect_error "業務知識の資料に無いBDD参照: BDD-BK-018" "$TMP/range-missing.md"
+
+expect_error "業務知識の資料に無いBDD参照: BDD-BK-018" "$TMP/range-huge.md"
+
+for fence in '```' '~~~' '````'; do
+  {
+    cat "$FIX/business-knowledge.md"
+    printf '\n%stext\n' "$fence"
+    if [ "$fence" = '````' ]; then printf '```\n'; fi
+    printf '## [BDD-BK-999] 架空の見出し\n%s\n' "$fence"
+  } > "$TMP/fenced-source.md"
+  if python3 "$PB/scripts/verify.py" --source "$TMP/fenced-source.md" < "$TMP/unknown-bdd.md" >"$TMP/out" 2>"$TMP/err"; then
+    ng "コード例の中だけにあるBDD参照: $fence"
+  elif grep -qF "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/err"; then
+    ok "コード例の中だけにあるBDD参照: $fence"
+  else
+    ng "コード例の中だけにあるBDD参照: $(cat "$TMP/err")"
+  fi
+done
 expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/unknown-bdd.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/fenced-marker.md"
 
