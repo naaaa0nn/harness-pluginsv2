@@ -1,7 +1,7 @@
 {
   "name": "write-doc",
   "version": "16.2.1",
-  "description": "素材からMarkdown資料を直接執筆して保存する write-doc を提供する",
+  "description": "読み手の問いに答える説明資料・報告・PR本文・返信文を執筆・改訂する",
   "author": {
     "name": "NaoyaNakamori"
   },

@@ -92,7 +92,7 @@
     {
       "name": "write-doc",
       "source": "./plugins/work/write-doc",
-      "description": "素材からMarkdown資料を直接執筆して保存する",
+      "description": "読み手の問いに答える説明資料・報告・PR本文・返信文を執筆・改訂する",
       "category": "Productivity",
       "version": "16.2.1"
     }
