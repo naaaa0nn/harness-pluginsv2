@@ -78,6 +78,43 @@ class PackageContractTests(unittest.TestCase):
         self.append("[資料](references/missing.md)\n")
         self.validate("リンク先が存在しない")
 
+    def test_indented_code_does_not_link_to_missing_assets(self):
+        self.append("コードの例。\n\n"
+                    "    100. [資料](missing.md) ![図](missing.svg)\n"
+                    "\n\t[資料](also-missing.md)\n")
+        self.validate()
+
+    def test_links_after_inline_comment_delimiter_are_checked(self):
+        self.append("コメント開始は ``例 ` <!--`` と書く。\n\n[資料](missing.md)\n")
+        self.validate("リンク先が存在しない")
+        self.write("plugins/one/skills/one/missing.md", "# 資料\n")
+        self.validate()
+
+    def test_multiline_inline_code_ignores_comment_delimiter_and_link_example(self):
+        self.append("記号の例は ``例\n記号 <!-- [資料](code-example.md)`` と書く。\n\n"
+                    "[資料](missing.md)\n")
+        self.validate("missing.md")
+        self.write("plugins/one/skills/one/missing.md", "# 資料\n")
+        self.validate()
+
+    def test_comment_cannot_create_reference_definition(self):
+        self.append("<!-- 例 -->[資料]: missing.md\n\n<!-- 例\n-->[図]: missing.svg\n")
+        self.validate()
+
+    def test_comment_block_cannot_create_heading_with_link(self):
+        self.append("<!-- 例 -->## [資料](missing.md)\n\n<!-- 例\n-->## ![図](missing.svg)\n")
+        self.validate()
+
+    def test_list_and_paragraph_continuation_links_and_images_are_checked(self):
+        for introduction, indent in (("100. 資料の一覧\n\n", "     "), ("資料の一覧\n", "    ")):
+            for reference in ("[資料](missing.md)", "![図](missing.svg)"):
+                with self.subTest(introduction=introduction, reference=reference):
+                    self.write(self.entry, "---\nname: one\ndescription: Skill\n---\n\n"
+                               + introduction + indent + reference + "\n")
+                    self.validate("リンク先が存在しない")
+        self.write("plugins/one/skills/one/missing.svg", "<svg/>\n")
+        self.validate()
+
     def test_manifest_version_mismatch(self):
         self.edit_json("plugins/one/.codex-plugin/plugin.json", lambda data: data.update(version="2.0.0"))
         self.validate("manifest（名前・version・skills・metadata.harness）が一致しない")

@@ -34,7 +34,7 @@ check staysWithoutPremise { cancelledStays } for 3 but 1..8 steps expect 1
 run staysUnderPremisePremise { noDuplicate and reachesCancelAfterConfirm } for 3 but 1..8 steps expect 1
 ```
 
-- 前提は `always` で列の全体に書く。`always` の無い前提は最初の時点しか縛らず、何も除かない。
+- 初期状態に課す前提は初期条件に、すべての時点で成り立つ前提は `always` で書く。初期条件は実行の出発点を限定する。
 - 全期間の環境の約束を仮定するなら `(always A) implies (always P)`、各時点で条件が成り立ったときの義務なら `always (A implies P)` と書く。二つは除く反例が違う。
 - この例では `staysUnderPremisePremise` の一つの run で、配送の前提と、確定後に取消へ届く場面を同時に満たす。
 

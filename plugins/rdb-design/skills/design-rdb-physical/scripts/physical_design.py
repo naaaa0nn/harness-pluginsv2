@@ -27,6 +27,11 @@ ISOLATION_DECISION = re.compile(r"^ {0,3}###[ \t]+分離性判断:\s*(.+?)\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 
 
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)]) {1,4}(?=\S)")
+BLOCK_START = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|>|<!--|(?:[-*_] *){3,}$|=+ *$)")
+INLINE = re.compile(r"\\[\\`<]|(`+)|<!--|-->")
+
+
 def emit(value):
     print(json.dumps(value, ensure_ascii=False))
 
@@ -43,27 +48,90 @@ def read_text(path, label):
         raise SystemExit(2) from error
 
 
+def code_span_end(lines, row, column, delimiter, *, paragraph, base):
+    """同じインライン範囲内で、同じ長さの backtick の終端を探す。"""
+    closing = re.compile(r"(?<!`)" + delimiter + r"(?!`)")
+    for index in range(row, len(lines)):
+        line = lines[index]
+        if index != row:
+            content = line.expandtabs(4)[base:]
+            if not paragraph or not content.strip() or BLOCK_START.match(content) or FENCE.match(content) or LIST_ITEM.match(content):
+                break
+        match = closing.search(line, column if index == row else 0)
+        if match:
+            return index, match.start(), match.end()
+    return None
+
+
 def prose_lines(text):
     """コード例とコメントを除き、本文の行番号を保持する。"""
     fence = ""
+    fence_indent = 0
     in_comment = False
-    for number, line in enumerate(text.splitlines(), 1):
-        marker = FENCE.match(line)
+    paragraph = False
+    list_indents = []
+    lines = text.splitlines()
+    code_row, code_column = -1, 0
+    for row, line in enumerate(lines):
+        expanded = line.expandtabs(4)
+        indent = len(expanded) - len(expanded.lstrip(" "))
         if fence:
-            if marker and marker[1].startswith(fence) and not marker[2].strip():
-                fence = ""
-            continue
-        if not in_comment and marker and (marker[1][0] == "~" or "`" not in marker[2]):
-            fence = marker[1]
-            continue
-        visible = []
-        while line:
-            before, delimiter, line = line.partition("-->" if in_comment else "<!--")
-            if not in_comment:
-                visible.append(before)
-            if delimiter:
-                in_comment = not in_comment
-        yield number, "".join(visible)
+            if not expanded.strip() or indent >= fence_indent:
+                marker = FENCE.match(expanded[fence_indent:])
+                if marker and marker[1].startswith(fence) and not marker[2].strip():
+                    fence = ""
+                continue
+            fence = ""
+        if not in_comment:
+            if not expanded.strip():
+                paragraph = False
+                continue
+            while list_indents and list_indents[-1] > indent:
+                list_indents.pop()
+            base = list_indents[-1] if list_indents else 0
+            content = expanded[base:]
+            if indent - base >= 4 and not paragraph:
+                continue
+            item = LIST_ITEM.match(content)
+            if item:
+                base += item.end()
+                list_indents.append(base)
+                content = expanded[base:]
+            marker = FENCE.match(content)
+            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+                fence = marker[1]
+                fence_indent = base
+                paragraph = False
+                continue
+            paragraph = not BLOCK_START.match(content)
+
+        # コメントの位置を残し、後ろの文字が行頭の見出しになるのを防ぐ。
+        started_in_comment = in_comment
+        visible = list(line)
+        position = len(line) if row < code_row else code_column if row == code_row else 0
+        while position < len(line):
+            if in_comment:
+                closing = line.find("-->", position)
+                end = len(line) if closing < 0 else closing + 3
+                visible[position:end] = " " * (end - position)
+                in_comment = closing < 0
+                position = end
+                continue
+            token = INLINE.search(line, position)
+            if not token:
+                break
+            position = token.end()
+            if token[0] == "<!--":
+                visible[token.start():position] = " " * len(token[0])
+                in_comment = True
+            elif token[1]:
+                closing = code_span_end(lines, row, position, token[1], paragraph=paragraph, base=base)
+                if closing:
+                    code_row, _, code_column = closing
+                    position = code_column if code_row == row else len(line)
+        if not started_in_comment:
+            yield row + 1, "".join(visible)
+
 
 
 def headings(lines, pattern):
