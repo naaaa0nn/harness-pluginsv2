@@ -32,7 +32,7 @@
 
 ## 何をしないか
 
-業務ルールの確定は `bdd-discovery-and-formulation`、API の公開契約や受け入れの場面の設計は `verification-strategy` が扱います。
+業務ルールの確定は `bdd-discovery-and-formulation`、API の公開契約や受け入れの場面の設計は `verification-strategy` が扱います。同 plugin の `design-property-placement` が示す性質ごとの持ち場とテストは、実装する責務の確認に使えます。
 
 言語に固有の型、テスト、配置の実装には `go-convention` または `react-convention` を使えます。入口の保護の宣言を作る依頼と、その宣言をコードに反映する依頼は別です。
 

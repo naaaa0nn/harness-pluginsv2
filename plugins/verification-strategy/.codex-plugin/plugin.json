@@ -1,6 +1,6 @@
 {
   "name": "verification-strategy",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
   "author": {
     "name": "NaoyaNakamori"
@@ -11,13 +11,13 @@
     "./skills/design-api-test-scenarios",
     "./skills/design-e2e-test-scenarios",
     "./skills/plan-exploratory-testing",
-    "./skills/design-invariant-placement",
+    "./skills/design-property-placement",
     "./skills/verify-change"
   ],
   "interface": {
     "displayName": "検証戦略とシナリオ設計",
     "shortDescription": "守る性質から検証戦略を設計し、変更の証拠を評価する",
-    "longDescription": "リポジトリ全体の検証戦略、個別変更の検証方針、プログラム境界と E2E のシナリオ、探索計画、不変条件の持ち場を設計し、実際の証拠から変更を評価します。",
+    "longDescription": "リポジトリ全体の検証戦略、個別変更の検証方針、プログラム境界と E2E のシナリオ、探索計画、性質ごとの持ち場を設計し、実際の証拠から変更を評価します。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -32,7 +32,7 @@
       "このプログラム境界のAPIテストシナリオを設計して。",
       "重要価値経路のE2Eシナリオを設計して。",
       "残余リスクに基づく探索的テスト計画を作って。",
-      "番号の付いた不変条件の持ち場の表を作って。",
+      "保証したい性質を実装のどこで守り、どのテストで確かめるか決めて。",
       "この変更を実際の検証証拠から評価して。"
     ]
   },

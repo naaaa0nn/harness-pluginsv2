@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "6.2.0"
+      "version": "6.2.1"
     },
     {
       "name": "domain-modeling",
@@ -210,7 +210,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "4.1.0"
+      "version": "5.0.0"
     },
     {
       "name": "write-doc",
