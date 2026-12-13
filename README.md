@@ -65,7 +65,7 @@ flowchart TD
         X <-->|根拠と論点| C
     end
     D["domain-modeling<br/>責務と整合性の境界"]
-    DB["rdb-design<br/>制約・索引・トランザクション"]
+    DB["rdb-design<br/>制約・インデックス・トランザクション"]
     V["verification-strategy<br/>公開契約・検証方針・シナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
@@ -106,7 +106,7 @@ flowchart TD
 | [`system-design`](plugins/design/system-design/README.md) | 要件 `discover-requirements`、非機能要件 `define-non-functional-requirements`、クラウド構成 `design-cloud-architecture` | 依頼と根拠資料。構成設計には要件、論理設計、指定クラウド、運用・予算制約 | 要件、非機能要件、インフラ構成とその判断理由 | `product-planning` の価値仮説、`bdd-discovery-and-formulation` の業務用語や論理設計 |
 | [`bdd-discovery-and-formulation`](plugins/discover/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`domain-modeling`](plugins/design/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
-| [`rdb-design`](plugins/design/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、索引、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
+| [`rdb-design`](plugins/design/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
 | [`formal-verification`](plugins/verify/formal-verification/README.md) | 手法選択 `choose-formal-method`、モデルでの検証 `verify-with-alloy`・`verify-with-quint`、同じ検査の高速化 `speed-up-formal-verification` | 守る性質、業務規則、保存の保証、対象モデル | 手法の判断、モデルと例・反例、前提と探索範囲、同条件での計測 | `bdd-discovery-and-formulation` の業務知識・永続化 |
 | [`screen-design`](plugins/design/screen-design/README.md) | 画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、`verification-strategy` の公開契約 |
 | [`security-design`](plugins/design/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security` | 業務上の約束、許容範囲、対象構成、運用体制 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画 | 利用者が渡す要件、構成・設定、既存の検証結果 |
