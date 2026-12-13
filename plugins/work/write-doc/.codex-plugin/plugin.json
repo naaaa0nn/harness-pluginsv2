@@ -1,7 +1,7 @@
 {
   "name": "write-doc",
   "version": "16.2.1",
-  "description": "読み手の問いに答える説明資料・報告・PR本文・返信文を執筆・改訂する",
+  "description": "人に読ませる文章を、読み手の前提と読んだ後にすることに合わせて書く・直す",
   "author": {
     "name": "NaoyaNakamori"
   },
