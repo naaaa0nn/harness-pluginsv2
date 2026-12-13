@@ -154,6 +154,52 @@ class PackageContractTests(unittest.TestCase):
         self.edit_json(MARKETPLACES[0], lambda data: data["plugins"].reverse())
         self.validate()
 
+    def bdd_writer(self):
+        name = "bdd-discovery-and-formulation"
+        package = f"plugins/{name}"
+        skill = f"{package}/skills/write-test"
+        self.write(f"{package}/LICENSE", "fixture license\n")
+        for runtime, catalog in zip(("claude", "codex"), MARKETPLACES):
+            source = f"./{package}"
+            manifest = {
+                "name": name,
+                "version": "1.0.0",
+                "skills": ["./skills/write-test"],
+                "metadata": {"harness": {"marketplace": "fixture"}},
+                "interface": {"capabilities": ["Skills"]},
+            }
+            self.write_json(f"{package}/.{runtime}-plugin/plugin.json", manifest)
+            if runtime == "codex":
+                source = {"source": "local", "path": source}
+            self.edit_json(catalog, lambda data: data["plugins"].append({
+                "name": name, "version": "1.0.0", "source": source,
+            }))
+        self.entry = f"{skill}/SKILL.md"
+        self.write(self.entry, "---\nname: write-test\ndescription: Skill\n---\n")
+        return skill
+
+    def test_bdd_writer_reaches_example_inputs_and_images(self):
+        skill = self.bdd_writer()
+        self.write(f"{skill}/assets/examples/complete.md",
+                   "[根拠](agreement.md)\n![図][image]\n\n[image]: .assets/diagram.svg\n")
+        self.write(f"{skill}/assets/examples/agreement.md", "# 根拠\n")
+        self.write(f"{skill}/assets/examples/.assets/diagram.svg", "<svg/>\n")
+        self.append("## 完成した資料\n\n[参照資料][sample]\n\n[sample]: assets/examples/complete.md\n")
+        self.validate()
+        self.write(f"{skill}/assets/examples/.assets/unlinked.svg", "<svg/>\n")
+        self.validate("から辿れる参照が無い")
+
+    def test_bdd_writer_rejects_example_without_readable_link(self):
+        skill = self.bdd_writer()
+        self.write(f"{skill}/assets/examples/orphan.md", "# 見本\n")
+        self.append(
+            "[ディレクトリ](assets/examples/)\n"
+            "<!-- [見本](assets/examples/orphan.md) -->\n"
+            "```markdown\n[見本](assets/examples/orphan.md)\n```\n"
+            "\n[example]: assets/examples/orphan.md\n"
+        )
+        self.validate("から辿れる参照が無い")
+
 
 if __name__ == "__main__":
     unittest.main()

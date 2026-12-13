@@ -1,6 +1,6 @@
 # 図書館の貸出の永続化
 
-窓口の職員が、どの本を誰に貸し、いつ延滞し、いつ返却されたかを説明できるようにする。返却期限は、利用者がいつまでに返すと約束したかを確かめられるよう、貸した時点の値を残す。[貸出の業務知識](../../../write-business-knowledge/assets/examples/business-knowledge.example.md)
+窓口の職員が、どの本を誰に貸し、いつ延滞し、いつ返却されたかを説明できるようにする。返却期限は、利用者がいつまでに返すと約束したかを確かめられるよう、貸した時点の値を残す。[貸出の業務知識](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)
 
 <!-- 保存規約: 基底イベント -->
 
@@ -81,18 +81,18 @@ erDiagram
 
 #### 業務制約: 一冊の未返却貸出は一件まで
 
-同じ `book_number` の全貸出について、それぞれ同じ `loan_id` の `returned` があるかを貸出の確定と一緒に判定する。すでに未返却の貸出があれば、新しい貸出も `lent` も増やさない（BDD-CDM-102）。二件の操作がいずれも空きを観測しても、先に確定した貸出を後の判定に含め、未返却は一件に収まる（BDD-CDM-105）。[状態不変条件1　一冊の未返却貸出は一件まで](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#状態不変条件1一冊の未返却貸出は一件まで)
+同じ `book_number` の全貸出について、それぞれ同じ `loan_id` の `returned` があるかを貸出の確定と一緒に判定する。すでに未返却の貸出があれば、新しい貸出も `lent` も増やさない（BDD-CDM-102）。二件の操作がいずれも空きを観測しても、先に確定した貸出を後の判定に含め、未返却は一件に収まる（BDD-CDM-105）。[状態不変条件1　一冊の未返却貸出は一件まで](../../../write-business-knowledge/assets/examples/entity-lifecycle.md#状態不変条件1一冊の未返却貸出は一件まで)
 
 ## 根拠とBDDの対応
 
 | 業務知識のBDD | この資料のBDD |
 |---|---|
-| [BDD-BK-001](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-103 |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-104 |
-| [BDD-BK-003](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-102 |
-| [BDD-BK-004](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-106 |
+| [BDD-BK-001](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-CDM-103 |
+| [BDD-BK-002](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-CDM-104 |
+| [BDD-BK-003](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-CDM-102 |
+| [BDD-BK-004](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-CDM-106 |
 
-BDD-CDM-101 は業務知識の[本を貸す](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#本を貸す)に基づく。BDD-CDM-105 は、一冊の未返却貸出を一件までとする業務制約を、二件の貸出要求が重なる場面で確かめる。
+BDD-CDM-101 は業務知識の[本を貸す](../../../write-business-knowledge/assets/examples/entity-lifecycle.md#本を貸す)に基づく。BDD-CDM-105 は、一冊の未返却貸出を一件までとする業務制約を、二件の貸出要求が重なる場面で確かめる。
 
 ## 照合・決定待ち
 

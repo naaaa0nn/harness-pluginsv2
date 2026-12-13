@@ -6,6 +6,7 @@
 合格述語: marketplace の名前、配布元、版、登録集合が一致する。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
+  BDD の各 write-* 入口から、その入口に同梱された見本と添付資料に辿れる。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
 反例: 片方の版のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
@@ -144,7 +145,13 @@ def validate_package(
     for path in list(package.rglob(".codex-plugin")) + list(package.rglob(".claude-plugin")):
         if path.parent != package and path.parent not in sidecars:
             fail(f".claude-plugin / .codex-plugin は package 直下と hook の部品の直下にだけ置く: {path}")
-    validate_payload(package, {entry: package / location / "SKILL.md" for entry, location in internal.items()})
+    example_entries = {
+        package / "skills" / entry / "SKILL.md" for entry in public
+        if name == "bdd-discovery-and-formulation" and entry.startswith("write-")
+    }
+    validate_payload(
+        package, {entry: package / location / "SKILL.md" for entry, location in internal.items()}, example_entries,
+    )
 
 
 def validate_capabilities(package: Path, manifest: dict) -> list[str]:
@@ -222,7 +229,9 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
     fail(f"別の skill の内部ファイルを参照: {source}: {location}")
 
 
-def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Path]) -> None:
+def validate_markdown(
+    package: Path, path: Path, internal_entries: dict[str, Path],
+) -> tuple[set[Path], set[Path]]:
     parts = path.relative_to(package).parts
     scope = package.joinpath(*parts[:2]) if parts[0] in {"skills", "internal"} else package
     fence = ""
@@ -230,8 +239,10 @@ def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Pat
     comment = False
     named_entries = set()
     linked_targets = set()
+    embedded_targets = set()
     definitions = {}
     references = set()
+    embedded_references = set()
     public_entry = parts == ("skills", scope.name, "SKILL.md")
     for line in path.read_text(encoding="utf-8").splitlines():
         marker = FENCE.match(line) if not comment else None
@@ -260,12 +271,11 @@ def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Pat
                     token[2].strip() for token in INLINE_CODE.finditer(line)
                     if token[2].strip() in internal_entries
                 )
-                if not definition:
-                    for match in REFERENCE_USE.finditer(prose):
-                        if match[0].startswith("!"):
-                            continue
-                        key = match.span("ref" if match["ref"] else "label")
-                        references.add(" ".join(line[key[0]:key[1]].casefold().split()))
+            if not definition:
+                for match in REFERENCE_USE.finditer(prose):
+                    first, last = match.span("ref" if match["ref"] else "label")
+                    uses = embedded_references if match[0].startswith("!") else references
+                    uses.add(" ".join(line[first:last].casefold().split()))
             if definition:
                 links.append(definition)
             for match in links:
@@ -285,7 +295,9 @@ def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Pat
                 if match is definition:
                     first, last = definition.span("label")
                     definitions.setdefault(" ".join(line[first:last].casefold().split()), target)
-                elif not (match.start() and prose[match.start() - 1] == "!"):
+                elif match.start() and prose[match.start() - 1] == "!":
+                    embedded_targets.add(target)
+                else:
                     linked_targets.add(target)
         if fence:
             commands = [line] if shell else []
@@ -296,23 +308,50 @@ def validate_markdown(package: Path, path: Path, internal_entries: dict[str, Pat
                 resolve_reference(package, scope, path, match["path"], executable=True)
 
     linked_targets.update(definitions[key] for key in references if key in definitions)
+    embedded_targets.update(definitions[key] for key in embedded_references if key in definitions)
     for entry in sorted(named_entries):
         if internal_entries[entry] not in linked_targets:
             fail(f"内部入口へのリンクが必要: {path}: {entry}")
+    return linked_targets, embedded_targets
 
 
-def validate_payload(package: Path, internal_entries: dict[str, Path]) -> None:
+def validate_example_links(
+    entry: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
+) -> None:
+    visited = set()
+    embedded = set()
+    pending = [entry]
+    while pending:
+        path = pending.pop()
+        if path in visited:
+            continue
+        visited.add(path)
+        if path in markdown_links:
+            links, images = markdown_links[path]
+            pending.extend(links - visited)
+            embedded.update(images)
+
+    for example in sorted((entry.parent / "assets/examples").rglob("*")):
+        if example.is_file() and example not in visited:
+            if example.suffix == ".md" or example not in embedded:
+                fail(f"見本に {entry} から辿れる参照が無い: {example}")
+
+
+def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: set[Path]) -> None:
+    markdown_links = {}
     for path in sorted(package.rglob("*")):
         if not path.is_file():
             continue
         if path.suffix == ".md":
-            validate_markdown(package, path, internal_entries)
+            markdown_links[path] = validate_markdown(package, path, internal_entries)
         elif path.suffix == ".py":
             compile(path.read_bytes(), str(path), "exec")
         elif path.suffix in {".sh", ".bash"}:
             result = subprocess.run(["bash", "-n", str(path)], text=True, capture_output=True)
             if result.returncode:
                 fail(f"shell の構文が不正: {result.stderr.strip()}")
+    for entry in sorted(example_entries):
+        validate_example_links(entry, markdown_links)
 
 
 def validate_repository(repository: Path) -> None:

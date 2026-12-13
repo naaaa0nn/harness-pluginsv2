@@ -45,7 +45,7 @@ flowchart TB
 | 読み取りの根拠 | この資料のBDD |
 |---|---|
 | [返す本を確認する合意](library-loan-query.agreement.md) | BDD-QDM-004、BDD-QDM-005 |
-| [貸出中・延滞・返却済みの定義](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#状態) | BDD-QDM-004、BDD-QDM-005 |
+| [貸出中・延滞・返却済みの定義](../../../write-business-knowledge/assets/examples/entity-lifecycle.md#状態) | BDD-QDM-004、BDD-QDM-005 |
 
 ## 照合・決定待ち
 
