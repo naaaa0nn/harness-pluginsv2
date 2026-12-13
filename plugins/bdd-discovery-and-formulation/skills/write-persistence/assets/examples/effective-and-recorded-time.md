@@ -32,6 +32,12 @@
 
 訂正は確定済みの同じ異動を対象にする。判定で読んだ異動に対し、前の判断を保ったまま新しい発効時点・判断順・確定時点を一緒に追加し、異動番号を返す。[状態不変条件1　所属の説明に使う判断の順序は一意である](../../../write-business-knowledge/assets/examples/retrospective-correction.md)
 
+#### 業務制約: 説明期間にある配布の所属を復元できる
+
+[配布時の所属を照合できる期間と時点](../../../write-business-collaboration/assets/examples/correction-after-handoff.md#配布時の所属を照合できる期間と時点)の対象に一件でも残っている配布は、当時の所属の説明に使う確定済みの判断と結び付けられる状態を保つ。保持が必要かは判断の記録日からの経過日数では決まらない。配布担当が特定した社員・配布時点・宛先部署と、対象時点と把握時点をそろえて読める人事の異動判断がそろえば、訂正後も当時の説明を再現できる。
+
+異動の訂正は配布を変更しない。配布を管理する側が対象の配布を示せる期間と、所属を復元できる期間がそろうことを確かめる。
+
 ## 根拠とBDDの対応
 
 | 根拠 | この資料のBDD |
@@ -39,16 +45,15 @@
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-CDM-001、BDD-CDM-002 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | クエリデータモデル |
 | [BDD-BK-003](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | クエリデータモデル |
-
-所属の説明に用いる二つの BDD は、確定済みの判断を使う[照会の見本](../../../write-query-model/assets/examples/as-of-with-correction.md)で確かめる。
+| [BDD-BC-001](../../../write-business-collaboration/assets/examples/correction-after-handoff.md) | BDD-CDM-001 |
 
 ## 照合・決定待ち
 
-該当なし。ここで扱う保証に関して、照合・決定を待つ論点はない。
+未決。期間外の配布と、当時の根拠を復元できない既存の配布で何を説明するかは、[業務連携の照合・決定待ち](../../../write-business-collaboration/assets/examples/correction-after-handoff.md#照合決定待ち)に従う。その答えで残す対象と期間が変わる。
 
 ## 物理設計への申し送り
 
-同じ異動の訂正が競合しても、確定順が一意になることと以前の判断が上書きされないことを保証する。
+同じ異動の訂正が競合しても、確定順を一意に保つ。履歴の整理には、配布側で説明期間内の配布を特定し、配布時に参照された判断を欠かさない条件が要る。
 
 ## BDD
 
