@@ -7,19 +7,19 @@
 元の図の今のバイト列から作った data URI に置き換える。図形の位置、大きさ、ほかの style、
 重ねた矢印と札には触れない。
 
-基準資料: 動線の骨組みの `.drawio`（圧縮しない XML）と、`skeleton` が指す画面の骨組みの `.drawio.svg`
-入力: `.drawio` の絶対パス 1 つ
+基準資料: 動線の骨組みの `.drawio` または編集可能な `.drawio.svg` と、`skeleton` が指す画面の骨組み
+入力: 動線図の絶対パス 1 つ
 合格述語:
   1. `skeleton` を持つ object が一つ以上あり、どれも子に vertex の mxCell をちょうど一つ持つ
   2. `skeleton` が指すファイルが実在し、名前が `.drawio.svg` で終わる
   3. 置き換えた後の style の `image=` は `data:image/svg+xml,<元のファイルの base64>` と一致する
-失敗時の診断: 違反した object の id と理由。失敗したらファイルを書き換えない
-正例: 共通テスト領域の screen-design の test_skeleton_documents.py の、画面の骨組みを取り込んだ動線の骨組み
-反例: `skeleton` が無い定義、指す図が無い、子の mxCell が無い
+失敗時の診断: 違反したファイルか object と理由。失敗時は既存ファイルを保全する
+正例: 画面を取り込んだ動線図。SVG だけがあれば埋め込み定義から同じ場所に `.drawio` を作る
+反例: 指す図が無い、子の mxCell が無い、SVG から取り出す先に既存の `.drawio` がある
 意味評価として残す範囲: どの画面のどの状態を取り込むか、矢印の引き方、動線と本文の対応
 
-使い方: sync-flow-skeleton.py <動線の骨組みの .drawio の絶対パス>
-書き換えたら、draw.io Desktop の CLI で `.drawio.svg` へ書き出し直す。
+使い方: sync-flow-skeleton.py <動線図の絶対パス>
+出力した `.drawio` を draw.io Desktop で `.drawio.svg` に書き出す。
 """
 import argparse
 import os
@@ -29,7 +29,9 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-from skeleton_assets import data_uri, imports, source_figure, vertex
+import zlib
+
+from skeleton_assets import data_uri, definition, imports, source_figure, vertex
 
 
 def with_image(style, uri):
@@ -37,38 +39,44 @@ def with_image(style, uri):
     return ';'.join(['shape=image', *parts, 'image=' + uri, ''])
 
 
-def replace_definition(target, tree):
+def write_definition(target, tree, *, create, mode):
     with tempfile.NamedTemporaryFile(dir=target.parent, prefix=f'.{target.name}.', delete=False) as staging:
         temporary = Path(staging.name)
         try:
             tree.write(staging, encoding='utf-8', xml_declaration=False)
             staging.flush()
-            os.fchmod(staging.fileno(), stat.S_IMODE(target.stat().st_mode))
-            os.replace(temporary, target)
+            os.fchmod(staging.fileno(), mode)
+            if create:
+                os.link(temporary, target)
+            else:
+                os.replace(temporary, target)
         finally:
             temporary.unlink(missing_ok=True)
 
 
-def sync(definition):
-    if not definition.is_absolute() or definition.suffix != '.drawio' or definition.is_symlink() or not definition.is_file():
-        raise ValueError(f'実在する .drawio の絶対パスを渡す: {definition}')
-    tree = ET.parse(definition)
-    root = tree.getroot()
-    if root.tag not in ('mxfile', 'mxGraphModel') or any(not len(diagram) and (diagram.text or '').strip() for diagram in root.iter('diagram')):
-        raise ValueError(f'{definition}: 圧縮していない draw.io の定義を渡す')
+def sync(figure):
+    from_svg = figure.name.endswith('.drawio.svg')
+    if not figure.is_absolute() or not figure.name.endswith(('.drawio', '.drawio.svg')) or figure.is_symlink() or not figure.is_file():
+        raise ValueError(f'実在する .drawio または .drawio.svg の絶対パスを渡す: {figure}')
+    target = figure.with_suffix('') if from_svg else figure
+    if from_svg and (target.exists() or target.is_symlink()):
+        raise ValueError(f'{target}: 既存の .drawio を同期の入力に使う')
+    root = definition(figure)
+    if root is None:
+        raise ValueError(f'{figure}: draw.io の定義を読めない')
     objects = list(imports(root))
     if not objects:
-        raise ValueError(f'{definition}: skeleton を持つ object が無い')
+        raise ValueError(f'{figure}: skeleton を持つ object が無い')
     changed = False
     for node in objects:
         cell = vertex(node)
         old_style = cell.get('style', '')
-        style = with_image(old_style, data_uri(source_figure(definition, node)))
+        style = with_image(old_style, data_uri(source_figure(figure, node)))
         if style != old_style:
             cell.set('style', style)
             changed = True
-    if changed:
-        replace_definition(definition, tree)
+    if changed or from_svg:
+        write_definition(target, ET.ElementTree(root), create=from_svg, mode=stat.S_IMODE(figure.stat().st_mode))
     return len(objects)
 
 
@@ -78,10 +86,11 @@ def main():
     args = parser.parse_args()
     try:
         count = sync(args.definition)
-    except (ValueError, OSError, ET.ParseError) as error:
+    except (ValueError, OSError, ET.ParseError, zlib.error) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1
-    print(f'Flow skeleton: {count} 枚の画面の骨組みを取り込み直した ({args.definition})')
+    target = args.definition.with_suffix('') if args.definition.name.endswith('.drawio.svg') else args.definition
+    print(f'Flow skeleton: {count} 枚の画面の骨組みを取り込み直した ({target})')
     return 0
 
 

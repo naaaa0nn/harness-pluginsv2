@@ -4,24 +4,24 @@
 基準資料: 案件の資料の根の下にある Markdown と、`.drawio`、`.drawio.svg`
 入力: 図の絶対パスと、探す根の絶対パス
 合格述語（挙げる条件）:
-  1. Markdown の画像の相対リンクを、その Markdown のディレクトリから解決した先が、渡した図と同じファイルである
-  2. `.drawio` か `.drawio.svg` の定義（svg なら content 属性に埋め込んだ mxfile）の中の `skeleton` 属性を、
-     そのファイルのディレクトリから解決した先が、渡した図と同じファイルである
-失敗時の診断: 図か根が無い、絶対パスでないときに理由を出して終了コード 2。使っているものが無いときは、そう出して終了コード 0
-正例: 共通テスト領域の screen-design の test_skeleton_documents.py の、一つの画面の図を二つの UX の資料と一つの取り込んだ図が使う根
-反例: 別の図を指す資料、リンクの切れた資料は挙げない
+  Markdown のインラインリンク（画像を含む）と図の `skeleton` 属性を相対パスとして解決する。
+  渡した図にこれらの参照をたどって到達する資料と図を挙げる。
+失敗時の診断: 図か根が無い、絶対パスでない、定義が読めないときに理由を出して終了コード 2
+正例: 元の図を表示する資料と、元の図を取り込んだ動線図を表示する資料
+反例: 別の状態の図だけを指す資料、コードブロックにだけ図の参照がある資料
 意味評価として残す範囲: 挙がった資料の本文のどこが古くなったか、直し方
 
 使い方: list-skeleton-users.py <図の絶対パス> <探す根の絶対パス>
 """
 import argparse
+from collections import defaultdict
 import os
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 import zlib
 
-from skeleton_assets import definition, image_links, imports, markdown_lines, relative_path
+from skeleton_assets import definition, imports, links, markdown_lines, relative_path
 
 SKIP = {'.git', 'node_modules'}
 
@@ -33,28 +33,42 @@ def files(root):
             yield Path(directory) / child
 
 
-def matching_link(path, link, figure):
-    try:
-        return relative_path(path, link) == figure
-    except ValueError:
-        return False
+def references(path):
+    if path.suffix == '.md':
+        for _, line in markdown_lines(path.read_text(encoding='utf-8')):
+            yield from links(line)
+    elif path.name.endswith(('.drawio', '.drawio.svg')):
+        try:
+            model = definition(path)
+        except (ET.ParseError, zlib.error, ValueError) as error:
+            raise ValueError(f'図の定義を読めない: {path}: {error}') from error
+        if model is not None:
+            yield from (node.get('skeleton') for node in imports(model))
 
 
 def users(figure, root):
-    documents, figures = [], []
+    dependents = defaultdict(set)
     for path in files(root):
-        if path.suffix == '.md':
-            lines = markdown_lines(path.read_text(encoding='utf-8', errors='replace'))
-            if any(matching_link(path, link, figure) for _, line, _ in lines for _, link in image_links(line)):
-                documents.append(path)
-        elif path.name.endswith(('.drawio', '.drawio.svg')) and path.resolve() != figure:
+        for link in references(path):
             try:
-                model = definition(path)
-            except (ET.ParseError, zlib.error, ValueError) as error:
-                print(f'WARN: 図の定義を読めない: {path}: {error}', file=sys.stderr)
+                target = relative_path(path, link)
+            except ValueError:
                 continue
-            if model is not None and any(matching_link(path, node.get('skeleton'), figure) for node in imports(model)):
-                figures.append(path)
+            dependents[target].add(path)
+
+    documents, figures = set(), set()
+    visited = {figure}
+    pending = [figure]
+    while pending:
+        for path in dependents.get(pending.pop(), ()):
+            if path.suffix == '.md':
+                documents.add(path)
+                continue
+            target = path.resolve()
+            if target not in visited:
+                visited.add(target)
+                figures.add(path)
+                pending.append(target)
     return sorted(documents), sorted(figures)
 
 
@@ -68,7 +82,7 @@ def main():
         return 2
     try:
         documents, figures = users(args.figure.resolve(), args.root)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 2
     for path in documents:
