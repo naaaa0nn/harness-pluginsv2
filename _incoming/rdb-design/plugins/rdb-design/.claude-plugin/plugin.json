@@ -1,0 +1,16 @@
+{
+  "name": "rdb-design",
+  "version": "5.1.0",
+  "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/design-rdb-physical"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "rdb-design"
+    }
+  }
+}
