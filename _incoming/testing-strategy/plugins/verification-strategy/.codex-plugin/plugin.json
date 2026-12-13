@@ -1,0 +1,47 @@
+{
+  "name": "verification-strategy",
+  "version": "4.0.0",
+  "description": "守る性質を起点に検証戦略を設計し、変更ごとに実際の証拠から検査の有効性と抜けを評価する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/design-verification-strategy",
+    "./skills/design-change-verification",
+    "./skills/design-api-test-scenarios",
+    "./skills/design-e2e-test-scenarios",
+    "./skills/plan-exploratory-testing",
+    "./skills/design-invariant-placement",
+    "./skills/verify-change"
+  ],
+  "interface": {
+    "displayName": "検証戦略とシナリオ設計",
+    "shortDescription": "守る性質から検証戦略を設計し、変更の証拠を評価する",
+    "longDescription": "リポジトリ全体の検証戦略、個別変更の検証方針、プログラム境界と E2E のシナリオ、探索計画、不変条件の持ち場を設計し、実際の証拠から変更を評価します。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "このリポジトリの検証戦略を設計して。",
+      "この仕様変更の検証方針を設計して。",
+      "既存のテストと設計資料を点検して、責務分担を決めて。",
+      "古典派を基本にSmall・Medium・LargeとCI順序を設計して。",
+      "このプログラム境界のAPIテストシナリオを設計して。",
+      "重要価値経路のE2Eシナリオを設計して。",
+      "残余リスクに基づく探索的テスト計画を作って。",
+      "番号の付いた不変条件の持ち場の表を作って。",
+      "この変更を実際の検証証拠から評価して。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "verification-strategy",
+      "internalPlugins": {
+        "map-test-coverage": "./internal/map-test-coverage"
+      }
+    }
+  }
+}
