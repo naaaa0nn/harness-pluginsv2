@@ -30,6 +30,7 @@ BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通
 | 講座の予約 | 独立した申込が同じ開催回の残席を取り合う | [集合に対する競合](assets/examples/concurrent-capacity.md) |
 | 講座の予約 | 同じ申込の再送で、確定前と応答消失後を区別する | [確定結果と再送](assets/examples/request-replay.md) |
 | 購買申請の承認 | いまの承認段階と期限で次の判定が決まる | [現在の状態](assets/examples/current-approval-state.md) |
+| 購買申請の承認 | 受領と、そこから生じる回答期限を一緒に確定する | [事実と義務の確定](assets/examples/procurement-receipt-obligation.md) |
 | 申込フォームの定義 | 新しい版が成立しても、回答に使う版の内容を保つ | [確定した版](assets/examples/fixed-version.md) |
 | 研究助成の選考 | 委員が選んだ採否と理由が揃って初めて結果を伝えられる | [採否と理由の同時確定](assets/examples/atomic-decision.md) |
 | 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](assets/examples/effective-and-recorded-time.md) |

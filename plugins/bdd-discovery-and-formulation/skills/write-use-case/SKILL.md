@@ -19,7 +19,7 @@ description: 合意した利用者の目的とやり取りを、観測できる�
 |---|---|---|
 | 部署宛てのお知らせ | 一回の指定で、本人が有効になった値を確かめられる | [その場で達成](assets/examples/immediate-setting.md) |
 | 図書館の貸出 | 0件を含む結果を知ることで、利用者が次の行動を決められる | [知ることで達成](assets/examples/read-to-decide.md) |
-| 購買申請の承認 | 受付後に決着を待ち、期限が来ると待つ相手や次の行動が変わる | [期限をまたいで結果を待つ](assets/examples/waiting-through-deadline.md) |
+| 購買申請の承認 | 承認の決着を待つ相手が期限で変わり、承認結果の確認で目的を果たす | [期限をまたいで結果を待つ](assets/examples/waiting-through-deadline.md) |
 | 研究助成の選考 | 判断する人と結果を使う人が異なり、後者が結果と理由を受け取って目的を果たす | [相手が結果を受け取って達成](assets/examples/result-received-by-applicant.md) |
 | 倉庫の出荷と集荷 | 結果が分かった明細から次に進めるが、全件の確認には残りの結果も要る | [一部の成立で先に進む](assets/examples/partial-fulfillment.md) |
 | 倉庫の出荷と集荷 | 返事がなくても依頼が成立している可能性があり、同じ明細を照会する | [結果不明からの確認](assets/examples/unknown-result.md) |
