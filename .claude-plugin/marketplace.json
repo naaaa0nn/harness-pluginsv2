@@ -57,7 +57,7 @@
       "name": "react-convention",
       "source": "./plugins/implement/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
-      "version": "3.2.1"
+      "version": "4.0.0"
     },
     {
       "name": "screen-design",

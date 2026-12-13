@@ -1,6 +1,6 @@
 {
   "name": "react-convention",
-  "version": "3.2.1",
+  "version": "4.0.0",
   "description": "Reactの画面と操作を実装・修正し、利用者が配布された画面で操作の対象と結果を確かめられるようにする",
   "author": {
     "name": "NaoyaNakamori"
