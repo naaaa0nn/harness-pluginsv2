@@ -22,7 +22,7 @@
 | `application_id` | 識別子 | PK | 申請番号 |
 | `round` | 文字列 |  | 募集回 |
 | `applicant` | 識別子 |  | 申請者番号 |
-| `screening` | 文字列 |  | 受付前・保留・審査待ち・受付拒否 |
+| `screening` | 文字列 |  | 受付前・受付保留・審査待ち・受付拒否 |
 | `plan` | 文字列 |  | 提出時の計画書の有無 |
 | `screening_reasons` | 順序付き文字列の一覧 |  | 受付拒否の理由。受付拒否以外は空 |
 
@@ -53,7 +53,7 @@
 | --- | --- | --- |
 | 選考の委任 | その募集回の申請の採否を決める委員 | 範囲の外: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める) |
 
-各 BDD では採否を確定する時点に岸が第1回の選考を委ねられている。対象の申請について委任を確認できない場合は採否を確定しない。
+採否の確定時点に、その募集回について効力のある委任を確認する。委任を確認できないときの扱いは[採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める)に従う。
 
 ## 根拠とBDDの対応
 
@@ -61,12 +61,13 @@
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-001 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-002 |
-| [BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-003 |
+| [BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | 対象外 |
+| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める) | BDD-CDM-003 |
 | [BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | 対象外 |
 | [BDD-BC-001](../../../write-business-collaboration/assets/examples/transfer-of-authority.md) | BDD-CDM-002 |
 | [BDD-BC-003](../../../write-business-collaboration/assets/examples/transfer-of-authority.md) | BDD-CDM-001 |
 
-この見本は委員による採否の確定を扱う。受付の事実と理由は確定済みの入力として使う。
+この見本は委員による採否の確定を扱う。受付の状態と受付拒否の理由は、入力となる保存済みの事実を使う。受付保留からの再判定は[受付保留の遷移制約](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#遷移制約)に従う。
 
 ## 照合・決定待ち
 
@@ -93,6 +94,12 @@ Then: 採択と評価理由が確定し、岸に受付とR-8を返す。受付�
 #### データの状態
 
 **Before**
+
+**所与: 選考の委任**
+
+| 募集回 | 委員 | 委任を確認した時点 |
+| --- | --- | --- |
+| 第1回 | 岸 | 2026年7月2日 14:00 |
 
 **`grant_applications`**
 
@@ -131,6 +138,12 @@ Then: 見送りと評価理由が確定し、岸に受付とR-8を返す。受�
 #### データの状態
 
 **Before**
+
+**所与: 選考の委任**
+
+| 募集回 | 委員 | 委任を確認した時点 |
+| --- | --- | --- |
+| 第1回 | 岸 | 2026年7月2日 14:00 |
 
 **`grant_applications`**
 
@@ -171,6 +184,12 @@ Reason: R-8は審査待ちに進んでいない。
 #### データの状態
 
 **Before**
+
+**所与: 選考の委任**
+
+| 募集回 | 委員 | 委任を確認した時点 |
+| --- | --- | --- |
+| 第1回 | 岸 | 2026年7月2日 14:00 |
 
 **`grant_applications`**
 
