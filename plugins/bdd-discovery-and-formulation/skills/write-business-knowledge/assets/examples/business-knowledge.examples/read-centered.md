@@ -129,11 +129,13 @@ flowchart TB
     Identity -.->|本人と確認できない| Refuse["閲覧を拒否<br/>結果を渡さない"]
     Identity -->|本人と確認| Dept{"閲覧時点の所属部署を<br/>特定できるか"}
     Dept -.->|特定できない| Refuse
-    Dept -->|特定できる| Eligible{"各お知らせが閲覧時点に<br/>公開済みで所属部署宛てか"}
+    Dept -->|特定できる| Next{"判定していない<br/>お知らせがあるか"}
+    Next -->|ある| Eligible{"閲覧時点に公開済みで<br/>所属部署宛てか"}
+    Next -->|ない| Results["集合を渡す<br/>該当がなければ0件"]
     Eligible -->|確認済みで両方に該当| Include["集合に含める"]
     Eligible -->|不明または対象外| Exclude["そのお知らせだけ除く"]
-    Include --> Results["全件を判定した集合を渡す<br/>該当がなければ0件"]
-    Exclude --> Results
+    Include --> Next
+    Exclude --> Next
     classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
     classDef failed fill:#2e1216,stroke:#ff1f2a,color:#f2f2f2,stroke-width:2px,stroke-dasharray:5 3
     class Target normal
