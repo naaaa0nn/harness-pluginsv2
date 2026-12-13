@@ -1,7 +1,7 @@
 {
   "name": "skill-authoring",
   "version": "2.8.0",
-  "description": "繰り返す仕事の skill を作成・改訂し、使った成果を評価し、記憶と案件の規約を棚卸しする",
+  "description": "繰り返す仕事の skill を作るかを判断して作成・改訂し、記憶と案件の規約を棚卸しする",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -11,8 +11,8 @@
   ],
   "interface": {
     "displayName": "Skill Authoring",
-    "shortDescription": "skill の作成・評価と記憶の棚卸し",
-    "longDescription": "繰り返す仕事の skill を作成・改訂し、使った成果を評価し、記憶と案件の規約を棚卸しする。",
+    "shortDescription": "skill の作成と記憶の棚卸し",
+    "longDescription": "繰り返す仕事の skill を作るかを判断して作成・改訂し、記憶と案件の規約を棚卸しする。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
