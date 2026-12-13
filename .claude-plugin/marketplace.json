@@ -20,8 +20,8 @@
     {
       "name": "development-convention",
       "source": "./plugins/development-convention",
-      "description": "層の規約・内側から外へ進める開発プロセス・YAGNI・根本原因修正の 4 つの独立した入口を提供する",
-      "version": "6.2.1"
+      "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
+      "version": "6.3.0"
     },
     {
       "name": "domain-modeling",
@@ -38,8 +38,8 @@
     {
       "name": "go-convention",
       "source": "./plugins/go-convention",
-      "description": "Go の package 配置、コーディング、ドメインモデル、永続化、取得、usecase、handler、エラー、ログ、テストの14の規約と、TDD の一単位を仕上げる1つの skill を提供する",
-      "version": "7.4.0"
+      "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
+      "version": "7.5.0"
     },
     {
       "name": "grill",
@@ -69,7 +69,7 @@
       "name": "react-convention",
       "source": "./plugins/react-convention",
       "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
-      "version": "3.1.0"
+      "version": "3.2.0"
     },
     {
       "name": "screen-design",

@@ -1,28 +1,15 @@
 #!/usr/bin/env python3
-"""repository 全体の *_test.go と、BDD を持つ資料を突き合わせる。
+"""Go のケース表と Markdown の BDD の対応を照合する。
 
-判定する述語（通ったとき言えるのはこれだけ）:
-  1. 各資料の第2または第3レベルの見出しに `[BDD-<種別>-<3桁以上の番号>] 見出し` の形で ID があり、同じ資料の中で重複しない。
-     従来の `[BDD-<3桁以上の番号>]` も受け入れる。
-  2. `id:` の値が `BDD-` で始まるケース、または `// どのテストも担わない BDD:` の列挙を持つ *_test.go は、
-     `// BDD の資料: <repository 相対の path>` の宣言をちょうど 1 つ持ち、その path は引数の資料のどれかである
-  3. 宣言したファイルの `BDD-` の id と列挙の ID は、新しい ID か従来の `BDD-<3桁以上の番号>` の形で、宣言した資料の見出しにある
-  4. 各資料の各 BDD ID は、その資料を宣言したファイル全体を通して、`id:` の値か列挙のどちらか一方に、ちょうど 1 回現れる
-  5. 列挙は 1 ファイルに 1 つで、ファイルの最後にあり、各行は `// <ID> <理由>` の形で理由が空でない
-  6. `--stopped` の一覧に載せた BDD（作業を止めた BDD）は、4 の数え方から外す。一覧の各行は
-     `<資料の repository 相対 path> <BDD-ID> <理由と返し先>` の形で、資料は引数の資料のどれか、ID はその資料の見出しにあり、
-     理由が空でなく、一覧の中で重複せず、どのテストの `id:` にも列挙にも現れない。止めた BDD は違反とせず、一覧として出す
+資料の第2・第3レベルの ATX 見出しは [BDD-<種別>-<3桁以上の番号>] 見出し
+または [BDD-<3桁以上の番号>] 見出しとし、本文は同じ節の gherkin フェンスに置く。
+ケースの id、name、description はそれぞれ ID、見出し本文、フェンス内の文字列と照合する。
+各 ID は、宣言した資料のケース表かファイル末尾の理由付き列挙にちょうど一度現れる。
+`vendor` と `.git` を除き、root 配下の *_test.go を走査する。
+--stopped の理由付き一覧にある ID は、どちらにも現れないことを確かめ、別に出力する。
 
-読み方:
-  - `id:` 行をケースと見なすのは、直後の行が `name:` で始まるときだけ（被験体の構造体リテラルの id は見ない）
-  - 走査するのは repository root 配下の *_test.go 全部（`.git` と `vendor` を除く）
-  - 資料の path は repository root からの相対 path に正規化して比べる
-  - 止めた BDD の一覧は、空行と `#` で始まる行を読まない。一覧の path は、絶対 path か repository root からの相対 path
-
-使い方: check-bdd-coverage.py [--stopped <止めた BDD の一覧>] <repository root> <資料.md> [<資料.md> ...]
-違反があれば `内容` を 1 行ずつ stdout に出して終了コード 1。
-資料か一覧が無い、見出しが無い、*_test.go が 1 つも無ければ stderr に理由を出して終了コード 2。違反が無ければ終了コード 0。
-止めた BDD は、違反が無くても `止めた BDD:` の行として stdout に出す。止めた範囲があっても本当の漏れと区別できるようにするためである。
+使い方: check-bdd-coverage.py [--stopped <止めた BDD の一覧>] <repository root> <資料.md>...
+違反は終了コード 1、入力が無いか読めない場合は 2。資料と一覧のパスは root 基準。
 """
 
 from __future__ import annotations
@@ -30,44 +17,88 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from dataclasses import dataclass
+
+sys.dont_write_bytecode = True
+from go_test_cases import read_test_files, test_files
 
 BDD_ID = r"BDD-(?:[A-Z]+-)?[0-9]{3,}"
-HEADING_RE = re.compile(rf"^#{{2,3}}[ \t]+\[({BDD_ID})\][ \t]+\S", re.M)
+ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
+BDD_HEADING_RE = re.compile(rf"^\[({BDD_ID})\][ \t]+(\S.*)$")
+FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
 ID_VALUE_RE = re.compile(BDD_ID)
-ID_RE = re.compile(r'^\s*id:\s*"((?:[^"\\]|\\.)*)"\s*,\s*$')
-NAME_RE = re.compile(r"^\s*name:\s*\"")
 DECL_RE = re.compile(r"^//\s*BDD の資料:\s*(\S.*?)\s*$")
 UNOWNED_HEAD_RE = re.compile(r"^//\s*どのテストも担わない BDD:\s*$")
 UNOWNED_LINE_RE = re.compile(r"^//\s*(BDD-\S+)(?:\s+(.*))?$")
-COMMENT_OR_BLANK_RE = re.compile(r"^(//.*)?$")
-SKIP_DIRS = {".git", "vendor"}
+STOPPED_RE = re.compile(r"^(.+?)[ \t]+(BDD-\S+)(?:[ \t]+(.*))?$")
+
+
+@dataclass
+class Scenario:
+    line: int
+    title: str
+    description: str | None = None
 
 
 def rel(root: Path, path: Path) -> str:
     return path.resolve().relative_to(root.resolve()).as_posix()
 
 
-def test_files(root: Path) -> list[Path]:
-    out = []
-    for p in sorted(root.rglob("*_test.go")):
-        if any(part in SKIP_DIRS for part in p.relative_to(root).parts):
+def read_scenarios(path: str, text: str) -> tuple[dict[str, Scenario], list[str]]:
+    """トップレベルの ATX 見出しとフェンスを読む。例の中の見出しは数えない。"""
+    scenarios: dict[str, Scenario] = {}
+    problems = []
+    current = None
+    fence = None
+    in_comment = False
+    body: list[str] = []
+    for n, line in enumerate(text.split("\n"), start=1):
+        marker = FENCE_RE.match(line)
+        if fence:
+            indent, delimiter, gherkin = fence
+            if marker and marker[2].startswith(delimiter) and not marker[3].strip():
+                if gherkin and current is not None:
+                    if current.description is None:
+                        current.description = "\n".join(body)
+                    else:
+                        problems.append(f"{path}:{n}: BDD に gherkin ブロックが複数ある")
+                fence = None
+                body.clear()
+            elif gherkin:
+                remove = min(indent, len(line) - len(line.lstrip(" ")))
+                body.append(line[remove:])
             continue
-        if p.is_file():
-            out.append(p)
-    return out
+        if in_comment or line.lstrip(" ").startswith("<!--"):
+            in_comment = "-->" not in line
+            continue
+        if marker and (marker[2][0] == "~" or "`" not in marker[3]):
+            fence = len(marker[1]), marker[2], marker[3].strip() == "gherkin"
+            continue
+        heading = ATX_HEADING_RE.match(line)
+        if heading is None:
+            continue
+        current = None
+        title = re.sub(r"[ \t]+#+[ \t]*$", "", heading[2]).strip()
+        if not title.startswith("[BDD-"):
+            continue
+        match = BDD_HEADING_RE.fullmatch(title)
+        if len(heading[1]) not in (2, 3) or not match:
+            problems.append(f"{path}:{n}: BDD 見出しの形式が不正")
+            continue
+        identifier = match[1]
+        if identifier in scenarios:
+            problems.append(f"{path}:{n}: 見出しの {identifier} が資料の中で重複している")
+            continue
+        current = Scenario(n, match[2])
+        scenarios[identifier] = current
+    for identifier, scenario in scenarios.items():
+        if not scenario.description:
+            problems.append(f"{path}:{scenario.line}: {identifier} の gherkin ブロックが無いか空")
+    return scenarios, problems
 
 
-def case_ids(lines: list[str]) -> list[tuple[int, str]]:
-    out = []
-    for i, line in enumerate(lines):
-        m = ID_RE.match(line)
-        if m and i + 1 < len(lines) and NAME_RE.match(lines[i + 1]):
-            out.append((i + 1, m.group(1)))
-    return out
-
-
-def unowned(path: str, lines: list[str]) -> tuple[list[tuple[int, str]], list[str]]:
-    heads = [i for i, line in enumerate(lines) if UNOWNED_HEAD_RE.match(line.strip())]
+def unowned(path: str, lines: list[str], comments: dict[int, str]) -> tuple[list[tuple[int, str]], list[str]]:
+    heads = [n - 1 for n, comment in comments.items() if UNOWNED_HEAD_RE.match(comment)]
     if not heads:
         return [], []
     problems = []
@@ -76,7 +107,7 @@ def unowned(path: str, lines: list[str]) -> tuple[list[tuple[int, str]], list[st
     found = []
     for i in range(heads[0] + 1, len(lines)):
         stripped = lines[i].strip()
-        if not COMMENT_OR_BLANK_RE.match(stripped):
+        if stripped and i + 1 not in comments:
             problems.append(f"{path}:{i + 1}: 列挙の後にコメントでも空行でもない行がある（列挙はファイルの最後に置く）")
             break
         if not stripped:
@@ -91,21 +122,23 @@ def unowned(path: str, lines: list[str]) -> tuple[list[tuple[int, str]], list[st
     return found, problems
 
 
-def stopped_entries(path: Path, docs: dict[str, list[str]]) -> tuple[dict[tuple[str, str], str], list[str]]:
+def stopped_entries(path: Path, root: Path, docs: dict[str, dict[str, Scenario]]) -> tuple[dict[tuple[str, str], str], list[str]]:
     entries: dict[tuple[str, str], str] = {}
     problems: list[str] = []
-    keys = sorted(docs, key=len, reverse=True)
     for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         where = f"{path.name}:{n}"
-        doc = next((k for k in keys if line.startswith(k) and line[len(k):len(k) + 1].isspace()), None)
-        if doc is None:
+        match = STOPPED_RE.fullmatch(line)
+        try:
+            doc = rel(root, root / match[1]) if match else None
+        except ValueError:
+            doc = None
+        if match is None or doc not in docs:
             problems.append(f"{where}: 止めた BDD の資料が引数の資料に無い（`<資料の path> <BDD-ID> <理由と返し先>` の形）")
             continue
-        rest = line[len(doc):].strip().split(maxsplit=1)
-        bdd_id, reason = rest[0], (rest[1].strip() if len(rest) > 1 else "")
+        bdd_id, reason = match[2], match[3] or ""
         if not ID_VALUE_RE.fullmatch(bdd_id) or bdd_id not in docs[doc]:
             problems.append(f"{where}: {bdd_id} は資料 {doc} の見出しに無い")
             continue
@@ -124,29 +157,29 @@ def main(argv: list[str]) -> int:
     if len(argv) < 3:
         print("usage: check-bdd-coverage.py [--stopped <止めた BDD の一覧>] <repository root> <資料.md> [<資料.md> ...]", file=sys.stderr)
         return 2
-    root = Path(argv[1])
+    root = Path(argv[1]).resolve()
     if not root.is_dir():
         print(f"{root}: repository root が無い", file=sys.stderr)
         return 2
 
     problems: list[str] = []
-    docs: dict[str, list[str]] = {}
+    docs: dict[str, dict[str, Scenario]] = {}
     for arg in argv[2:]:
         doc = Path(arg) if Path(arg).is_absolute() else root / arg
         if not doc.is_file():
             print(f"{arg}: 資料が無い", file=sys.stderr)
             return 2
-        key = rel(root, doc)
-        ids = HEADING_RE.findall(doc.read_text(encoding="utf-8"))
-        if not ids:
-            print(f"{key}: 第2・第3レベルに BDD の見出しが無い（従来の BDD ID も可）", file=sys.stderr)
+        try:
+            key = rel(root, doc)
+        except ValueError:
+            print(f"{arg}: 資料が repository root の外にある", file=sys.stderr)
             return 2
-        seen: set[str] = set()
-        for bdd_id in ids:
-            if bdd_id in seen:
-                problems.append(f"{key}: 見出しの {bdd_id} が資料の中で重複している")
-            seen.add(bdd_id)
-        docs[key] = ids
+        scenarios, doc_problems = read_scenarios(key, doc.read_text(encoding="utf-8"))
+        if not scenarios and not doc_problems:
+            print(f"{key}: 第2・第3レベルに BDD の見出しが無い", file=sys.stderr)
+            return 2
+        problems.extend(doc_problems)
+        docs[key] = scenarios
 
     stopped: dict[tuple[str, str], str] = {}
     if stopped_arg is not None:
@@ -154,7 +187,7 @@ def main(argv: list[str]) -> int:
         if not stopped_path.is_file():
             print(f"{stopped_arg}: 止めた BDD の一覧が無い", file=sys.stderr)
             return 2
-        stopped, stopped_problems = stopped_entries(stopped_path, docs)
+        stopped, stopped_problems = stopped_entries(stopped_path, root, docs)
         problems.extend(stopped_problems)
 
     files = test_files(root)
@@ -162,43 +195,55 @@ def main(argv: list[str]) -> int:
         print(f"{root}: *_test.go が無い", file=sys.stderr)
         return 2
 
+    try:
+        parsed_files = read_test_files(files)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
+
     occurrences: dict[tuple[str, str], list[str]] = {}
-    for path in files:
-        name = rel(root, path)
-        lines = path.read_text(encoding="utf-8").splitlines()
-        bdd_cases = [(n, v) for n, v in case_ids(lines) if v.startswith("BDD-")]
-        listed, form_problems = unowned(name, lines)
+    for path, parsed in zip(files, parsed_files, strict=True):
+        name = path.relative_to(root).as_posix()
+        comments = {int(line): comment for line, comment in parsed["comments"].items()}
+        cases = [
+            case["fields"]
+            for function in parsed["tests"] or []
+            for case in function["cases"] or []
+            if case["fields"].get("id", {}).get("value", "").startswith("BDD-")
+        ]
+        listed, form_problems = unowned(name, path.read_text(encoding="utf-8").splitlines(), comments)
         problems.extend(form_problems)
-        if not bdd_cases and not listed:
+        if not cases and not listed:
             continue
-        decls = [(i + 1, m.group(1)) for i, line in enumerate(lines) if (m := DECL_RE.match(line.strip()))]
+        decls = [(line, m[1]) for line, comment in comments.items() if (m := DECL_RE.match(comment))]
         if len(decls) != 1:
             problems.append(f"{name}: BDD の id か列挙を持つのに、`// BDD の資料:` の宣言が {len(decls)} 個ある（ちょうど 1 つ）")
             continue
         line_no, declared = decls[0]
-        declared = Path(declared).as_posix()
-        if declared not in docs:
+        try:
+            key = None if Path(declared).is_absolute() else rel(root, root / declared)
+        except ValueError:
+            key = None
+        if key not in docs:
             problems.append(f"{name}:{line_no}: 宣言した資料 {declared} が引数の資料に無い")
             continue
-        doc_ids = set(docs[declared])
-        for n, bdd_id in bdd_cases:
-            where = f"{name}:{n}（id:）"
+        claims = [(f"{name}:{case['id']['line']}（id:）", case["id"]["value"], case) for case in cases]
+        claims.extend((f"{name}:{n}（列挙）", bdd_id, None) for n, bdd_id in listed)
+        for where, bdd_id, case in claims:
             if not ID_VALUE_RE.fullmatch(bdd_id):
-                problems.append(f"{where}: {bdd_id} は BDD-<種別>-<3桁以上の番号> または従来の BDD-<3桁以上の番号> の形でない")
+                problems.append(f"{where}: {bdd_id} は BDD-<種別>-<3桁以上の番号> または BDD-<3桁以上の番号> の形でない")
                 continue
-            if bdd_id not in doc_ids:
+            scenario = docs[key].get(bdd_id)
+            if scenario is None:
                 problems.append(f"{where}: {bdd_id} は資料 {declared} の見出しに無い")
                 continue
-            occurrences.setdefault((declared, bdd_id), []).append(where)
-        for n, bdd_id in listed:
-            where = f"{name}:{n}（列挙）"
-            if not ID_VALUE_RE.fullmatch(bdd_id):
-                problems.append(f"{where}: {bdd_id} は BDD-<種別>-<3桁以上の番号> または従来の BDD-<3桁以上の番号> の形でない")
-                continue
-            if bdd_id not in doc_ids:
-                problems.append(f"{where}: {bdd_id} は資料 {declared} の見出しに無い")
-                continue
-            occurrences.setdefault((declared, bdd_id), []).append(where)
+            occurrences.setdefault((key, bdd_id), []).append(where)
+            if case is not None:
+                if case.get("name", {}).get("value") != scenario.title:
+                    problems.append(f"{where}: {bdd_id} の name が資料と一致しない")
+                description = case.get("description", {})
+                if not description.get("raw") or description.get("value") != scenario.description:
+                    problems.append(f"{where}: {bdd_id} の description が資料と一致しない")
 
     counted = 0
     for doc, ids in docs.items():

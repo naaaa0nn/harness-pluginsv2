@@ -85,9 +85,6 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context) error {
 		if !handlingFound || !levelFound || handling.Spreads {
 			return err // 表の更新漏れか、全体に及ぶ失敗。残りを試さずに返す
 		}
-		if !handling.Reprocessable {
-			level = slog.LevelError // 人が直すまで、リースが切れるたびに回収し直される
-		}
 		u.logger.LogAttrs(ctx, level, "延滞の通知の一件を送れなかったため、リースが切れた後の回収に任せて次へ進む",
 			slog.String("request_id", c.RequestID().Value()),
 			slog.Bool("reprocessable", handling.Reprocessable),
