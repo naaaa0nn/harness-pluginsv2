@@ -1,12 +1,11 @@
 {
   "name": "pull-request",
-  "version": "7.0.2",
-  "description": "Pull Requestの作成、競合の解消、reviewへの対応で外しやすい判断を持つskill 3つを提供する",
+  "version": "8.0.0",
+  "description": "Pull Request の競合調査・解消と、レビュー指摘の評価・修正を支援する",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
-    "./skills/open-pull-request",
     "./skills/resolve-pr-conflicts",
     "./skills/respond-to-pr-review"
   ],
@@ -18,7 +17,10 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "verify-pr-changes": "./internal/verify-pr-changes"
+      }
     }
   }
 }

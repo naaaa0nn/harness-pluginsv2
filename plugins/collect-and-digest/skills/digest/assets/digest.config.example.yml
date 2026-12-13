@@ -4,6 +4,7 @@
 # output.dir: 完成資料の保存先。相対pathはrepository root基準。formatはmarkdown固定。
 # digests[]: name / period（daily / weekly / monthly）/ type（period-digestだけ）/ prompt（無ければ空文字）。
 #            labelsとinclude_parts（part:を持つ文字起こしを含めるか。既定false）とoutputは任意。
+# digests[].output: 共通出力のうち変更する項目だけを指定する。適用後も dir と format: markdown が必要。
 version: 1
 sources:
   - dir: notes

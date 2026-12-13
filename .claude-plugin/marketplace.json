@@ -15,7 +15,7 @@
       "name": "collect-and-digest",
       "source": "./plugins/collect-and-digest",
       "description": "収集とdigest作成のPlaybookを一括提供する",
-      "version": "7.3.0"
+      "version": "7.4.0"
     },
     {
       "name": "development-convention",
@@ -56,8 +56,8 @@
     {
       "name": "pull-request",
       "source": "./plugins/pull-request",
-      "description": "PR作成、競合解消、review対応で外しやすい判断",
-      "version": "7.0.2"
+      "description": "PR の競合調査・解消とレビュー指摘の評価・修正",
+      "version": "8.0.0"
     },
     {
       "name": "rdb-design",
@@ -87,7 +87,7 @@
       "name": "skill-authoring",
       "source": "./plugins/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
-      "version": "2.7.0"
+      "version": "2.8.0"
     },
     {
       "name": "system-design",
@@ -106,7 +106,7 @@
       "source": "./plugins/write-doc",
       "description": "素材からMarkdown資料を直接執筆して保存する",
       "category": "Productivity",
-      "version": "16.1.2"
+      "version": "16.2.0"
     }
   ]
 }

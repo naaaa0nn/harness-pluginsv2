@@ -8,8 +8,6 @@
   doc-meta.py skeleton --config <json|<repo>/.harness-plugins/digest.config.yml> --digest <name> [--from --to] [--ref]
       -> 資料へ載せる情報の骨格（参加者だけ空。書き手が埋める）
 
-  （ここは中身だけを扱う。媒体へ写すのは資料化を委譲した先の仕事である）
-
   doc-meta.py index <dir> [--recursive]
       -> ディレクトリ内の資料から情報を抜き出して JSONL
 
@@ -95,10 +93,11 @@ def cmd_skeleton(args):
             "type:{}".format(target.get("type", ""))]
     if args.label:
         auto.append("period:{}".format(args.label))
-    for s in cfg.get("sources") or []:
-        d = s.get("dir") or ""
-        if d:
-            auto.append("source:{}".format(os.path.basename(d.rstrip("/"))))
+    materials = shareable_materials(args.materials)
+    for material in materials:
+        source = material.get("source")
+        if isinstance(source, str) and source:
+            auto.append(f"source:{source}")
 
     meta = {
         "schema": 1,
@@ -113,7 +112,7 @@ def cmd_skeleton(args):
         "participants": [],
         "participants_note": "",
         "labels": norm_labels(labels + auto),
-        "materials": shareable_materials(args.materials),
+        "materials": materials,
     }
     print(json.dumps(meta, ensure_ascii=False))
 
@@ -124,20 +123,41 @@ META_RE = re.compile(r"<!--\s*" + re.escape(BEGIN) + r"\s*-->(.*?)<!--\s*" + re.
 META_MD_RE = re.compile(r"<!--\s*" + re.escape(BEGIN) + r"(.*?)" + re.escape(END) + r"\s*-->", re.S)
 
 
+def meta_problem(value):
+    if not isinstance(value, dict):
+        return "メタデータは JSON object が必要"
+    labels = value.get("labels", [])
+    if not isinstance(labels, list) or any(not isinstance(label, str) for label in labels):
+        return "labels は文字列の配列が必要"
+    period = value.get("period", {})
+    if not isinstance(period, dict) or not isinstance(period.get("label", ""), str):
+        return "period は文字列の label を持てる object が必要"
+    for key in ("producer", "digest", "type"):
+        if key in value and not isinstance(value[key], str):
+            return f"{key} は文字列が必要"
+    return None
+
+
 def extract_meta(path):
     try:
-        with open(path, encoding="utf-8") as f:
-            s = f.read()
-    except OSError:
-        return None
-    for rx in (META_RE, META_MD_RE):
-        for mm in rx.finditer(s):
-            body = re.sub(r"</?script[^>]*>", "", mm.group(1)).strip()
+        with open(path, encoding="utf-8") as stream:
+            content = stream.read()
+    except (OSError, UnicodeError) as exc:
+        return None, f"資料を読めない: {exc}"
+    reason = "メタデータが無い"
+    for regex in (META_RE, META_MD_RE):
+        for match in regex.finditer(content):
+            body = re.sub(r"</?script[^>]*>", "", match.group(1)).strip()
             try:
-                return json.loads(body)
+                metadata = json.loads(body)
             except ValueError:
-                continue  # この候補は壊れている。次を探す
-    return None
+                reason = "メタデータの JSON が不正"
+                continue
+            problem = meta_problem(metadata)
+            if problem is None:
+                return metadata, None
+            reason = problem
+    return None, reason
 
 
 def walk_docs(root, recursive):
@@ -154,31 +174,23 @@ def walk_docs(root, recursive):
                 yield os.path.join(root, fn)
 
 
-def cmd_index(args):
-    found = 0
-    unindexed = []
-    for path in walk_docs(args.dir, args.recursive):
-        m = extract_meta(path)
-        if m is None:
-            # 索引に載らなかった資料を黙って落とすと、「全部載っている」と
-            # 読まれる。何件を、どういう理由で落としたかを出す。
-            unindexed.append(path)
+def indexed_docs(root, recursive):
+    for path in walk_docs(root, recursive):
+        metadata, problem = extract_meta(path)
+        if problem:
+            print(json.dumps({"warning": problem, "path": os.path.relpath(path, root)},
+                             ensure_ascii=False), file=sys.stderr)
             continue
-        # 絶対パスはマシン固有で、資料を渡した相手には意味が無い。
-        # 索引を作った側の手元で分かればよいので、置き場からの相対にする。
-        try:
-            m["path"] = os.path.relpath(path, args.dir)
-        except ValueError:
-            m["path"] = os.path.basename(path)
-        print(json.dumps(m, ensure_ascii=False))
-        found += 1
-    if unindexed:
-        print(json.dumps({"warning": "静的情報を持たないため索引に載せなかった資料がある",
-                          "count": len(unindexed),
-                          "paths": [os.path.basename(x) for x in unindexed[:20]]},
-                         ensure_ascii=False), file=sys.stderr)
-    if found == 0:
-        # 黙って空にしない。情報を持たない資料しか無いのか、置き場が違うのか。
+        yield path, metadata
+
+
+def cmd_index(args):
+    found = False
+    for path, metadata in indexed_docs(args.dir, args.recursive):
+        metadata["path"] = os.path.relpath(path, args.dir)
+        print(json.dumps(metadata, ensure_ascii=False))
+        found = True
+    if not found:
         print(json.dumps({"warning": "doc-meta を持つ資料が無い", "dir": args.dir},
                          ensure_ascii=False), file=sys.stderr)
 
@@ -201,10 +213,7 @@ def entry(root, path, m):
 def cmd_group(args):
     key = args.by
     buckets = {}
-    for path in walk_docs(args.dir, args.recursive):
-        m = extract_meta(path)
-        if m is None:
-            continue
+    for path, m in indexed_docs(args.dir, args.recursive):
         hit = False
         for lb in m.get("labels") or []:
             if lb == key:

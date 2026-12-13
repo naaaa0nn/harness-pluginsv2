@@ -6,11 +6,12 @@
 
   message.py paths --config <json> --target-date YYYY-MM-DD
 
-  message.py check --config <json> --bucket <bucket> --latest-ts <ts>
-      -> {"decision": "new"|"updated"|"unchanged", "known_ts": "..."}
+  message.py check --config <config> --operation-id <id> --bucket <bucket>
+                   --target-date YYYY-MM-DD [--thread-ref <json>] [--latest-ts <ts>]
+      -> {"decision": "new"|"updated"|"recheck", "artifact": {...}}
 
-  message.py append --config <json> --bucket <bucket> --target-date YYYY-MM-DD
-                    --messages-file <jsonl> [--label "#dev"] [--url ...]
+  message.py append --config <config> --operation-id <id> --bucket <bucket> --target-date YYYY-MM-DD
+                    --messages-file <jsonl> [--thread-ref <json>] [--label "#dev"] [--url ...]
       -> {"decision": "...", "path": "...", "added": N, "total": N}
 
 bucket は保存の単位。チャンネルなら channel ID、メンション束なら "mentions" など。
@@ -26,7 +27,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -34,20 +34,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import collection_store
-
-def atomic_write(path, content):
-    """同じdirectoryの一意な一時fileへ書き、競合せず置換する。"""
-    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".", suffix=".tmp",
-                               dir=os.path.dirname(path), text=True)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(content)
-        os.replace(tmp, path)
-    finally:
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
 
 SCHEMA = 1
 
@@ -247,8 +233,6 @@ def load_config(raw):
     raw = raw.strip()
     if raw.startswith("{"):
         cfg = json.loads(raw)
-        if isinstance(cfg, dict) and "collection_plan" in cfg:
-            return cfg
         base = os.getcwd()
     else:
         path = Path(raw)
@@ -364,6 +348,7 @@ def validate_operation(cfg, operation_id, bucket, thread_ref=""):
     op = next((x for x in operations if x.get("id") == operation_id), None)
     if op is None:
         fail("collection_planに無いoperation-id: {}".format(operation_id))
+    ref = None
     if op.get("bucket") is not None:
         if bucket != op["bucket"]:
             fail("operation {} のbucketは {}（受取: {}）".format(operation_id, op["bucket"], bucket))
@@ -372,15 +357,20 @@ def validate_operation(cfg, operation_id, bucket, thread_ref=""):
             ref = json.loads(thread_ref)
         except (TypeError, ValueError):
             fail("thread保存にはmerge済みの--thread-ref JSONが要る")
+        if not isinstance(ref, dict):
+            fail("--thread-ref は JSON object で指定する")
         channel_id, thread_ts = ref.get("channel_id"), ref.get("thread_ts")
-        if not isinstance(channel_id, str) or not isinstance(thread_ts, str):
+        if not isinstance(channel_id, str) or not ID_RE.fullmatch(channel_id) or not isinstance(thread_ts, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", thread_ts):
             fail("thread-refにchannel_id/thread_tsが無い")
-        expected = "thread-{}-{}".format(channel_id, "".join(c for c in thread_ts if c.isdigit()))
+        channels = cfg["collect"]["channels"]
+        if channels != "all" and channel_id not in {_channel_id(channel) for channel in channels}:
+            fail("thread-ref が設定のチャンネル範囲外: {}".format(channel_id))
+        expected = "thread-{}-{}".format(channel_id, thread_ts.replace(".", ""))
         if bucket != expected:
             fail("operation {} のbucketはthread-refから決まる {}（受取: {}）".format(operation_id, expected, bucket))
     else:
         fail("operation {} は保存操作ではない".format(operation_id))
-    return op
+    return op, ref
 
 
 def yaml_scalar(v):
@@ -397,7 +387,7 @@ def yaml_list(items):
     return "[]" if not items else "[" + ", ".join(yaml_scalar(i) for i in items) + "]"
 
 
-def build_tags(args, messages):
+def build_tags(args, messages, channel_id):
     """チャンネルと当該リンクを、静的なタグとして持つ。
 
     あとで「このチャンネルの分だけ」「このスレッドだけ」と束ねるとき、
@@ -409,8 +399,7 @@ def build_tags(args, messages):
         t = t.strip()
         if t:
             tags.append(t)
-    if args.bucket:
-        tags.append("channel:{}".format(args.bucket))
+    tags.append("channel:{}".format(channel_id))
     if args.label:
         tags.append("channel-name:{}".format(args.label))
     if args.thread_permalink:
@@ -573,7 +562,7 @@ def cmd_check(args, cfg):
 
 def cmd_check_locked(args, cfg):
     args.target_date = safe_date(args.target_date)
-    op = validate_operation(cfg, args.operation_id, args.bucket, args.thread_ref)
+    validate_operation(cfg, args.operation_id, args.bucket, args.thread_ref)
     rec = latest_record(cfg, args.bucket, args.target_date)
     if rec is None:
         decision, reason = "new", "台帳に無い"
@@ -600,7 +589,9 @@ def cmd_append(args, cfg):
 
 def cmd_append_locked(args, cfg):
     args.target_date = safe_date(args.target_date)
-    op = validate_operation(cfg, args.operation_id, args.bucket, args.thread_ref)
+    op, thread_ref = validate_operation(cfg, args.operation_id, args.bucket, args.thread_ref)
+    if thread_ref and args.thread_ts and args.thread_ts != thread_ref["thread_ts"]:
+        fail("--thread-ts と --thread-ref の thread_ts が一致しない")
     d = slack_dir(cfg)
     guard_dir(d)
     date_dir = os.path.join(d, args.target_date)
@@ -670,8 +661,8 @@ def cmd_append_locked(args, cfg):
         "content_hash": content_hash,
         "omitted": [o for o in (args.omitted or "").split(",") if o],
         # チャンネルと当該リンクは必ずタグに入る。指定が無ければ組み立てる。
-        "tags": build_tags(args, incoming),
-        "thread_ts": args.thread_ts or None,
+        "tags": build_tags(args, incoming, thread_ref["channel_id"] if thread_ref else args.bucket),
+        "thread_ts": thread_ref["thread_ts"] if thread_ref else args.thread_ts or None,
         "thread_permalink": args.thread_permalink or None,
     }
     out = render(meta, merged, cfg)

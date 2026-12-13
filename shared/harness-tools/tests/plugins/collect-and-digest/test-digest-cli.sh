@@ -10,7 +10,7 @@ fail() { printf 'FAIL: %s\n' "$1"; failed=1; }
 ENTRY_DIR="$ROOT/plugins/collect-and-digest/skills"
 
 # make-session-digest material.py: 索引からmaterialを標準出力へ返す。fileは書かない。
-# 基準資料: 索引のschema（REQUIRED_INDEX_KEYS）。入力: --day-index の絶対pathと --date。正規化: JSONL行ごとのparse。
+# 基準資料: 索引のschema（選択に必要な項目と REQUIRED_MATERIAL_KEYS）。入力: --day-index の絶対pathと --date。正規化: JSONL行ごとのparse。
 # 合格述語: 対象日の完成済みroot sessionをrecordsにし、artifact.material / input_hash / target_date / session_count を返す。
 # 診断: 標準出力の JSON error、exit 2 / 4。正例: 1 root session。反例: provisional、原文欠落、相対path。
 # 境界例: 対象日に0件（exit 4）、fileが生成されないこと。
@@ -21,8 +21,10 @@ validate_session_digest_material_fixture() {
   mkdir -p "$fixture/non-git"
   fixture=$(cd "$fixture" && pwd -P)
 
-  printf '%s\n' '{"schema":1,"source":"fixture","source_id":"root","activity_dates":["2026-09-02"],"relation":"root","parent_source_id":null,"state":"quiescent","provisional":false,"source_ref":{"path":"'"$fixture/source.jsonl"'","fingerprint":"fixture"},"observed_at":"2026-09-02T00:00:00Z","collector":"fixture"}' > "$fixture/day-index.jsonl"
   printf '%s\n' '{}' > "$fixture/source.jsonl"
+  local fingerprint
+  fingerprint=$(shasum -a 256 "$fixture/source.jsonl" | cut -d ' ' -f 1) || return 1
+  printf '%s\n' '{"schema":1,"source":"fixture","source_id":"root","activity_dates":["2026-09-02"],"relation":"root","parent_source_id":null,"state":"quiescent","provisional":false,"source_ref":{"path":"'"$fixture/source.jsonl"'","fingerprint":"'"$fingerprint"'"},"observed_at":"2026-09-02T00:00:00Z","collector":"fixture"}' > "$fixture/day-index.jsonl"
   (cd "$fixture/non-git" && python3 "$script" --day-index "$fixture/day-index.jsonl" --date 2026-09-02) > "$fixture/generated.json" || status=1
   jq -e '.decision=="written" and
     (.artifact|keys|sort)==["input_hash","material","session_count","target_date"] and

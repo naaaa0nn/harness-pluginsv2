@@ -22,7 +22,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -32,21 +31,6 @@ SCHEMA = 1
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import collection_store
-
-def atomic_write(path, content):
-    """同じdirectoryの一意な一時fileへ書き、競合せず置換する。"""
-    fd, tmp = tempfile.mkstemp(prefix=os.path.basename(path) + ".", suffix=".tmp",
-                               dir=os.path.dirname(path), text=True)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(content)
-        os.replace(tmp, path)
-    finally:
-        try:
-            os.unlink(tmp)
-        except FileNotFoundError:
-            pass
-
 
 def _plugin_version():
     """provenance の版はプラグイン本体の版に従わせる。"""
@@ -127,21 +111,6 @@ def load_config(raw):
     return cfg
 
 
-def canonical_id(source_id):
-    """台帳のキーを1つに寄せる。
-
-    Notion のページ ID は経路によってハイフン有り（UUID 形式）と無しの
-    両方で返る。素の文字列で突き合わせると同じ議事録が別物として二重に
-    保存されるため、32桁の16進に見えるものはハイフンを落として小文字化する。
-    それ以外の ID（Drive のファイル ID など）はそのまま扱う。
-    """
-    s = (source_id or "").strip()
-    bare = s.replace("-", "").lower()
-    if len(bare) == 32 and all(c in "0123456789abcdef" for c in bare):
-        return bare
-    return s
-
-
 def notes_dir(cfg):
     d = os.path.expanduser(cfg["notes_dir"])
     return os.path.abspath(d)
@@ -152,31 +121,17 @@ def index_path(cfg):
 
 
 def read_index(cfg):
-    p = index_path(cfg)
-    if not os.path.exists(p):
-        return []
-    out = []
-    with open(p, encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                entry = json.loads(line)
-                required = ['ts', 'source', 'path', 'content_hash', 'target_date', 'source_id']
-                if not isinstance(entry, dict) or any(not isinstance(entry.get(key), str) or not entry[key] for key in required):
-                    fail("台帳レコードschemaが壊れている。自動で読み飛ばさない")
-                out.append(entry)
-            except json.JSONDecodeError:
-                fail("台帳に破損したJSON行がある。自動で読み飛ばさない")
-    return out
+    try:
+        return collection_store.read_note_index(Path(index_path(cfg)))
+    except ValueError as exc:
+        fail(str(exc))
 
 
 def latest_record(cfg, source, source_id):
-    key = canonical_id(source_id)
+    key = collection_store.canonical_note_id(source_id)
     found = None
     for rec in read_index(cfg):
-        if rec.get("source") == source and canonical_id(rec.get("source_id")) == key:
+        if rec.get("source") == source and collection_store.canonical_note_id(rec.get("source_id")) == key:
             found = rec
     return found
 
@@ -307,16 +262,20 @@ def cmd_check(args, cfg):
         return cmd_check_locked(args, cfg)
 
 
+def stored_files_exist(record):
+    return all(path.is_file() for path in collection_store.note_paths(record))
+
+
 def cmd_check_locked(args, cfg):
     rec = latest_record(cfg, args.source, args.source_id)
     if rec is None:
         decision = "new"
         reason = "台帳に無い"
-    elif not os.path.exists(rec.get("path") or ""):
+    elif not stored_files_exist(rec):
         # 実ファイルの有無を最優先で見る。台帳だけが「ある」と言い続けると、
         # 利用者が消したファイルが永久に復元されない。
         decision = "new"
-        reason = "台帳にはあるが実ファイルが無い（消された）"
+        reason = "台帳にある本文または付属ファイルが無い"
     elif args.source_updated_at and rec.get("source_updated_at") != args.source_updated_at:
         decision = "updated"
         reason = "source_updated_at が変わった"
@@ -409,7 +368,7 @@ def cmd_write_locked(args, cfg):
     record_meta = {k: v for k, v in meta.items() if k != "fetched_at"}
     record_meta["target_date"] = args.target_date
     record_hash = "sha256:" + hashlib.sha256(json.dumps(record_meta, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-    if rec is not None and rec.get("record_hash") == record_hash and os.path.exists(path) and all(os.path.exists(os.path.join(date_dir, part)) for part in parts.values()):
+    if rec is not None and rec.get("record_hash") == record_hash and stored_files_exist(rec):
         print(json.dumps(collector_result("unchanged", "本文と全metadataが同じ", {"path": path}, {"items": 1}), ensure_ascii=False))
         return
     writes = {path: build_front_matter(meta) + body}
@@ -515,7 +474,7 @@ def main():
         if not isinstance(source_cfg, dict) or source_cfg.get("enabled") is not True:
             fail("設定で無効または未定義のsourceは処理しない: {}".format(args.source))
     if getattr(args, "source_id", None):
-        args.source_id = safe_source_id(canonical_id(args.source_id))
+        args.source_id = safe_source_id(collection_store.canonical_note_id(args.source_id))
 
     if args.cmd == "paths":
         run(cmd_paths, args, cfg)

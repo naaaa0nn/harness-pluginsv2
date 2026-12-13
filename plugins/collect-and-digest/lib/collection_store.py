@@ -78,6 +78,22 @@ def locked(root):
         yield
 
 
+@contextmanager
+def read_snapshot(root):
+    """Read published collection data without creating files or replaying writes."""
+    root = Path(root)
+    try:
+        lock = (root / ".collection.lock").open("r")
+    except FileNotFoundError:
+        yield
+        return
+    with lock:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        if (root / ".collection-pending.json").exists():
+            raise ValueError("収集の書き込みが未完了。収集を再実行して回復する")
+        yield
+
+
 def commit(root, writes):
     """Call under locked(); interrupted writes are replayed on next read/write."""
     root = Path(root)
@@ -96,3 +112,73 @@ def append_index(path, entry):
             if not isinstance(json.loads(line), dict):
                 raise ValueError("invalid collection ledger record: expected object")
     return existing + json.dumps(entry, ensure_ascii=False) + '\n'
+
+
+def read_note_index(path, *, allow_slack=False):
+    try:
+        stream = path.open(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    records = []
+    with stream:
+        for number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+                if allow_slack and isinstance(record, dict) and record.get("source") == "slack" and "bucket" in record:
+                    continue
+                required = ("ts", "source", "path", "content_hash", "target_date", "source_id")
+                if not isinstance(record, dict) or any(
+                    not isinstance(record.get(key), str) or not record[key] for key in required
+                ):
+                    raise ValueError("invalid meeting record")
+                note_paths(record)
+            except ValueError as exc:
+                raise ValueError(f"台帳レコードが不正: {path}:{number}") from exc
+            records.append(record)
+    return records
+
+
+def note_paths(record):
+    body = Path(record["path"])
+    metadata = record.get("metadata", {})
+    if not isinstance(metadata, dict):
+        raise ValueError("invalid meeting metadata")
+    parts = metadata.get("parts", {})
+    if not isinstance(parts, dict) or any(
+        not isinstance(name, str) or name in ("", ".", "..") or Path(name).name != name
+        for name in parts.values()
+    ):
+        raise ValueError("invalid meeting parts")
+    return [body, *(body.parent / name for name in parts.values())]
+
+
+def canonical_note_id(source_id):
+    """台帳のキーを1つに寄せる。
+
+    Notion のページ ID は経路によってハイフン有り（UUID 形式）と無しの
+    両方で返る。素の文字列で突き合わせると同じ議事録が別物として二重に
+    保存されるため、32桁の16進に見えるものはハイフンを落として小文字化する。
+    それ以外の ID（Drive のファイル ID など）はそのまま扱う。
+    """
+    s = (source_id or "").strip()
+    bare = s.replace("-", "").lower()
+    if len(bare) == 32 and all(c in "0123456789abcdef" for c in bare):
+        return bare
+    return s
+
+
+
+def note_material_paths(root):
+    """Use the last ledger entry for each meeting, irrespective of its date."""
+    records = read_note_index(root / "index.jsonl", allow_slack=True)
+    latest = {(record["source"], canonical_note_id(record["source_id"])): record for record in records}
+    current = {}
+    for record in latest.values():
+        body, *parts = note_paths(record)
+        current[body.resolve()] = (record["target_date"], False)
+        for part in parts:
+            current[part.resolve()] = (record["target_date"], True)
+    archived = {path.resolve() for record in records for path in note_paths(record)} - current.keys()
+    return current, archived

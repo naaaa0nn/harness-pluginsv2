@@ -17,6 +17,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import collection_store
+
 SCHEMA = 1
 
 
@@ -253,14 +256,10 @@ def private_dir(path):
         probe = probe.parent
     if path.is_symlink() or probe.is_symlink():
         raise CollectError("state_dir must not pass through a symlink")
-    # Reject before creating anything: an unignored git worktree must not gain
-    # even an empty directory when the configuration is rejected.
-    top = subprocess.run(["git", "-C", str(probe), "rev-parse", "--show-toplevel"],
-                         capture_output=True, text=True)
-    if top.returncode == 0:
-        ignored = subprocess.run(["git", "-C", str(probe), "check-ignore", "-q", str(path)])
-        if ignored.returncode != 0:
-            raise CollectError("state_dir is inside a git worktree and is not ignored")
+    def reject(message):
+        raise CollectError(message)
+
+    collection_store.guard_dir(path, reject)
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     os.chmod(path, 0o700)
 
