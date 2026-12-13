@@ -56,7 +56,7 @@
     {
       "name": "react-convention",
       "source": "./plugins/implement/react-convention",
-      "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
+      "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
       "version": "3.2.1"
     },
     {
