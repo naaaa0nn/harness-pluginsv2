@@ -1,7 +1,7 @@
 {
   "name": "react-convention",
   "version": "3.2.1",
-  "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
+  "description": "Reactの画面と操作を実装・修正し、利用者が配布された画面で操作の対象と結果を確かめられるようにする",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -10,8 +10,8 @@
   ],
   "interface": {
     "displayName": "Reactの画面と操作の実装",
-    "shortDescription": "Reactの画面と操作を実装し、配布形で使えることを確かめる",
-    "longDescription": "Reactの画面と操作を実装・修正します。保存値の故障が及ぶ範囲、サーバーとブラウザの境界、送信結果を確定できる条件を押さえ、配布形での表示と操作を確かめます。",
+    "shortDescription": "Reactの画面を実装し、操作の対象と結果を配布形で確かめる",
+    "longDescription": "Reactの画面と操作を実装・修正します。サーバー側を持つ構成を中心に、外から受け取る値、サーバーとブラウザの境界、更新の受付と確定を扱います。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -20,8 +20,8 @@
     ],
     "defaultPrompt": [
       "この画面を実装して。",
-      "このフォームを直して。拒否後に入力を直せるようにして。",
-      "配布後に消える画面のスタイルを直して。"
+      "このフォームで二重に送信されるのを直して。",
+      "どの項目の更新に失敗したか分かるようにして。"
     ]
   },
   "metadata": {

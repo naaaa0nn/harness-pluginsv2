@@ -1,7 +1,7 @@
 {
   "name": "react-convention",
   "version": "3.2.1",
-  "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
+  "description": "Reactの画面と操作を実装・修正し、利用者が配布された画面で操作の対象と結果を確かめられるようにする",
   "author": {
     "name": "NaoyaNakamori"
   },
