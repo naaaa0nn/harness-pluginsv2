@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "16.6.0"
+      "version": "16.7.0"
     },
     {
       "name": "collect-and-digest",
@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.4.0"
+      "version": "7.4.1"
     },
     {
       "name": "development-convention",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "6.3.0"
+      "version": "6.3.1"
     },
     {
       "name": "domain-modeling",
@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "9.3.0"
+      "version": "9.3.1"
     },
     {
       "name": "formal-verification",
@@ -67,7 +67,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.5.0"
+      "version": "1.5.1"
     },
     {
       "name": "go-convention",
@@ -80,7 +80,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "7.5.0"
+      "version": "7.5.1"
     },
     {
       "name": "grill",
@@ -93,7 +93,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "5.4.0"
+      "version": "5.4.1"
     },
     {
       "name": "product-planning",
@@ -106,7 +106,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.1.0"
+      "version": "7.1.1"
     },
     {
       "name": "rdb-design",
@@ -119,7 +119,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.2.0"
+      "version": "5.2.1"
     },
     {
       "name": "react-convention",
@@ -132,7 +132,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "3.2.0"
+      "version": "3.2.1"
     },
     {
       "name": "screen-design",
@@ -145,7 +145,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.2.0"
+      "version": "1.2.1"
     },
     {
       "name": "security-design",
@@ -158,7 +158,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "3.0.0"
+      "version": "4.0.0"
     },
     {
       "name": "skill-authoring",
@@ -171,7 +171,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "2.8.0"
+      "version": "3.0.0"
     },
     {
       "name": "system-design",
@@ -184,7 +184,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "6.3.0"
+      "version": "6.3.1"
     },
     {
       "name": "verification-strategy",
@@ -197,7 +197,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.1.0"
+      "version": "5.1.1"
     },
     {
       "name": "write-doc",
@@ -210,7 +210,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "16.2.0"
+      "version": "16.2.1"
     }
   ]
 }

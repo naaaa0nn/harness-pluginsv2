@@ -1,6 +1,6 @@
 {
   "name": "security-design",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "守る結果と許容損失を決め、新規・既存の防御を設計し、今の実装で成立する経路を証拠で判定する",
   "author": {
     "name": "NaoyaNakamori"

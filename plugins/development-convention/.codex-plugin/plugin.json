@@ -1,6 +1,6 @@
 {
   "name": "development-convention",
-  "version": "6.3.0",
+  "version": "6.3.1",
   "description": "言語非依存の開発規約（論理責務・CommandとQuery・複数集約の整合性）、内側から外へ進める開発プロセス（BDD ゲート・ATDD）、YAGNI、名前とコメントとテストの規律、症状から根本原因の一か所を直す不具合修正を配布する",
   "author": {
     "name": "NaoyaNakamori"

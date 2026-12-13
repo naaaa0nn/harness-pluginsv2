@@ -1,6 +1,6 @@
 {
   "name": "react-convention",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
   "author": {
     "name": "NaoyaNakamori"
