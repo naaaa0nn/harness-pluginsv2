@@ -87,20 +87,20 @@ erDiagram
 
 | 業務知識のBDD | この資料のBDD |
 |---|---|
-| BDD-BK-001 | BDD-CDM-103 |
-| BDD-BK-002 | BDD-CDM-104 |
-| BDD-BK-003 | BDD-CDM-102 |
-| BDD-BK-004 | BDD-CDM-106 |
+| [BDD-BK-001](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-103 |
+| [BDD-BK-002](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-104 |
+| [BDD-BK-003](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-102 |
+| [BDD-BK-004](../../../write-business-knowledge/assets/examples/business-knowledge.example.md) | BDD-CDM-106 |
 
 BDD-CDM-101 は業務知識の[本を貸す](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#本を貸す)に基づく。BDD-CDM-105 は、一冊の未返却貸出を一件までとする業務制約を、二件の貸出要求が重なる場面で確かめる。
 
-## 未決
+## 照合・決定待ち
 
-貸出と出来事の記録をいつまで残すかは、図書館との合意を確認できていない。記録を残す期間によって、窓口の職員がどこまでさかのぼって貸出の経過を説明できるかが決まるため、図書館に確認する。
+要照合。貸出と出来事の記録をいつまで残すかを、図書館との合意に照らして確かめる。記録を残す期間によって、窓口の職員がどこまでさかのぼって貸出の経過を説明できるかが決まるため、図書館に確認する。
 
 ## 物理設計への申し送り
 
-「一冊の未返却貸出は一件まで」を同じ本への並行操作でも守る確定方法を、物理設計で決める（BDD-CDM-105）。記録の保持期間は「未決」を参照する。
+「一冊の未返却貸出は一件まで」を同じ本への並行操作でも守る確定方法を、物理設計で決める（BDD-CDM-105）。記録の保持期間は「照合・決定待ち」を参照する。
 
 ## BDD
 
@@ -150,8 +150,6 @@ When: 6月15日9時に佐藤（U-0002）が窓口でB-17の貸出を求める
 Then: 佐藤への貸出を断り、田中のL-101と貸出の出来事E-101だけが残る
   NOTE: Rule: 一冊の未返却貸出は一件まで
     Reason: 佐藤への貸出が成立すると、B-17に田中と佐藤の未返却貸出が同時に存在する
-  NOTE: Rule: 一冊の未返却貸出は一件まで
-    Reason: 本 B-17 は利用者 U-0001 からまだ返っていない
 ```
 
 #### データの状態
@@ -270,8 +268,6 @@ When: 佐藤への貸出を確定する操作がB-1001の未返却貸出を判�
 Then: 佐藤への貸出の確定を拒否する。田中への貸出と本を渡した事実だけが残る
   NOTE: Rule: 一冊の未返却貸出は一件まで
     Reason: 確定と一緒に判定した時点ではB-1001の田中への貸出が未返却である
-  NOTE: Rule: 一冊の未返却貸出は一件まで
-    Reason: 後の確定時点では本 B-1001 に未返却の貸出がある
 ```
 
 #### データの状態

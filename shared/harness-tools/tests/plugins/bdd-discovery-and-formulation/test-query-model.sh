@@ -37,7 +37,7 @@ fresh; edit 's/\n\| `reservations` \| \[[^\n]*//'; rejects "読むテーブル�
 fresh; edit 's/\*\*`reservations`\*\*/**`entries`**/; s/\| `reservations` \|/| `entries` |/'; rejects "持ち主が分類していないテーブルを拒否" "持ち主の資料がこのテーブルを分類していない" "$doc"
 fresh; edit 's#\.\./command-data-model/valid\.md#../command-data-model/none.md#'
 output=$(python3 "$checker" check "$doc" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "まだ無い持ち主は未確認として報告し、合否に数えない" || fail "まだ無い持ち主の扱い（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/f/command-data-model/none.md" <<< "$output" && pass "まだ無い持ち主は未確認として報告し、合否に数えない" || fail "まだ無い持ち主の扱い（exit ${status}）"
 fresh; edit 's/\*\*取得結果\*\*\n\n\| 会議室 \| 予約 \|\n\|---\|---\|\n\| A \| R-2 \|\n\| B \| R-1 \|\n//'; rejects "取得結果の無い BDD を拒否" "「**取得結果**」の行が0個ある" "$doc"
 fresh; edit 's/(\*\*取得結果\*\*\n)/$1\n| 会議室 |\n|---|\n| A |\n\n$1/'; rejects "取得結果が二つある BDD を拒否" "「**取得結果**」の行が2個ある" "$doc"
 fresh; edit 's/\[BDD-QDM-002\]/[BDD-QDM-001]/'; rejects "BDD 番号の重複を拒否" "BDD の番号が" "$doc"
@@ -53,14 +53,14 @@ fresh; edit 's/\| \[担当者の確認\]\(journey\.md#担当者の確認\) \| �
 fresh; edit 's/\| \[予約の確認\]\(journey\.md#予約の確認\) \| BDD-QDM-002 \|/| [予約の確認](journey.md#予約の確認) | BDD-QDM-002、BDD-QDM-007 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-QDM-007 が無い" "$doc"
 fresh; edit 's/\[指定日の予約\]\(calculation\.md#指定日の予約\)/指定日の予約/'; rejects "リンクでない根拠を拒否" "根拠への Markdown リンク" "$doc"
 fresh; edit 's/\[予約の確認\]\(journey\.md#予約の確認\)/[別名](calculation.md#指定日の予約)/'; rejects "同じリンク先の重複を拒否" "根拠のリンク先" "$doc"
-fresh; edit 's/\| 読み取りの根拠 \| この資料のBDD \|/| 根拠 | 対応 |/'; rejects "対応表の欠けを拒否" "対応の表が0個ある" "$doc"
+fresh; edit 's/^\| 読み取りの根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。取得仕様から直接例を導ける。\n/m'; accepts "表で対応づける根拠が無ければ該当なしの一行を通す" "$doc"
 fresh; edit 's/\| BDD-QDM-001 \|/| BDD-QDM-001、BDD-QDM-002 |/'; accepts "一つの計算から複数BDDへの対応" "$doc"
 fresh; edit 's/^\| \[指定日の予約\][^\n]*\n//m'; accepts "場面だけを根拠にする対応" "$doc"
 fresh; edit 's/^\| \[(?:予約の確認|担当者の確認)\][^\n]*\n//mg'; accepts "計算だけを根拠にする対応" "$doc"
 fresh; python3 "$checker" check-set "$doc" >/dev/null 2>&1 && pass "複数資料の検査の正例" || fail "複数資料の検査の正例"
 fresh; edit 's#\.\./command-data-model/valid\.md#../command-data-model/none.md#'
 output=$(python3 "$checker" check-set "$doc" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "複数資料の検査でも持ち主の欠けは未確認にとどめる" || fail "複数資料の未確認（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/f/command-data-model/none.md" <<< "$output" && pass "複数資料の検査でも持ち主の欠けは未確認にとどめる" || fail "複数資料の未確認（exit ${status}）"
 fresh; edit 's/(## BDD\n)/## 所与の読み取り元\n\n| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n| 会議室の案内 | 会議室ごとの名前 | 範囲の外: [案内の要件](..\/要件.md) |\n\n$1/; s/(\*\*取得結果\*\*\n\n\| 会議室 \| 予約 \|\n\|---\|---\|\n\| A)/**所与: 会議室の案内**\n\n| 会議室 | 名前 |\n|---|---|\n| A | 大会議室 |\n\n$1/'; accepts "所与の読み取り元を読む BDD の正例" "$doc"
 fresh; edit 's/(\*\*取得結果\*\*\n\n\| 会議室 \| 予約 \|\n\|---\|---\|\n\| A)/**所与: 会議室の案内**\n\n| 会議室 | 名前 |\n|---|---|\n| A | 大会議室 |\n\n$1/'; rejects "所与の読み取り元の表に無い読み取り元を拒否" "所与の読み取り元の表に無い" "$doc"
 fresh; edit 's/(## BDD\n)/## 所与の読み取り元\n\n| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n| 会議室の案内 | 会議室ごとの名前 | [案内の要件](..\/要件.md) |\n\n$1/'; rejects "範囲の外と宣言していない所与の読み取り元を拒否" "所与の読み取り元の行が" "$doc"

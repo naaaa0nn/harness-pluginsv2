@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""同梱書式から読み取る BDD・表・資料参照を CLI で確かめる。"""
+
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PLUGIN = HERE.parents[4] / "plugins" / "bdd-discovery-and-formulation"
+SCRIPTS = {
+    "BK": ("write-business-knowledge", "business_knowledge.py"),
+    "CDM": ("write-persistence", "immutable_model.py"),
+    "QDM": ("write-query-model", "query_model.py"),
+}
+
+
+class AuditRegressions(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name).resolve()
+        shutil.copytree(HERE / "fixtures", self.root / "fixtures")
+        self.bk = self.root / "fixtures/business-knowledge/予約/business-knowledge.md"
+        self.cdm = self.root / "fixtures/command-data-model/valid.md"
+        self.qdm = self.root / "fixtures/query-data-model/valid.md"
+        skill = PLUGIN / "skills/write-persistence/assets/examples"
+        shutil.copytree(skill, self.root / "examples")
+        self.example = self.root / "examples/command-data-model.example.md"
+
+    def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
+        skill, script = SCRIPTS[kind]
+        result = subprocess.run(
+            [sys.executable, PLUGIN / "skills" / skill / "scripts" / script, mode, *paths],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        records = [json.loads(line) for line in result.stdout.splitlines()]
+        if diagnostic:
+            self.assertTrue(
+                any(diagnostic in record.get("path", "") for record in records),
+                result.stdout,
+            )
+        if detail:
+            self.assertTrue(any(detail in record.get("detail", "") for record in records), result.stdout)
+        return records
+
+    def mutate(self, path, old, new):
+        before = path.read_text()
+        self.assertIn(old, before)
+        path.write_text(before.replace(old, new, 1))
+        self.addCleanup(path.write_text, before)
+
+    def test_step_contract(self):
+        for kind, path in (("BK", self.bk), ("CDM", self.example), ("QDM", self.qdm)):
+            original = path.read_text()
+            start = original.index("Given:")
+            end = original.index("\n", original.index("Then:", start))
+            steps = original[start:end].splitlines()
+            for bad in (
+                steps[1:],
+                [steps[0], steps[2]],
+                steps[:2],
+                [steps[0], steps[1], "And: 別の要求", steps[2]],
+                [steps[1], steps[0], steps[2]],
+                [steps[0], steps[1], steps[2], steps[2]],
+            ):
+                with self.subTest(kind=kind, steps=bad):
+                    path.write_text(original[:start] + "\n".join(bad) + original[end:])
+                    try:
+                        self.check(kind, path, status=1, diagnostic="Gherkin")
+                    finally:
+                        path.write_text(original)
+
+    def test_zero_and_duplicate_numbers(self):
+        for kind, path, first, second in (
+            ("CDM", self.example, "101", "102"),
+            ("QDM", self.qdm, "001", "002"),
+        ):
+            original = path.read_text()
+            for bad in ("000", "0" + first):
+                with self.subTest(kind=kind, number=bad):
+                    path.write_text(original.replace(f"BDD-{kind}-{second}", f"BDD-{kind}-{bad}"))
+                    try:
+                        self.check(kind, path, status=1, diagnostic=".line[")
+                    finally:
+                        path.write_text(original)
+
+    def test_mapping_header_spacing(self):
+        self.mutate(self.cdm, "| 業務知識のBDD | この資料のBDD |", "|業務知識のBDD|この資料のBDD|")
+        self.check("CDM", self.cdm)
+
+    def test_detail_needs_its_base_relationship_when_declared(self):
+        relation = "| `reservation_base_events` | `reservation_cancelled_events` | 1対0か1 | 取消の事実 |\n"
+        self.mutate(self.cdm, relation, "")
+        self.check("CDM", self.cdm, status=1, diagnostic=".base_events")
+        self.mutate(self.cdm, "<!-- 保存規約: 基底イベント -->", "")
+        self.check("CDM", self.cdm)
+
+    def test_duplicate_given_source(self):
+        header = "| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n"
+        rows = (
+            "| 拠点表 | 拠点 | 範囲の外: [A](a.md) |\n"
+            "| 拠点表 | 拠点 | 範囲の外: [B](b.md) |\n"
+        )
+        self.mutate(self.qdm, "## 読み取りの根拠との対応", header + rows + "\n## 読み取りの根拠との対応")
+        self.check("QDM", self.qdm, status=1, diagnostic=".given_sources.")
+
+    def test_query_result_requires_table_rows(self):
+        self.mutate(self.qdm, "|---|---|\n| A | R-2 |\n| B | R-1 |\n", "")
+        self.check("QDM", self.qdm, status=1, diagnostic=".取得結果")
+
+    def test_query_rejects_a_result_without_columns(self):
+        self.mutate(self.qdm, "| 会議室 | 予約 |\n|---|---|\n| A | R-2 |\n| B | R-1 |", "|\n|\n|")
+        self.check("QDM", self.qdm, status=1, diagnostic=".取得結果")
+
+    def test_query_allows_spacing_and_escaped_pipes_in_values(self):
+        self.mutate(self.qdm, "| A | R-2 |", "|A|R-2\\|別名|")
+        self.check("QDM", self.qdm)
+
+    def test_query_rejects_a_second_result_table(self):
+        self.mutate(self.qdm, "| B | R-1 |", "| B | R-1 |\n\n| 項目 |\n|---|\n| 二つ目 |")
+        self.check("QDM", self.qdm, status=1, diagnostic=".取得結果")
+
+    def test_query_requires_input_table(self):
+        original = self.qdm.read_text()
+        start = original.index("**`reservations`**")
+        end = original.index("**取得結果**", start)
+        self.qdm.write_text(original[:start] + original[end:])
+        self.check("QDM", self.qdm, status=1, diagnostic=".Before")
+
+    def test_persistence_requires_before(self):
+        self.mutate(self.example, "**Before**", "")
+        self.check("CDM", self.example, status=1, diagnostic=".Before")
+
+    def test_persistence_requires_full_table(self):
+        self.mutate(self.example, "due_on |", "another_column |")
+        self.check("CDM", self.example, status=1, diagnostic=".loans")
+
+    def test_persistence_compares_table_order(self):
+        original = self.example.read_text()
+        start = original.index("**`loans`**", original.index("**After**"))
+        split = original.index("**`loan_base_events`**", start)
+        end = original.index("\n###", split)
+        self.example.write_text(original[:start] + original[split:end].rstrip() + "\n\n" + original[start:split] + original[end:])
+        self.check("CDM", self.example, status=1, diagnostic=".After")
+
+    def test_single_check_reports_missing_premise(self):
+        subject = self.root / "fixtures/business-knowledge/入室/business-knowledge.md"
+        missing = subject.parent.parent / "無い/business-knowledge.md"
+        self.mutate(subject, "../予約/business-knowledge.md", "../無い/business-knowledge.md")
+        records = self.check("BK", subject)
+        self.assertEqual([record["unverified"] for record in records[:-1]], [str(missing)])
+        self.assertEqual(records[-1]["unverified"], 1)
+
+    def test_reporting_assertion_rejects_missing_or_wrong_diagnostics(self):
+        expected = self.cdm.parent / "missing.md"
+        summary = {"status": "ok", "unverified": 1}
+        correct = {"unverified": str(expected), "detail": "資料が無い"}
+        wrong = {"unverified": str(self.cdm), "detail": "別の資料"}
+        for records, status in (
+            ([correct, summary], 0),
+            ([{"status": "ok", "unverified": 0}], 1),
+            ([wrong, summary], 1),
+            ([correct, correct, summary], 1),
+            ([correct, {"status": "ok", "unverified": 0}], 1),
+        ):
+            with self.subTest(records=records):
+                result = subprocess.run(
+                    [sys.executable, HERE / "assert-unverified.py", expected],
+                    input="\n".join(json.dumps(record) for record in records),
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, status, result.stderr)
+
+    def test_source_id_requires_document(self):
+        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "BDD-BK-001")
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line")
+
+    def test_same_id_in_two_documents(self):
+        for name in ("one.md", "two.md"):
+            (self.cdm.parent / name).write_text("## [BDD-BK-001] 成立する\n")
+        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
+        self.mutate(self.cdm, "[BDD-BK-002](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](two.md)")
+        self.check("CDM", self.cdm)
+
+    def test_query_source_id_must_exist_in_linked_document(self):
+        p = self.qdm.parent / "journey.md"
+        with p.open("a") as f:
+            f.write("\n### [BDD-UJ-001] 予約の確認\n")
+        self.mutate(self.qdm, "[予約の確認](journey.md#予約の確認)", "[BDD-UJ-009](journey.md)")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.line", detail="BDD-UJ-009 が無い")
+        self.mutate(self.qdm, "[BDD-UJ-009](journey.md)", "[BDD-UJ-0001](journey.md)")
+        self.check("QDM", self.qdm)
+
+    def test_source_id_must_identify_one_heading(self):
+        (self.cdm.parent / "one.md").write_text(
+            "## [BDD-BK-001] 一件目\n## [BDD-BK-0001] 二件目\n"
+        )
+        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line", detail="BDD-BK-001 が重複")
+
+    def test_source_id_must_exist_in_linked_document(self):
+        (self.cdm.parent / "one.md").write_text("## [BDD-BK-001] 成立する\n")
+        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-009](one.md)")
+        self.mutate(self.cdm, "[BDD-BK-002](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
+        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line", detail="BDD-BK-009 が無い")
+
+
+if __name__ == "__main__":
+    unittest.main()

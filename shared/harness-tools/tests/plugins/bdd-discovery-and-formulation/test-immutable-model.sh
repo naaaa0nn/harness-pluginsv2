@@ -20,6 +20,7 @@ trap 'rm -rf "$work"' EXIT
 
 # fresh: fixture を一時ディレクトリへ写し直す。
 fresh() { rm -rf "$work/m"; mkdir -p "$work/m"; cp -R "$fixtures"/. "$work/m/"; }
+cp -R "$TEST_DIR/fixtures/business-knowledge" "$work/"
 # accepts <名前> <資料...>: exit 0 なら合格。
 accepts() { local name=$1; shift; python3 "$checker" check "$@" >/dev/null 2>&1 && pass "$name" || fail "$name"; }
 # rejects <名前> <診断の文言> <資料...>: exit 1 で、診断に文言が出れば合格。
@@ -37,7 +38,7 @@ fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$w
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
-fresh; edit 's/\| 業務知識のBDD \| この資料のBDD \|/| 業務知識 | この資料 |/'; rejects "業務の資料はBDD対応表を要する" "業務の資料にBDD対応表が無い" "$work/m/valid.md"
+fresh; edit 's/^\| 業務知識のBDD [^\n]*\n(?:\|[^\n]*\n)*/該当なし。保存の根拠は合意にあり、対応する業務シナリオはない。\n/m'; accepts "対応する業務シナリオが無ければ該当なしの一行を通す" "$work/m/valid.md"
 fresh; accepts "持ち主を参照する資料との組の正例" "$work/m/valid.md" "$work/m/reader.md"
 fresh; accepts "条件付きNULL・状態・削除フラグを含むだけでは拒まない" "$work/m/conditional-null.md"
 fresh; edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "列名が契約と違う分類表を拒否" "分類表が0個ある" "$work/m/valid.md"
@@ -67,17 +68,44 @@ rm "$work/m/valid.assets/model.drawio.svg"; rejects "実在しない図の参照
 fresh; perl -0pi -e 's/`reservation_id`、`status`/`reservation_id`、`guest_name`/' "$work/m/reader.md"; rejects "持ち主の列の表に無い読む列を拒否" "読む列が持ち主の列の表に無い" "$work/m/reader.md"
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "まだ無い持ち主は未確認として報告し、合否に数えない" || fail "まだ無い持ち主の扱い（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "まだ無い持ち主は未確認として報告し、合否に数えない" || fail "まだ無い持ち主の扱い（exit ${status}）"
 fresh; perl -0pi -e 's/reservation_base_events/room_base_events/g' "$work/m/derived.md"; accepts "残りの引数の資料の違反では判定する資料を落とさない" "$work/m/valid.md" "$work/m/derived.md"
 fresh; edit 's/(\| リソース系 \| 業務 \| `reservations` [^\n]*\n)/$1| リソース系 | 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `external_subject` | text | PK | 外部の認証の識別子 |\n| `user_id` | uuid |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
 fresh; perl -0pi -e 's/(\| リソース系 \| 業務 \| `entries`[^\n]*\n)/$1| リソース系 | 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `reservation_id` | uuid | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
 rejects "残りの引数の資料も同じテーブルを分類していれば判定する資料で拒否" "同じテーブルをほかの資料も分類している" "$work/m/valid.md" "$work/m/reader.md"
-fresh; edit 's/\| BDD-BK-001 \| 対象外 \|/| BDD-BK-001 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| BDD-BK-001 \| 対象外 \|/| BDD-BK-001 | BDD-CDM-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-CDM-009 が無い" "$work/m/valid.md"
-fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-0001 | クエリデータモデル |/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "業務知識の BDD-BK-0001 が二行ある" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | BDD-CDM-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-CDM-009 が無い" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | クエリデータモデル |/; s/BDD-BK-002/BDD-BK-0001/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "業務知識の BDD-BK-0001 が二行ある" "$work/m/valid.md"
 fresh; edit 's/BDD-BK-002/BDD-BK-000/'; rejects "番号が0の業務知識の BDDを拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-002 | BDD-BK-003 |/'; rejects "右欄の業務知識の IDを拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-002 | BDD-CDM-101 |/; s/\z/\n### [BDD-CDM-101] 確定した事実が残る\n/'; accepts "右欄は自資料にある BDD を参照できる" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-BK-003 |/'; rejects "右欄の業務知識の IDを拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-CDM-101 |/'
+cat >> "$work/m/valid.md" <<'EOF'
+
+### [BDD-CDM-101] 予約が残る
+
+```gherkin
+Given: 会議室Aに明日の予約がない
+When: 田中が会議室Aを明日分予約する
+Then: 田中の予約が残る
+```
+
+**Before**
+
+**`reservations`**
+
+| reservation_id | room_code | use_on | status | current_version |
+|---|---|---|---|---|
+| （行なし） | | | | |
+
+**After**
+
+**`reservations`**
+
+| reservation_id | room_code | use_on | status | current_version |
+|---|---|---|---|---|
+| R-1 | A | 2026-10-02 | reserved | 1 |
+EOF
+accepts "右欄は自資料にある BDD を参照できる" "$work/m/valid.md"
 for invalid in BDD-BK-001 BDD-001 BDD-CDM-01; do
   fresh; perl -0pi -e "s/BDD-CDM-001/$invalid/" "$work/m/technical-only.md"
   rejects "永続化の見出しで $invalid を拒否" "BDD の見出しが" "$work/m/technical-only.md"
@@ -92,9 +120,9 @@ rejects "永続化の重複 ID を拒否" "BDD-CDM-001 が資料の中で重複�
 
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/; s/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "持ち主の資料が無い間の未定の参照は未確認として通す" || fail "持ち主の資料が無い間の未定の参照（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "持ち主の資料が無い間の未定の参照は未確認として通す" || fail "持ち主の資料が無い間の未定の参照（exit ${status}）"
 output=$(python3 "$checker" check-set "$work/m/valid.md" "$work/m/reader.md" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "複数資料の検査でも持ち主の欠けは未確認にとどめる" || fail "複数資料の未確認（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "複数資料の検査でも持ち主の欠けは未確認にとどめる" || fail "複数資料の未確認（exit ${status}）"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"; rejects "持ち主の資料があるのに残った未定を拒否" "持ち主の資料があるのに「未定」のまま残っている" "$work/m/reader.md"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/' "$work/m/reader.md"; rejects "未定の参照を関係の表に載せた資料を拒否" "読む列が「未定」の参照を関係の表に載せている" "$work/m/reader.md"
 fresh; edit 's/(\| イベント系 \| 技術 \| `cancel_notice_succeeded_events`[^\n]*\n)/$1| イベント系 | 技術 | `cancel_notice_batch_completed_events` | イベント列 | 取消を知らせる要求 |\n/; s/(### `reservations`)/### `cancel_notice_batch_completed_events`（単位の完了）\n\n単位を終えた事実。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `batch_id` | uuid | PK | 単位 |\n| `occurred_at` | timestamptz |  | 終えた時点 |\n\n$1/'; accepts "単位の集合を別表に置かない型を許す" "$work/m/valid.md"
@@ -104,7 +132,7 @@ output=$(python3 "$checker" check "$work/m/valid.md" 2>&1); status=$?
 fresh; python3 "$checker" check-set "$work/m/valid.md" "$work/m/reader.md" >/dev/null 2>&1 && pass "複数資料の検査の正例" || fail "複数資料の検査の正例"
 fresh; perl -0pi -e 's/\| `reservations` \| `reservation_id`、`status` \| \[[^\n]*/| 未定 | 未定 | [予約のコマンドデータモデル](missing.md) |/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "テーブル名も未定の参照は未確認として通す" || fail "テーブル名も未定の参照（exit ${status}）"
+[ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/m/missing.md" <<< "$output" && pass "テーブル名も未定の参照は未確認として通す" || fail "テーブル名も未定の参照（exit ${status}）"
 fresh; perl -0pi -e 's/\| `reservations` \| (`reservation_id`、`status`) \|/| 未定 | $1 |/' "$work/m/reader.md"; rejects "テーブル名が未定なのに読む列を書いた参照を拒否" "テーブル名が「未定」なのに読む列が書かれている" "$work/m/reader.md"
 fresh; perl -0pi -e 's/\[予約のコマンドデータモデル\]\(valid\.md\)/範囲の外: [要件](..\/要件.md)/' "$work/m/reader.md"; accepts "範囲の外の持ち主の参照は照合しない" "$work/m/reader.md"
 python3 "$checker" check-set "$work/m/reader.md" >/dev/null 2>&1 && pass "範囲の外の持ち主は複数資料の検査でも違反に数えない" || fail "範囲の外の持ち主の複数資料の検査"
