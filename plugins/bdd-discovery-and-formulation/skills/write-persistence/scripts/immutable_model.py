@@ -27,6 +27,7 @@
   対応の表を置いた場合、その見出し行が「根拠 | この資料のBDD」で、各行の左は根拠へのリンク。BDD の場合は資料へのリンクと資料内 ID を使い、リンク先を読めれば ID の実在を照合する。
   左欄が「業務知識のBDD」の対応表は読み取り契約に合わない。右は BDD-CDM-<3桁以上の番号> を「、」で区切ったものか、対象外・クエリデータモデル・要照合・未決・未着手のいずれかである。
   所与の読み取り元の表は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」を置く。
+  Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
   この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   いずれも宣言（表の値、テーブルと列の名前）から一意に決まることだけを見る。列の名前の語尾（_at など）から、
@@ -58,9 +59,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     CLASSIFICATION_HEADERS,
+    GIVEN_LABEL,
     OUTSIDE,
     TABLE_LABEL,
     Problem,
+    check_given_snapshot,
     check_given_sources,
     check_mapping,
     example_table,
@@ -307,7 +310,7 @@ PREVIOUS_MAPPING_HEADERS = ["業務知識のBDD", "この資料のBDD"]
 BDD_HEADING = heading_pattern("CDM", 3)
 
 
-def check_bdd_tables(where, section, model, problems):
+def check_bdd_tables(where, section, model, given, problems):
     lines = [line.strip() for _, line in section]
     before = [index for index, line in enumerate(lines) if line == "**Before**"]
     after = [index for index, line in enumerate(lines) if line == "**After**"]
@@ -325,6 +328,12 @@ def check_bdd_tables(where, section, model, problems):
     for phase, block in (("Before", lines[before[0] + 1:after[0]]), ("After", lines[after[0] + 1:])):
         tables = []
         for index, line in enumerate(block):
+            if source := GIVEN_LABEL.fullmatch(line):
+                if phase == "Before":
+                    check_given_snapshot(where, source[1], block[index + 1:], given, problems)
+                else:
+                    problems.append(Problem(f"{where}.After.所与.{source[1]}", "After に所与の読み取り元がある", "所与の読み取り元の表は Before にだけ置く"))
+                continue
             if table := TABLE_LABEL.fullmatch(line):
                 name = table[1]
                 snapshot = example_table(block[index + 1:])
@@ -339,7 +348,7 @@ def check_bdd_tables(where, section, model, problems):
         problems.append(Problem(f"{where}.After", "Before と After のテーブルの並びが異なる", "同じテーブルを同じ順に置く"))
 
 
-def check_bdds(label, prose, fences, model, problems):
+def check_bdds(label, prose, fences, model, given, problems):
     numbers = {}
     for number, line, section, blocks in scenarios(prose, fences):
         where = f"{label}.line[{number + 1}]"
@@ -351,7 +360,7 @@ def check_bdds(label, prose, fences, model, problems):
             problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
         if issue := scenario_step_problem(blocks):
             problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に各一行で書く"))
-        check_bdd_tables(where, section, model, problems)
+        check_bdd_tables(where, section, model, given, problems)
     return numbers
 
 
@@ -409,14 +418,14 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     model = read_model(label, texts[subject], problems)
     models[subject] = model
     prose, fences = split_fences(texts[subject].splitlines())
-    own_bdd = check_bdds(label, prose, fences, model, problems)
+    given = check_given_sources(label, prose, problems)
+    own_bdd = check_bdds(label, prose, fences, model, given, problems)
     if table_rows(prose, PREVIOUS_MAPPING_HEADERS):
         problems.append(Problem(f"{label}.mapping", "対応表の左欄が業務知識のBDDだと根拠を読み取れない", "対応表の左欄の見出しを「根拠」にする"))
     check_mapping(
         subject, prose, own_bdd, problems, unverified,
         headers=MAPPING_HEADERS, kind="CDM", extra_targets={"クエリデータモデル"},
     )
-    check_given_sources(label, prose, problems)
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
     check_figures(label, subject, texts[subject].splitlines(), problems)

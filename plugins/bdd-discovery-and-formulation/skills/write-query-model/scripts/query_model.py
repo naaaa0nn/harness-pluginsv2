@@ -39,8 +39,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     CLASSIFICATION_HEADERS,
+    GIVEN_LABEL,
     TABLE_LABEL,
     Problem,
+    check_given_snapshot,
     check_given_sources,
     check_mapping,
     example_table,
@@ -56,7 +58,6 @@ READ_HEADERS = ["読むテーブル", "持ち主の資料"]
 TABLE_CELL = re.compile(r"^`([^`|]+)`$")
 LINK = re.compile(r"^\[[^\]]*\]\(([^)\s]+)\)$")
 BDD = heading_pattern("QDM", 3)
-GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
 RESULT_LABEL = "**取得結果**"
 COLUMN_HEADERS = ["列", "型", "キー", "意味"]
 DEFINITION = re.compile(r"^###\s+`([^`|]+)`")
@@ -199,10 +200,11 @@ def check_bdd_tables(where, section, given, used, problems):
         if not (table or source or line == "**必要な事実**"):
             continue
         sources += 1
-        name = (table or source)[1] if table or source else "必要な事実"
+        if source:
+            check_given_snapshot(where, source[1], lines[index + 1:end], given, problems)
+            continue
+        name = table[1] if table else "必要な事実"
         snapshot = example_table(lines[index + 1:end])
-        if source and name not in given:
-            problems.append(Problem(f"{where}.所与.{name}", "BDD の所与の読み取り元が、所与の読み取り元の表に無い", "所与の読み取り元の表に、名前と読む事実と持ち主の資料を書く"))
         if snapshot is None:
             problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
         elif table:

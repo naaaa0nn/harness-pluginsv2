@@ -21,7 +21,7 @@ description: 複数の業務責任の間で、何を前提に誰が何を引き�
 | 依頼の到達で引受けと期限が始まり、未受領と受領後の無応答で回復を担う人が変わる | 購買申請の承認 | [到達の確認と回答期限](assets/examples/receipt-and-deadline.md) |
 | 前の依頼の回答が遅れて届くか再度届き、到着順では適用先を決められない | 倉庫の出荷と集荷 | [回答を適用する明細](assets/examples/response-identity.md) |
 | 一括で依頼しても引受けは明細単位で、一部の不成立や未確認が残る | 倉庫の出荷と集荷 | [明細ごとの引渡しと残りの確認](assets/examples/partial-fulfillment.md) |
-| 対象の開催回の確定定員を確認できれば受付を始められ、確認できない場合は主催者に照合する | 講座の予約 | [定員の確定と受付開始](assets/examples/composed-guarantees.md) |
+| 定員を知らせる期限と受付を始める約束が両立するか、双方が相手を待つ形にならないかを確かめる | 講座の予約 | [定員の確定と受付開始の約束](assets/examples/composed-guarantees.md) |
 | 前の責任が案件を渡せる状態にすると、次の責任に別の判断を確定する権限が生まれる | 研究助成の選考 | [審査に渡す条件と採否の権限](assets/examples/transfer-of-authority.md) |
 | 相手の事実は参照だけに使い、別の約束の条件を持ち込むと閲覧できる範囲が変わる | 部署宛てのお知らせ | [閲覧と通知に使う条件](assets/examples/read-without-transfer.md) |
 | 引渡し後の訂正を反映する判断と、引渡し時の説明とで使う事実が異なる | 部署宛てのお知らせ | [配布時の所属を照合できる期間と時点](assets/examples/correction-after-handoff.md) |
