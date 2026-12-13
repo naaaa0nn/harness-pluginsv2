@@ -58,6 +58,25 @@ class CheckTests(unittest.TestCase):
         self.assert_pass(*self.nfr())
         self.assert_pass(*self.architecture())
 
+    def test_packaged_architecture_example_passes(self):
+        example = SKILLS / 'design-cloud-architecture/assets/examples/cloud-architecture.example.md'
+        self.assert_pass(str(ARCHITECTURE), str(example))
+
+    def test_architecture_requires_a_rendered_image(self):
+        image = '![配置図](<cloud-architecture.assets/infrastructure.drawio.svg> "経路")'
+        document = self.root / 'cloud-architecture.md'
+        for hidden in (f'    {image}', f'\t{image}', f'<!-- 注記 -->## {image}',
+                       f'1.  記法例\n\n        {image}'):
+            with self.subTest(hidden=hidden):
+                document.write_text(f'# 配置\n\n{hidden}\n', encoding='utf-8')
+                self.assert_fail('構成図', *self.architecture())
+        for visible in (f'1.  配置を見る\n\n    {image}', f'配置と経路を確かめる。\n    {image}',
+                        f'`<!--` はコメントの開始記号。\n\n{image}',
+                        f'`開始は\n注記 <!--` と書く。\n\n{image}'):
+            with self.subTest(visible=visible):
+                document.write_text(f'# 配置\n\n{visible}\n', encoding='utf-8')
+                self.assert_pass(*self.architecture())
+
     def test_comment_is_ignored(self):
         self.edit("cloud-architecture.md", "\n![構成図", "\n<!-- 執筆指示 -->\n![構成図")
         self.assert_pass(*self.architecture())

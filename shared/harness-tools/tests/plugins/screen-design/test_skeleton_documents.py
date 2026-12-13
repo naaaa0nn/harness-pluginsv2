@@ -89,6 +89,54 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.document.write_text(self.document.read_text().replace('![一覧の画面]', '![]'))
         self.assertIn('代替テキストが空', self.problems())
 
+    def test_only_the_last_figure_supplies_markers(self):
+        figures = (f'![一覧]({self.screen.relative_to(self.root)})\n\n'
+                   f'![空](<{self.empty_screen.relative_to(self.root)}> "空の状態")\n')
+        self.document.write_text(figures + '\n① 一覧から選ぶ。\n')
+        self.assertIn('本文の ① が、直前の図に無い', self.problems())
+        self.document.write_text(figures + '\n② 最初の項目を作る。\n')
+        self.assertEqual(self.problems(), '')
+
+    def test_markers_follow_each_figure_in_source_order(self):
+        self.document.write_text(
+            f'![一覧]({self.screen.relative_to(self.root)}) ① 一覧を見る。 '
+            f'![空]({self.empty_screen.relative_to(self.root)}) ② 最初の項目を作る。\n'
+        )
+        self.assertEqual(self.problems(), '')
+
+    def test_existing_ux_image_requires_alt(self):
+        image = self.root / '既存画面.svg'
+        image.write_text(svg(None))
+        self.document.write_text(f'![]({image.name})\n')
+        problems = checker.check(self.document, ux=True)
+        self.assertIn('代替テキストが空', '\n'.join(problems))
+
+    def test_marker_comparison_requires_an_editable_figure(self):
+        image = self.root / '既存画面.svg'
+        image.write_text(svg(None))
+        figure = f'![一覧]({self.screen.relative_to(self.root)})\n\n'
+        self.document.write_text(figure + f'![既存の画面](<{image.name}> "現行")\n\n② 項目を選ぶ。\n')
+        self.assertEqual(checker.check(self.document, ux=True), [])
+        self.document.write_text(self.document.read_text() + '\n## 別の状態\n\n② 項目を選ぶ。\n')
+        problems = checker.check(self.document, ux=True)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn('本文の ② が、直前の図に無い', problems[0])
+
+    def test_markers_in_rendered_prose_refer_to_the_figure(self):
+        figure = f'![一覧]({self.screen.relative_to(self.root)})'
+        for body in ('\n    ② ![図](missing.svg)', '\n\t② ![図](missing.svg)',
+                     '\n1.  記法例\n\n        ② ![図](missing.svg)',
+                     '\n<!-- 注記 -->## ② ![図](missing.svg)\n① 一覧を見る。',
+                     '\n#<!-- 注記 --> 状態名ではない\n① 一覧を見る。'):
+            with self.subTest(body=body):
+                self.document.write_text(f'{figure}\n{body}\n')
+                self.assertEqual(self.problems(), '')
+        for body in ('1.  操作を確認する。\n\n    ② を選ぶ。', '操作を確認する。\n    ② を選ぶ。',
+                     '`<!--` を記入する。\n\n② を選ぶ。', '`開始は\n注記 <!--` と書く。\n\n② を選ぶ。'):
+            with self.subTest(body=body):
+                self.document.write_text(f'{figure}\n\n{body}\n')
+                self.assertIn('本文の ② が、直前の図に無い', self.problems())
+
     def test_uneditable_source_is_rejected_without_changing_outputs(self):
         for content in (None, '<mxfile/>', mxfile(''), '<mxfile><diagram><mxGraphModel/></diagram></mxfile>'):
             with self.subTest(content=content):
@@ -275,6 +323,27 @@ class SkeletonDocumentTests(unittest.TestCase):
             f'取り込んだ図: {self.flow}',
         }
         self.assertCountEqual(output.splitlines(), expected)
+
+    def test_reverse_lookup_uses_rendered_links(self):
+        figure = self.screen.relative_to(self.root)
+        documents = []
+        for name, body in {
+            'コード例': f'    [使い方]({figure})',
+            'コメント': f'<!-- 注記 -->## [参照]({figure})',
+            'リスト': f'1.  操作を確かめる。\n\n    [画面](<{figure}> "一覧")',
+            '段落': f'操作を確かめる。\n    [画面]({figure})',
+            'インラインコード': f'`<!--` と書く。\n\n[画面]({figure})',
+        }.items():
+            document = self.root / f'{name}.md'
+            document.write_text(body + '\n')
+            if name in ('リスト', '段落', 'インラインコード'):
+                documents.append(document)
+        result = self.list_users()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        actual = set(result.stdout.splitlines())
+        self.assertTrue({f'資料: {document}' for document in documents} <= actual)
+        self.assertNotIn(f'資料: {self.root / "コード例.md"}', actual)
+        self.assertNotIn(f'資料: {self.root / "コメント.md"}', actual)
 
 
 if __name__ == '__main__':

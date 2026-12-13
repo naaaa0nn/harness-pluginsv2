@@ -1,6 +1,7 @@
 """画面の骨組みの参照、埋め込み形式、draw.io の定義を読む。"""
 
 import base64
+from itertools import groupby
 from pathlib import Path
 import re
 from urllib.parse import unquote
@@ -10,14 +11,11 @@ import zlib
 LINK = r'\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)'
 IMAGE = re.compile('!' + LINK)
 INLINE_LINK = re.compile(LINK)
-FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})\s*(.*)$')
-INLINE = re.compile(r"<!--|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$")
+HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)])(?= |$)")
+INLINE = re.compile(r"<!--.*?(?:-->|\Z)|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", re.DOTALL)
 PREFIX = 'data:image/svg+xml,'
-
-
-def image_links(line):
-    for match in IMAGE.finditer(line):
-        yield match[1], match[2] or match[3]
 
 
 def links(line):
@@ -25,34 +23,73 @@ def links(line):
         yield match[2] or match[3]
 
 
-def markdown_lines(text):
-    fence = None
+def block_lines(text):
+    """Separate block syntax before removing comments and inline code."""
+    list_indents = [0]
+    fence = ""
+    fence_indent = 0
     comment = False
-    for number, line in enumerate(text.splitlines(), 1):
-        match = FENCE.fullmatch(line) if not comment else None
-        if fence is not None:
-            if match and match[1].startswith(fence) and not match[2]:
-                fence = None
+    paragraph = False
+    for number, raw in enumerate(text.splitlines(), 1):
+        if not raw.strip():
+            paragraph = False
+            yield number, "", False
             continue
-        if match:
-            fence = match[1]
+        content = raw.lstrip(" \t")
+        indent = len(raw[:len(raw) - len(content)].expandtabs(4))
+        while indent < list_indents[-1]:
+            list_indents.pop()
+        base = list_indents[-1]
+        line = " " * (indent - base) + content
+
+        if comment:
+            comment = "-->" not in line
             continue
-        visible = []
-        while line:
-            if comment:
-                _, end, line = line.partition('-->')
-                comment = not end
-                continue
-            token = INLINE.search(line)
-            if token is None:
-                visible.append(line)
-                break
-            visible.append(line[:token.start()])
-            comment = token[0] == '<!--'
-            if not comment:
-                visible.append(' ')
-            line = line[token.end():]
-        yield number, ''.join(visible)
+        if fence and base < fence_indent:
+            fence = ""
+
+        item = LIST_ITEM.match(line) if not fence else None
+        if item:
+            tail = line[item.end():]
+            padding = len(tail) - len(tail.lstrip(" "))
+            width = item.end() + (padding if 1 <= padding <= 4 else 1)
+            list_indents.append(base + width)
+            line = line[width:]
+            paragraph = False
+            yield number, "", False
+
+        marker = FENCE.fullmatch(line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+            continue
+
+        if marker or (line.startswith("    ") and not paragraph):
+            if marker:
+                fence, fence_indent = marker[1], list_indents[-1]
+            paragraph = False
+            yield number, "", False
+            continue
+
+        if line.startswith(("<!--", " <!--", "  <!--", "   <!--")):
+            comment = "-->" not in line
+            paragraph = False
+            yield number, "", False
+            continue
+
+        heading = bool(HEADING.match(line))
+        yield number, line, heading
+        paragraph = bool(line.strip()) and not heading
+
+
+def markdown_lines(text):
+    # Inline code can span a soft line break, but cannot cross block boundaries.
+    for _, block in groupby(block_lines(text), key=lambda row: row[0] if row[2] or not row[1] else None):
+        rows = list(block)
+        source = "\n".join(line for _, line, _ in rows)
+        masked = INLINE.sub(lambda match: " " + "\n" * match[0].count("\n"), source)
+        for (number, _, heading), visible in zip(rows, masked.split("\n")):
+            yield number, visible, heading
 
 
 def relative_path(document, link):

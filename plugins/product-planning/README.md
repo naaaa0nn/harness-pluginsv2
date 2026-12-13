@@ -16,7 +16,7 @@
 |---|---|---|
 | [`discover-hidden-problem`](skills/discover-hidden-problem/SKILL.md) | 依頼と発言、最近の具体的な出来事、参照資料、保存先。改訂時は観測した結果 | 課題と価値仮説の資料、最も危うい前提と小さく確かめる方法 |
 | [`set-product-north-star`](skills/set-product-north-star/SKILL.md) | 顧客理解、価値仮説、現在地、保存先 | 誰にどんな未来を約束するかを定めた North Star の資料、判断原則と見直し条件 |
-| [`set-product-strategy`](skills/set-product-strategy/SKILL.md) | 完成済みの North Star、現在地・制約・利用者の判断、保存先 | 最重要課題の診断、基本方針、方針に寄与する行動と最初の到達点をまとめた戦略資料 |
+| [`set-product-strategy`](skills/set-product-strategy/SKILL.md) | 受益者と望む状態が分かる North Star、現在地・制約・利用者の判断、保存先 | 最重要課題の診断、基本方針、方針に寄与する行動と最初の到達点をまとめた戦略資料 |
 
 課題と価値仮説は North Star の材料になり、North Star は戦略の前提になります。必要な根拠がそろっている入口から始められます。
 
