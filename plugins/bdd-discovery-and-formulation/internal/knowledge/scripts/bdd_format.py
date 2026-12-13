@@ -11,6 +11,7 @@ HEADING = re.compile(r"^(#{1,6})\s+")
 BDD_HEADING_START = re.compile(r"^#{1,6}\s+\[BDD-")
 CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根拠"]
 GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
+GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
 OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
@@ -204,6 +205,13 @@ def check_given_sources(label, prose, problems):
             problems.append(Problem(where, f"同じ所与の読み取り元が二行ある: {name}", "読み取り元の名前ごとに一行にする"))
         given.add(name)
     return given
+
+
+def check_given_snapshot(where, name, lines, given, problems):
+    if name not in given:
+        problems.append(Problem(f"{where}.所与.{name}", "BDD の所与の読み取り元が、所与の読み取り元の表に無い", "所与の読み取り元の表に、名前と読む事実と持ち主の資料を書く"))
+    if example_table(lines) is None:
+        problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
 
 
 def check_mapping(path, prose, own, problems, unverified, *, headers, kind, extra_targets=()):

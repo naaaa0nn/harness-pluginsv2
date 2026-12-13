@@ -181,6 +181,34 @@ class AuditRegressions(unittest.TestCase):
         self.mutate(self.qdm, "## 読み取りの根拠との対応", header + rows + "\n## 読み取りの根拠との対応")
         self.check("QDM", self.qdm, status=1, diagnostic=".given_sources.")
 
+    def test_given_snapshot_requires_a_declared_source_and_readable_rows(self):
+        declaration = (
+            "| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n"
+            "| 営業日カレンダー | 営業日 | 範囲の外: [営業日](calendar.md) |\n\n"
+        )
+        snapshot = "**所与:  営業日カレンダー**\n\n| 営業日 |\n|---|\n| 6月8日 |\n\n"
+        for kind, path in (("CDM", self.delivery), ("QDM", self.qdm)):
+            with self.subTest(kind=kind):
+                original = path.read_text()
+                with_snapshot = original.replace("**Before**\n\n", "**Before**\n\n" + snapshot, 1)
+                self.assertNotEqual(original, with_snapshot)
+                try:
+                    path.write_text(with_snapshot)
+                    self.check(kind, path, status=1, detail="所与の読み取り元の表に無い")
+
+                    valid = declaration + with_snapshot
+                    path.write_text(valid)
+                    self.check(kind, path)
+
+                    path.write_text(valid.replace("| 6月8日 |", "| 6月8日 | 余分な値 |", 1))
+                    self.check(kind, path, status=1, detail="Before の表を読み取れない")
+
+                    if kind == "CDM":
+                        path.write_text(declaration + original.replace("**After**\n\n", "**After**\n\n" + snapshot, 1))
+                        self.check(kind, path, status=1, diagnostic=".After.所与.")
+                finally:
+                    path.write_text(original)
+
     def test_query_result_requires_table_rows(self):
         self.mutate(self.qdm, "|---|---|\n| A | R-2 |\n| B | R-1 |\n", "")
         self.check("QDM", self.qdm, status=1, diagnostic=".取得結果")

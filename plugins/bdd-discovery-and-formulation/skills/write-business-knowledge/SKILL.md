@@ -15,20 +15,20 @@ description: 合意済みの業務の目的と責任、概念、事実、条件�
 
 分ける条件が合う見本だけを読み、判断の確かめ方を使う。見本固有の条件や結果は写さない。
 
-| 分ける条件 | 見本 |
-|---|---|
-| 構成要素どうしの関係で定義の成立可否が変わる | [定義の整合性](assets/examples/definition.md) |
-| 同じ対象の設定値を変え、同値の指定も成立する | [単純な設定](assets/examples/simple-setting.md) |
-| 期限ちょうどで判断する役割と義務が変わる | [期限と義務](assets/examples/deadline-obligation.md) |
-| 対象の状態を変える行為がなく、値の等しさと成立範囲を定める | [値の定義](assets/examples/value-type.md) |
-| 数量の境と丸めが計算の答えを変える | [計算](assets/examples/calculation.md) |
-| 一括の実施が同じでも明細ごとに成立・拒否・未確認が分かれる | [一括処理](assets/examples/batch-dispatch.md) |
-| 状態変更がなくても、誰がどの対象を取得できるかが変わる | [読み取り中心](assets/examples/read-centered.md) |
-| 個別に成立しうる要求が重なり、共通の上限を超えうる | [同時申込](assets/examples/concurrent-reservation.md) |
-| 同じ対象をもう一度扱うと、別の約束が成立し状態が移る | [個体の成立・遷移・終了](assets/examples/entity-lifecycle.md) |
-| 同じ対象時点でも、訂正を知っているかで説明が変わる | [訂正と後からの説明](assets/examples/retrospective-correction.md) |
-| 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | [裁量と重なる拒否理由](assets/examples/discretion-and-overlapping-rejections.md) |
-| 先に導いた区分で、後の計算に使う値が変わる | [導出の連鎖](assets/examples/chained-derivation.md) |
+| 分ける条件 | 題材 | 見本 |
+|---|---|---|
+| 構成要素どうしの関係で定義の成立可否が変わる | 申込フォームの定義 | [定義の整合性](assets/examples/definition.md) |
+| 同じ対象の設定値を変え、同値の指定も成立する | 部署宛てのお知らせ | [単純な設定](assets/examples/simple-setting.md) |
+| 期限ちょうどで判断する役割と義務が変わる | 購買申請の承認 | [期限と義務](assets/examples/deadline-obligation.md) |
+| 対象の状態を変える行為がなく、値の等しさと成立範囲を定める | 倉庫の出荷と集荷 | [値の定義](assets/examples/value-type.md) |
+| 数量の境と丸めが計算の答えを変える | 倉庫の出荷と集荷 | [計算](assets/examples/calculation.md) |
+| 一括の実施が同じでも明細ごとに成立・拒否・未確認が分かれる | 倉庫の出荷と集荷 | [一括処理](assets/examples/batch-dispatch.md) |
+| 状態変更がなくても、誰がどの対象を取得できるかが変わる | 部署宛てのお知らせ | [読み取り中心](assets/examples/read-centered.md) |
+| 個別に成立しうる要求が重なり、共通の上限を超えうる | 講座の予約 | [同時申込](assets/examples/concurrent-reservation.md) |
+| 同じ対象をもう一度扱うと、別の約束が成立し状態が移る | 図書館の貸出 | [個体の成立・遷移・終了](assets/examples/entity-lifecycle.md) |
+| 同じ対象時点でも、訂正を知っているかで説明が変わる | 部署宛てのお知らせ | [訂正と後からの説明](assets/examples/retrospective-correction.md) |
+| 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | 研究助成の選考 | [裁量と重なる拒否理由](assets/examples/discretion-and-overlapping-rejections.md) |
+| 先に導いた区分で、後の計算に使う値が変わる | 倉庫の出荷と集荷 | [導出の連鎖](assets/examples/chained-derivation.md) |
 
 ## 図で判断の根拠を示す
 
