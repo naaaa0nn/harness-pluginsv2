@@ -1,6 +1,6 @@
 ---
 name: author-skill
-description: 「繰り返し頼む仕事を skill にしたい」「この skill を直したい」ときに、作るかを判断し、使う場面と作業者が押さえる判断を書く。使わせた結果から効き目を判定する依頼は evaluate-skill が扱う。
+description: 「繰り返し頼む仕事を skill にしたい」「この skill を直したい」ときに、作るかを判断し、使う場面と作業者が押さえる判断を書く。
 ---
 
 # author-skill

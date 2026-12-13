@@ -4,7 +4,6 @@
   "description": "繰り返す仕事の skill を作成・改訂し、使った成果を評価し、記憶と案件の規約を棚卸しする",
   "skills": [
     "./skills/author-skill",
-    "./skills/evaluate-skill",
     "./skills/triage-agent-memory"
   ],
   "author": {

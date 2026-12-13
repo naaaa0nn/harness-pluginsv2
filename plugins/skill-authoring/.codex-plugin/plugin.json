@@ -7,7 +7,6 @@
   },
   "skills": [
     "./skills/author-skill",
-    "./skills/evaluate-skill",
     "./skills/triage-agent-memory"
   ],
   "interface": {
