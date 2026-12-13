@@ -1,10 +1,18 @@
 #!/usr/bin/env bash
-# workspace root の検査入口。本体は harness-tools/tools/validate-workspace.sh にあり、ここは委譲するだけである。
-#
-#   bash scripts/validate.sh /absolute/path/to/changed-repository [...]
-set -uo pipefail
+# 両 runtime の配布契約、workflow の外部参照、利用者向け機能と配布処理の回帰を確かめる。
+set -euo pipefail
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+TOOLS="$ROOT/shared/harness-tools/tools"
+TESTS="$ROOT/shared/harness-tools/tests"
+export PYTHONDONTWRITEBYTECODE=1
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-BODY="$ROOT/harness-tools/tools/validate-workspace.sh"
-[ -f "$BODY" ] || { echo "[error] harness-tools が無い（保守 tool の実装元）: $BODY" >&2; exit 2; }
-exec bash "$BODY" --workspace "$ROOT" "$@"
+python3 "$TOOLS/validate-plugin-repository.py" "$ROOT"
+python3 "$TOOLS/check-workflow-actions.py" "$ROOT"
+
+shopt -s nullglob
+for test in "$TESTS"/test* "$TESTS"/plugins/*/test*; do
+  case "$test" in
+    *.py) python3 "$test" ;;
+    *.sh) bash "$test" ;;
+  esac
+done
