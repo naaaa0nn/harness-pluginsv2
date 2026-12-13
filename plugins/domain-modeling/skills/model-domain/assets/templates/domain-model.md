@@ -8,7 +8,7 @@
 
 ## <誰が何を持ち、どこまでを一緒に守るか>
 
-![<図が示す結論>](.assets/domain-model-relations.drawio.svg)
+![<図が示す結論>](.assets/<図名>.drawio.svg)
 
 <!-- domain-model:elements -->
 
