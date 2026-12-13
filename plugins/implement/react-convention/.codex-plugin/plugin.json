@@ -1,7 +1,7 @@
 {
   "name": "react-convention",
   "version": "3.2.1",
-  "description": "React 19の画面の表示と利用者の操作を、業務の資料から受け取ったものだけで組み立て、テストと実装の一続きで仕上げる",
+  "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -9,9 +9,9 @@
     "./skills/develop-react-frontend"
   ],
   "interface": {
-    "displayName": "Reactの実装とテストの規約",
-    "shortDescription": "業務の資料を写し、秘密をServerに閉じ、外から来た値を丸めずにReactを書く",
-    "longDescription": "画面は業務の資料が決めたものをその順で見せ、秘密と認可をServerの内側に閉じ、読み取りと更新の持ち主を一つにし、外から来た値を丸めずに、React 19の画面と操作を実装します。テストは失敗を再現できる最小の層に一度だけ書きます。",
+    "displayName": "Reactの画面と操作の実装",
+    "shortDescription": "Reactの画面と操作を実装し、配布形で使えることを確かめる",
+    "longDescription": "Reactの画面と操作を実装・修正します。保存値の故障が及ぶ範囲、サーバーとブラウザの境界、送信結果を確定できる条件を押さえ、配布形での表示と操作を確かめます。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -20,8 +20,8 @@
     ],
     "defaultPrompt": [
       "この画面を実装して。",
-      "この操作をServer Functionとformで書いて。",
-      "この部品のテストをどこで書くか決めて直して。"
+      "このフォームを直して。拒否後に入力を直せるようにして。",
+      "配布後に消える画面のスタイルを直して。"
     ]
   },
   "metadata": {
