@@ -27,9 +27,7 @@ class AuditRegressions(unittest.TestCase):
         self.bk = self.root / "fixtures/business-knowledge/予約/business-knowledge.md"
         self.cdm = self.root / "fixtures/command-data-model/valid.md"
         self.qdm = self.root / "fixtures/query-data-model/valid.md"
-        skill = PLUGIN / "skills/write-persistence/assets/examples"
-        shutil.copytree(skill, self.root / "examples")
-        self.example = self.root / "examples/command-data-model.example.md"
+        self.delivery = self.root / "fixtures/command-data-model/technical-only.md"
 
     def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
         skill, script = SCRIPTS[kind]
@@ -54,8 +52,18 @@ class AuditRegressions(unittest.TestCase):
         path.write_text(before.replace(old, new, 1))
         self.addCleanup(path.write_text, before)
 
+    def test_bundled_examples_pass(self):
+        for kind in ("CDM", "QDM"):
+            skill, _ = SCRIPTS[kind]
+            examples = sorted((PLUGIN / "skills" / skill / "assets/examples").rglob("*.md"))
+            self.assertTrue(examples, skill)
+            for example in examples:
+                with self.subTest(example=example):
+                    records = self.check(kind, example)
+                    self.assertEqual(records[-1]["unverified"], 0, records)
+
     def test_step_contract(self):
-        for kind, path in (("BK", self.bk), ("CDM", self.example), ("QDM", self.qdm)):
+        for kind, path in (("BK", self.bk), ("CDM", self.delivery), ("QDM", self.qdm)):
             original = path.read_text()
             start = original.index("Given:")
             end = original.index("\n", original.index("Then:", start))
@@ -77,7 +85,7 @@ class AuditRegressions(unittest.TestCase):
 
     def test_zero_and_duplicate_numbers(self):
         for kind, path, first, second in (
-            ("CDM", self.example, "101", "102"),
+            ("CDM", self.delivery, "001", "002"),
             ("QDM", self.qdm, "001", "002"),
         ):
             original = path.read_text()
@@ -133,20 +141,20 @@ class AuditRegressions(unittest.TestCase):
         self.check("QDM", self.qdm, status=1, diagnostic=".Before")
 
     def test_persistence_requires_before(self):
-        self.mutate(self.example, "**Before**", "")
-        self.check("CDM", self.example, status=1, diagnostic=".Before")
+        self.mutate(self.delivery, "**Before**", "")
+        self.check("CDM", self.delivery, status=1, diagnostic=".Before")
 
     def test_persistence_requires_full_table(self):
-        self.mutate(self.example, "due_on |", "another_column |")
-        self.check("CDM", self.example, status=1, diagnostic=".loans")
+        self.mutate(self.delivery, "source_id |", "another_column |")
+        self.check("CDM", self.delivery, status=1, diagnostic=".delivery_requested_events")
 
     def test_persistence_compares_table_order(self):
-        original = self.example.read_text()
-        start = original.index("**`loans`**", original.index("**After**"))
-        split = original.index("**`loan_base_events`**", start)
+        original = self.delivery.read_text()
+        start = original.index("**`delivery_requested_events`**", original.index("**After**"))
+        split = original.index("**`delivery_completed_events`**", start)
         end = original.index("\n###", split)
-        self.example.write_text(original[:start] + original[split:end].rstrip() + "\n\n" + original[start:split] + original[end:])
-        self.check("CDM", self.example, status=1, diagnostic=".After")
+        self.delivery.write_text(original[:start] + original[split:end].rstrip() + "\n\n" + original[start:split] + original[end:])
+        self.check("CDM", self.delivery, status=1, diagnostic=".After")
 
     def test_single_check_reports_missing_premise(self):
         subject = self.root / "fixtures/business-knowledge/入室/business-knowledge.md"
