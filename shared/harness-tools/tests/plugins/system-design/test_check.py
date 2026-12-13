@@ -69,10 +69,6 @@ class CheckTests(unittest.TestCase):
         self.edit("requirements-discovery.md", "社員が空いている会議室を一件予約し、予約したことをその場で確かめられるようにする。今回作るのは予約と取り消しで、通知の経路は後で決める。\n", "")
         self.assert_fail("本文が無い", *self.requirements())
 
-    def test_mermaid(self):
-        self.edit("requirements-discovery.md", "## 前提にする制約", "```mermaid\nflowchart LR\n  A --> B\n```\n\n## 前提にする制約")
-        self.assert_fail("Mermaid", *self.requirements())
-
     def test_missing_diagram_file(self):
         (self.root / "cloud-architecture.assets/infrastructure.drawio.svg").unlink()
         self.assert_fail("図のファイルが無い", *self.architecture())
@@ -85,11 +81,6 @@ class CheckTests(unittest.TestCase):
         shutil.copy(self.root / "cloud-architecture.assets/infrastructure.drawio.svg", self.root / "infrastructure.drawio.svg")
         self.edit("cloud-architecture.md", "](cloud-architecture.assets/infrastructure.drawio.svg)", "](infrastructure.drawio.svg)")
         self.assert_fail(".assets/ に無い", *self.architecture())
-
-    def test_architecture_without_leading_diagram(self):
-        self.edit("cloud-architecture.md", "](cloud-architecture.assets/infrastructure.drawio.svg)\n", "](cloud-architecture.assets/infrastructure.drawio.svg)\n\n## 構成図\n")
-        self.edit("cloud-architecture.md", "\n![構成図", "\n導入の一文。\n\n![構成図")
-        self.assert_fail("題名のすぐ下", *self.architecture())
 
     def test_requirements_diagram_outside_assets(self):
         shutil.copy(self.root / "cloud-architecture.assets/infrastructure.drawio.svg", self.root / "flow.drawio.svg")

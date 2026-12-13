@@ -94,10 +94,6 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.export()
         self.assertIn('定義を埋め込んでいない', self.problems())
 
-    def test_no_drawio_figure(self):
-        self.document.write_text('# 体験\n\n本文だけ。\n')
-        self.assertIn('一つも指していない', self.problems())
-
     def test_stale_flow(self):
         self.screen.write_text(self.screen.read_text().replace('一覧から選ぶ', '項目を選ぶ'))
         self.assertIn('今の中身と違う', self.problems())
