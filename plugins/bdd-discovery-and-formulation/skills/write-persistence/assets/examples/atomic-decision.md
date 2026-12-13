@@ -6,10 +6,10 @@
 
 受付判定と採否の確定は別の事実である。選考委員が示す理由と採否は入力条件から求められないため、確定結果に残す。
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-| --- | --- | --- | --- | --- |
-| リソース系 | 業務 | `grant_applications` | 現在状態 | 受付と審査の区別 |
-| リソース系 | 業務 | `grant_decisions` | 現在状態 | 採否を決める |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| --- | --- | --- | --- |
+| 業務 | `grant_applications` | 現在状態 | 受付と審査の区別 |
+| 業務 | `grant_decisions` | 現在状態 | 採否を決める |
 
 ## 論理テーブル
 
@@ -48,7 +48,7 @@
 
 ## 根拠とBDDの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-001 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-002 |

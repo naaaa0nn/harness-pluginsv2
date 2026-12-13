@@ -15,8 +15,6 @@ description: 状態を変えないクエリの取得仕様と読み取り元を�
 
 [テンプレート](assets/templates/query-data-model.md)を使う。BDD の ID は `BDD-QDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
-保存後は `scripts/query_model.py` に `check <資料の絶対パス>` を渡して構造を検査する。取得仕様と導出できる範囲は本文と表を読んで照合する。
-
 ## 見本
 
 分ける条件が合う見本だけを読み、判断の確かめ方を使う。見本固有の条件や結果は写さない。
@@ -31,3 +29,9 @@ description: 状態を変えないクエリの取得仕様と読み取り元を�
 | 研究助成の選考 | 同順位や取得途中の確定があっても、一回の点検を続ける | [安定した順序と分割取得](assets/examples/stable-decision-pages.md) |
 | 部署宛てのお知らせ | 人事と広報の事実を揃え、本人の0件と資格のない要求の拒否を区別する | [複数の持ち主と閲覧資格](assets/examples/eligible-announcements.md) |
 | 部署宛てのお知らせ | 同じ過去時点の所属を、当時と訂正後の知識で説明する | [過去の時点と訂正](assets/examples/as-of-with-correction.md) |
+
+## 完了条件
+
+保存先の絶対パスを [照会の検査](scripts/query_model.py) の `check` に渡して構造を検査する。取得仕様と導出できる範囲を本文と表で照合する。
+
+[同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

@@ -6,9 +6,9 @@
 
 異動の発効時点と、その判断を確定した時点を別々に残す。訂正は同じ異動の次の判断として追加する。過去の判断から有効期間の始まりと終わりを再構成できる。
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-| --- | --- | --- | --- | --- |
-| イベント系 | 業務 | `transfer_decisions` | イベント列 | 発効時点の訂正と当時の所属の説明 |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| --- | --- | --- | --- |
+| 業務 | `transfer_decisions` | イベント列 | 発効時点の訂正と当時の所属の説明 |
 
 ## 論理テーブル
 
@@ -34,7 +34,7 @@
 
 ## 根拠とBDDの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-CDM-001、BDD-CDM-002 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | クエリデータモデル |

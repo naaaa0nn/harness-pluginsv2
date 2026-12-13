@@ -6,9 +6,9 @@
 
 現在の申請の状態、担当部署、承認待ちの段階と期限を残せば、次に判断できる役職と最終結果を答えられる。品目と金額は提出時の事実として保つ。各段階で使った過去の状態やカレンダーの復元はこの保証の対象外である。
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-| --- | --- | --- | --- | --- |
-| リソース系 | 業務 | `purchase_requests` | 現在状態 | 承認待ちの担当役職と承認期限 |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| --- | --- | --- | --- |
+| 業務 | `purchase_requests` | 現在状態 | 承認待ちの担当役職と承認期限 |
 
 ## 論理テーブル
 
@@ -34,7 +34,7 @@
 
 ## 根拠とBDDの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-001 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/deadline-obligation.md) | BDD-CDM-002 |

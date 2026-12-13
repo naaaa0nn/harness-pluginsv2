@@ -1,12 +1,17 @@
 """同梱書式で資料やテストが読み取る BDD の構造。"""
 
+import json
 import re
 from collections import Counter
+from dataclasses import dataclass
 from urllib.parse import unquote, urlsplit
 
 
 HEADING = re.compile(r"^(#{1,6})\s+")
 BDD_HEADING_START = re.compile(r"^#{1,6}\s+\[BDD-")
+CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根拠"]
+GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
+OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 BDD_ID = re.compile(r"BDD-([A-Z]+)-([0-9]{3,})")
@@ -14,6 +19,16 @@ STEP = re.compile(r"(Given|When|Then):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 SEPARATOR = re.compile(r":?-+:?")
 CELL_SEPARATOR = re.compile(r"(?<!\\)\|")
+
+
+@dataclass
+class Problem:
+    path: str
+    detail: str
+    howto: str
+
+    def emit(self) -> str:
+        return json.dumps(self.__dict__, ensure_ascii=False)
 
 
 def heading_pattern(kind, level):
@@ -108,6 +123,20 @@ def cells(line):
     return [cell.strip() for cell in cells]
 
 
+def table_rows(prose: list[tuple[int, str]], headers: list[str]) -> list[list[tuple[int, list[str]]]]:
+    """見出し行が headers の表を探し、表ごとに (行番号, セル) の列を返す。"""
+    tables: list[list[tuple[int, list[str]]]] = []
+    starts = [i for i, (_, line) in enumerate(prose) if line.lstrip().startswith("|") and cells(line) == headers]
+    for start in starts:
+        rows: list[tuple[int, list[str]]] = []
+        for number, line in prose[start + 2:]:
+            if not line.lstrip().startswith("|"):
+                break
+            rows.append((number, cells(line)))
+        tables.append(rows)
+    return tables
+
+
 def example_table(lines):
     """直後にあるデータ表の列名と残りの行を返す。"""
     table = []
@@ -158,3 +187,73 @@ def document_bdd_counts(path, cache):
                 if (key := bdd_key(match[1]))
             )
     return cache[path]
+
+
+def check_given_sources(label, prose, problems):
+    given: set[str] = set()
+    tables = table_rows(prose, GIVEN_HEADERS)
+    if len(tables) > 1:
+        problems.append(Problem(f"{label}.given_sources", f"所与の読み取り元の表が{len(tables)}個ある", "所与の読み取り元の表は資料に一つだけ置く"))
+    for number, row in (tables[0] if tables else []):
+        where = f"{label}.given_sources.line[{number + 1}]"
+        if len(row) != 3 or not row[0].strip("`") or not row[1] or not OUTSIDE.fullmatch(row[2]):
+            problems.append(Problem(where, "所与の読み取り元の行が、名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」の3列になっていない", "範囲の外の持ち主が持つ読み取り元を、名前と読む事実と持ち主の資料で書く"))
+            continue
+        name = row[0].strip("`")
+        if name in given:
+            problems.append(Problem(where, f"同じ所与の読み取り元が二行ある: {name}", "読み取り元の名前ごとに一行にする"))
+        given.add(name)
+    return given
+
+
+def check_mapping(path, prose, own, problems, unverified, *, headers, kind, extra_targets=()):
+    """対応の表があれば、欄の形と、指した BDD が実在するかを見る。"""
+    label = str(path)
+    words = {"対象外", "要照合", "未決", "未着手", *extra_targets}
+    tables = table_rows(prose, headers)
+    if not tables:
+        return
+    if len(tables) > 1:
+        problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(headers)} |』の対応の表が{len(tables)}個ある", "対応表は一つにまとめる"))
+        return
+    seen = set()
+    sources = {}
+    for number, row in tables[0]:
+        where = f"{label}.mapping.line[{number + 1}]"
+        source = LINK.fullmatch(row[0]) if len(row) == 2 else None
+        if not source:
+            problems.append(Problem(where, "対応の行が、根拠への Markdown リンクと、この資料のBDDの欄の2列になっていない", "判断や事実を特定できるリンクを一行に一つ書く"))
+            continue
+        identifier, link = source.groups()
+        target = local_reference(path, link)
+        key = bdd_key(identifier)
+        if identifier.startswith("BDD-") and (key is None or target is None):
+            problems.append(Problem(where, "BDD の根拠に資料と有効な ID が必要", "左欄を [BDD の ID](資料への相対パス) とする"))
+            continue
+        if key:
+            reference = (target, key)
+        elif target:
+            reference = (target, unquote(urlsplit(link).fragment))
+        else:
+            reference = link
+        if reference in seen:
+            problems.append(Problem(where, f"根拠の {identifier} が二行ある: {link}", "同じ根拠は一行にまとめる"))
+        elif key:
+            ids = document_bdd_counts(target, sources)
+            if ids is None:
+                unverified.append({"unverified": str(target), "detail": f"{identifier} を照合する根拠資料が読めない"})
+            elif key not in ids:
+                problems.append(Problem(where, f"参照した資料に {identifier} が無い", "リンク先の資料にある BDD の番号を書く"))
+            elif ids[key] > 1:
+                problems.append(Problem(where, f"参照した資料で {identifier} が重複している", "資料内の番号を一意にする"))
+        seen.add(reference)
+        if row[1] in words:
+            continue
+        targets = [target.strip() for target in row[1].split("、")]
+        keys = [bdd_key(target, kind) for target in targets]
+        if None in keys:
+            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-{kind}-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
+            continue
+        for target, key in zip(targets, keys):
+            if key not in own:
+                problems.append(Problem(where, f"この資料に {target} が無い", "この資料にある BDD の番号を書く"))

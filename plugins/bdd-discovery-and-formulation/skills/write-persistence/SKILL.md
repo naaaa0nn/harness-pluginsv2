@@ -11,13 +11,13 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 コマンドが確定済みの何を読み、何を一緒に確定し、要求した人にどの最小の結果を返すかを[永続化の知識](../../internal/knowledge/SKILL.md#五つの資料の境界)に照らして書く。確定した論理表、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
 
-モデルの反例を反映するときは、確定前に観測した行と値や時計を Given と Before に、結果を変えた確定を When に、根拠で確かめた結果を After に置く。同じ行の変化を確かめる BDD があればその ID を指す。保存する事実、復元できる時点、制約や確定範囲の不足や食い違いは[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。保証を満たす形が導けるか、持ち主の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
+保存する事実、復元できる時点、制約や確定範囲の不足や食い違いは[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。保証を満たす形が導けるか、持ち主の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
 
 ## 論理表と BDD の書式
 
 [テンプレート](assets/templates/command-data-model.md)を使う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。保存後は `scripts/immutable_model.py` に `check <資料の絶対パス>` を渡して構造を検査する。物理設計への申し送りには、保存の保証を実現するために必要な条件を記す。
+BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。物理設計への申し送りには、保存の保証を実現するために必要な条件を記す。
 
 ## 見本
 
@@ -33,3 +33,9 @@ BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通
 | 申込フォームの定義 | 新しい版が成立しても、回答に使う版の内容を保つ | [確定した版](assets/examples/fixed-version.md) |
 | 研究助成の選考 | 委員が選んだ採否と理由が揃って初めて結果を伝えられる | [採否と理由の同時確定](assets/examples/atomic-decision.md) |
 | 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](assets/examples/effective-and-recorded-time.md) |
+
+## 完了条件
+
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、BDD の構造、根拠の参照を検査する。
+
+[同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

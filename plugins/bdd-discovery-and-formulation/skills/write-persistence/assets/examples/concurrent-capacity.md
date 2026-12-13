@@ -6,10 +6,10 @@
 
 開催回の受付状態と定員、確定済みの予約一件ずつを残す。成立済み予約だけを残席の根拠にする。
 
-| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |
-| --- | --- | --- | --- | --- |
-| リソース系 | 業務 | `courses` | 現在状態 | 開催回の空席区分 |
-| リソース系 | 業務 | `course_reservations` | 現在状態 | 受講を申し込む |
+| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| --- | --- | --- | --- |
+| 業務 | `courses` | 現在状態 | 開催回の空席区分 |
+| 業務 | `course_reservations` | 現在状態 | 受講を申し込む |
 
 ## 論理テーブル
 
@@ -45,7 +45,7 @@
 
 ## 根拠とBDDの対応
 
-| 業務知識のBDD | この資料のBDD |
+| 根拠 | この資料のBDD |
 | --- | --- |
 | [BDD-BK-001](../../../write-business-knowledge/assets/examples/concurrent-reservation.md) | BDD-CDM-001 |
 | [BDD-BK-002](../../../write-business-knowledge/assets/examples/concurrent-reservation.md) | BDD-CDM-002 |
