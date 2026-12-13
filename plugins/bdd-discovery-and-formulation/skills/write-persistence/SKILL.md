@@ -26,7 +26,7 @@ BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通
 | 題材 | 分ける条件 | 見本 |
 |---|---|---|
 | 図書館の貸出 | 借り直した後も、以前の貸出がいつ終わったかを区別する | [貸出と返却の出来事](assets/examples/event-history.md) |
-| 倉庫の出荷と集荷 | 一括で実施した後、未確認の明細から同じ番号で再開する | [明細ごとの進捗](assets/examples/batch-progress.md) |
+| 倉庫の出荷と集荷 | 明細確定後に送信前で停止しても、受領後に応答を失っても、未確認の明細と元の番号を保持する | [明細ごとの進捗](assets/examples/batch-progress.md) |
 | 講座の予約 | 独立した申込が同じ開催回の残席を取り合う | [集合に対する競合](assets/examples/concurrent-capacity.md) |
 | 講座の予約 | 同じ申込の再送で、確定前と応答消失後を区別する | [確定結果と再送](assets/examples/request-replay.md) |
 | 購買申請の承認 | いまの承認段階と期限で次の判定が決まる | [現在の状態](assets/examples/current-approval-state.md) |
