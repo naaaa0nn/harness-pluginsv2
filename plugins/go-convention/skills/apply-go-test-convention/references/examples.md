@@ -4,7 +4,7 @@
 
 コードは、リポジトリの `tests/examples/` にある Go のモジュール（Go 1.27）と同じで、`go vet` と `go test -shuffle=on` が通る。テストの対象は、図書館の貸出の「本を借りる」だけを持つ小さな package で、具体エラーは、見本が使う二つの分類だけを持つ小さな分類の package の `Define` で定義している。モジュールは、`write-go-code` の lint の設定でそのまま通る。
 
-資料 `tests/examples/docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-BK-001、BDD-BK-003、BDD-BK-004）を、ID、見出し、gherkin をそのまま写している。資料に無い二つ（上限の直前、延滞と上限の両方に当たる組）は、生成した id で後ろに足している。
+資料 `docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-BK-001、BDD-BK-003、BDD-BK-004）を、ID、見出し、gherkin をそのまま写している。資料に無い二つ（上限の直前、延滞と上限の両方に当たる組）は、生成した id で後ろに足している。
 
 被験体の公開 API は次のとおりである。
 
@@ -23,7 +23,7 @@ func (d Due) Day() time.Time
 ```go
 package lending_test
 
-// BDD の資料: tests/examples/docs/lending/業務知識.md
+// BDD の資料: docs/lending/業務知識.md
 
 import (
 	"testing"

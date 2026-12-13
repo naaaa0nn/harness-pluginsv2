@@ -1,6 +1,6 @@
 package lending_test
 
-// BDD の資料: tests/examples/docs/lending/業務知識.md
+// BDD の資料: docs/lending/業務知識.md
 
 import (
 	"testing"

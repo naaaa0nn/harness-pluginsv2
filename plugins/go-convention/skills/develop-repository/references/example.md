@@ -93,6 +93,7 @@ func (r *LoanRepository) ApplyReturned(ctx context.Context, evt domain.Returned)
 	if err != nil {
 		return err
 	}
+	// この時点と ID は、取り消される記録に閉じ、確定前に外へ出ない。
 	st := marshaller.Stamps{OccurredAt: r.clock.Now(), EventID: rdb.UUIDColumn(r.ids.NewID())}
 	if err := q.InsertLoanBaseEvent(ctx, marshaller.ReturnedToInsertLoanBaseEventParams(evt, st)); err != nil {
 		return rdb.Translate(ctx, err, loanConstraints)

@@ -46,13 +46,15 @@ if err == nil {
 }
 code, codeFound := rpcerr.Code(err)
 level, levelFound := log.Level(err)
+publicErr := err
 if !codeFound || !levelFound || errors.Is(errors.Category(err), errors.ErrUnclassified) {
 	code, level = connect.CodeInternal, slog.LevelError // 分類不能か表の更新漏れ。実装を直す合図
+	publicErr = errors.ErrUnclassified
 	attrs = append(attrs, slog.Bool("unclassified", true))
 }
 attrs = append(attrs, slog.String("code", code.String()), slog.Any("err", err))
 l.logger.LogAttrs(ctx, level, "RPCを完了できなかった", attrs...)
-return nil, connect.NewError(code, fmt.Errorf("%s", errors.Message(err))) // 応答には公開してよい文言だけを載せる
+return nil, connect.NewError(code, fmt.Errorf("%s", errors.Message(publicErr))) // 応答には公開してよい文言だけを載せる
 ```
 
 panic の回収もこの interceptor が行い、stack を付けて ERROR で記録し、分類不能として応答する。

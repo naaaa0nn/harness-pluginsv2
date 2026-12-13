@@ -8,6 +8,7 @@ PLUGIN="$ROOT/plugins/go-convention"
 SKILL="$PLUGIN/skills/apply-go-test-convention"
 EXAMPLES="$TEST_DIR/examples"
 TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/go-convention-validation.XXXXXX") || exit 2
+TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P) || exit 2
 trap 'rm -rf "$TMP_ROOT"' EXIT
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
@@ -34,7 +35,7 @@ fi
 
 CHECK_CASES="$SKILL/scripts/check-cases.py"
 if python3 "$CHECK_CASES" "$EXAMPLES" >"$TMP_ROOT/check-cases.out" 2>&1; then
-  pass "check-cases.py: tests/examplesはpackage {pkg}_test、idが空でなくディレクトリ内で一意、id/name/descriptionが各1行でこの順、nameがディレクトリ内で一意、Given/When/Thenが行頭にこの順で各1回・Andは字下げ可・NOTE行は無視"
+  pass "check-cases.py: tests/examplesはpackage {pkg}_test、ケース表のidとnameが空でなくディレクトリ内で一意"
 else
   cat "$TMP_ROOT/check-cases.out"; fail "check-cases.py: tests/examples"
 fi
@@ -50,47 +51,18 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text()
-given_when = (
-    "description: `Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n"
-    "When: 利用者が2026年10月1日 10:00に本を借りる\n"
-)
-then_7c2e19 = "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である`,"
 loop_end = "\t\t\tassert.Equal(t, tt.wantDueDay, got.Due().Day())\n\t\t})\n\t}\n}\n"
 sut_line = "\t\t\tborrower := lending.NewBorrower(lending.NewStanding(tt.lent, tt.overdue))\n"
 edits = {
     "dup-id": ('"7c2e19"', '"91d6c8"'),
     "dup-name": ('"4冊借りている利用者は5冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
     "empty-id": ('"91d6c8"', '""'),
-    "when-before-given": (
-        given_when,
-        "description: `When: 利用者が2026年10月1日 10:00に本を借りる\n"
-        "Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n",
-    ),
-    "when-indented": (
-        given_when,
-        "description: `Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n"
-        "\tWhen: 利用者が2026年10月1日 10:00に本を借りる\n",
-    ),
+    "package-comment": ("package lending_test\n", "package lending_test // external package\n"),
+    "commented-test": ("func TestBorrower_Borrow(t *testing.T) {", "func TestBorrower_Borrow(t *testing.T) {\n/*"),
     "internal-package": ("package lending_test\n", "package lending\n"),
     "one-line-case": (
         '\t\t\tid:   "91d6c8",\n\t\t\tname: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
         '\t\t\tid: "91d6c8", name: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
-    ),
-    "and-after-when": (
-        "When: 利用者が2026年10月20日 10:00に本を借りる\nThen: 延滞の",
-        "When: 利用者が2026年10月20日 10:00に本を借りる\n  And: もう一度借りる\nThen: 延滞の",
-    ),
-    # 正例。行頭の And: も Then: の後なら許す
-    "and-at-line-start": (
-        then_7c2e19,
-        "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である\nAnd: 借りている冊数は5冊になる`,",
-    ),
-    # 正例。NOTE: 行とそれに続く字下げ行は見出しに数えない（字下げした When: があっても無視する）
-    "note-lines-ignored": (
-        then_7c2e19,
-        "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である\n"
-        "  NOTE: Rule: 貸出上限に達していない利用者は借りられる\n    When: 説明の続き\n"
-        "    Reason: 4冊は上限の5冊に達していない`,",
     ),
     # 負例。別ファイルのテスト関数に同じ id があれば、ディレクトリ内の重複として拒む
     "dup-id-across-files": ("package lending_test\n", "package lending_test\n"),
@@ -106,8 +78,8 @@ edits = {
     # 正例。被験体の構造体リテラルの id フィールドはケースではない
     "sut-id-ignored": (
         sut_line,
-        "\t\t\tline := struct {\n\t\t\t\tid   string\n\t\t\t\tkind int\n\t\t\t}{\n"
-        '\t\t\t\tid:   "L-1",\n\t\t\t\tkind: 0,\n\t\t\t}\n\t\t\t_ = line\n' + sut_line,
+        "\t\t\tline := struct {\n\t\t\t\tid   string\n\t\t\t\tname string\n\t\t\t\tkind int\n\t\t\t}{\n"
+        '\t\t\t\tid: "BDD-BK-001", name: "貸出", kind: 0,\n\t\t\t}\n\t\t\t_ = line\n' + sut_line,
     ),
     # 正例。name にエスケープした引用符があってもケースとして読む
     "escaped-quote-name": (
@@ -121,6 +93,10 @@ old, new = edits[sys.argv[2]]
 if old not in text:
     raise SystemExit(f"変更の元になる文字列が無い: {sys.argv[2]}")
 path.write_text(text.replace(old, new, 1))
+if sys.argv[2] == "commented-test":
+    text = path.read_text()
+    assert text.endswith("}\n")
+    path.write_text(text[:-2] + "*/\n}\n")
 if sys.argv[2] == "dup-id-across-files":
     (path.parent / "other_test.go").write_text(
         "package lending_test\n\nimport \"testing\"\n\nfunc TestOther(t *testing.T) {\n"
@@ -139,7 +115,7 @@ PY
   local code=$?
   case "$expect" in
     reject)
-      if [ "$code" -eq 0 ]; then
+      if [ "$code" -ne 1 ]; then
         fail "check-cases.py が${label}を許可"
       elif [ -n "$needle" ] && ! rg -F "$needle" "$dir/out" >/dev/null; then
         cat "$dir/out"; fail "check-cases.py が${label}を別の理由で拒否"
@@ -160,13 +136,10 @@ mutated_case "id重複" dup-id reject "ディレクトリ内で重複"
 mutated_case "別ファイル間のid重複" dup-id-across-files reject "ディレクトリ内で重複"
 mutated_case "name重複" dup-name reject "ディレクトリ内で重複"
 mutated_case "空のid" empty-id reject "id が空"
-mutated_case "Given/When/Thenの逆順" when-before-given reject "行頭にこの順で各1回でない"
-mutated_case "行頭にないWhen" when-indented reject "行頭にこの順で各1回でない"
+mutated_case "package 宣言末尾のコメント" package-comment accept
+mutated_case "すべてのケースがブロックコメントにあるテスト" commented-test reject "に id:"
 mutated_case "内部パッケージ" internal-package reject "_test でない"
-mutated_case "1行ケース" one-line-case reject "複数行で書く"
-mutated_case "When直後のAnd" and-after-when reject "の後以外にある"
-mutated_case "行頭のAnd" and-at-line-start accept
-mutated_case "NOTE行に続く字下げ行（無視する）" note-lines-ignored accept
+mutated_case "同じ行に id と name があるケース" one-line-case accept
 mutated_case "Testと同じidを持つBenchmark（併合しない）" benchmark-not-merged accept
 mutated_case "被験体のidフィールド（ケースと見なさない）" sut-id-ignored accept
 mutated_case "エスケープした引用符を含むname" escaped-quote-name accept
@@ -180,6 +153,12 @@ if python3 "$BDD_CHECK" "$BDD_FIXTURE" "$BDD_DOC" >"$TMP_ROOT/bdd.out" 2>&1; the
   pass "check-bdd-coverage.py: 資料の各 BDD が宣言した資料のテストの id: か列挙にちょうど 1 回現れる"
 else
   cat "$TMP_ROOT/bdd.out"; fail "check-bdd-coverage.py: tests/bdd-coverage"
+fi
+if python3 "$BDD_CHECK" "$EXAMPLES" "$BDD_DOC" >"$TMP_ROOT/bdd-examples.out" 2>&1; then
+  pass "check-bdd-coverage.py: 実行可能な見本をモジュールのルートから照合"
+else
+  cat "$TMP_ROOT/bdd-examples.out"
+  fail "check-bdd-coverage.py: 実行可能な見本"
 fi
 bdd_mutated() {
   local label=$1 key=$2 expect=$3 needle=${4:-} dir="$TMP_ROOT/bdd-$2"
@@ -199,6 +178,40 @@ if key == "duplicate-across-packages":
     edit(usecase, '"5d2a90"', '"BDD-BK-001"')
 elif key == "missing":
     edit(domain, '"BDD-BK-003"', '"9e41b7"')
+elif key == "commented-case":
+    edit(domain, '{\n\t\t\tid:   "BDD-BK-003"', '/* {\n\t\t\tid:   "BDD-BK-003"')
+    edit(domain, 'Then: 貸出は生まれない`,\n\t\t},', 'Then: 貸出は生まれない`,\n\t\t}, */')
+elif key == "benchmark":
+    domain.write_text(domain.read_text() + """
+func BenchmarkBorrow(b *testing.B) {
+    tests := []struct { id, name, description string }{
+        {
+            id: "BDD-BK-003",
+            name: "ベンチマーク",
+            description: "測定用",
+        },
+    }
+    _ = tests
+}
+""")
+elif key == "raw-string":
+    domain.write_text(domain.read_text() + """
+const sample = `
+            id: "BDD-BK-003",
+            name: "表示例",
+// BDD の資料: fictitious.md
+`
+""")
+elif key == "fenced-example":
+    doc = root / "docs/lending/業務知識.md"
+    doc.write_text(doc.read_text() + "\n~~~~markdown\n## [BDD-BK-999] 記述例\n~~~\n~~~~\n")
+elif key == "invalid-heading":
+    doc = root / "docs/lending/業務知識.md"
+    doc.write_text(doc.read_text() + "\n## [BDD-BK-04] 桁不足\n")
+elif key == "changed-title":
+    edit(domain, 'name: "5冊借りている利用者は6冊目を借りられない"', 'name: "6冊目を借りられる"')
+elif key == "changed-description":
+    edit(domain, "Then: 貸出は生まれない", "Then: 貸出が生まれる")
 elif key == "no-declaration":
     edit(domain, "// BDD の資料: docs/lending/業務知識.md\n", "")
 elif key == "unknown-id":
@@ -230,7 +243,7 @@ PY
   if [ "$expect" = accept ]; then
     [ "$code" -eq 0 ] && pass "check-bdd-coverage.py が${label}を受理" || { cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否"; }
   elif [ "$code" -ne 1 ]; then
-    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード $code）"
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード ${code}）"
   elif [ -n "$needle" ] && ! rg -F "$needle" "$dir.out" >/dev/null; then
     cat "$dir.out"; fail "check-bdd-coverage.py が${label}を別の理由で拒否"
   else
@@ -239,6 +252,13 @@ PY
 }
 bdd_mutated "別の package の同じ BDD（主に担うテストが二つ）" duplicate-across-packages reject "か所に現れる"
 bdd_mutated "どこにも現れない BDD" missing reject "どのテストの id: にも"
+bdd_mutated "ブロックコメントにあるケース" commented-case reject "どのテストの id: にも"
+bdd_mutated "Benchmark の同じ BDD ID" benchmark accept
+bdd_mutated "文字列中の BDD ID と資料宣言" raw-string accept
+bdd_mutated "コードブロック内の BDD 見出し" fenced-example accept
+bdd_mutated "桁不足の BDD 見出し" invalid-heading reject "BDD 見出しの形式"
+bdd_mutated "資料から変えたケース名" changed-title reject "name が資料と一致しない"
+bdd_mutated "資料から変えた結果の記述" changed-description reject "description が資料と一致しない"
 bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"
 bdd_mutated "資料に無い ID" unknown-id reject "見出しに無い"
 bdd_mutated "id と列挙の両方に現れる BDD" both-id-and-list reject "か所に現れる"
@@ -274,7 +294,7 @@ PY
       cat "$dir.out"; fail "check-bdd-coverage.py が${label}を受理しない"
     fi
   elif [ "$code" -ne 1 ]; then
-    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード $code）"
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード ${code}）"
   elif ! rg -F "$needle" "$dir.out" >/dev/null; then
     cat "$dir.out"; fail "check-bdd-coverage.py が${label}を別の理由で拒否"
   else

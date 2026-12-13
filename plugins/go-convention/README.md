@@ -12,11 +12,6 @@
 - 「この RPC を実装し、本番と同じ組み立てを通して確かめて」なら `develop-handler`。
 - 「この外部エラーの分類と翻訳を定めて」なら `handle-errors`。
 
-似た依頼では、欲しい成果に応じて入口を選びます。
-
-- 「どの層に業務判断を置き、どの順に実装するか決めて」なら `development-convention`。
-- 「利用者の操作と結果の表示を React で実装して」なら `react-convention`。
-
 ## 何ができるか
 
 | 入口 | 受け取るもの | 返すもの |
@@ -29,24 +24,16 @@
 | [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、ドメインモデル、確定済みなら保存契約 | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル、物理設計、対象の保存単位 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
 | [`develop-query-service`](skills/develop-query-service/SKILL.md) | クエリデータモデル、物理設計、照会の窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
-| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・照会、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、照会のいずれか一つの実装と、配線・確定範囲のテスト |
-| [`develop-handler`](skills/develop-handler/SKILL.md) | 入口の公開契約、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、本番の組み立てを通す API テスト |
+| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・照会、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、照会のいずれか一つの実装と、手順・確定範囲のテスト |
+| [`develop-handler`](skills/develop-handler/SKILL.md) | 入口の公開契約、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
 層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装します。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合します。
 
-## 何をしないか
+## 対象の技術構成と入力
 
-業務の決まりやモデルの境界の設計は、それぞれ `bdd-discovery-and-formulation` と `domain-modeling` が扱います。
+対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成です。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使います。
 
-データベースの保証を成立させる物理設計は `rdb-design`、言語をまたいだ実装順や層の責務は `development-convention` が扱います。
-
-## ほかの plugin との関係
-
-業務知識、ドメインモデル、保存と照会のモデル、物理設計、API の公開契約を、対象の層が必要とする範囲で受け取ります。
-
-`verification-strategy` の公開契約は入口の実装に、`design-property-placement` が示す性質ごとの持ち場とテストは実装箇所と観測結果の確認に使えます。実装後はテスト結果を変更の検証へ渡せます。案件内の既存資料も入力にできます。
-
-各 plugin は個別に使えます。案件で揃えた資料も入力にでき、どの成果を次の仕事へ渡すかは案件側で決めます。
+業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果を採用済みの設計から受け取り、Go の型、依存、トランザクション、テストに写します。
 
 ## 導入
 
