@@ -45,7 +45,7 @@ func readFile(path string) (testFile, error) {
 		return result, err
 	}
 	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, path, source, parser.ParseComments|parser.SkipObjectResolution)
+	file, err := parser.ParseFile(files, path, source, parser.ParseComments)
 	if err != nil {
 		return result, err
 	}
@@ -75,19 +75,11 @@ func readFile(path string) (testFile, error) {
 		if !ok || !isTest(fn, testingName) {
 			continue
 		}
-		test := testFunction{Name: fn.Name.Name, Line: files.PositionFor(fn.Pos(), false).Line}
-		ast.Inspect(fn.Body, func(node ast.Node) bool {
-			if _, nested := node.(*ast.FuncLit); nested {
-				return false
-			}
-			literal, ok := node.(*ast.CompositeLit)
-			if ok && isCaseTable(literal) {
-				test.Cases = append(test.Cases, readCases(files, literal)...)
-				return false
-			}
-			return true
+		result.Tests = append(result.Tests, testFunction{
+			Name:  fn.Name.Name,
+			Line:  files.PositionFor(fn.Pos(), false).Line,
+			Cases: testCases(files, fn),
 		})
-		result.Tests = append(result.Tests, test)
 	}
 	return result, nil
 }
@@ -117,6 +109,89 @@ func isTest(fn *ast.FuncDecl, testingName string) bool {
 func isIdent(expr ast.Expr, name string) bool {
 	ident, ok := expr.(*ast.Ident)
 	return ok && ident.Name == name
+}
+
+func testCases(files *token.FileSet, fn *ast.FuncDecl) []testCase {
+	params := fn.Type.Params.List[0].Names
+	if len(params) == 0 || params[0].Obj == nil {
+		return nil
+	}
+	var cases []testCase
+	seen := make(map[*ast.CompositeLit]bool)
+	ast.Inspect(fn.Body, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.RangeStmt:
+			table := caseTableLiteral(node.X)
+			row, ok := node.Value.(*ast.Ident)
+			if table != nil && !seen[table] && ok && row.Obj != nil &&
+				isCaseTable(table) && runsCase(node.Body, params[0].Obj, row.Obj) {
+				cases = append(cases, readCases(files, table)...)
+				seen[table] = true
+			}
+		}
+		return true
+	})
+	return cases
+}
+
+// range が直接使うリテラルか、変数を宣言したときのリテラルを読む。
+func caseTableLiteral(expr ast.Expr) *ast.CompositeLit {
+	expr = ast.Unparen(expr)
+	if variable, ok := expr.(*ast.Ident); ok && variable.Obj != nil {
+		switch decl := variable.Obj.Decl.(type) {
+		case *ast.AssignStmt:
+			if len(decl.Lhs) == 1 && len(decl.Rhs) == 1 {
+				expr = ast.Unparen(decl.Rhs[0])
+			}
+		case *ast.ValueSpec:
+			if len(decl.Names) == 1 && len(decl.Values) == 1 {
+				expr = ast.Unparen(decl.Values[0])
+			}
+		}
+	}
+	table, _ := expr.(*ast.CompositeLit)
+	return table
+}
+
+func runsCase(body *ast.BlockStmt, test, row *ast.Object) bool {
+	found := false
+	ast.Inspect(body, func(node ast.Node) bool {
+		if _, nested := node.(*ast.FuncLit); nested || found {
+			return false
+		}
+		call, ok := node.(*ast.CallExpr)
+		if !ok || len(call.Args) != 2 {
+			return true
+		}
+		method, ok := call.Fun.(*ast.SelectorExpr)
+		if ok && method.Sel.Name == "Run" && refersTo(method.X, test) {
+			found = caseNameUsesRow(call.Args[0], row)
+		}
+		return !found
+	})
+	return found
+}
+
+func caseNameUsesRow(name ast.Expr, row *ast.Object) bool {
+	id, title := false, false
+	ast.Inspect(name, func(node ast.Node) bool {
+		if _, nested := node.(*ast.FuncLit); nested {
+			return false
+		}
+		if field, ok := node.(*ast.SelectorExpr); ok && refersTo(field.X, row) {
+			id = id || field.Sel.Name == "id"
+			title = title || field.Sel.Name == "name"
+		}
+		return !(id && title)
+	})
+	return id && title
+}
+
+func refersTo(expr ast.Expr, object *ast.Object) bool {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	return ok && ident.Obj == object
 }
 
 func isCaseTable(literal *ast.CompositeLit) bool {

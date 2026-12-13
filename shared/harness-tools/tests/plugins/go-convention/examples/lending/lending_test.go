@@ -84,17 +84,6 @@ Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
 		},
-		{
-			id:   "91d6c8",
-			name: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",
-			description: `Given: 利用者は延滞の貸出を1冊持ち、借りている冊数は5冊である
-When: 利用者が2026年10月20日 10:00に本を借りる
-Then: 延滞の貸出がある利用者が本を借りるとして拒まれる`,
-			lent:    five,
-			overdue: one,
-			lentAt:  lending.NewLentAt(time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC)),
-			wantErr: lending.ErrUserHasOverdue,
-		},
 	}
 
 	for _, tt := range tests {

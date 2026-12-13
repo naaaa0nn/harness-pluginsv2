@@ -42,7 +42,7 @@ internal/                  二つ以上の配備単位が使うもの
 
 `domain` は、標準ライブラリ、`crosscutting/errors`、`shared/vo` だけを import する。
 
-`repository` は、`domain`、`shared/vo`、`crosscutting`、DB の生成型を import し、usecase、query、handler を import しない。
+`repository` は実装するポートの持ち主に依存する。集約の永続化なら `domain`、手順のポートならその手順の `usecase` が持ち主である。契約の実装に用いる値オブジェクト、横断部品、DB の生成型にも依存できる。
 
 `usecase/command` は、`domain`、`shared/vo`、`crosscutting`（tx、errors、idgen）、自分が所有する外部の境界のポートを import する。`usecase/query` と `query` は import しない。コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集めるからである。
 
