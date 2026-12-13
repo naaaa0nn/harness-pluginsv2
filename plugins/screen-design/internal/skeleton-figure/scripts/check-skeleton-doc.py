@@ -4,17 +4,16 @@
 基準資料: 渡された Markdown の資料と、その資料が相対パスで指す画像と、動線の骨組みが `skeleton` 属性で指す画面の骨組み
 入力: 資料の絶対パス 1 つ
 合格述語:
-  1. 資料に Mermaid のコードブロック（```mermaid）が無い
-  2. 資料が指す相対パスの画像は、すべて実在するファイルである
-  3. 資料は `.drawio.svg` の図を一つ以上指し、どの図にも空でない代替テキストがある
-  4. 指した `.drawio.svg` は、svg 要素の content 属性に draw.io の定義（mxfile）を埋め込んでいる
-  5. 本文（コードの外）に書いた丸数字（①〜⑳）は、その段落の直前に置いた図の並びのどれかにある。図の番号は、丸数字を含む図形の文字か、
+  1. 資料が指す相対パスの画像は、すべて実在するファイルである
+  2. 資料は `.drawio.svg` の図を一つ以上指し、どの図にも空でない代替テキストがある
+  3. 指した `.drawio.svg` は、svg 要素の content 属性に draw.io の定義（mxfile）を埋め込んでいる
+  4. 本文（コードの外）に書いた丸数字（①〜⑳）は、同じ節で直前に置いた図の並びのどれかにある。図の番号は、丸数字を含む図形の文字か、
      ellipse の図形に書いた 1〜20 の数字である
-  6. 定義の中で `skeleton` 属性を持つ object は、図のディレクトリからの相対パスで実在する `.drawio.svg` を指し、
+  5. 定義の中で `skeleton` 属性を持つ object は、図のディレクトリからの相対パスで実在する `.drawio.svg` を指し、
      子の図形の style の `image=` が、指した図の今のバイト列の data URI（data:image/svg+xml,<base64>）と一致する
 失敗時の診断: 違反した図のパスか行と理由
-正例: test-package.py の、番号付きの画面の骨組みと、それを今の中身で取り込んだ図を指す資料
-反例: Mermaid のブロック、実在しない図、代替テキストが空の図、定義を埋め込まない svg、図を一つも指さない資料、
+正例: 番号付きの画面の骨組みと、それを今の中身で取り込んだ図を指す資料
+反例: 実在しない図、代替テキストが空の図、定義を埋め込まない svg、図を一つも指さない資料、
   図に無い番号を本文が指す資料、元の画面の骨組みを直した後に取り込み直していない図
 意味評価として残す範囲: 番号が指す要素と本文の説明が合っているか、課題と動線が議論に足りるか、置く理由と置かない理由の質、状態の分け方、図と本文の番号の対応、
   図の重なりと読みやすさ、どの画面のどの状態を動線に取り込むか
@@ -32,6 +31,7 @@ import zlib
 from skeleton_assets import IMAGE, data_uri, definition, image_links, imports, markdown_lines, relative_path, source_figure, vertex
 
 CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'
+HEADING = re.compile(r'^ {0,3}#{1,6}(?:[ \t]|$)')
 
 
 def markers(mxfile):
@@ -64,9 +64,10 @@ def check(document):
     text = document.read_text(encoding='utf-8')
     figures = 0
     current, after_figure = set(), False
-    for number, line, language in markdown_lines(text):
-        if re.match(r'mermaid\b', language):
-            problems.append(f'{document}:{number}: Mermaid は使わない')
+    for number, line in markdown_lines(text):
+        if HEADING.match(line):
+            current, after_figure = set(), False
+            continue
         images = list(image_links(line))
         if images:
             if not after_figure:

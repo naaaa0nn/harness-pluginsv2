@@ -7,7 +7,9 @@ from urllib.parse import unquote
 import xml.etree.ElementTree as ET
 import zlib
 
-IMAGE = re.compile(r'!\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)')
+LINK = r'\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)'
+IMAGE = re.compile('!' + LINK)
+INLINE_LINK = re.compile(LINK)
 FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})\s*(.*)$')
 PREFIX = 'data:image/svg+xml,'
 
@@ -15,6 +17,11 @@ PREFIX = 'data:image/svg+xml,'
 def image_links(line):
     for match in IMAGE.finditer(line):
         yield match[1], match[2] or match[3]
+
+
+def links(line):
+    for match in INLINE_LINK.finditer(line):
+        yield match[2] or match[3]
 
 
 def markdown_lines(text):
@@ -26,9 +33,8 @@ def markdown_lines(text):
                 fence = None
         elif match:
             fence = match[1]
-            yield number, '', match[2]
         else:
-            yield number, re.sub(r'`+[^`]+`+', '', line), ''
+            yield number, re.sub(r'`+[^`]+`+', '', line)
 
 
 def relative_path(document, link):
