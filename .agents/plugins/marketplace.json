@@ -93,7 +93,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "5.3.1"
+      "version": "5.4.0"
     },
     {
       "name": "product-planning",
@@ -106,7 +106,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.0.0"
+      "version": "7.1.0"
     },
     {
       "name": "pull-request",
@@ -158,7 +158,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "security-design",
@@ -184,7 +184,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "2.7.0"
+      "version": "2.8.0"
     },
     {
       "name": "system-design",
@@ -197,7 +197,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "6.2.0"
+      "version": "6.3.0"
     },
     {
       "name": "verification-strategy",

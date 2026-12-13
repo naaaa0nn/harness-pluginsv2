@@ -44,14 +44,14 @@
     {
       "name": "grill",
       "source": "./plugins/grill",
-      "description": "答えで成果が変わる問いだけを推奨と理由を添えて1問ずつ確かめ、前提、決定、未決を返す",
-      "version": "5.3.1"
+      "description": "設計や方針を詰める対話で、成果を変える未決を一問ずつ利用者に確かめ、根拠付きの前提、決定、未決を返す",
+      "version": "5.4.0"
     },
     {
       "name": "product-planning",
       "source": "./plugins/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
-      "version": "7.0.0"
+      "version": "7.1.0"
     },
     {
       "name": "pull-request",
@@ -74,8 +74,8 @@
     {
       "name": "screen-design",
       "source": "./plugins/screen-design",
-      "description": "利用者の課題をどの動線で解くかを、画面の骨組みと、それを取り込んで動線を重ねた図で見せ、UI と UX を議論する資料を作る",
-      "version": "1.1.0"
+      "description": "状態ごとの画面の骨組みと、既存の図や画像から目的への動線を示す UX 資料を作る",
+      "version": "1.2.0"
     },
     {
       "name": "security-design",
@@ -87,13 +87,13 @@
       "name": "skill-authoring",
       "source": "./plugins/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
-      "version": "2.7.0"
+      "version": "2.8.0"
     },
     {
       "name": "system-design",
       "source": "./plugins/system-design",
-      "description": "要件と非機能要件の資料を書く discover-requirements と、構成図つきのインフラ構成の資料を書く design-cloud-architecture の二つの skill を提供する",
-      "version": "6.2.0"
+      "description": "要件、非機能要件、指定されたクラウド内の構成を、それぞれ独立した入口で資料にする",
+      "version": "6.3.0"
     },
     {
       "name": "verification-strategy",

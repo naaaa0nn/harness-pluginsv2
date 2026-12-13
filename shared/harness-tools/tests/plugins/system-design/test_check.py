@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[5]
 SKILLS = ROOT / "plugins/system-design/skills"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REQUIREMENTS = SKILLS / "discover-requirements/scripts/check.py"
+QUALITY = SKILLS.parent / "scripts/document.py"
 ARCHITECTURE = SKILLS / "design-cloud-architecture/scripts/architecture.py"
 
 
@@ -21,7 +22,7 @@ class CheckTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="system-design-check-")
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        self.root = Path(temporary.name).resolve()
         shutil.copytree(FIXTURES, self.root, dirs_exist_ok=True)
 
     def run_script(self, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -47,7 +48,7 @@ class CheckTests(unittest.TestCase):
         return (str(REQUIREMENTS), str(self.root / "requirements-discovery.md"))
 
     def nfr(self) -> tuple[str, str]:
-        return (str(REQUIREMENTS), str(self.root / "non-functional-requirements.md"))
+        return (str(QUALITY), str(self.root / "non-functional-requirements.md"))
 
     def architecture(self) -> tuple[str, str]:
         return (str(ARCHITECTURE), str(self.root / "cloud-architecture.md"))
@@ -61,13 +62,11 @@ class CheckTests(unittest.TestCase):
         self.edit("cloud-architecture.md", "\n![構成図", "\n<!-- 執筆指示 -->\n![構成図")
         self.assert_pass(*self.architecture())
 
-    def test_missing_h1(self):
-        self.edit("requirements-discovery.md", "# 会議室", "会議室")
-        self.assert_fail("H1", *self.requirements())
-
-    def test_missing_opening(self):
-        self.edit("requirements-discovery.md", "社員が空いている会議室を一件予約し、予約したことをその場で確かめられるようにする。今回作るのは予約と取り消しで、通知の経路は後で決める。\n", "")
-        self.assert_fail("本文が無い", *self.requirements())
+    def test_prose_and_heading_layout_are_reviewed_by_the_reader(self):
+        fixture = self.root / "cloud-architecture.md"
+        diagram = next(line for line in fixture.read_text().splitlines() if line.startswith("!["))
+        fixture.write_text(f"{diagram}\n\n~~~markdown\n## 見出しの例\n~~~\n", encoding="utf-8")
+        self.assert_pass(*self.architecture())
 
     def test_missing_diagram_file(self):
         (self.root / "cloud-architecture.assets/infrastructure.drawio.svg").unlink()
@@ -86,6 +85,54 @@ class CheckTests(unittest.TestCase):
         shutil.copy(self.root / "cloud-architecture.assets/infrastructure.drawio.svg", self.root / "flow.drawio.svg")
         self.edit("requirements-discovery.md", "## 前提にする制約", "![予約の流れ](flow.drawio.svg)\n\n## 前提にする制約")
         self.assert_fail(".assets/ に無い", *self.requirements())
+
+    def test_remote_image_cannot_supply_the_architecture(self):
+        self.edit("cloud-architecture.md", "](cloud-architecture.assets/infrastructure.drawio.svg)",
+                  "](https://example.invalid/infrastructure.drawio.svg)")
+        self.assert_fail("構成図", *self.architecture())
+
+    def test_absolute_image_path_is_not_portable(self):
+        image = self.root / "cloud-architecture.assets/infrastructure.drawio.svg"
+        self.edit("cloud-architecture.md", "](cloud-architecture.assets/infrastructure.drawio.svg)", f"]({image})")
+        self.assert_fail("相対パス", *self.architecture())
+
+    def test_svg_comment_and_empty_definition_are_not_editable(self):
+        image = self.root / "cloud-architecture.assets/infrastructure.drawio.svg"
+        empty_graph = '&lt;mxfile&gt;&lt;diagram&gt;&lt;mxGraphModel&gt;&lt;root&gt;&lt;mxCell id=&quot;0&quot;/&gt;&lt;/root&gt;&lt;/mxGraphModel&gt;&lt;/diagram&gt;&lt;/mxfile&gt;'
+        for svg in ('<svg><!-- mxfile --></svg>', '<svg content="&lt;mxfile/&gt;"/>', f'<svg content="{empty_graph}"/>'):
+            with self.subTest(svg=svg):
+                image.write_text(svg, encoding="utf-8")
+                self.assert_fail("draw.io の定義", *self.architecture())
+
+    def test_example_images_are_ignored(self):
+        self.edit("requirements-discovery.md", "## 前提にする制約",
+                  "````markdown\n```\n![例](missing.svg)\n```\n````\n\n## 前提にする制約")
+        self.assert_pass(*self.requirements())
+
+    def test_mermaid_is_allowed_alongside_an_editable_architecture(self):
+        self.edit("cloud-architecture.md", "## 障害時の振る舞い",
+                  "```mermaid\nflowchart TD\n  A --> B\n```\n\n## 障害時の振る舞い")
+        self.assert_pass(*self.architecture())
+
+    def test_alternate_spelling_and_image_link_syntax_are_accepted(self):
+        self.edit("cloud-architecture.md", "# 会議室の予約サービスのインフラ構成", "# クラウド上の配置")
+        self.edit("cloud-architecture.md", "](cloud-architecture.assets/infrastructure.drawio.svg)",
+                  '](<cloud-architecture.assets/infrastructure.drawio.svg> "構成")')
+        self.edit("cloud-architecture.md", "## この構成を選んだ理由", "## 採用根拠")
+        self.assert_pass(*self.architecture())
+
+    def test_unreadable_image_link_in_angle_brackets_is_rejected(self):
+        self.edit("requirements-discovery.md", "## 前提にする制約",
+                  '![図](<所在不明の 図.svg> "説明")\n\n## 前提にする制約')
+        self.assert_fail("図のファイルが無い", *self.requirements())
+
+    def test_hidden_or_fenced_architecture_does_not_supply_the_required_image(self):
+        image = "![図](cloud-architecture.assets/infrastructure.drawio.svg)"
+        file = self.root / "cloud-architecture.md"
+        for hidden in (f"<!-- {image} -->", f"~~~markdown\n{image}\n~~~", f"`{image}`"):
+            with self.subTest(hidden=hidden):
+                file.write_text(f"# 構成\n\n{hidden}\n\n概要\n\n## 節\n", encoding="utf-8")
+                self.assert_fail("構成図", *self.architecture())
 
     def test_missing_argument(self):
         self.assert_fail("usage", str(REQUIREMENTS))
