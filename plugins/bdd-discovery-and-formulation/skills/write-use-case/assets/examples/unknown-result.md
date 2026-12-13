@@ -54,6 +54,8 @@ Then: 倉庫担当者は荷物Cを引き渡せないと分かる。M-103の受�
 
 明細を確定して送る前に止まっても、倉庫担当者は残った `M-103` で結果を照会できる。運送会社が受領した後に応答が消えた場合も同じ番号を使う。確定結果が分からなければ引渡しを保留する。[BDD-BC-004](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-bc-004-送信前に停止しても元の明細を確認の対象にできる)
 
+`M-101` の受付を `M-103` に記録するよう求めても、倉庫担当者には記録要求の拒否と理由が返る。荷物Cの引渡しは保留したまま、元の `M-103` で確認を続けられる。[BDD-BK-005](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-bk-005-別明細への回答を使った記録要求を拒む)
+
 ## 照合・決定待ち
 
 未決。照会が不明だったときに安全に送信を再開できる条件と、確定回答が後から訂正された場合の引渡しへの影響は、運送会社と倉庫の合意を待つ。[確認結果が不明なときの送信再開](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#確認結果が不明なときの送信再開)・[訂正された回答の効力](../../../write-business-collaboration/assets/examples/response-identity.md#訂正された回答の効力)
