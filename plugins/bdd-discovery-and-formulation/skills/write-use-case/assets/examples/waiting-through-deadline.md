@@ -8,7 +8,7 @@
 
 ## 場面
 
-田中が2026年6月1日に提出した P-0001 を追う。課長が期限内に承認した場面と、期限まで判断がない場合を比べる。[BDD-BK-002](../../../write-business-knowledge/assets/examples/deadline-obligation.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/deadline-obligation.md)
+田中が2026年6月1日に提出した P-0001 を追う。表は各時点までに課長・部長の判断がなく、部長の承認期限を求められる場合を示す。[BDD-BK-002](../../../write-business-knowledge/assets/examples/deadline-obligation.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/deadline-obligation.md)
 
 | 確認する時点 | 申請者が確かめられること |
 |---|---|
