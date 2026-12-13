@@ -1,35 +1,20 @@
 # verification-strategy
 
-**守りたい結果ごとに、どの境界で何を確かめ、どんな証拠で変更を判断するかを設計・評価する plugin です。**
+**検証戦略を設計し、変更の受入に必要な証拠を決め、対象版の証拠から引き渡しを判断します。**
 
-## どういう時に使うか
+今後の変更に共通する基準は `design-verification-strategy` で決めます。今回の変更を受け入れるために必要な証拠は `design-change-verification` で決めます。試験や運用の記録から引き渡しを判断する仕事は `verify-change` が扱います。
 
-プロジェクト全体の検証を決める依頼と、一つの変更の完了条件を決める依頼では入口が異なります。実装が終わった後は、期待する検証と実際に取れた証拠を突き合わせます。
-
-- 「設計から運用まで、どこで何を確かめるか整理して」なら `design-verification-strategy`。
-- 「この機能を実装する前に、変更を受け入れる証拠を決めて」なら `design-change-verification`。
-- 「この業務が外に公開する操作と、呼び手が出会う結果を具体例にして」なら `design-api-test-scenarios`。
-- 「実構成でしか確かめられない重要な利用経路を選んで」なら `design-e2e-test-scenarios`。
-- 「この決まりを実装のどこで守り、どのテストで確認するか決めて」なら `design-property-placement`。
-- 「自動テストの後に何を探索するか決めて」なら `plan-exploratory-testing`。「いまの証拠で変更を十分に検証したか確認して」なら `verify-change`。
-
-## 何ができるか
+## 依頼できる成果
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
-| [`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) | 対象リポジトリ、守る結果と制約、既存の設計・検査の証拠 | 仕様設計から運用までの検証戦略、検証手法と範囲、機械で強制する条件 |
-| [`design-change-verification`](skills/design-change-verification/SKILL.md) | 対象リポジトリ、変更の目的・範囲・合意、あれば全体戦略 | 今回の変更で確かめる性質、検証する境界と手法、完了を判断する証拠 |
+| [`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) | 対象プロジェクト、守る結果と制約、既存の設計・検査・運用の根拠 | 次の判断までに揃える証拠と、繰り返し使う検証の分担 |
+| [`design-change-verification`](skills/design-change-verification/SKILL.md) | 変更の目的・範囲・合意、あれば全体戦略 | 今回の受入判断に必要な条件と証拠、追加の回帰確認の提案 |
 | [`design-api-test-scenarios`](skills/design-api-test-scenarios/SKILL.md) | 対象業務と変更範囲、業務の根拠、対象リポジトリと保存先 | 公開する操作、入力・出力・結果と再送の契約、具体値で確かめる API テストシナリオ |
-| [`design-e2e-test-scenarios`](skills/design-e2e-test-scenarios/SKILL.md) | 重要な価値経路、対象リポジトリと変更範囲、保存先 | 実構成で接続から完了まで確かめる少数の E2E シナリオと、下位で担う項目 |
-| [`plan-exploratory-testing`](skills/plan-exploratory-testing/SKILL.md) | 変更・機能・リリースの範囲、変更差分と検証証拠、保存先 | 探索する目標と残るリスク、発見を再現と回帰テストへ引き継ぐ計画 |
-| [`design-property-placement`](skills/design-property-placement/SKILL.md) | 保証したい性質の出典、設計・モデル・既存テストの根拠、保存先 | 性質ごとに実装で守る持ち場の種類と名前、確かめるテストを対応付けた資料 |
-| [`verify-change`](skills/verify-change/SKILL.md) | 守る性質と破れる具体例、変更差分、想定した検証と実績。あれば運用の記録 | 性質ごとに一致・不一致・未確認の根拠を示す評価レポート |
-
-入口のテストは呼び手が観測できる結果を扱います。全体を動かす試験（E2E）には、部品の試験だけでは分からない接続や目的達成を残します。
-
-## 判断を返す先
-
-業務上の約束が決まらない場合は、その判断の持ち主に返します。業務の具体例、設計、モデルの検証結果、実行記録を根拠に、何を確かめ、どの証拠で判定するかを決めます。
+| [`design-e2e-test-scenarios`](skills/design-e2e-test-scenarios/SKILL.md) | 重要な利用経路、対象リポジトリと変更範囲、保存先 | 実構成で接続を通し、利用者が得る結果で完了を判定する E2E シナリオ |
+| [`plan-exploratory-testing`](skills/plan-exploratory-testing/SKILL.md) | 変更・機能・リリースの範囲、既存の検証証拠と使える時間・環境、保存先 | 次に探る未知と、発見を再現と回帰確認へ渡す計画 |
+| [`design-property-placement`](skills/design-property-placement/SKILL.md) | 保証したい性質の出典、設計・モデル・既存テストの根拠、保存先 | 性質ごとに、実装で守る境界と確かめるテストを対応付けた資料 |
+| [`verify-change`](skills/verify-change/SKILL.md) | 対象の変更・版・環境、合意した条件、試験や運用の記録 | 引き渡しを進める、止める、保留する判断と根拠 |
 
 ## 導入
 
