@@ -33,7 +33,7 @@ unverified() {
   local name=$1; shift
   local output status
   output=$(python3 "$checker" "$@" 2>&1); status=$?
-  if [ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null; then pass "$name"; else fail "${name}（exit ${status}）"; fi
+  if [ "$status" -eq 0 ] && python3 "$TEST_DIR/assert-unverified.py" "$work/k/無い/business-knowledge.md" <<< "$output"; then pass "$name"; else fail "${name}（exit ${status}）"; fi
 }
 edit() { perl -0pi -e "$2" "$1"; }
 
@@ -65,7 +65,7 @@ fresh; edit "$owner" 's/^\| 予約している、取り消した \| 利用者 \|
 fresh; edit "$owner" 's/^### 予約している（Active）$/### 予約している/m'; accepts "英名を添えない状態の名前でも表から引ける" check "$owner"
 fresh; edit "$user" 's#\.\./予約/business-knowledge\.md#../無い/business-knowledge.md#g'; unverified "前提のリンク先が無ければ未確認として通す" check-set "$user"
 fresh; edit "$owner" 's/^### 利用者$/### 予約/m; s/利用者、一部屋一日一件/予約、一部屋一日一件/'; accepts "前提の同じ名前は二つの資料の照合に数えない" check-set "$owner"
-fresh; accepts "check は前提のリンク先を照合しない" check "$user"
+fresh; accepts "check は実在する前提資料を参照できる" check "$user"
 
 # 目的・各章の内容と見出し
 fresh; edit "$owner" 's/^(# 業務の目的 — 誰のために何を守るか？\n\n)[^\n]+/$1/m'; rejects "空の目的を拒否" "「業務の目的」の本文がない" check "$owner"

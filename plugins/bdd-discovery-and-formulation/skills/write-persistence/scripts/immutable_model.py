@@ -17,7 +17,7 @@
   性質は 業務 か 技術 で、リソース系はイベント列を選ばない。イベント系の保存表現はイベント列とする。
   資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、イベント系の名前が _events で終わることと、次の基底イベント規約を検査する。
   業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは version の列を持ち、関係の表で
-  リソース系・業務のテーブルと結ばれる。業務の詳細イベントがあれば基底イベントもある。
+  リソース系・業務のテーブルと結ばれる。業務の各詳細イベントは、関係の表で対応する基底イベントと結ばれる。
   参照したテーブルは、持ち主の資料があれば、持ち主がそのテーブルを分類し、読む列が持ち主の列の表に含まれる。
   持ち主の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。持ち主の資料の欄が「範囲の外: [持ち主の資料の名前](パスかURL)」の参照は、
   置かれない持ち主の宣言なので照合せず、未確認にも数えない。テーブル名が「未定」なら読む列も「未定」である。
@@ -25,9 +25,10 @@
   基底イベント規約を宣言した資料では、同じ基底イベントに結ばれた業務リソースと詳細イベントに、キーでない同名の列があれば警告を出す。
   残りの引数の資料そのものの違反は判定しない。
   分類表で性質「業務」のテーブルがあれば対応の表は一つ、全テーブルが技術なら任意。
-  対応の表を置いた場合、その見出し行が「業務知識のBDD | この資料のBDD」で、各行の左は BDD-BK-<3桁以上の番号>。
+  対応の表を置いた場合、その見出し行が「業務知識のBDD | この資料のBDD」で、各行の左は業務知識へのリンクと BDD-BK の資料内 ID。リンク先を読めれば ID の実在を照合する。
   右は BDD-CDM-<3桁以上の番号> を「、」で区切ったもの・対象外・クエリデータモデルのいずれかである。
   この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
+  gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   いずれも宣言（表の値、テーブルと列の名前）から一意に決まることだけを見る。列の名前の語尾（_at など）から、
   その列が時点かどうかは判定しない。列の型は製品の型を物理設計が決めるので、判定しない。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"}、警告は {"warning", "detail", "howto"} で出し、最後に
@@ -42,8 +43,7 @@
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
   status と current_version が必要か、持つなら本当に状態とバージョンを表すか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
-  技術処理にどの出来事が要るか、図の中身が列の表と関係の表に食い違わないか、資料間の意味の整合。対応の表で指した
-  業務知識側の ID が実在するかは、この検査では照合しない。
+  技術処理にどの出来事が要るか、図の中身が列の表と関係の表に食い違わないか、資料間の意味の整合。
 """
 
 from __future__ import annotations
@@ -53,6 +53,22 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+from bdd_format import (
+    LINK as BDD_LINK,
+    TABLE_LABEL,
+    bdd_key,
+    document_bdd_counts,
+    example_table,
+    heading_pattern,
+    local_reference,
+    number_problem,
+    scenario_step_problem,
+    scenarios,
+    split_fences,
+)
 
 
 REQUIRED_HEADERS = ["系列", "性質", "論理テーブル", "保存表現", "根拠"]
@@ -97,16 +113,7 @@ def split_cells(line: str) -> list[str]:
 
 
 def prose_lines(lines: list[str]) -> list[tuple[int, str]]:
-    """コードブロックの外の行を (行番号, 行) で返す。"""
-    result: list[tuple[int, str]] = []
-    in_code = False
-    for number, line in enumerate(lines):
-        if line.strip().startswith("```"):
-            in_code = not in_code
-            continue
-        if not in_code:
-            result.append((number, line))
-    return result
+    return split_fences(lines)[0]
 
 
 def table_rows(prose: list[tuple[int, str]], headers: list[str]) -> list[list[tuple[int, list[str]]]]:
@@ -317,34 +324,67 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         if not occurred:
             problems.append(Problem(f"{prefix}.{OCCURRED_AT}", f"{OCCURRED_AT} の列が無い", f"出来事が起きた時点を {OCCURRED_AT} として置く"))
 
-    business_details = [n for n, r in classification.items() if r["系列"] == "イベント系" and r["性質"] == "業務" and n.endswith("_events") and not n.endswith("_base_events")]
-    business_bases = [n for n, r in classification.items() if r["系列"] == "イベント系" and r["性質"] == "業務" and n.endswith("_base_events")]
-    if base_events and business_details and not business_bases:
-        problems.append(Problem(f"{label}.base_events", f"詳細イベント {business_details} に対応する基底イベントが無い", "<対象>_base_events を置き、詳細イベントの主キーを基底イベントの識別子にする"))
+    if base_events:
+        business_events = {
+            name for name, row in classification.items()
+            if row["系列"] == "イベント系" and row["性質"] == "業務" and name.endswith("_events")
+        }
+        business_bases = {name for name in business_events if name.endswith("_base_events")}
+        for detail in sorted(business_events - business_bases):
+            if not related.get(detail, set()) & business_bases:
+                problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "関係の表で詳細イベントと対応する業務の基底イベントを結ぶ"))
 
 
 MAPPING_HEADERS = ["業務知識のBDD", "この資料のBDD"]
-BK_ID = re.compile(r"BDD-BK-([0-9]{3,})")
-CDM_ID = re.compile(r"BDD-CDM-[0-9]{3,}")
-BDD_HEADING_START = re.compile(r"^#{1,6}\s+\[BDD-")
-BDD_HEADING = re.compile(rf"^###\s+\[({CDM_ID.pattern})\]\s+\S")
+BDD_HEADING = heading_pattern("CDM", 3)
 
 
-def check_bdd_headings(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> set[str]:
-    own: set[str] = set()
-    for number, line in prose:
-        if not BDD_HEADING_START.match(line):
-            continue
+def check_bdd_tables(where, section, model, problems):
+    lines = [line.strip() for _, line in section]
+    before = [index for index, line in enumerate(lines) if line == "**Before**"]
+    after = [index for index, line in enumerate(lines) if line == "**After**"]
+    if len(before) != 1:
+        problems.append(Problem(f"{where}.Before", "Before が一つ必要", "変更前のデータを Before に置く"))
+    if len(after) != 1:
+        problems.append(Problem(f"{where}.After", "After が一つ必要", "変更後のデータを After に置く"))
+    if len(before) != 1 or len(after) != 1:
+        return
+    if before[0] >= after[0]:
+        problems.append(Problem(f"{where}.After", "After が Before より前にある", "Before、After の順に置く"))
+        return
+
+    groups = []
+    for phase, block in (("Before", lines[before[0] + 1:after[0]]), ("After", lines[after[0] + 1:])):
+        tables = []
+        for index, line in enumerate(block):
+            if table := TABLE_LABEL.fullmatch(line):
+                name = table[1]
+                snapshot = example_table(block[index + 1:])
+                expected = columns_of(model, name)
+                if not expected or expected == [PENDING] or snapshot is None or set(snapshot[0]) != set(expected):
+                    problems.append(Problem(f"{where}.{phase}.{name}", "表の構造または列がテーブル定義と一致しない", "定義の全列か参照する全列を見出しにし、区切り行と値の行を置く"))
+                tables.append(name)
+        if not tables or len(set(tables)) != len(tables):
+            problems.append(Problem(f"{where}.{phase}", "テーブルが無いか同じテーブルが二つある", "比較する各テーブルを一度ずつ置く"))
+        groups.append(tables)
+    if groups[0] != groups[1]:
+        problems.append(Problem(f"{where}.After", "Before と After のテーブルの並びが異なる", "同じテーブルを同じ順に置く"))
+
+
+def check_bdds(label, prose, fences, model, problems):
+    numbers = {}
+    for number, line, section, blocks in scenarios(prose, fences):
         where = f"{label}.line[{number + 1}]"
         heading = BDD_HEADING.match(line)
         if not heading:
             problems.append(Problem(where, "BDD の見出しが「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の形ではない", "BDD-CDM- に続けて3桁以上の番号を置く"))
             continue
-        bdd_id = heading.group(1)
-        if bdd_id in own:
-            problems.append(Problem(where, f"{bdd_id} が資料の中で重複している", "BDD の番号を資料の中で一意にする"))
-        own.add(bdd_id)
-    return own
+        if issue := number_problem(heading[1], numbers, number + 1, "CDM"):
+            problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
+        if issue := scenario_step_problem(blocks):
+            problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に各一行で書く"))
+        check_bdd_tables(where, section, model, problems)
+    return numbers
 
 
 def find_copies(model: Model) -> list[dict]:
@@ -366,39 +406,48 @@ def find_copies(model: Model) -> list[dict]:
     return warnings
 
 
-def check_mapping(label: str, prose: list[tuple[int, str]], own: set[str], words: set[str], problems: list[Problem]) -> None:
-    """業務知識のBDDとの対応の表があれば、欄の形と、指したこの資料のBDDが実在するかを見る。"""
-    starts = [i for i, (_, line) in enumerate(prose) if line.lstrip().startswith("|") and [c.strip() for c in line.strip().strip("|").split("|")] == MAPPING_HEADERS]
-    if not starts:
+def check_mapping(path, prose, own, problems, unverified, *, required):
+    tables = table_rows(prose, MAPPING_HEADERS)
+    if not tables and not required:
         return
-    if len(starts) != 1:
-        problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(MAPPING_HEADERS)} |』の対応の表が{len(starts)}個ある", "業務知識のBDDとの対応の表は置くなら一つだけにする"))
+    if len(tables) != 1:
+        problems.append(Problem(f"{path}.mapping", f"業務知識とのBDD対応表が{len(tables)}個ある", "業務上の保存を扱う資料では対応表を一つ置く"))
         return
-    seen: set[int] = set()
-    for number, line in prose[starts[0] + 2:]:
-        if not line.lstrip().startswith("|"):
-            break
-        row = [c.strip() for c in line.strip().strip("|").split("|")]
-        where = f"{label}.mapping.line[{number + 1}]"
+    seen = set()
+    sources = {}
+    words = {"対象外", "クエリデータモデル", "要照合", "未決", "未着手"}
+    for number, row in tables[0]:
+        where = f"{path}.mapping.line[{number + 1}]"
         if len(row) != 2:
             problems.append(Problem(where, "対応の行が2列になっていない", "業務知識の参照と、この資料のBDDの欄を置く"))
             continue
-        source = BK_ID.fullmatch(row[0])
-        if source is None or int(source.group(1)) == 0:
-            problems.append(Problem(where, "対応の行の業務知識の参照が許された形ではない", "参照先の BDD-BK-<3桁以上の番号> を書く"))
+        link = BDD_LINK.fullmatch(row[0])
+        source = bdd_key(link[1], "BK") if link else None
+        target = local_reference(path, link[2]) if link else None
+        if source is None or target is None:
+            problems.append(Problem(where, "対応の行の業務知識の参照が許された形ではない", "左欄を [BDD-BK-<番号>](業務知識への相対パス) とする"))
             continue
-        source_number = int(source.group(1))
-        if source_number in seen:
-            problems.append(Problem(where, f"業務知識の {row[0]} が二行ある", "同じ参照は一行だけに置く"))
-        seen.add(source_number)
+        reference = (target, source)
+        if reference in seen:
+            problems.append(Problem(where, f"業務知識の {link[1]} が二行ある", "同じ資料の同じIDは一行だけに置く"))
+        else:
+            seen.add(reference)
+            ids = document_bdd_counts(target, sources)
+            if ids is None:
+                unverified.append({"unverified": str(target), "detail": f"{link[1]} を照合する業務知識が読めない"})
+            elif source not in ids:
+                problems.append(Problem(where, f"参照した業務知識に {link[1]} が無い", "リンク先の資料にある BDD の番号を書く"))
+            elif ids[source] > 1:
+                problems.append(Problem(where, f"参照した業務知識で {link[1]} が重複している", "資料内の番号を一意にする"))
         if row[1] in words:
             continue
         targets = [target.strip() for target in row[1].split("、")]
-        if not all(CDM_ID.fullmatch(target) for target in targets):
+        keys = [bdd_key(target, "CDM") for target in targets]
+        if None in keys:
             problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-CDM-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
             continue
-        for target in targets:
-            if target not in own:
+        for target, key in zip(targets, keys):
+            if key not in own:
                 problems.append(Problem(where, f"この資料に {target} が無い", "この資料にある BDD の番号を書く"))
 
 
@@ -436,11 +485,10 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models: dict[Path, Model | None] = {}
     model = read_model(label, texts[subject], problems)
     models[subject] = model
-    prose = prose_lines(texts[subject].splitlines())
-    if any(row["性質"] == "業務" for row in model.classification.values()) and not any(line.strip() == "| 業務知識のBDD | この資料のBDD |" for _, line in prose):
-        problems.append(Problem(f"{label}.mapping", "業務の資料にBDD対応表が無い", "業務知識のBDDとの対応の表を置く"))
-    own_bdd = check_bdd_headings(label, prose, problems)
-    check_mapping(label, prose, own_bdd, {"対象外", "クエリデータモデル"}, problems)
+    prose, fences = split_fences(texts[subject].splitlines())
+    own_bdd = check_bdds(label, prose, fences, model, problems)
+    required = any(row["性質"] == "業務" for row in model.classification.values())
+    check_mapping(subject, prose, own_bdd, problems, unverified, required=required)
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
     check_figures(label, subject, texts[subject].splitlines(), problems)
@@ -479,6 +527,7 @@ def main() -> int:
         print(json.dumps({"status": "ng" if problems else "ok", "subject": str(paths[0]), "problems": len(problems), "unverified": len(unverified), "warnings": len(warnings)}, ensure_ascii=False))
         return 1 if problems else 0
     total = 0
+    unverified_count = 0
     for subject in paths:
         problems, unverified, warnings = judge(subject, paths, texts)
         for problem in problems:
@@ -488,7 +537,8 @@ def main() -> int:
         for item in warnings:
             print(json.dumps(item, ensure_ascii=False))
         total += len(problems)
-    print(json.dumps({"status": "ng" if total else "ok", "documents": len(paths), "problems": total}, ensure_ascii=False))
+        unverified_count += len(unverified)
+    print(json.dumps({"status": "ng" if total else "ok", "documents": len(paths), "problems": total, "unverified": unverified_count}, ensure_ascii=False))
     return 1 if total else 0
 
 

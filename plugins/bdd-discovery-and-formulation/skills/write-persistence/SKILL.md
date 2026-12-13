@@ -15,6 +15,6 @@ description: 確定した保存事実、論理表、確定範囲を、変更前�
 
 ## 論理表と BDD の書式
 
-資料の書式や検査は呼び手の指定に従う。同梱の書式を使う場合は[テンプレート](assets/templates/command-data-model.md)と[見本](assets/examples/command-data-model.example.md)を参照する。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
+依頼元が資料の書式や検査を指定している場合は、その指定を優先する。同梱の書式を使う場合は[テンプレート](assets/templates/command-data-model.md)と[見本](assets/examples/command-data-model.example.md)を参照する。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD の ID は `BDD-CDM-001` から資料ごとに3桁以上の番号で付ける。改訂では既存の番号を保ち、取り除いた番号は使い回さない。保存後は採用する構造検査を通す。同梱の検査には `scripts/immutable_model.py` に `check <資料の絶対パス>` を渡す。物理設計への申し送りには、保存の保証を実現するために必要な条件を記す。
+同梱書式の BDD の ID は `BDD-CDM` の種別を使う。[採番と図の共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)を参照する。保存後は採用する構造検査を通す。同梱の検査には `scripts/immutable_model.py` に `check <資料の絶対パス>` を渡す。物理設計への申し送りには、保存の保証を実現するために必要な条件を記す。

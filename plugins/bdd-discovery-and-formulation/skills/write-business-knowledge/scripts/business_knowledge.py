@@ -13,7 +13,7 @@
   NOTE: Rule: の参照先は、それぞれに定めた項目名と一致する。判定の前提は循環しない。
   決定表および判断の表は、宣言した値と条件の組み合わせに、該当する行を一つずつ持つ。
   列挙の名前は一意で、値は空でなく相互に異なる。式の左辺は導出名と一致し、単位と丸めがある。
-  業務シナリオは各 gherkin ブロックに When を高々一つ持ち、直下に式・列挙・決定表による値の定義を置かない。
+  業務シナリオは各 gherkin ブロックに Given、When、Then をこの順に各一行で持ち、直下に式・列挙・決定表による値の定義を置かない。
   check-set では、状態不変条件、状態、導出の項目名を複数の資料が定義しない。
   前提にある相対リンクの先が存在しない場合は、未確認を出力する。
 失敗時の診断: 違反は {"path", "detail", "howto"} の JSON を一行ずつ出力し、終了コード 1。
@@ -34,6 +34,10 @@ import sys
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+from bdd_format import local_reference, number_problem, step_problem
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -63,7 +67,7 @@ HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 ENGLISH_SUFFIX = re.compile(r"（[^（）]*）$")
 SEPARATOR = re.compile(r"^\|?(\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?$")
 SCENARIO_HEADING_START = re.compile(r"^\[BDD-")
-SCENARIO_HEADING = re.compile(r"^\[BDD-BK-([0-9]{3,})\] (\S.*)$")
+SCENARIO_HEADING = re.compile(r"^\[(BDD-BK-[0-9]+)\] (\S.*)$")
 INV_ANY = re.compile(r"^状態不変条件[0-9]")
 INV = re.compile(r"^状態不変条件([0-9]+)　(\S.*)$")
 RULE = re.compile(r"^\s*NOTE:\s*Rule:\s*(.+?)\s*$")
@@ -216,7 +220,7 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
     action_bases: list[tuple[int, str]] = []
     item_tables: list[tuple[str, str, int, list[tuple[int, str]]]] = []
     table: list[tuple[int, str]] = []
-    scenario_numbers: dict[int, int] = {}
+    scenario_numbers = {}
     inv_numbers: dict[int, int] = {}
     formulas: dict[str, list[tuple[int, str]]] = {}
     marks: dict[str, set[str]] = {}
@@ -294,12 +298,8 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
             scenario = SCENARIO_HEADING.match(title)
             if not scenario:
                 problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの見出しが「## [BDD-BK-<3桁以上の番号>] <業務結果>」の形ではない", "BDD-BK- に続けて3桁以上の番号を置く"))
-            elif (value := int(scenario.group(1))) == 0:
-                problems.append(Problem(f"{label}.line[{number}]", "業務シナリオの番号が 0 である", "番号は 1 以上にする"))
-            elif value in scenario_numbers:
-                problems.append(Problem(f"{label}.BDD-BK-{scenario.group(1)}", f"業務シナリオの番号が {scenario_numbers[value]} 行目と重複している", "業務シナリオの番号を資料の中で一意にする"))
-            else:
-                scenario_numbers[value] = number
+            elif issue := number_problem(scenario[1], scenario_numbers, number, "BK", "業務シナリオ"):
+                problems.append(Problem(f"{label}.line[{number}]", issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
         if section == "状態不変条件":
             inv = INV.match(title)
             if not inv:
@@ -345,11 +345,11 @@ def check_document(path: Path, text: str, problems: list[Problem]) -> Document:
 
     rejecting = set(document.items["状態不変条件"]) | set(document.items["前提"]) | set(document.items[STATE_SECTION])
     rejecting.update(action_names)
-    for _, language, body in found:
+    for number, language, body in found:
         if language != "gherkin":
             continue
-        if sum(1 for line in body if line.lstrip().startswith("When:")) > 1:
-            problems.append(Problem(f"{label}.業務シナリオ.When", "一つの業務シナリオに When が二つ以上ある", "When と Then を一組にし、前の場面の結果は Given に置いて、場面ごとに業務シナリオを分ける"))
+        if issue := step_problem(body):
+            problems.append(Problem(f"{label}.Gherkin.line[{number}]", issue, "Given、When、Then をこの順に各一行で書く"))
         for line in body:
             rule = RULE.match(line)
             if rule and rule.group(1) not in rejecting:
@@ -567,9 +567,8 @@ def premise_links(document: Document) -> list[Path]:
     targets: list[Path] = []
     for line in document.premise_lines:
         for target in LINK.findall(line):
-            if "://" in target or target.startswith(("#", "mailto:")):
-                continue
-            targets.append((document.path.parent / target.split("#", 1)[0]).resolve())
+            if path := local_reference(document.path, target):
+                targets.append(path)
     return targets
 
 
@@ -604,16 +603,17 @@ def main() -> int:
                     for name in earlier.items[section]:
                         if name in defined:
                             problems.append(Problem(f"{document.path}.{defined[name]}.{name}", f"同じ名前を{earlier.path}も{section}として定義している", "決まりと名前は持ち主の資料一か所だけで定義し、ほかの資料は前提として名前と持ち主へのリンクで指す"))
-            for target in premise_links(document):
-                if not target.exists():
-                    unverified.append({"unverified": str(target), "detail": f"{document.path} の前提が指す資料がまだ無い"})
+    for document in documents:
+        for target in dict.fromkeys(premise_links(document)):
+            if not target.is_file():
+                unverified.append({"unverified": str(target), "detail": f"{document.path} の前提が指す資料がまだ無い"})
     for problem in problems:
         print(problem.emit())
     for item in unverified:
         print(json.dumps(item, ensure_ascii=False))
     status = "ng" if problems else "ok"
     if command == "check":
-        print(json.dumps({"status": status, "subject": str(paths[0]), "problems": len(problems)}, ensure_ascii=False))
+        print(json.dumps({"status": status, "subject": str(paths[0]), "problems": len(problems), "unverified": len(unverified)}, ensure_ascii=False))
     else:
         print(json.dumps({"status": status, "documents": len(paths), "problems": len(problems), "unverified": len(unverified)}, ensure_ascii=False))
     return 1 if problems else 0

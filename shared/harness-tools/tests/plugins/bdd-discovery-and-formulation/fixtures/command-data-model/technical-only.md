@@ -23,3 +23,19 @@ Given: 起因する変更が未確定
 When: 変更が成立する
 Then: 要求の行も同時に増える
 ```
+
+**Before**
+
+**`delivery_requested_events`**
+
+| request_id | source_id | occurred_at |
+|---|---|---|
+| （行なし） | | |
+
+**After**
+
+**`delivery_requested_events`**
+
+| request_id | source_id | occurred_at |
+|---|---|---|
+| R-1 | S-1 | 2026-10-01 10:00 |
