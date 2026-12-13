@@ -42,7 +42,15 @@
 
 申込の成否は対象回の確定定員と、その回で既に確定した予約の集合から決める。一席を確保するまでに同じ回の予約が増えた場合は、その予約も含めて確かめる。空席照会の値が古くても、判定に使う事実は同じである。空席があれば一席を確定して予約番号を返し、満席なら理由を返す。[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#状態不変条件1成立済みの予約は定員以下)、BDD-CDM-001、BDD-CDM-002
 
-対象回の確定定員を確認できない間は判定を保留し、予約の確定も満席という結果の確定も見送る。[BDD-BC-002](../../../write-business-collaboration/assets/examples/composed-guarantees.md)
+申込者が受け取る要求結果の確定と、再送時の扱いは[講座の予約要求の再送の永続化](request-replay.md#保存の保証)が定める。この資料の BDD の After は、開催回と成立済み予約の状態を示す。
+
+### 所与の読み取り元
+
+| 所与の読み取り元 | 読む事実 | 持ち主 |
+| --- | --- | --- |
+| 主催者が示す確定定員 | 対象の開催回と受付中に有効な確定定員 | 範囲の外: [定員の確定と受付開始](../../../write-business-collaboration/assets/examples/composed-guarantees.md#定員の確定と受付開始) |
+
+窓口担当者は予約を確定する時点に有効な対象回の定員を使う。確定定員を確認できない間は判定を保留し、予約も要求結果も確定しない。[BDD-BC-002](../../../write-business-collaboration/assets/examples/composed-guarantees.md)、[保留時の保存状態](request-replay.md#bdd-cdm-005-確定定員を照合できない間は予約も要求結果も確定しない)
 
 ## 根拠とBDDの対応
 
