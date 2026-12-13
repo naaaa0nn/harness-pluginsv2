@@ -94,7 +94,7 @@
       "source": "./plugins/work/write-doc",
       "description": "人に読ませる文章を、読み手の前提と読んだ後にすることに合わせて書く・直す",
       "category": "Productivity",
-      "version": "16.2.1"
+      "version": "17.0.0"
     }
   ]
 }
