@@ -1,0 +1,23 @@
+# OS and language-generated files
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Repository-root allowlist
+# A new top-level path is ignored until it is explicitly approved here.
+/*
+!/LICENSE
+!/SECURITY.md
+!/.agents/
+!/.claude-plugin/
+!/.github/
+!/plugins/
+!/scripts/
+!/AGENTS.md
+!/CLAUDE.md
+!/README.md
+!/.gitignore
+!/tests/
+
+# 評価の入力・成果物は各作業環境に保持する
+/evals/
