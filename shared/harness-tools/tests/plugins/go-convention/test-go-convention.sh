@@ -1,0 +1,322 @@
+#!/usr/bin/env bash
+# 利用者のテストケース・BDD 追跡を検査する処理と、Go の実行可能な見本を確かめる。
+set -uo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PLUGIN="$ROOT/plugins/go-convention"
+SKILL="$PLUGIN/skills/apply-go-test-convention"
+EXAMPLES="$TEST_DIR/examples"
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/go-convention-validation.XXXXXX") || exit 2
+trap 'rm -rf "$TMP_ROOT"' EXIT
+passed=0 failed=0
+pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
+fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }
+
+if python3 - "$SKILL/references/examples.md" "$EXAMPLES" <<'PY'
+from pathlib import Path
+import sys
+
+doc = Path(sys.argv[1]).read_text()
+tests = sorted(Path(sys.argv[2]).glob("*/*_test.go"))
+if not tests:
+    raise SystemExit(1)
+for path in tests:
+    if "```go\n" + path.read_text() + "```" not in doc:
+        print(f"examples.md に一致しない: {path}")
+        raise SystemExit(1)
+PY
+then
+  pass "examples.mdのテストコードはtests/examplesと一致"
+else
+  fail "examples.mdのテストコードがtests/examplesと不一致"
+fi
+
+CHECK_CASES="$SKILL/scripts/check-cases.py"
+if python3 "$CHECK_CASES" "$EXAMPLES" >"$TMP_ROOT/check-cases.out" 2>&1; then
+  pass "check-cases.py: tests/examplesはpackage {pkg}_test、idが空でなくディレクトリ内で一意、id/name/descriptionが各1行でこの順、nameがディレクトリ内で一意、Given/When/Thenが行頭にこの順で各1回・Andは字下げ可・NOTE行は無視"
+else
+  cat "$TMP_ROOT/check-cases.out"; fail "check-cases.py: tests/examples"
+fi
+
+# check-cases.py の負例と正例。lending_test.go を1点だけ変えた複製（または同じディレクトリに1ファイル足した複製）に対する終了コードと出力を見る
+mutated_case() {
+  local label=$1 key=$2 expect=$3 needle=${4:-} dir="$TMP_ROOT/mut-$2"
+  mkdir -p "$dir"
+  cp "$EXAMPLES/lending/lending_test.go" "$dir/lending_test.go"
+  python3 - "$dir/lending_test.go" "$key" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+given_when = (
+    "description: `Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n"
+    "When: 利用者が2026年10月1日 10:00に本を借りる\n"
+)
+then_7c2e19 = "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である`,"
+loop_end = "\t\t\tassert.Equal(t, tt.wantDueDay, got.Due().Day())\n\t\t})\n\t}\n}\n"
+sut_line = "\t\t\tborrower := lending.NewBorrower(lending.NewStanding(tt.lent, tt.overdue))\n"
+edits = {
+    "dup-id": ('"7c2e19"', '"91d6c8"'),
+    "dup-name": ('"4冊借りている利用者は5冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
+    "empty-id": ('"91d6c8"', '""'),
+    "when-before-given": (
+        given_when,
+        "description: `When: 利用者が2026年10月1日 10:00に本を借りる\n"
+        "Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n",
+    ),
+    "when-indented": (
+        given_when,
+        "description: `Given: 利用者は貸出中の本を4冊借りており、延滞の貸出は無い\n"
+        "\tWhen: 利用者が2026年10月1日 10:00に本を借りる\n",
+    ),
+    "internal-package": ("package lending_test\n", "package lending\n"),
+    "one-line-case": (
+        '\t\t\tid:   "91d6c8",\n\t\t\tname: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
+        '\t\t\tid: "91d6c8", name: "延滞があり上限にも達している利用者は延滞の理由で拒まれる",\n',
+    ),
+    "and-after-when": (
+        "When: 利用者が2026年10月20日 10:00に本を借りる\nThen: 延滞の",
+        "When: 利用者が2026年10月20日 10:00に本を借りる\n  And: もう一度借りる\nThen: 延滞の",
+    ),
+    # 正例。行頭の And: も Then: の後なら許す
+    "and-at-line-start": (
+        then_7c2e19,
+        "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である\nAnd: 借りている冊数は5冊になる`,",
+    ),
+    # 正例。NOTE: 行とそれに続く字下げ行は見出しに数えない（字下げした When: があっても無視する）
+    "note-lines-ignored": (
+        then_7c2e19,
+        "Then: 貸出中の貸出が生まれ、返却期限は2026年10月15日である\n"
+        "  NOTE: Rule: 貸出上限に達していない利用者は借りられる\n    When: 説明の続き\n"
+        "    Reason: 4冊は上限の5冊に達していない`,",
+    ),
+    # 負例。別ファイルのテスト関数に同じ id があれば、ディレクトリ内の重複として拒む
+    "dup-id-across-files": ("package lending_test\n", "package lending_test\n"),
+    # 正例。Benchmark の本文に Test と同じ id/name があっても、Test に併合しない
+    "benchmark-not-merged": (
+        loop_end,
+        loop_end
+        + "\nfunc BenchmarkBorrower_Borrow(b *testing.B) {\n"
+        "\tfixed := struct {\n\t\tid   string\n\t\tname string\n\t}{\n"
+        '\t\tid:   "BDD-001",\n\t\tname: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",\n\t}\n'
+        "\t_ = fixed\n\tfor b.Loop() {\n\t}\n}\n",
+    ),
+    # 正例。被験体の構造体リテラルの id フィールドはケースではない
+    "sut-id-ignored": (
+        sut_line,
+        "\t\t\tline := struct {\n\t\t\t\tid   string\n\t\t\t\tkind int\n\t\t\t}{\n"
+        '\t\t\t\tid:   "L-1",\n\t\t\t\tkind: 0,\n\t\t\t}\n\t\t\t_ = line\n' + sut_line,
+    ),
+    # 正例。name にエスケープした引用符があってもケースとして読む
+    "escaped-quote-name": (
+        '"4冊借りている利用者は5冊目を借りられる"',
+        '"4冊借りている利用者は \\"5冊目\\" を借りられる"',
+    ),
+    # 正例。同じディレクトリに TestMain だけの main_test.go があっても、TestMain を Test* として扱わない
+    "testmain-accepted": ("package lending_test\n", "package lending_test\n"),
+}
+old, new = edits[sys.argv[2]]
+if old not in text:
+    raise SystemExit(f"変更の元になる文字列が無い: {sys.argv[2]}")
+path.write_text(text.replace(old, new, 1))
+if sys.argv[2] == "dup-id-across-files":
+    (path.parent / "other_test.go").write_text(
+        "package lending_test\n\nimport \"testing\"\n\nfunc TestOther(t *testing.T) {\n"
+        "\ttests := []struct {\n\t\tid          string\n\t\tname        string\n\t\tdescription string\n\t}{\n"
+        "\t\t{\n\t\t\tid:   \"7c2e19\",\n\t\t\tname: \"別のファイルの別のケース\",\n"
+        "\t\t\tdescription: `Given: 何かがある\nWhen: 何かをする\nThen: 何かが返る`,\n\t\t},\n\t}\n"
+        "\tfor _, tt := range tests {\n\t\tt.Run(tt.id+\" \"+tt.name, func(t *testing.T) {})\n\t}\n}\n"
+    )
+if sys.argv[2] == "testmain-accepted":
+    (path.parent / "main_test.go").write_text(
+        "package lending_test\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\n"
+        "func TestMain(m *testing.M) {\n\tos.Exit(m.Run())\n}\n"
+    )
+PY
+  python3 "$CHECK_CASES" "$dir" >"$dir/out" 2>&1
+  local code=$?
+  case "$expect" in
+    reject)
+      if [ "$code" -eq 0 ]; then
+        fail "check-cases.py が${label}を許可"
+      elif [ -n "$needle" ] && ! rg -F "$needle" "$dir/out" >/dev/null; then
+        cat "$dir/out"; fail "check-cases.py が${label}を別の理由で拒否"
+      else
+        pass "check-cases.py が${label}を拒否"
+      fi
+      ;;
+    accept)
+      if [ "$code" -eq 0 ]; then
+        pass "check-cases.py が${label}を受理"
+      else
+        cat "$dir/out"; fail "check-cases.py が${label}を拒否"
+      fi
+      ;;
+  esac
+}
+mutated_case "id重複" dup-id reject "ディレクトリ内で重複"
+mutated_case "別ファイル間のid重複" dup-id-across-files reject "ディレクトリ内で重複"
+mutated_case "name重複" dup-name reject "ディレクトリ内で重複"
+mutated_case "空のid" empty-id reject "id が空"
+mutated_case "Given/When/Thenの逆順" when-before-given reject "行頭にこの順で各1回でない"
+mutated_case "行頭にないWhen" when-indented reject "行頭にこの順で各1回でない"
+mutated_case "内部パッケージ" internal-package reject "_test でない"
+mutated_case "1行ケース" one-line-case reject "複数行で書く"
+mutated_case "When直後のAnd" and-after-when reject "の後以外にある"
+mutated_case "行頭のAnd" and-at-line-start accept
+mutated_case "NOTE行に続く字下げ行（無視する）" note-lines-ignored accept
+mutated_case "Testと同じidを持つBenchmark（併合しない）" benchmark-not-merged accept
+mutated_case "被験体のidフィールド（ケースと見なさない）" sut-id-ignored accept
+mutated_case "エスケープした引用符を含むname" escaped-quote-name accept
+mutated_case "TestMainだけを持つmain_test.go（Test*として扱わない）" testmain-accepted accept
+
+# check-bdd-coverage.py（repository 全体の BDD の追跡）: tests/bdd-coverage を正例に、1 点だけ変えた複製を反例・境界例にする
+BDD_CHECK="$SKILL/scripts/check-bdd-coverage.py"
+BDD_FIXTURE="$TEST_DIR/bdd-coverage"
+BDD_DOC="docs/lending/業務知識.md"
+if python3 "$BDD_CHECK" "$BDD_FIXTURE" "$BDD_DOC" >"$TMP_ROOT/bdd.out" 2>&1; then
+  pass "check-bdd-coverage.py: 資料の各 BDD が宣言した資料のテストの id: か列挙にちょうど 1 回現れる"
+else
+  cat "$TMP_ROOT/bdd.out"; fail "check-bdd-coverage.py: tests/bdd-coverage"
+fi
+bdd_mutated() {
+  local label=$1 key=$2 expect=$3 needle=${4:-} dir="$TMP_ROOT/bdd-$2"
+  rm -rf "$dir"; cp -R "$BDD_FIXTURE" "$dir"
+  python3 - "$dir" "$key" <<'PY'
+from pathlib import Path
+import sys
+root, key = Path(sys.argv[1]), sys.argv[2]
+domain = root / "lending/loan/domain/borrower_test.go"
+usecase = root / "lending/loan/usecase/mark_overdue_test.go"
+def edit(path, old, new):
+    text = path.read_text()
+    if old not in text:
+        raise SystemExit(f"変更の元になる文字列が無い: {key}")
+    path.write_text(text.replace(old, new, 1))
+if key == "duplicate-across-packages":
+    edit(usecase, '"5d2a90"', '"BDD-001"')
+elif key == "missing":
+    edit(domain, '"BDD-003"', '"9e41b7"')
+elif key == "no-declaration":
+    edit(domain, "// BDD の資料: docs/lending/業務知識.md\n", "")
+elif key == "unknown-id":
+    edit(domain, '"BDD-003"', '"BDD-099"')
+elif key == "unowned-listed":
+    edit(domain, '"BDD-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 上限は物理設計の制約が守り、どの Go のテストでも再現しない\n")
+elif key == "unowned-without-reason":
+    edit(domain, '"BDD-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003\n")
+elif key == "unowned-not-last":
+    edit(domain, '"BDD-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 理由\n\nfunc TestLater(t *testing.T) {}\n")
+elif key == "prefixed-id":
+    doc = root / "docs/lending/業務知識.md"
+    edit(doc, "[BDD-004]", "[BDD-OUT-004]")
+    edit(usecase, '"BDD-004"', '"BDD-OUT-004"')
+elif key == "both-id-and-list":
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 理由\n")
+PY
+  python3 "$BDD_CHECK" "$dir" "$BDD_DOC" >"$dir.out" 2>&1
+  local code=$?
+  if [ "$expect" = accept ]; then
+    [ "$code" -eq 0 ] && pass "check-bdd-coverage.py が${label}を受理" || { cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否"; }
+  elif [ "$code" -ne 1 ]; then
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード $code）"
+  elif [ -n "$needle" ] && ! rg -F "$needle" "$dir.out" >/dev/null; then
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を別の理由で拒否"
+  else
+    pass "check-bdd-coverage.py が${label}を拒否"
+  fi
+}
+bdd_mutated "別の package の同じ BDD（主に担うテストが二つ）" duplicate-across-packages reject "か所に現れる"
+bdd_mutated "どこにも現れない BDD" missing reject "どのテストの id: にも"
+bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"
+bdd_mutated "資料に無い ID" unknown-id reject "見出しに無い"
+bdd_mutated "id と列挙の両方に現れる BDD" both-id-and-list reject "か所に現れる"
+bdd_mutated "理由の無い列挙" unowned-without-reason reject "理由が無い"
+bdd_mutated "最後に無い列挙" unowned-not-last reject "ファイルの最後に置く"
+bdd_mutated "資料の種類の接頭辞を足した ID" prefixed-id reject "BDD-<3桁以上の連番>"
+bdd_mutated "どのテストも担わない BDD の列挙（境界例）" unowned-listed accept
+
+# 止めた BDD の一覧（--stopped）。BDD-003 をどのテストにも載せない複製と、載せたままの複製に、一覧の一行を与える
+bdd_stopped() {
+  local label=$1 key=$2 covered=$3 line=$4 expect=$5 needle=${6:-} dir="$TMP_ROOT/bdd-stopped-$2"
+  rm -rf "$dir"; cp -R "$BDD_FIXTURE" "$dir"
+  if [ "$covered" = no ]; then
+    python3 - "$dir/lending/loan/domain/borrower_test.go" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+text = path.read_text()
+if '"BDD-003"' not in text:
+    raise SystemExit("変更の元になる文字列が無い: BDD-003")
+path.write_text(text.replace('"BDD-003"', '"9e41b7"', 1))
+PY
+  fi
+  printf '# 止めた BDD\n%s\n' "$line" >"$dir/stopped.txt"
+  python3 "$BDD_CHECK" --stopped stopped.txt "$dir" "$BDD_DOC" >"$dir.out" 2>&1
+  local code=$?
+  if [ "$expect" = accept ]; then
+    if [ "$code" -eq 0 ] && rg -F "止めた BDD: $BDD_DOC の BDD-003" "$dir.out" >/dev/null; then
+      pass "check-bdd-coverage.py が${label}を受理し、止めた BDD として出す"
+    else
+      cat "$dir.out"; fail "check-bdd-coverage.py が${label}を受理しない"
+    fi
+  elif [ "$code" -ne 1 ]; then
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を拒否しない（終了コード $code）"
+  elif ! rg -F "$needle" "$dir.out" >/dev/null; then
+    cat "$dir.out"; fail "check-bdd-coverage.py が${label}を別の理由で拒否"
+  else
+    pass "check-bdd-coverage.py が${label}を拒否"
+  fi
+}
+bdd_stopped "理由付きで止めた BDD（境界例）" stopped-with-reason no "$BDD_DOC BDD-003 物理設計に守り方の指定が無いので止め、物理設計の資料へ返した" accept
+bdd_stopped "理由の無い止めた BDD" stopped-without-reason no "$BDD_DOC BDD-003" reject "理由が無い"
+bdd_stopped "資料に無い止めた BDD" stopped-unknown-id no "$BDD_DOC BDD-099 理由" reject "見出しに無い"
+bdd_stopped "引数に無い資料の止めた BDD" stopped-unknown-doc no "docs/other.md BDD-003 理由" reject "引数の資料に無い"
+bdd_stopped "止めたのにテストが名乗る BDD" stopped-but-covered yes "$BDD_DOC BDD-003 理由" reject "テストに現れる"
+
+if [ -z "$(cd "$EXAMPLES" && gofmt -l .)" ]; then
+  pass "tests/examples gofmt -l が空"
+else
+  (cd "$EXAMPLES" && gofmt -l .); fail "tests/examples gofmt -l が空でない"
+fi
+if (cd "$EXAMPLES" && go vet ./... >"$TMP_ROOT/vet.out" 2>&1); then
+  pass "tests/examples go vet"
+else
+  cat "$TMP_ROOT/vet.out"; fail "tests/examples go vet"
+fi
+if (cd "$EXAMPLES" && go test -shuffle=on -count=1 ./... >"$TMP_ROOT/test.out" 2>&1); then
+  pass "tests/examples go test -shuffle=on（テスト関数間の順序依存は見つからなかった）"
+else
+  cat "$TMP_ROOT/test.out"; fail "tests/examples go test -shuffle=on"
+fi
+# 見本は、同じ plugin の lint の設定でそのまま通らなければならない。設定の基準は write-go-code の tooling.md の一か所で、ここへ写さない
+LINT_DIR="$TMP_ROOT/lint-examples"
+cp -R "$EXAMPLES" "$LINT_DIR"
+if python3 - "$PLUGIN/skills/write-go-code/references/tooling.md" "$LINT_DIR/.golangci.yml" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+text = Path(sys.argv[1]).read_text()
+blocks = re.findall(r"```yaml\n(.*?)```", text, re.S)
+if len(blocks) != 1:
+  raise SystemExit(f"tooling.md の yaml のブロックが {len(blocks)} 個ある（ちょうど 1 個）")
+Path(sys.argv[2]).write_text(blocks[0].replace("example.com/library", "example.com/go-test-convention/examples"))
+PY
+then
+  if (cd "$LINT_DIR" && golangci-lint run ./... >"$TMP_ROOT/lint.out" 2>&1); then
+    pass "tests/examples が tooling.md の golangci-lint の設定で通る"
+  else
+    cat "$TMP_ROOT/lint.out"; fail "tests/examples が tooling.md の golangci-lint の設定で通らない"
+  fi
+else
+  fail "tooling.md から golangci-lint の設定を取り出せない"
+fi
+
+printf '\nGo convention: %d passed, %d failed\n' "$passed" "$failed"
+[ "$failed" -eq 0 ]

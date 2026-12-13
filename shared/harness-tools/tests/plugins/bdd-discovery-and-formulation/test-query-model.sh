@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # query_model.py（write-query-model のクエリモデルを検査）を、正例・反例・境界例で確かめる。
-# fixture は scripts/fixtures/query-data-model/valid.md で、持ち主は scripts/fixtures/command-data-model/valid.md である。
+# fixture は fixtures/query-data-model/valid.md で、持ち主は fixtures/command-data-model/valid.md である。
 # 反例は一時ディレクトリへ写した fixture を一か所だけ変えて作り、合格述語は「exit 1 と決まった診断の文言」だけにする。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 checker="$ROOT/plugins/bdd-discovery-and-formulation/skills/write-query-model/scripts/query_model.py"
-fixtures="$ROOT/scripts/fixtures"
+fixtures="$TEST_DIR/fixtures"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
 fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }

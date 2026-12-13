@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # immutable_model.py（write-persistence の保存設計を検査）を、正例・反例・境界例で確かめる。
-# fixture は scripts/fixtures/command-data-model/ にあり、反例は一時ディレクトリへ写した fixture を一か所だけ変えて作る。
+# fixture は fixtures/command-data-model/ にあり、反例は一時ディレクトリへ写した fixture を一か所だけ変えて作る。
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。exit 2（入力を読めない）を拒否と誤認しない。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 checker="$ROOT/plugins/bdd-discovery-and-formulation/skills/write-persistence/scripts/immutable_model.py"
-fixtures="$ROOT/scripts/fixtures/command-data-model"
+fixtures="$TEST_DIR/fixtures/command-data-model"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
 fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }
