@@ -44,8 +44,8 @@ flowchart TB
 
 | 読み取りの根拠 | この資料のBDD |
 |---|---|
-| [返す本を確認する合意](library-loan-query.agreement.md) | BDD-004、BDD-005 |
-| [貸出中・延滞・返却済みの定義](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#状態) | BDD-004、BDD-005 |
+| [返す本を確認する合意](library-loan-query.agreement.md) | BDD-QDM-004、BDD-QDM-005 |
+| [貸出中・延滞・返却済みの定義](../../../write-business-knowledge/assets/examples/business-knowledge.example.md#状態) | BDD-QDM-004、BDD-QDM-005 |
 
 ## 未決
 
@@ -57,7 +57,7 @@ flowchart TB
 
 ## BDD
 
-### [BDD-004] すでに返却した本しかなければ0件で返る
+### [BDD-QDM-004] すでに返却した本しかなければ0件で返る
 
 ```gherkin
 Given: 田中（U-0001）は2026年10月1日10時にB-1004を借り、10月10日11時に返した。10月12日時点で田中にほかの貸出はない
@@ -88,7 +88,7 @@ Then: 借りている本は0件で返る
 |---|---|
 | （行なし） | |
 
-### [BDD-005] 返却期限が同じ本は借りた順に返る
+### [BDD-QDM-005] 返却期限が同じ本は借りた順に返る
 
 ```gherkin
 Given: 田中（U-0001）は2026年10月1日10時にB-1006、11時にB-1007、10月2日10時にB-1005を借りた。三冊は未返却で、返却期限はB-1006とB-1007が10月15日、B-1005が10月16日である。B-1004は10月10日11時に返却済みである

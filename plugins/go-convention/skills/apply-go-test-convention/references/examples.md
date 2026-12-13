@@ -4,7 +4,7 @@
 
 コードは、リポジトリの `tests/examples/` にある Go のモジュール（Go 1.27）と同じで、`go vet` と `go test -shuffle=on` が通る。テストの対象は、図書館の貸出の「本を借りる」だけを持つ小さな package で、具体エラーは、見本が使う二つの分類だけを持つ小さな分類の package の `Define` で定義している。モジュールは、`write-go-code` の lint の設定でそのまま通る。
 
-資料 `tests/examples/docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-001、BDD-003、BDD-004）を、ID、見出し、gherkin をそのまま写している。資料に無い二つ（上限の直前、延滞と上限の両方に当たる組）は、生成した id で後ろに足している。
+資料 `tests/examples/docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-BK-001、BDD-BK-003、BDD-BK-004）を、ID、見出し、gherkin をそのまま写している。資料に無い二つ（上限の直前、延滞と上限の両方に当たる組）は、生成した id で後ろに足している。
 
 被験体の公開 API は次のとおりである。
 
@@ -59,7 +59,7 @@ func TestBorrower_Borrow(t *testing.T) {
 		wantErr     error          // Then:  nil なら借りられる
 	}{
 		{
-			id:   "BDD-001",
+			id:   "BDD-BK-001",
 			name: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",
 			description: `Given: 利用者 U-0001 は本を1冊も借りておらず、延滞の貸出も無い
 When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
@@ -71,7 +71,7 @@ Then: 貸出中の貸出が生まれる
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
 		},
 		{
-			id:   "BDD-003",
+			id:   "BDD-BK-003",
 			name: "5冊借りている利用者は6冊目を借りられない",
 			description: `Given: 利用者 U-0001 は貸出中の本を5冊借りており、延滞の貸出は無い
 When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
@@ -84,7 +84,7 @@ Then: 貸出は生まれない
 			wantErr: lending.ErrLoanLimitReached,
 		},
 		{
-			id:   "BDD-004",
+			id:   "BDD-BK-004",
 			name: "延滞の貸出がある利用者は本を借りられない",
 			description: `Given: 利用者 U-0002 は延滞の貸出を1冊持ち、借りている冊数は1冊である
 When: 利用者 U-0002 が2026年10月20日 10:00に本を借りる

@@ -8,15 +8,15 @@
 
 #### 業務制約: 一冊の本の貸出中か延滞の貸出は一つ
 
-`status`が`lent`か`overdue`の貸出は、同じ`book_number`について一つしか無い（BDD-003）。
+`status`が`lent`か`overdue`の貸出は、同じ`book_number`について一つしか無い（BDD-CDM-003）。
 
 #### 業務制約: 一人の貸出中と延滞の貸出は5冊まで
 
-`status`が`lent`か`overdue`の貸出は、同じ`user_number`について5つを超えない（BDD-002）。
+`status`が`lent`か`overdue`の貸出は、同じ`user_number`について5つを超えない（BDD-CDM-002）。
 
 #### 業務制約: 現在の版は最後のイベントの版
 
-`current_version`は、その貸出の`loan_base_events`の最大の`version`と等しい（BDD-005）。
+`current_version`は、その貸出の`loan_base_events`の最大の`version`と等しい（BDD-CDM-005）。
 
 ### `loan_base_events`（貸出に起きたこと）
 
@@ -32,6 +32,6 @@
 
 #### 業務制約: 同じ要求の同じ版の回収は一つ
 
-`request_id`と`version`の組は一意である（BDD-009）。
+`request_id`と`version`の組は一意である（BDD-CDM-009）。
 
 ### `overdue_notice_succeeded_events`（延滞の通知を送った）

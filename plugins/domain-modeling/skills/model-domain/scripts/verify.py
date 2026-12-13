@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ドメインモデル資料の決定可能な構造だけを検査する。
 
-基準資料: assets/templates/domain-model.md の「検査が読む目印」と、business-knowledge 型資料の `### [BDD-<番号>]` 見出し（source.py）。
+基準資料: assets/templates/domain-model.md の「検査が読む目印」と、業務知識の BDD 見出し（source.py）。
 入力: 標準入力の Markdown 本文と --source で指定する業務知識資料。
 合格述語: 要素・関係の表が契約の列で一つずつあり、要素の識別子と名前が空でなく識別子が一意で所定の形を満たし、種別と関係の種類が許容値で、関係の両端が宣言済みで、本文中の BDD 参照が業務知識資料に存在し、Mermaid ブロックが無い。
 失敗時の診断: 標準エラーへ違反を1行ずつ出し、終了コード2。
@@ -23,7 +23,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from source import bdd_ids, regular_file  # noqa: E402
 
-BDD_REF = re.compile(r"BDD-(\d{3,})(?:〜(?:BDD-)?(\d{3,}))?")
+BDD_REF = re.compile(r"BDD-((?:[A-Z]+-)?)([0-9]{3,})(?:〜(?:BDD-\1)?([0-9]{3,}))?(?![A-Za-z0-9-])")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 STEREOTYPES = {"", "集約ルート", "エンティティ", "値オブジェクト", "ドメインイベント", "値オブジェクト・文脈共有"}
 RELATION_KINDS = {"参照", "依存", "構成", "集約", "継承", "実現", "関連"}
@@ -31,10 +31,10 @@ RELATION_KINDS = {"参照", "依存", "構成", "集約", "継承", "実現", "�
 
 def references(line: str) -> list[str]:
     refs: list[str] = []
-    for start, end in BDD_REF.findall(line):
+    for prefix, start, end in BDD_REF.findall(line):
         width = len(start)
         last = int(end) if end else int(start)
-        refs.extend(f"BDD-{number:0{width}d}" for number in range(int(start), max(int(start), last) + 1))
+        refs.extend(f"BDD-{prefix}{number:0{width}d}" for number in range(int(start), max(int(start), last) + 1))
     return refs
 
 

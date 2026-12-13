@@ -4,19 +4,19 @@
 基準資料: この入口の assets/templates/query-data-model.md の「検査が読む目印」と、永続化資料の目印（分類の表と列の表）。見出しの文言は読まない。
 入力: check は、判定するクエリデータモデル（保存した資料）のパス一本。check-set は、明示されたクエリデータモデルのパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
 正規化: クエリデータモデルでは、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
-  「### [BDD-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
+  「### [BDD-QDM-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
   「**取得結果**」の行を取得結果の目印として読む。持ち主のコマンドデータモデルでは、見出し行が
   「系列 | 性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | キー | 意味」の表の列の欄を、
   直前の「### `<テーブル名>`」の見出しのテーブルの列として読む。backtick は外して比べる。
 合格述語: 読むテーブルの表が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
-  分類の表と列の表を持たない。BDD の見出しは「### [BDD-<3桁以上の数字>] <本文>」で、番号は資料の中で一意である。
+  分類の表と列の表を持たない。BDD の見出しは「### [BDD-QDM-<3桁以上の数字>] <本文>」で、番号は資料の中で一意である。
   見出し行が「所与の読み取り元 | 読む事実 | 持ち主」の表は無いか一つで、各行の持ち主は「範囲の外: [持ち主の資料の名前](パスかURL)」の形である。
   BDD の「**所与: <名前>**」の名前は、その表にある。所与の読み取り元だけを読む資料は、読むテーブルの表を持たなくてよい。
   各 BDD に「**取得結果**」の行がちょうど一つあり、その後に表がある。BDD に出たテーブルはすべて読むテーブルの表にあり、
   リンク先の資料があれば、そのテーブルを分類しており、BDD の表の見出しの列名はすべて、持ち主のそのテーブルの列の表にある。
   リンク先の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。
-  見出し行が「読み取りの根拠 | この資料のBDD」の対応の表が一つだけあり、各行の左は Markdown リンク（リンク先の重複なし）、右は BDD-<番号> を「、」で
-  区切ったものか 対象外・未決 で、右に書いた BDD はこの資料の「### [BDD-<番号>]」の見出しにある。
+  見出し行が「読み取りの根拠 | この資料のBDD」の対応の表が一つだけあり、各行の左は Markdown リンク（リンク先の重複なし）、右は BDD-QDM-<番号> を「、」で
+  区切ったものか 対象外・未決 で、右に書いた BDD はこの資料の「### [BDD-QDM-<番号>]」の見出しにある。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/query-data-model/valid.md（持ち主は fixtures/command-data-model/valid.md）。
@@ -40,8 +40,9 @@ READ_HEADERS = ["読むテーブル", "持ち主の資料"]
 CLASSIFICATION_HEADERS = ["系列", "性質", "論理テーブル", "保存表現", "根拠"]
 TABLE_CELL = re.compile(r"^`([^`|]+)`$")
 LINK = re.compile(r"^\[[^\]]*\]\(([^)\s]+)\)$")
-BDD_ANY = re.compile(r"^###\s+\[BDD-")
-BDD = re.compile(r"^###\s+\[BDD-(\d{3,})\]\s+\S")
+BDD_ANY = re.compile(r"^#{1,6}\s+\[BDD-")
+QDM_ID = re.compile(r"BDD-QDM-[0-9]{3,}")
+BDD = re.compile(rf"^###\s+\[({QDM_ID.pattern})\]\s+\S")
 HEADING = re.compile(r"^#{1,6}\s")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*\s*$")
 GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
@@ -187,12 +188,12 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
         match = BDD.match(line)
         name = f"line[{number + 1}]"
         if not match:
-            problems.append(Problem(f"{label}.{name}", "BDD の見出しが「### [BDD-<3桁以上の数字>] <本文>」の形ではない", "番号を3桁以上の数字にし、閉じ括弧の後に返る結果を書く"))
+            problems.append(Problem(f"{label}.{name}", "BDD の見出しが「### [BDD-QDM-<3桁以上の数字>] <本文>」の形ではない", "BDD-QDM- に続けて3桁以上の番号を置き、閉じ括弧の後に返る結果を書く"))
         else:
-            name = f"BDD-{match.group(1)}"
-            if match.group(1) in numbers:
-                problems.append(Problem(f"{label}.{name}", f"BDD の番号が {numbers[match.group(1)]} 行目と重複している", "BDD の番号を資料の中で一意にする"))
-            numbers.setdefault(match.group(1), number + 1)
+            name = match.group(1)
+            if name in numbers:
+                problems.append(Problem(f"{label}.{name}", f"BDD の番号が {numbers[name]} 行目と重複している", "BDD の番号を資料の中で一意にする"))
+            numbers.setdefault(name, number + 1)
         end = index + 1
         while end < len(prose) and not (HEADING.match(prose[end][1]) and not prose[end][1].startswith("####")):
             end += 1
@@ -240,8 +241,6 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
 
 
 MAPPING_HEADERS = ["読み取りの根拠", "この資料のBDD"]
-BDD_LIST = re.compile(r"^BDD-\d{3,}(?:\s*、\s*BDD-\d{3,})*$")
-OWN_BDD = re.compile(r"^###\s+\[(BDD-\d{3,})\]\s+\S")
 
 
 def check_mapping(label: str, prose: list[tuple[int, str]], words: set[str], problems: list[Problem]) -> None:
@@ -250,7 +249,7 @@ def check_mapping(label: str, prose: list[tuple[int, str]], words: set[str], pro
     if len(starts) != 1:
         problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(MAPPING_HEADERS)} |』の対応の表が{len(starts)}個ある", "読み取りの根拠との対応の表を資料に一つだけ置く"))
         return
-    own = {m.group(1) for m in (OWN_BDD.match(line) for _, line in prose) if m}
+    own = {m.group(1) for m in (BDD.match(line) for _, line in prose) if m}
     seen: set[str] = set()
     for number, line in prose[starts[0] + 2:]:
         if not line.lstrip().startswith("|"):
@@ -266,10 +265,11 @@ def check_mapping(label: str, prose: list[tuple[int, str]], words: set[str], pro
         seen.add(source.group(1))
         if row[1] in words:
             continue
-        if not BDD_LIST.fullmatch(row[1]):
-            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
+        targets = [target.strip() for target in row[1].split("、")]
+        if not all(QDM_ID.fullmatch(target) for target in targets):
+            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-QDM-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
             continue
-        for target in re.findall(r"BDD-\d{3,}", row[1]):
+        for target in targets:
             if target not in own:
                 problems.append(Problem(where, f"この資料に {target} が無い", "この資料にある BDD の番号を書く"))
 

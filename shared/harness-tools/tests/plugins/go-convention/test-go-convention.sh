@@ -100,7 +100,7 @@ edits = {
         loop_end
         + "\nfunc BenchmarkBorrower_Borrow(b *testing.B) {\n"
         "\tfixed := struct {\n\t\tid   string\n\t\tname string\n\t}{\n"
-        '\t\tid:   "BDD-001",\n\t\tname: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",\n\t}\n'
+        '\t\tid:   "BDD-BK-001",\n\t\tname: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",\n\t}\n'
         "\t_ = fixed\n\tfor b.Loop() {\n\t}\n}\n",
     ),
     # 正例。被験体の構造体リテラルの id フィールドはケースではない
@@ -196,28 +196,34 @@ def edit(path, old, new):
         raise SystemExit(f"変更の元になる文字列が無い: {key}")
     path.write_text(text.replace(old, new, 1))
 if key == "duplicate-across-packages":
-    edit(usecase, '"5d2a90"', '"BDD-001"')
+    edit(usecase, '"5d2a90"', '"BDD-BK-001"')
 elif key == "missing":
-    edit(domain, '"BDD-003"', '"9e41b7"')
+    edit(domain, '"BDD-BK-003"', '"9e41b7"')
 elif key == "no-declaration":
     edit(domain, "// BDD の資料: docs/lending/業務知識.md\n", "")
 elif key == "unknown-id":
-    edit(domain, '"BDD-003"', '"BDD-099"')
+    edit(domain, '"BDD-BK-003"', '"BDD-BK-099"')
 elif key == "unowned-listed":
-    edit(domain, '"BDD-003"', '"9e41b7"')
-    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 上限は物理設計の制約が守り、どの Go のテストでも再現しない\n")
+    edit(domain, '"BDD-BK-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-BK-003 上限は物理設計の制約が守り、どの Go のテストでも再現しない\n")
 elif key == "unowned-without-reason":
-    edit(domain, '"BDD-003"', '"9e41b7"')
-    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003\n")
+    edit(domain, '"BDD-BK-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-BK-003\n")
 elif key == "unowned-not-last":
-    edit(domain, '"BDD-003"', '"9e41b7"')
-    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 理由\n\nfunc TestLater(t *testing.T) {}\n")
+    edit(domain, '"BDD-BK-003"', '"9e41b7"')
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-BK-003 理由\n\nfunc TestLater(t *testing.T) {}\n")
+elif key == "legacy-id":
+    for path in (root / "docs/lending/業務知識.md", domain, usecase):
+        text = path.read_text().replace("## [BDD-BK-", "### [BDD-").replace("BDD-BK-", "BDD-")
+        path.write_text(text)
+elif key == "short-id":
+    edit(usecase, '"BDD-BK-004"', '"BDD-BK-04"')
 elif key == "prefixed-id":
     doc = root / "docs/lending/業務知識.md"
-    edit(doc, "[BDD-004]", "[BDD-OUT-004]")
-    edit(usecase, '"BDD-004"', '"BDD-OUT-004"')
+    edit(doc, "[BDD-BK-004]", "[BDD-OUT-004]")
+    edit(usecase, '"BDD-BK-004"', '"BDD-OUT-004"')
 elif key == "both-id-and-list":
-    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-003 理由\n")
+    domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-BK-003 理由\n")
 PY
   python3 "$BDD_CHECK" "$dir" "$BDD_DOC" >"$dir.out" 2>&1
   local code=$?
@@ -238,10 +244,12 @@ bdd_mutated "資料に無い ID" unknown-id reject "見出しに無い"
 bdd_mutated "id と列挙の両方に現れる BDD" both-id-and-list reject "か所に現れる"
 bdd_mutated "理由の無い列挙" unowned-without-reason reject "理由が無い"
 bdd_mutated "最後に無い列挙" unowned-not-last reject "ファイルの最後に置く"
-bdd_mutated "資料の種類の接頭辞を足した ID" prefixed-id reject "BDD-<3桁以上の連番>"
+bdd_mutated "別の英大文字の種別を付けた ID" prefixed-id accept
+bdd_mutated "従来の ID" legacy-id accept
+bdd_mutated "番号の桁が不足した ID" short-id reject "の形でない"
 bdd_mutated "どのテストも担わない BDD の列挙（境界例）" unowned-listed accept
 
-# 止めた BDD の一覧（--stopped）。BDD-003 をどのテストにも載せない複製と、載せたままの複製に、一覧の一行を与える
+# 止めた BDD の一覧（--stopped）。BDD-BK-003 をどのテストにも載せない複製と、載せたままの複製に、一覧の一行を与える
 bdd_stopped() {
   local label=$1 key=$2 covered=$3 line=$4 expect=$5 needle=${6:-} dir="$TMP_ROOT/bdd-stopped-$2"
   rm -rf "$dir"; cp -R "$BDD_FIXTURE" "$dir"
@@ -251,16 +259,16 @@ from pathlib import Path
 import sys
 path = Path(sys.argv[1])
 text = path.read_text()
-if '"BDD-003"' not in text:
-    raise SystemExit("変更の元になる文字列が無い: BDD-003")
-path.write_text(text.replace('"BDD-003"', '"9e41b7"', 1))
+if '"BDD-BK-003"' not in text:
+    raise SystemExit("変更の元になる文字列が無い: BDD-BK-003")
+path.write_text(text.replace('"BDD-BK-003"', '"9e41b7"', 1))
 PY
   fi
   printf '# 止めた BDD\n%s\n' "$line" >"$dir/stopped.txt"
   python3 "$BDD_CHECK" --stopped stopped.txt "$dir" "$BDD_DOC" >"$dir.out" 2>&1
   local code=$?
   if [ "$expect" = accept ]; then
-    if [ "$code" -eq 0 ] && rg -F "止めた BDD: $BDD_DOC の BDD-003" "$dir.out" >/dev/null; then
+    if [ "$code" -eq 0 ] && rg -F "止めた BDD: $BDD_DOC の BDD-BK-003" "$dir.out" >/dev/null; then
       pass "check-bdd-coverage.py が${label}を受理し、止めた BDD として出す"
     else
       cat "$dir.out"; fail "check-bdd-coverage.py が${label}を受理しない"
@@ -273,11 +281,11 @@ PY
     pass "check-bdd-coverage.py が${label}を拒否"
   fi
 }
-bdd_stopped "理由付きで止めた BDD（境界例）" stopped-with-reason no "$BDD_DOC BDD-003 物理設計に守り方の指定が無いので止め、物理設計の資料へ返した" accept
-bdd_stopped "理由の無い止めた BDD" stopped-without-reason no "$BDD_DOC BDD-003" reject "理由が無い"
-bdd_stopped "資料に無い止めた BDD" stopped-unknown-id no "$BDD_DOC BDD-099 理由" reject "見出しに無い"
-bdd_stopped "引数に無い資料の止めた BDD" stopped-unknown-doc no "docs/other.md BDD-003 理由" reject "引数の資料に無い"
-bdd_stopped "止めたのにテストが名乗る BDD" stopped-but-covered yes "$BDD_DOC BDD-003 理由" reject "テストに現れる"
+bdd_stopped "理由付きで止めた BDD（境界例）" stopped-with-reason no "$BDD_DOC BDD-BK-003 物理設計に守り方の指定が無いので止め、物理設計の資料へ返した" accept
+bdd_stopped "理由の無い止めた BDD" stopped-without-reason no "$BDD_DOC BDD-BK-003" reject "理由が無い"
+bdd_stopped "資料に無い止めた BDD" stopped-unknown-id no "$BDD_DOC BDD-BK-099 理由" reject "見出しに無い"
+bdd_stopped "引数に無い資料の止めた BDD" stopped-unknown-doc no "docs/other.md BDD-BK-003 理由" reject "引数の資料に無い"
+bdd_stopped "止めたのにテストが名乗る BDD" stopped-but-covered yes "$BDD_DOC BDD-BK-003 理由" reject "テストに現れる"
 
 if [ -z "$(cd "$EXAMPLES" && gofmt -l .)" ]; then
   pass "tests/examples gofmt -l が空"

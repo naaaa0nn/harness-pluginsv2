@@ -15,7 +15,7 @@ description: Go のテストを、層を問わない共通の形（Go での赤�
 
 対象（一つのメソッドか関数）一つにつき、テスト関数は一つにする。名前は `Test{型}_{メソッド}` か `Test{関数}` で、`_Error` のような接尾辞で二つ目を作らない。状態ごとに分けた型は別の型なので、それぞれにテスト関数を持つ。package は `{pkg}_test` にし、公開 API だけを叩く。テストのためだけの公開の関数、getter、フラグ、差し替えの口を実装へ足さず、Go では `export_test.go` で内部を晒さない。ファイルスコープには `Test*`、`Benchmark*`、`const` だけを置き、helper 関数を作らない。
 
-表は無名 struct のスライスで、フィールドを識別（`id`、`name`、`description`）、Given、When、Then の順に並べ、実行と検証はループ本体に一回だけ書く。`t.Run(tt.id+" "+tt.name, ...)` にすると `go test -run 'TestX/BDD-001_'` で一つのケースを走らせられる。Given のフィールドは `description` の `Given:` の行と一対一にし、既定ではデータで書く。`setup func(t *testing.T) fixture` は、Given に `t` か直列化できない資源が要り、それがケースごとに違うときだけ置き、置いたら全ケースが持つ。When のフィールドは対象の引数名そのままにし、`in` や `args` の袋に包まない。Then は `want`、`want<何>`、`wantErr error` で、`wantErr` には対象が返す具体エラーを入れ、`require.ErrorIs` の後に `assert.Zero(t, got)` で結果がゼロ値であることも見る。`bool` や文言の一致で失敗を表さない。入力がそれまでの操作である型は、一つのケースで確かめる操作を一つにし（資料の `When:` と一対一）、それまでに受け付けられた操作は `given` に、断られた操作は `refused` に置く。
+表は無名 struct のスライスで、フィールドを識別（`id`、`name`、`description`）、Given、When、Then の順に並べ、実行と検証はループ本体に一回だけ書く。`t.Run(tt.id+" "+tt.name, ...)` にすると `go test -run 'TestX/BDD-BK-001'` で一つのケースを走らせられる。Given のフィールドは `description` の `Given:` の行と一対一にし、既定ではデータで書く。`setup func(t *testing.T) fixture` は、Given に `t` か直列化できない資源が要り、それがケースごとに違うときだけ置き、置いたら全ケースが持つ。When のフィールドは対象の引数名そのままにし、`in` や `args` の袋に包まない。Then は `want`、`want<何>`、`wantErr error` で、`wantErr` には対象が返す具体エラーを入れ、`require.ErrorIs` の後に `assert.Zero(t, got)` で結果がゼロ値であることも見る。`bool` や文言の一致で失敗を表さない。入力がそれまでの操作である型は、一つのケースで確かめる操作を一つにし（資料の `When:` と一対一）、それまでに受け付けられた操作は `given` に、断られた操作は `refused` に置く。
 
 `require` は後の検証が無意味になるとき（`NoError`、`ErrorIs`）に、互いに独立した期待は `assert` に使う。ケースの間に依存を作らず、どの順でも一つだけでも通るようにする。`t.Parallel()` はテスト関数とサブテストの両方に書くか、どちらにも書かず、書かないならループの直前のコメントで共有する資源を名指しする。
 
@@ -62,7 +62,7 @@ python3 scripts/check-cases.py <テストのあるディレクトリ>
 python3 scripts/check-bdd-coverage.py [--stopped <止めた BDD の一覧>] <repository root> <資料.md>...
 ```
 
-二つの tool はこの `SKILL.md` の隣の `scripts/` にあり、違反があれば終了コード 1、入力が無ければ 2 を返す。`check-cases.py` はテストの形を、`check-bdd-coverage.py` は資料の各 BDD が repository 全体でちょうど一回名乗られていることを判定する。作業を止めた BDD は、テストのファイルに書かず、`<資料の path> <BDD-ID> <理由と返し先>` を一行ずつ並べた一覧で `--stopped` に渡すと、未対応に数えずに別の行で出す。止めた範囲があるたびに検査が失敗すると、本当の漏れと見分けられなくなるからである。どのテストが主に担うべきか、差し替えが受け取ったテスト戦略に沿うかは、読んで確かめる。
+二つの tool はこの `SKILL.md` の隣の `scripts/` にあり、違反があれば終了コード 1、入力が無ければ 2 を返す。`check-cases.py` はテストの形を、`check-bdd-coverage.py` は資料の各 BDD が repository 全体でちょうど一回名乗られていることを判定する。テストの `id:` と止めた BDD の一覧には、資料にある ID をそのまま書く。作業を止めた BDD は、テストのファイルに書かず、`<資料の path> <BDD-ID> <理由と返し先>` を一行ずつ並べた一覧で `--stopped` に渡すと、未対応に数えずに別の行で出す。止めた範囲があるたびに検査が失敗すると、本当の漏れと見分けられなくなるからである。どのテストが主に担うべきか、差し替えが受け取ったテスト戦略に沿うかは、読んで確かめる。
 
 ## 止まるとき
 

@@ -38,6 +38,15 @@ for fixture in "$TEST_DIR"/fixtures/*; do
   fi
 done
 
+# 旧形式の業務知識と既存の参照はそのまま照合できる。
+sed -e 's/^## \[BDD-BK-/### [BDD-/' "$FIX/business-knowledge.md" > "$TMP/legacy-source.md"
+sed -e 's/BDD-BK-/BDD-/g' "$FIX/domain-model.md" > "$TMP/legacy-model.md"
+if python3 "$PB/scripts/verify.py" --source "$TMP/legacy-source.md" < "$TMP/legacy-model.md" >"$TMP/out" 2>"$TMP/err"; then
+  ok "旧形式の見出しと参照"
+else
+  ng "旧形式の見出しと参照: $(cat "$TMP/err")"
+fi
+
 # template と見本は、検査が読む目印の持ち主と、その使い方の例である。目印の仕様と検査が食い違えばここで落ちる。
 expect_ok "$PB/assets/templates/domain-model.md" "template の目印が検査に通る"
 expect_ok "$PB/assets/examples/domain-model.example.md" "見本が検査に通る"
@@ -63,7 +72,10 @@ cases = {
     "empty-label": text.replace("| Loan | 貸出 |", "| Loan |  |"),
     "duplicate": text.replace("| Loan | 貸出 | 集約ルート |", "| Loan | 貸出 | 集約ルート |\n| Loan | 仮名 |  |"),
     "duplicate-marker": text + "\n<!-- domain-model:elements -->\n",
-    "unknown-bdd": text.replace("BDD-007", "BDD-999", 1),
+    "wrong-kind": text.replace("BDD-BK-007", "BDD-BC-007", 1),
+    "range": text + "\n出典は BDD-BK-013〜BDD-BK-014。\n",
+    "range-missing": text + "\n出典は BDD-BK-017〜018。\n",
+    "unknown-bdd": text.replace("BDD-BK-007", "BDD-BK-999", 1),
     "fenced-marker": "```text\n" + text + "\n```\n",
 }
 # 関係が無い叩き台も許す。図の有無と内容はここで判定しない。
@@ -98,7 +110,10 @@ expect_error "要素の識別子が不正: 1Loan" "$TMP/bad-identifier.md"
 expect_error "要素の名前が空: Loan" "$TMP/empty-label.md"
 expect_error "要素を重複宣言している: Loan" "$TMP/duplicate.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/duplicate-marker.md"
-expect_error "業務知識の資料に無いBDD参照: BDD-999" "$TMP/unknown-bdd.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-BC-007" "$TMP/wrong-kind.md"
+expect_ok "$TMP/range.md" "接頭辞付きの範囲を展開する"
+expect_error "業務知識の資料に無いBDD参照: BDD-BK-018" "$TMP/range-missing.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/unknown-bdd.md"
 expect_error "表の目印は一つ必要: domain-model:elements" "$TMP/fenced-marker.md"
 
 : > "$TMP/empty.md"

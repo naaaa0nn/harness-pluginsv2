@@ -33,7 +33,7 @@ rejects() {
 edit() { perl -0pi -e "$1" "$work/m/valid.md"; }
 
 accepts "同梱見本が専用検査を通る" "${checker%/scripts/*}/assets/examples/command-data-model.example.md"
-fresh; accepts "左欄にBDDと業務シナリオを併記した構造の正例" "$work/m/valid.md"
+fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$work/m/valid.md"
 fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
@@ -72,12 +72,24 @@ fresh; perl -0pi -e 's/reservation_base_events/room_base_events/g' "$work/m/deri
 fresh; edit 's/(\| リソース系 \| 業務 \| `reservations` [^\n]*\n)/$1| リソース系 | 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `external_subject` | text | PK | 外部の認証の識別子 |\n| `user_id` | uuid |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
 fresh; perl -0pi -e 's/(\| リソース系 \| 業務 \| `entries`[^\n]*\n)/$1| リソース系 | 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `reservation_id` | uuid | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
 rejects "残りの引数の資料も同じテーブルを分類していれば判定する資料で拒否" "同じテーブルをほかの資料も分類している" "$work/m/valid.md" "$work/m/reader.md"
-fresh; edit 's/\| BDD-001 \| 対象外 \|/| BDD-001 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| BDD-001 \| 対象外 \|/| BDD-001 | BDD-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-009 が無い" "$work/m/valid.md"
-fresh; edit 's/\| BDD-001 \| 対象外 \|/| 業務シナリオ001 | 対象外 |/'; rejects "同じ業務シナリオの桁違いによる重複を拒否" "業務知識の 業務シナリオ1 が二行ある" "$work/m/valid.md"
-fresh; edit 's/業務シナリオ1/業務シナリオ0/'; rejects "正整数でない業務シナリオを拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| 業務シナリオ1 \| クエリデータモデル \|/| 業務シナリオ1 | 業務シナリオ2 |/'; rejects "右欄の業務シナリオ表記を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| 業務シナリオ1 \| クエリデータモデル \|/| 業務シナリオ1 | BDD-101 |/; s/\z/\n### [BDD-101] 確定した事実が残る\n/'; accepts "右欄は自資料にある BDD を参照できる" "$work/m/valid.md"
+fresh; edit 's/\| BDD-BK-001 \| 対象外 \|/| BDD-BK-001 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| BDD-BK-001 \| 対象外 \|/| BDD-BK-001 | BDD-CDM-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-CDM-009 が無い" "$work/m/valid.md"
+fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-0001 | クエリデータモデル |/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "業務知識の BDD-BK-0001 が二行ある" "$work/m/valid.md"
+fresh; edit 's/BDD-BK-002/BDD-BK-000/'; rejects "番号が0の業務知識の BDDを拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-002 | BDD-BK-003 |/'; rejects "右欄の業務知識の IDを拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
+fresh; edit 's/\| BDD-BK-002 \| クエリデータモデル \|/| BDD-BK-002 | BDD-CDM-101 |/; s/\z/\n### [BDD-CDM-101] 確定した事実が残る\n/'; accepts "右欄は自資料にある BDD を参照できる" "$work/m/valid.md"
+for invalid in BDD-BK-001 BDD-001 BDD-CDM-01; do
+  fresh; perl -0pi -e "s/BDD-CDM-001/$invalid/" "$work/m/technical-only.md"
+  rejects "永続化の見出しで $invalid を拒否" "BDD の見出しが" "$work/m/technical-only.md"
+done
+for invalid in BDD-CDM-001 BDD-001 BDD-BK-01; do
+  fresh; edit "s/BDD-BK-001/$invalid/"; rejects "業務知識を指す左欄で $invalid を拒否" "対応の行の業務知識の参照が許された形ではない" "$work/m/valid.md"
+done
+fresh; perl -0pi -e 's/\z/
+### [BDD-CDM-001] 重複した見出し
+/' "$work/m/technical-only.md"
+rejects "永続化の重複 ID を拒否" "BDD-CDM-001 が資料の中で重複している" "$work/m/technical-only.md"
+
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/; s/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
 [ "$status" -eq 0 ] && rg -F '"unverified"' <<< "$output" >/dev/null && pass "持ち主の資料が無い間の未定の参照は未確認として通す" || fail "持ち主の資料が無い間の未定の参照（exit ${status}）"
