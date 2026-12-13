@@ -1,13 +1,14 @@
 {
   "name": "security-design",
   "version": "3.0.0",
-  "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計する",
+  "description": "守る結果と許容損失を決め、新規・既存の防御を設計し、今の実装で成立する経路を証拠で判定する",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/decide-what-to-protect",
-    "./skills/design-security"
+    "./skills/design-security",
+    "./skills/audit-security"
   ],
   "interface": {
     "displayName": "Security Design",
@@ -17,7 +18,10 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "security-review": "./internal/security-review"
+      }
     }
   }
 }
