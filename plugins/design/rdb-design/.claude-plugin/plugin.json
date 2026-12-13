@@ -1,7 +1,7 @@
 {
   "name": "rdb-design",
   "version": "5.2.1",
-  "description": "保存・取得の保証が成り立つ条件と確かめ方を示すRDB物理設計の作成・改訂を提供する",
+  "description": "RDB物理設計の全体や個別の設計判断について、保存・取得の保証が成り立つ条件と確かめ方を示す",
   "author": {
     "name": "NaoyaNakamori"
   },
