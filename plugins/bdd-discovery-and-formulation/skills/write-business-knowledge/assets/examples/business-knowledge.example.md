@@ -166,7 +166,21 @@
 
 ## 状態遷移図
 
-![本を貸すと貸出中になり、未返却のまま期限の翌日を迎えると延滞になる。どちらからも借り手の返却で返却済みになる](.assets/library-loan-states.drawio.svg)
+一回の貸出は、貸し出しで始まり、借り手の返却で終わる。未返却のまま期限の翌日を迎えた場合は延滞になる。
+
+```mermaid
+stateDiagram-v2
+    state "貸出中" as OnLoan
+    state "延滞" as Overdue
+    state "返却済み" as Returned
+    [*] --> OnLoan: 貸出
+    OnLoan --> Overdue: 期限の翌日を迎える［未返却］
+    OnLoan --> Returned: 借り手が返却
+    Overdue --> Returned: 借り手が返却
+    Returned --> [*]
+```
+
+延滞しても借り手は変わらず、同じ貸出を返却で終えられる。
 
 ## 遷移制約
 

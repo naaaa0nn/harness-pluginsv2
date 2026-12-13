@@ -9,7 +9,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/bdd-discovery-and-formulation",
       "description": "業務の問題を問い、合意した業務知識・業務連携・ユースケース・保存設計・クエリモデルを資料化する",
-      "version": "16.0.0"
+      "version": "16.1.0"
     },
     {
       "name": "collect-and-digest",
@@ -39,7 +39,7 @@
       "name": "go-convention",
       "source": "./plugins/go-convention",
       "description": "Go の package 配置、コーディング、ドメインモデル、永続化、取得、usecase、handler、エラー、ログ、テストの14の規約と、TDD の一単位を仕上げる1つの skill を提供する",
-      "version": "7.2.0"
+      "version": "7.3.0"
     },
     {
       "name": "grill",
@@ -87,7 +87,7 @@
       "name": "skill-authoring",
       "source": "./plugins/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
-      "version": "2.6.0"
+      "version": "2.7.0"
     },
     {
       "name": "system-design",
@@ -106,7 +106,7 @@
       "source": "./plugins/write-doc",
       "description": "素材からMarkdown資料を直接執筆して保存する",
       "category": "Productivity",
-      "version": "16.0.0"
+      "version": "16.1.0"
     }
   ]
 }
