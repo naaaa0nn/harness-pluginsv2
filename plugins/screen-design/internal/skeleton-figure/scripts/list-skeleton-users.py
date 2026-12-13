@@ -41,7 +41,7 @@ def users(figure, root):
                 if source_figure(path, node) == figure:
                     figures.add(path.resolve())
         elif path.suffix == '.md':
-            for _, line in markdown_lines(path.read_text(encoding='utf-8')):
+            for _, line, _ in markdown_lines(path.read_text(encoding='utf-8')):
                 for link in links(line):
                     try:
                         target = relative_path(path, link)

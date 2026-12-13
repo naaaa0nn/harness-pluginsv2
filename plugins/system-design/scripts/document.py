@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import json
+from itertools import groupby
 import re
 import sys
 from pathlib import Path
@@ -13,7 +14,9 @@ import xml.etree.ElementTree as ET
 import zlib
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$")
-INLINE = re.compile(r"<!--|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
+HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
+LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)])(?= |$)")
+INLINE = re.compile(r"<!--.*?(?:-->|\Z)|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", re.DOTALL)
 IMAGE = re.compile(r'(?<!\\)!\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+"[^"]*")?\s*\)')
 DRAWIO_SUFFIX = ".drawio.svg"
 
@@ -22,34 +25,73 @@ class ContractError(ValueError):
     """資料の図を表示または編集できないときの診断。"""
 
 
-def markdown_lines(text: str):
+def block_lines(text):
+    """Separate block syntax before removing comments and inline code."""
+    list_indents = [0]
     fence = ""
+    fence_indent = 0
     comment = False
-    for line in text.splitlines():
-        marker = FENCE.fullmatch(line) if not comment else None
+    paragraph = False
+    for number, raw in enumerate(text.splitlines(), 1):
+        if not raw.strip():
+            paragraph = False
+            yield number, "", False
+            continue
+        content = raw.lstrip(" \t")
+        indent = len(raw[:len(raw) - len(content)].expandtabs(4))
+        while indent < list_indents[-1]:
+            list_indents.pop()
+        base = list_indents[-1]
+        line = " " * (indent - base) + content
+
+        if comment:
+            comment = "-->" not in line
+            continue
+        if fence and base < fence_indent:
+            fence = ""
+
+        item = LIST_ITEM.match(line) if not fence else None
+        if item:
+            tail = line[item.end():]
+            padding = len(tail) - len(tail.lstrip(" "))
+            width = item.end() + (padding if 1 <= padding <= 4 else 1)
+            list_indents.append(base + width)
+            line = line[width:]
+            paragraph = False
+            yield number, "", False
+
+        marker = FENCE.fullmatch(line)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2].strip():
                 fence = ""
             continue
-        if marker:
-            fence = marker[1]
+
+        if marker or (line.startswith("    ") and not paragraph):
+            if marker:
+                fence, fence_indent = marker[1], list_indents[-1]
+            paragraph = False
+            yield number, "", False
             continue
-        visible = []
-        while line:
-            if comment:
-                _, end, line = line.partition("-->")
-                comment = not end
-                continue
-            token = INLINE.search(line)
-            if token is None:
-                visible.append(line)
-                break
-            visible.append(line[:token.start()])
-            comment = token[0] == "<!--"
-            if not comment:
-                visible.append(" ")
-            line = line[token.end():]
-        yield "".join(visible)
+
+        if line.startswith(("<!--", " <!--", "  <!--", "   <!--")):
+            comment = "-->" not in line
+            paragraph = False
+            yield number, "", False
+            continue
+
+        heading = bool(HEADING.match(line))
+        yield number, line, heading
+        paragraph = bool(line.strip()) and not heading
+
+
+def markdown_lines(text):
+    # Inline code can span a soft line break, but cannot cross block boundaries.
+    for _, block in groupby(block_lines(text), key=lambda row: row[0] if row[2] or not row[1] else None):
+        rows = list(block)
+        source = "\n".join(line for _, line, _ in rows)
+        masked = INLINE.sub(lambda match: " " + "\n" * match[0].count("\n"), source)
+        for (number, _, heading), visible in zip(rows, masked.split("\n")):
+            yield visible
 
 
 def check_definition(path: Path, link: str) -> None:

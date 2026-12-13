@@ -25,11 +25,4 @@
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
-
-```bash
-repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin write-doc
-```
-
-片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
+`write-doc` を指定し、[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従います。
