@@ -16,7 +16,7 @@ NotionとGoogle Docsは読むだけで、ページの作成、更新、コメン
 ## 手順
 
 1. **設定を読み、保存先を確かめる。** `python3 scripts/config.py read --repo <repository配下のpath>` で `<git root>/.harness-plugins/collect-notes.config.yml` を読む。設定が無いか形が違えば、終了code `2` と診断が返るので止まる。記入例は [`assets/collect-notes.config.example.yml`](assets/collect-notes.config.example.yml) にある。続けて `python3 scripts/note.py paths --config <readが返したconfig> --target-date <YYYY-MM-DD>` で保存先を得る。
-2. **対象日を決める。** 指定が無ければ設定の `timezone` の当日にする。各議事録の日付は `occurred_at` を設定の timezone に直して決め、取れなければ上流の作成日時で代え、その根拠を報告に書く。
+2. **対象日を決める。** 指定が無ければ設定の `timezone` の当日にする。各議事録が対象日に属するかは、収集元ごとの資料に従って判定する。
 3. **1件ずつ、取る前に判定する。** `python3 scripts/note.py check` の `decision` を見る。`new` は取得して書き、`updated` は書き直し、`unchanged` は何もせず、`recheck` は本文を取得してhashで判定する。
 4. **書く。** [収集工程の詳細](references/workflow.md)の `note.py write` へ、原文Markdownの一時fileと取得したmetadataを渡す。front matter、台帳、文字起こしの副文書はscriptが書く。`2` が返った1件は保存済みとして扱わない。
 5. **報告する。** 対象日、新規・更新・変更なしの件数とタイトル、飛ばした source とその理由、保存先を報告する。0件でも0件と書く。

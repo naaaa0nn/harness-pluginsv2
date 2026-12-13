@@ -13,7 +13,7 @@ description: 設定timezone上の対象日（既定は今日）のSlackを集め
 
 ## 取る範囲は設定が決め、黙って変えない
 
-実行するMCP操作は、`scripts/message.py plan` が設定から組み立てた `collection_plan.operations` だけである。計画に無い操作を足さず、削らず、並べ替えない。チャンネルIDが分からなければ `slack_search_channels` で解決し、推測で作らない。計画の tool が使えず、狭い範囲の tool で代えたとき（たとえば `slack_search_public_and_private` の代わりに `slack_search_public`）は、取れなかった範囲を報告に書く。MCP未接続や権限不足の操作は、その操作だけを飛ばして理由を記録し、残りを続ける。`permalink` の取れない発言は、元へ戻れないので写さない。どう取るかの詳細は[対象別の収集方法](references/targets.md)にある。
+[`collection_plan.operations` の実行方法](references/targets.md)に従う。`permalink` の取れない発言は、元へ戻れないので写さない。
 
 ## 手順
 

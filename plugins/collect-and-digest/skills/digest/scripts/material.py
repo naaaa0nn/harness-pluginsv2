@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -193,7 +194,7 @@ def front_matter_scalar(value):
     return value
 
 
-def date_dirs(root, dfrom, dto):
+def date_dirs(root, dfrom, dto, skipped):
     """<root>/<YYYY-MM-DD>/ のうち期間に入るものを返す。"""
     for name in sorted(os.listdir(root)):
         if not DATE_RE.fullmatch(name):
@@ -202,8 +203,15 @@ def date_dirs(root, dfrom, dto):
             day = datetime.strptime(name, "%Y-%m-%d").date()
         except ValueError:
             continue
+        if not dfrom <= day <= dto:
+            continue
         path = os.path.join(root, name)
-        if dfrom <= day <= dto and os.path.isdir(path):
+        try:
+            mode = os.stat(path).st_mode
+        except OSError as exc:
+            skipped.append({"path": path, "reason": f"置き場を確認できない: {exc}", "status": "unavailable"})
+            continue
+        if stat.S_ISDIR(mode):
             yield day, path
 
 
@@ -215,7 +223,7 @@ def gather_directory(root, dfrom, dto, include_parts, items, skipped):
             if (start <= day <= end and (include_parts or not is_part)
                     and not path.exists()):
                 skipped.append({"path": str(path), "reason": "台帳の現行版が見つからない", "status": "unavailable"})
-        for day, directory in date_dirs(root, dfrom, dto):
+        for day, directory in date_dirs(root, dfrom, dto, skipped):
             try:
                 filenames = sorted(os.listdir(directory))
             except OSError as exc:

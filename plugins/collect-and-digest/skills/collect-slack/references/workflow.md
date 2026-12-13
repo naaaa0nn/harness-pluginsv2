@@ -2,10 +2,11 @@
 
 発言は、保存先のバケットに分けて書く。チャンネルの投稿はチャンネルIDのバケットへ、直接メンション、グループメンション、本人の発言から見つけたスレッドは `thread-<channel_id>-<thread_tsの数字>` のバケットへ入れる。
 
-発言は1行1 JSONで一時ファイルへ書く。`ts` と `permalink` は必須で、本文は整形しない。
+発言は1行1 JSONで一時ファイルへ書く。`ts`、`permalink`、取得結果で確認した所属の `channel_id` は必須で、スレッドの返信には親の `thread_ts` も渡す。本文は整形しない。
 
 ```jsonl
-{"ts":"1723526400.000100","user":"U123","text":"…","permalink":"https://…","matched":"mention_direct"}
+{"channel_id":"C1","ts":"1788566401.000001","user":"U123","text":"親の発言","permalink":"https://example.slack.com/archives/C1/p1788566401000001"}
+{"channel_id":"C1","ts":"1788566402.000002","thread_ts":"1788566401.000001","user":"U456","text":"返信","permalink":"https://example.slack.com/archives/C1/p1788566402000002","matched":"mention_direct"}
 ```
 
 計画の保存操作の `id` と `bucket` を渡す。スレッドの例では、`merge-thread-refs` が返した参照を `--thread-ref` に、`read-matched-threads` のバケット指定を具体化した値を `--bucket` に渡す。チャンネル投稿では `--thread-ref` は不要で、計画が返した固定の `bucket` を使う。
@@ -18,9 +19,9 @@ python3 scripts/message.py append --config "$CONFIG" \
   --label "#dev" --omitted "files,reactions"
 ```
 
-この例は `C1` を収集範囲に含む設定で、計画にスレッド読み取りがある場合のもの。参照が欠けているか、設定外のチャンネルであれば、`check` と `append` は終了コード `2` を返す。
+この例は `C1` を収集範囲に含む設定で、計画にスレッド読み取りがある場合のもの。`check` と `append` は保存操作と参照を計画に照合する。`append` は発言の所属が保存操作のチャンネルや参照のスレッドと一致しない場合にも、終了コード `2` を返す。親の発言で `thread_ts` が無ければ、`ts` を照合する。
 
-`ts`で統合して時系列に並べる。同tsの編集は旧レコードを`versions`へ保持する。明示的な削除通知は`{"ts":"...","permalink":"...","deleted":true}`として渡し、保存済み本文を保持したtombstoneにする。入力に無いだけのレコードは保持する。各実行で指定対象日の全範囲（スレッドは取得可能な全返信）を再取得する。指定外の過去日は更新しない。APIが返さない編集・削除は反映できず、現行snapshotの保証はしない。保存directoryの排他とredo journalで本文・台帳を同期し、中断後は次のcheck/append時に回復する。
+`ts`で統合して時系列に並べる。同tsの編集は旧レコードを`versions`へ保持する。明示的な削除通知は必須項目に `"deleted":true` を加えて渡し、保存済み本文を保持したtombstoneにする。入力に無いだけのレコードは保持する。各実行で指定対象日の全範囲（スレッドは取得可能な全返信）を再取得する。指定外の過去日は更新しない。APIが返さない編集・削除は反映できず、現行snapshotの保証はしない。保存directoryの排他とredo journalで本文・台帳を同期し、中断後は次のcheck/append時に回復する。
 
 ## 既知の認証情報フォーマットの自動redaction
 

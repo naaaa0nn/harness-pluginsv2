@@ -5,7 +5,7 @@
 **資料自身が機械で読める形の情報を持っている**必要がある。
 別に台帳を持つと資料と台帳がずれるので、索引に使う決定的メタデータは資料の中に置く。
 
-  doc-meta.py skeleton --config <json|<repo>/.harness-plugins/digest.config.yml> --digest <name> [--from --to] [--ref]
+  doc-meta.py skeleton --config <config> --digest <name> --materials <items JSON> [--from <date>] [--to <date>] [--label <label>]
       -> 資料へ載せる情報の骨格（参加者だけ空。書き手が埋める）
 
   doc-meta.py index <dir> [--recursive]
@@ -71,9 +71,12 @@ SHAREABLE_MATERIAL_KEYS = ("date", "source", "title", "url", "occurred_at")
 
 
 def shareable_materials(raw):
-    items = json.loads(raw) if raw else []
-    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
-        fail("--materials は素材の object の配列")
+    try:
+        items = json.loads(raw)
+    except json.JSONDecodeError:
+        fail("--materials の JSON が不正")
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        fail("--materials は素材の object を1件以上含む配列")
     return [{k: i[k] for k in SHAREABLE_MATERIAL_KEYS if k in i} for i in items]
 
 
@@ -239,7 +242,7 @@ def main():
     sp.add_argument("--from", dest="date_from", default="")
     sp.add_argument("--to", dest="date_to", default="")
     sp.add_argument("--label", default="")
-    sp.add_argument("--materials", default="")
+    sp.add_argument("--materials", required=True)
 
 
     sp = sub.add_parser("index")

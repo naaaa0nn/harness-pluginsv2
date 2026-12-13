@@ -50,7 +50,8 @@ class CollectionIntegrity(unittest.TestCase):
 
     def args(self, ts='1788566401.000001', text='first', **extra):
         path = self.root / (ts + '.jsonl')
-        path.write_text(json.dumps({'ts': ts, 'text': text, 'permalink': 'https://slack.test/message', **extra}) + '\n')
+        path.write_text(json.dumps({'ts': ts, 'channel_id': 'C1', 'text': text,
+                                    'permalink': 'https://slack.test/message', **extra}) + '\n')
         return SimpleNamespace(target_date='2026-09-05', operation_id='channel', bucket='C1', thread_ref='',
                                messages_file=str(path), label='test', url='', omitted='', tags='', thread_ts='', thread_permalink='')
 
@@ -59,8 +60,8 @@ class CollectionIntegrity(unittest.TestCase):
                'collect': {'channels': ['C1'], 'groups': [], 'max_bytes': 100000, 'credential_redaction': False,
                            'targets': {'channel_messages': False, 'direct_mentions': True,
                                        'group_mentions': False, 'authored_threads': False}}}
-        def save(channel, config, include_ref=True):
-            args = self.args()
+        def save(channel, config, include_ref=True, **message):
+            args = self.args(**({'channel_id': channel} | message))
             args.operation_id = 'read-matched-threads'
             args.bucket = f'thread-{channel}-1788566401000001'
             if include_ref:
@@ -76,9 +77,26 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(error.exception.code, 2)
         with self.assertRaises(SystemExit):
             save('C2', cfg)
+        path = Path(saved['artifact']['path'])
+        original = path.read_bytes()
+        for message in ({'channel_id': 'C2'}, {'channel_id': None}, {'thread_ts': '1788566400.000001'},
+                        {'ts': '1788566402.000002'}):
+            with self.subTest(message=message):
+                with self.assertRaises(SystemExit) as error:
+                    save('C1', cfg, **message)
+                self.assertEqual(error.exception.code, 2)
+                self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(save('C1', cfg, ts='1788566402.000002',
+                              thread_ts='1788566401.000001')['counts']['total'], 2)
         self.assertFalse((self.root / 'slack/2026-09-05/thread-C2-1788566401000001.md').exists())
         cfg['collect']['channels'].append('C2')
         self.assertEqual(save('C2', cfg)['decision'], 'written')
+
+    def test_channel_save_rejects_messages_from_another_channel(self):
+        with self.assertRaises(SystemExit) as error:
+            call(slack.cmd_append, self.args(channel_id='C2'), self.cfg)
+        self.assertEqual(error.exception.code, 2)
+        self.assertFalse((self.root / 'slack/2026-09-05/C1.md').exists())
 
     def test_supplied_slack_plan_does_not_bypass_config_validation(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
@@ -175,6 +193,26 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(skipped[0]['path'], str(self.root))
         self.assertIn('読めない', skipped[0]['reason'])
 
+    def test_digest_reports_unreadable_date_directory(self):
+        digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
+        day = date(2026, 9, 5)
+        directory = self.root / day.isoformat()
+        sources = [{'dir': str(self.root)}]
+        self.assertEqual(digest.gather(sources, day, day, False)[1][0]['status'], 'empty')
+        directory.mkdir()
+        real_stat = digest.os.stat
+
+        def stat_path(path, *args, **kwargs):
+            if path == str(directory):
+                raise PermissionError('fixture')
+            return real_stat(path, *args, **kwargs)
+
+        with patch.object(digest.os, 'stat', side_effect=stat_path):
+            items, skipped = digest.gather(sources, day, day, False)
+        self.assertEqual(items, [])
+        self.assertEqual([(entry['path'], entry['status']) for entry in skipped],
+                         [(str(directory), 'unavailable')])
+
     def test_digest_requires_period_and_validates_effective_output(self):
         digest = load('digest', 'plugins/collect-and-digest/skills/digest/scripts/material.py')
         cfg = {'version': 1, 'sources': [{'dir': str(self.root)}], 'labels': [],
@@ -197,7 +235,7 @@ class CollectionIntegrity(unittest.TestCase):
         script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
         source = self.root / 'source.jsonl'
         source.write_text('{}\n')
-        index = self.root / 'day.jsonl'
+        index = self.root / '2026-09-05.jsonl'
         rec = {'schema': 1, 'source': 'codex', 'source_id': 'root', 'activity_dates': ['2026-09-05'],
                'relation': 'root', 'parent_source_id': None, 'state': 'quiescent', 'provisional': False,
                'source_ref': {'path': str(source), 'fingerprint': hashlib.sha256(source.read_bytes()).hexdigest()},
@@ -218,6 +256,10 @@ class CollectionIntegrity(unittest.TestCase):
         self.assertEqual(rescanned['artifact']['input_hash'], initial['artifact']['input_hash'])
         self.assertEqual(run(records=[rec, child])[0], 0)
         self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
+        child['provisional'] = False
+        self.assertEqual(run('--include-subagents', records=[rec, child])[0], 0)
+        child['parent_source_id'] = ['root']
+        self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
         child.pop('source_ref')
         self.assertEqual(run(records=[rec, child])[0], 0)
         self.assertEqual(run('--include-subagents', records=[rec, child])[0], 2)
@@ -225,7 +267,7 @@ class CollectionIntegrity(unittest.TestCase):
     def test_session_digest_rejects_stale_index(self):
         script = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
         source = self.root / 'source.jsonl'
-        index = self.root / 'day.jsonl'
+        index = self.root / '2026-09-05.jsonl'
         source.write_text('{"revision":2}\n')
         rec = {'schema': 1, 'source': 'codex', 'source_id': 'root', 'activity_dates': ['2026-09-05'],
                'relation': 'root', 'parent_source_id': None, 'state': 'quiescent', 'provisional': False,
@@ -243,6 +285,42 @@ class CollectionIntegrity(unittest.TestCase):
         source.write_text('{"revision":3}\n')
         rec['source_ref']['fingerprint'] = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertNotEqual(run()[1]['artifact']['input_hash'], updated['artifact']['input_hash'])
+
+    def test_session_digest_uses_current_scan_scope_and_preserves_history(self):
+        sessions = load('sessions', 'plugins/collect-and-digest/skills/collect-sessions/scripts/session.py')
+        material = ROOT / 'plugins/collect-and-digest/skills/make-session-digest/scripts/material.py'
+        state = self.root / 'state'
+        day = '2026-09-05'
+        timestamp = day + 'T03:00:00Z'
+        fixtures = {
+            'claude_code': {'sessionId': 'test-claude', 'timestamp': timestamp},
+            'codex': {'type': 'session_meta', 'payload': {'id': 'test-codex', 'timestamp': timestamp}},
+        }
+        cfg = {'state_dir': str(state), 'timezone': 'UTC', 'sources': {},
+               'collection': {'include_subagents': False, 'max_scan_files': 20, 'max_source_bytes': 10000,
+                              'stable_read_retries': 1, 'quiescent_after_minutes': 1}}
+        for name, fixture in fixtures.items():
+            root = self.root / name
+            root.mkdir()
+            (root / 'session.jsonl').write_text(json.dumps(fixture) + '\n')
+            cfg['sources'][name] = {'enabled': True, 'root': str(root)}
+
+        def digest(index):
+            result = subprocess.run([sys.executable, str(material), '--day-index', index, '--date', day],
+                                    capture_output=True, text=True)
+            return result.returncode, json.loads(result.stdout)
+
+        with patch.object(sessions, 'salt_for', return_value=b'fixture'), patch.object(sessions.time, 'time', return_value=10**12):
+            first = sessions.collect(cfg, day, False)['artifact']['index']
+            cfg['sources']['claude_code']['enabled'] = False
+            current = sessions.collect(cfg, day, False)['artifact']['index']
+        self.assertEqual(first, current)
+        self.assertEqual({row['source'] for row in sessions.read_index(state / 'index.jsonl')},
+                         {'claude_code', 'codex'})
+        code, data = digest(current)
+        self.assertEqual(code, 0)
+        self.assertEqual([item['source'] for item in data['artifact']['material']], ['codex'])
+        self.assertEqual(digest(str(state / 'index.jsonl'))[0], 2)
 
     def test_doc_meta_rejects_invalid_records_and_reports_paths(self):
         script = ROOT / 'plugins/collect-and-digest/skills/digest/scripts/doc-meta.py'

@@ -1,6 +1,6 @@
 # 何を対象にでき、どう取るか
 
-対象は設定 `collect.targets` で個別に on/off する。`scripts/message.py plan --config <設定file>` が、設定から `collection_plan.operations` へMCP操作を決定論的に展開する。実行するのはこの計画にある操作だけで、エージェントが操作を足すことも省くこともない。
+対象は設定 `collect.targets` で個別に on/off する。`scripts/message.py plan --config <設定file>` が、設定から `collection_plan.operations` へMCP操作を展開する。
 
 ## チャンネル範囲
 
@@ -23,7 +23,7 @@ collect:
 
 ## 実行計画を使う
 
-操作の順、入出力、実行時に置換する値と保存先は `message.py plan` の出力から取る。`foreach` の操作には参照の集合を渡し、その各行を計画に従って具体化する。チャンネルを絞る設定では、検索結果のチャンネル ID を照合し、設定内の参照だけをスレッド読み取りへ渡す。
+計画にある操作を指定の順に実行し、入出力、置換する値と保存先も計画から取る。実行できない操作は理由と収集できなかった範囲を報告し、実行できる残りの操作を続ける。`foreach` の操作には参照の集合を渡し、その各行を計画に従って具体化する。チャンネルを絞る設定では、検索結果のチャンネル ID を照合し、設定内の参照だけをスレッド読み取りへ渡す。
 
 ## 使う MCP
 
@@ -34,7 +34,6 @@ collect:
 | 検索（自分に関わるメンション） | `slack_search_public_and_private` |
 | 発言者の解決 | `slack_read_user_profile` |
 | リンクの取得 | 各メッセージの `permalink` |
-| チャンネル名の解決 | `slack_search_channels` |
 
 ## 対象日で絞る
 
@@ -91,7 +90,7 @@ collect:
 バケット名は `thread-<チャンネルID>-<thread_ts の数字部分>` にする。
 
 ```
-slack/2026-08-14/thread-C123-1723526400000100.md
+slack/2026-09-05/thread-C1-1788566401000001.md
 ```
 
 ### 各メッセージに戻り先を持たせる
@@ -101,9 +100,9 @@ slack/2026-08-14/thread-C123-1723526400000100.md
 front matter には、チャンネルと当該リンクをタグとして静的に持たせる。こうしておくと、本文を読み直さなくても front matter だけでチャンネル別・スレッド別に束ねられる。
 
 ```yaml
-tags: ["channel:C123", "channel-name:#dev", "link:https://<ws>.slack.com/archives/C123/p1723526400000100"]
-thread_ts: "1723526400.000100"
-thread_permalink: "https://<ws>.slack.com/archives/C123/p1723526400000100"
+tags: ["channel:C1", "channel-name:#dev", "link:https://example.slack.com/archives/C1/p1788566401000001"]
+thread_ts: "1788566401.000001"
+thread_permalink: "https://example.slack.com/archives/C1/p1788566401000001"
 ```
 
 `matched` には、そのスレッドが対象になった理由（`mention_direct` / `mention_group` / `authored_by_me`）を入れる。
