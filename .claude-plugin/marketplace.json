@@ -87,7 +87,7 @@
       "name": "verification-strategy",
       "source": "./plugins/verify/verification-strategy",
       "description": "プロジェクトの検証戦略と変更の受入条件を設計し、対象版の証拠から引き渡しを判断する",
-      "version": "6.0.0"
+      "version": "6.1.0"
     },
     {
       "name": "write-doc",
