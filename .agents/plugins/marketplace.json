@@ -171,7 +171,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "verification",
@@ -184,7 +184,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "write-doc",
