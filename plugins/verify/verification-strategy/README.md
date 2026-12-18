@@ -1,25 +1,38 @@
 # verification-strategy
 
-**誰にどんな違反が届くかから逆算し、最も内側の観測できる境界にテストを置きます。** 業務判断は集約の速いテスト、保存と競合は実 DB、確定範囲はユースケース、公開契約は入口が担います。E2E は利用者が結果を得るまでのつながりを確かめます。
+**検証は、破れた約束が利用者に届く前に、違反を見分けられる証拠を得る仕事です。** この plugin は、検証の配分からテストの設計、対象版の引き渡しの判断までを扱います。
 
-期待値は合意した仕様から取り、実装前に違反で赤になるか、通常検査の後に変異を拾えるかを点検します。引き渡しは、対象版で違反が起き得る条件を作り、結果を観測した証拠で判断します。[共有する検証の原則](internal/judge-verification-evidence/SKILL.md)
+## 原則
 
-## 依頼できる成果
+1. **守る結果から逆算する。** 誰にどんな違反が届くかを、影響の重さ・起きやすさ・気づきにくさで見て、確かめ方の厚みを決めます。テスト数や割合を目標にすると、試しやすい所に検査が集まり、重大な違反が手薄になります。
+2. **一つの約束に一つの主担当を置く。** 違反を観測できる最も内側の境界に置けば、速く原因を絞り、外側のテストを写し方や配線の確認に使えます。同じ組み合わせを各層で繰り返すと、どこでも確かめているつもりで、層をまたぐ失敗を見落とします。
+3. **戦術 DDD の層に合わせて配分する。** 業務判断は集約・値オブジェクト、保存・競合・照会は実 DB、確定範囲はユースケース、認可・再送・拒否の写しは入口で確かめると、それぞれを破る条件を直接作れます。全部を集約か E2E に寄せると、DB の制約や入口の実配線の失敗を見逃すか、境界値の確認まで重くなります。
+4. **公開の振る舞いを、実物で組んで観測する。** 同じ結果を保つ変更を許しつつ、実 DB の制約や外部に届く依頼を確かめられます。内部の呼び出しや管理する依存を模倣すると、振る舞いが壊れても緑になり、正しいリファクタリングで落ちます。
+5. **期待値は独立した根拠から決める。** 合意した資料や業務の具体例で結果を定めれば、実装にある思い違いをテストで発見できます。同じ計算で期待値を作ると、誤りを両側に写して通します。
+6. **同じ条件を作り、再現できるようにする。** 時刻・乱数・採番・操作順と、生成した反例を記録すれば、何を変えたときに結果が変わったかを調べられます。再実行でたまたま緑を拾うと、断続的な違反と不安定な準備の両方が隠れます。
+7. **速いフィードバックから回す。** 静的検査、Small、Medium、Large の順に流し、層とは別に時間と資源でサイズを決めれば、安い失敗を早く見つけられます。すべてを遅い検査に乗せると実行頻度が下がり、変更と原因の距離が広がります。
+8. **例・性質・形式検証を使い分ける。** 境界の具体例、生成した値や操作列の性質、設計モデルの反例探索は、それぞれ異なる故障を見つけます。一つの方法だけでは、境界を外した生成やモデルに現れない実装の違反を見逃します。
+9. **テストそのものの検出力を確かめる。** 実装前の意図した赤と、通常検査の後の mutation の個別点検で、期待に反する振る舞いを拾えるか確かめます。緑の件数や mutation score を追うと、条件に届かない検査や実装を写した期待が残ります。
+10. **書いたテストと、得られた証拠を分ける。** 対象版で条件に達し、結果を観測した証拠を別の担い手が照合することで、受入の根拠を説明できます。ファイルの存在、別版の緑、未到達の実行を数えると、未確認の約束まで満たしたと誤って引き渡してしまいます。
 
-| 入口 | 受け取るもの | 返すもの |
+配布する各入口は、共通の判断を [検証の原則](internal/verification-principles/SKILL.md) から読み、下の仕事に適用します。
+
+## 依頼できる成果と主に使う原則
+
+| 入口 | 返すもの | 原則 |
 |---|---|---|
-| [`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) | 対象プロジェクト、守る結果と制約、既存の設計・検査・運用の根拠 | リスクに応じた層・サイズの配分、実物と代替、証拠が揃う時点 |
-| [`design-change-verification`](skills/design-change-verification/SKILL.md) | 変更の目的・範囲・合意、あれば全体戦略 | 今回の受入条件ごとの主担当と観測、追加の回帰確認の提案 |
-| [`design-api-test-scenarios`](skills/design-api-test-scenarios/SKILL.md) | 対象業務と変更範囲、業務の根拠、対象リポジトリと保存先 | 公開する操作、入力・出力・結果と再送の契約、具体値で確かめる API テストシナリオ |
-| [`design-e2e-test-scenarios`](skills/design-e2e-test-scenarios/SKILL.md) | 重要な利用経路、対象リポジトリと変更範囲、保存先 | 実構成で接続を通し、利用者が得る結果で完了を判定する E2E シナリオ |
-| [`plan-exploratory-testing`](skills/plan-exploratory-testing/SKILL.md) | 変更・機能・リリースの範囲、既存の検証証拠と使える時間・環境、保存先 | 次に探る未知と、発見を再現と回帰確認へ渡す計画 |
-| [`design-property-placement`](skills/design-property-placement/SKILL.md) | 保証したい性質の出典、設計・モデル・既存テストの根拠、保存先 | 性質ごとに、実装で守る境界と確かめるテストを対応付けた資料 |
-| [`verify-change`](skills/verify-change/SKILL.md) | 対象の変更・版・環境、合意した条件、試験や運用の記録 | 引き渡しを進める、止める、保留する判断と根拠 |
-| [`review-mutation-results`](skills/review-mutation-results/SKILL.md) | 変更差分、対象版の通常検査、合意した仕様、あれば変異ごとの実行結果 | 生き残りごとの判断と根拠、足すべきテストと守る結果 |
+| [design-verification-strategy](skills/design-verification-strategy/SKILL.md) | リスク、層とサイズ、実物と代替、検査を回す時点まで含む全体方針 | 1–10 |
+| [design-change-verification](skills/design-change-verification/SKILL.md) | 今回の受入条件、主担当、違反が起きる条件と観測 | 1–10 |
+| [design-api-test-scenarios](skills/design-api-test-scenarios/SKILL.md) | 呼び手が頼る契約と、実配線で観測するシナリオ | 2–6、10 |
+| [design-e2e-test-scenarios](skills/design-e2e-test-scenarios/SKILL.md) | 実構成で、受け手が結果を得たと判定できる重要な経路 | 1–4、6、7、10 |
+| [design-property-placement](skills/design-property-placement/SKILL.md) | 約束を守る境界、主担当、生成する性質と外側に残す観測 | 2–6、8 |
+| [plan-exploratory-testing](skills/plan-exploratory-testing/SKILL.md) | 未知の違反を探すチャーターと、再現・回帰への引き渡し | 1、2、4–6、9、10 |
+| [verify-change](skills/verify-change/SKILL.md) | 観測した違反、成立した結果、未確認の約束と引き渡しの判断 | 1、2、4–6、9、10 |
+| [review-mutation-results](skills/review-mutation-results/SKILL.md) | 生き残りの分類、足すテスト、その仕様上の根拠 | 1、2、4–9、10 |
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、plugin 名を指定します。リポジトリ内で次の操作を行うと、現在の checkout から Claude Code と Codex に導入します。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
