@@ -1,0 +1,26 @@
+{
+  "name": "verification",
+  "version": "1.0.0",
+  "description": "仕様、形式モデル、対象版の振る舞いを確かめ、約束ごとの証拠とその限界を示す",
+  "skills": [
+    "./skills/verify-spec",
+    "./skills/verify-with-model",
+    "./skills/verify-implementation",
+    "./skills/audit-evidence"
+  ],
+  "interface": {
+    "displayName": "検証",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "evidence-conditions": "./internal/evidence-conditions",
+        "detection-power": "./internal/detection-power"
+      }
+    }
+  }
+}
