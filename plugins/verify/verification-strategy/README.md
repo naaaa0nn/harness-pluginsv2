@@ -1,29 +1,22 @@
 # verification-strategy
 
-**検証戦略を設計し、変更の受入に必要な証拠を決め、対象版の証拠から引き渡しを判断します。**
+**開発者と引き渡しを判断する人が、守る約束に必要な証拠を選び、対象版を受け入れられる範囲を判断する。**
 
-今後の変更に共通する基準は `design-verification-strategy` で決めます。今回の変更を受け入れるために必要な証拠は `design-change-verification` で決めます。試験や運用の記録から引き渡しを判断する仕事は `verify-change` が扱います。
+テストは、守る結果の違反を見分ける証拠を得る手段である。[検証の原則](internal/verification-principles/SKILL.md) は、守る結果の特定、違反を作れない設計、判断に間に合う配分、違反と成立を見分ける観測、証拠が支える範囲の結論を定める。
 
-## 依頼できる成果
+## 公開入口
 
-| 入口 | 受け取るもの | 返すもの |
-|---|---|---|
-| [`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) | 対象プロジェクト、守る結果と制約、既存の設計・検査・運用の根拠 | 次の判断までに揃える証拠と、繰り返し使う検証の分担 |
-| [`design-change-verification`](skills/design-change-verification/SKILL.md) | 変更の目的・範囲・合意、あれば全体戦略 | 今回の受入判断に必要な条件と証拠、追加の回帰確認の提案 |
-| [`design-api-test-scenarios`](skills/design-api-test-scenarios/SKILL.md) | 対象業務と変更範囲、業務の根拠、対象リポジトリと保存先 | 公開する操作、入力・出力・結果と再送の契約、具体値で確かめる API テストシナリオ |
-| [`design-e2e-test-scenarios`](skills/design-e2e-test-scenarios/SKILL.md) | 重要な利用経路、対象リポジトリと変更範囲、保存先 | 実構成で接続を通し、利用者が得る結果で完了を判定する E2E シナリオ |
-| [`plan-exploratory-testing`](skills/plan-exploratory-testing/SKILL.md) | 変更・機能・リリースの範囲、既存の検証証拠と使える時間・環境、保存先 | 次に探る未知と、発見を再現と回帰確認へ渡す計画 |
-| [`design-property-placement`](skills/design-property-placement/SKILL.md) | 保証したい性質の出典、設計・モデル・既存テストの根拠、保存先 | 性質ごとに、実装で守る境界と確かめるテストを対応付けた資料 |
-| [`verify-change`](skills/verify-change/SKILL.md) | 対象の変更・版・環境、合意した条件、試験や運用の記録 | 引き渡しを進める、止める、保留する判断と根拠 |
-| [`review-mutation-results`](skills/review-mutation-results/SKILL.md) | 変更差分、対象版の通常検査、合意した仕様、あれば変異ごとの実行結果 | 生き残りごとの判断と根拠、足すべきテストと守る結果 |
+| 入口 | 受け取るもの | 返すもの | 使う場面 |
+|---|---|---|---|
+| [design-verification-strategy](skills/design-verification-strategy/SKILL.md) | 契約、設計、既存の試験、実行環境 | リスク、観測の配分、どの時点に証拠を揃えるか | 製品を継続して変更するための検証戦略を決める |
+| [design-change-verification](skills/design-change-verification/SKILL.md) | 変更範囲、合意、既存の証拠 | 今回の受入条件、実行する時点、回帰の提案 | 変更前に、何が揃えば引き渡せるかを決める |
+| [design-api-test-scenarios](skills/design-api-test-scenarios/SKILL.md) | 業務の成立と拒否、公開操作、既存の定義 | 呼び手との公開契約と、それを観測する試験 | 認可、結果の写し、再送を確かめる |
+| [design-e2e-test-scenarios](skills/design-e2e-test-scenarios/SKILL.md) | 利用者の目的、変更範囲、実構成 | 実経路と、受け手が得る結果の観測 | 接続の不備で利用者に結果が届かないことを検出する |
+| [design-property-placement](skills/design-property-placement/SKILL.md) | 守る性質、破れ得る経路、設計 | 性質を守る境界と、主担当・外側の観測 | 不変条件や操作の順で変わる性質の持ち場を決める |
+| [plan-exploratory-testing](skills/plan-exploratory-testing/SKILL.md) | 既存の証拠、未知の違反、環境と時間 | 探索する条件と、再現・回帰に渡す記録 | 固定した試験が見落とす違反を探る |
+| [verify-change](skills/verify-change/SKILL.md) | 合意した受入条件、対象版、実行結果 | 成立・違反・未確認と引き渡しの判定 | 変更後に証拠を照合する |
+| [review-mutation-results](skills/review-mutation-results/SKILL.md) | 変更、守る結果、通常検査と変異の実行結果 | 変異の分類と、差を観測する追加の試験 | 生き残った変異が示す検出不足を点検する |
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
-
-```bash
-repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin verification-strategy
-```
-
-片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)で、plugin 名に `verification-strategy` を指定する。

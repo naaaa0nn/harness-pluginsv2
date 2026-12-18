@@ -1,6 +1,6 @@
 {
   "name": "verification-strategy",
-  "version": "6.2.0",
+  "version": "7.0.0",
   "description": "検証戦略を設計し、変更の受入に必要な証拠を決め、対象版の証拠から引き渡しを判断する",
   "author": {
     "name": "NaoyaNakamori"
@@ -42,7 +42,7 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "map-test-coverage": "./internal/map-test-coverage",
-        "judge-verification-evidence": "./internal/judge-verification-evidence"
+        "verification-principles": "./internal/verification-principles"
       }
     }
   }
