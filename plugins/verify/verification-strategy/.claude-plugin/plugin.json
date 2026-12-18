@@ -1,6 +1,6 @@
 {
   "name": "verification-strategy",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "description": "検証戦略を設計し、変更の受入に必要な証拠を決め、対象版の証拠から引き渡しを判断する",
   "author": {
     "name": "NaoyaNakamori"
@@ -12,12 +12,13 @@
     "./skills/design-e2e-test-scenarios",
     "./skills/plan-exploratory-testing",
     "./skills/design-property-placement",
-    "./skills/verify-change"
+    "./skills/verify-change",
+    "./skills/review-mutation-results"
   ],
   "interface": {
     "displayName": "検証戦略とシナリオ設計",
     "shortDescription": "検証戦略と受入に必要な証拠を決める",
-    "longDescription": "プロジェクトで継続して使う検証戦略と、今回の変更を受け入れるために必要な証拠を決めます。対象版の証拠を照合し、引き渡しの可否や保留の理由を示します。API と E2E のテストシナリオ、探索計画、性質を実装で守る境界と確かめるテストも設計します。",
+    "longDescription": "プロジェクトで継続して使う検証戦略と、今回の変更を受け入れるために必要な証拠を決めます。対象版の証拠を照合し、引き渡しの可否や保留の理由を示します。API と E2E のテストシナリオ、探索計画、性質を実装で守る境界と確かめるテストも設計します。Mutation テストで生き残った変異から、足すべきテストを判断します。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
