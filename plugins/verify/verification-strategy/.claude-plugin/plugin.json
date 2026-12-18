@@ -1,6 +1,6 @@
 {
   "name": "verification-strategy",
-  "version": "6.1.0",
+  "version": "6.2.0",
   "description": "検証戦略を設計し、変更の受入に必要な証拠を決め、対象版の証拠から引き渡しを判断する",
   "author": {
     "name": "NaoyaNakamori"
