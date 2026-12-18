@@ -14,16 +14,17 @@ sig Slot {}
 // 仕事は枠の一部。順序は枠につける。
 sig Task in Slot {}
 // 仕事は最初の枠から詰めて置く。
-fact slotPrefix { first in Task and all t: Task - first | t.prev in Task }
+fact slotPrefix { all t: Task - first | t.prev in Task }
 ```
 
-枠はちょうど n だが、仕事は 1 以上 n 以下になる。この形は、仕事が 0 個の形を調べなくてよく、使っていない枠を式が読まないときだけ使える。
+枠はちょうど n 個、仕事は 0 個から n 個までである。仕事が一つ以上ある場合は、前の枠をたどると先頭に届く。使っていない枠が業務の式に影響しない場合に使う。
 
 ## 扱う個数の下限と上限を書き、境界の例を置く
 
 モデルの冒頭に、扱う個数の下限と上限を書く。そのうえで、範囲より少ない個数の例と、下限の個数の例を `run ... expect 1` で置き、範囲が「n 以下」で保たれていることを毎回確かめる。
 
 ```alloy
+run emptyTasks { no Task } for 5 expect 1
 run fewerTasksThanScope { #Task = 3 } for 5 expect 1
 ```
 
@@ -79,7 +80,3 @@ check statusChangesOnlyByActions {
 ```
 
 確定の効果を `r.status' = Confirmed` とだけ書いた版では、この check が反例（ほかの予約の状態も同じ一歩で変わる列）を出す。
-
-## CLI で対象の検査を走らせる
-
-Alloy 6 は JDK 17 以上で動く一つの jar である。CLI は 6.2 から使え、`java -jar org.alloytools.alloy.dist.jar exec -f -t none <model.als>` で全 command を走らせ、各 command の SAT と UNSAT を一行ずつ出す。6.2.0 では、結果が `expect` と違うと 0 以外で終わる。使える引数は版で変わるので、`java -jar org.alloytools.alloy.dist.jar help` で確かめる。jar を直接走らせるときは、`-o <作業場所のディレクトリ>` で出力先を作業場所に指定する。省くと、実行したディレクトリにモデル名のディレクトリと `receipt.json` ができ、対象の repository に検証の出力が混ざるからである。反例を業務の担当者と図で見ながら話すときは、`gui` で開いて可視化する。
