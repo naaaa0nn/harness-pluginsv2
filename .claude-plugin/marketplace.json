@@ -81,13 +81,13 @@
       "name": "test-design",
       "source": "./plugins/design/test-design",
       "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "verification",
       "source": "./plugins/verify/verification",
       "description": "仕様、形式モデル、対象版の振る舞いを確かめ、約束ごとの証拠とその限界を示す",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "write-doc",
