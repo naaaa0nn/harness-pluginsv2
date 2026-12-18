@@ -66,11 +66,11 @@ flowchart TD
     end
     D["domain-modeling<br/>責務と整合性の境界"]
     DB["rdb-design<br/>制約・インデックス・トランザクション"]
-    V["verification-strategy<br/>公開契約・検証方針・シナリオ"]
+    V["test-design<br/>検証方針とシナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
     F["react-convention<br/>表示と操作"]
-    E["verification-strategy<br/>変更の検証"]
+    E["verification<br/>仕様と対象版の検証"]
 
     A -->|確かめたい問い| X
     A -->|決めたい問い| C
@@ -86,10 +86,12 @@ flowchart TD
     D -->|ドメインモデル| G
     L -->|永続化・照会| G
     DB -->|物理設計| G
-    V -->|公開契約と受け入れの場面| I
+    V -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
-    V -->|API の公開契約| G
-    V -->|公開契約とテスト方針| F
+    V -->|合意した API 契約を写したシナリオ| G
+    V -->|利用者が見る結果のシナリオ| F
+    B -->|合意した決まりと業務例| E
+    L -->|仕様と保存の保証| E
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
     V -->|検証方針と期待結果| E
@@ -107,12 +109,12 @@ flowchart TD
 | [`bdd-discovery-and-formulation`](plugins/discover/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`domain-modeling`](plugins/design/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/design/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
-| [`formal-verification`](plugins/verify/formal-verification/README.md) | 手法選択 `choose-formal-method`、モデルでの検証 `verify-with-alloy`・`verify-with-quint`、同じ検査の高速化 `speed-up-formal-verification` | 守る性質、業務規則、保存の保証、対象モデル | 手法の判断、モデルと例・反例、前提と探索範囲、同条件での計測 | `bdd-discovery-and-formulation` の業務知識・永続化 |
-| [`screen-design`](plugins/design/screen-design/README.md) | 画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、`verification-strategy` の公開契約 |
+| [`screen-design`](plugins/design/screen-design/README.md) | 画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、合意した公開契約 |
 | [`security-design`](plugins/design/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security` | 業務上の約束、許容範囲、対象構成、運用体制 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画 | 利用者が渡す要件、構成・設定、既存の検証結果 |
-| [`verification-strategy`](plugins/verify/verification-strategy/README.md) | 戦略と変更方針 `design-verification-strategy`・`design-change-verification`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、持ち場 `design-property-placement`、探索 `plan-exploratory-testing`、照合 `verify-change`、生き残りの点検 `review-mutation-results` | 守る結果、設計とモデル、公開の振る舞い、変更差分、テスト・運用の証拠 | 検証戦略、公開契約とシナリオ、性質ごとの持ち場とテスト、探索計画、変更の判定根拠 | `bdd-discovery-and-formulation` の業務資料、設計・形式検証・実装で得た証拠 |
-| [`development-convention`](plugins/implement/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、入口の保護 `protect-entry-points`、読みやすさ `write-readable-code` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`verification-strategy` の資料 |
-| [`go-convention`](plugins/implement/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存と照会の設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`verification-strategy`、`development-convention` |
+| [`test-design`](plugins/design/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
+| [`verification`](plugins/verify/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 矛盾・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定または検査の効き目 | 業務知識、永続化資料、対象版と実行条件 |
+| [`development-convention`](plugins/implement/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、入口の保護 `protect-entry-points`、読みやすさ `write-readable-code` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design` のシナリオ |
+| [`go-convention`](plugins/implement/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存と照会の設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design`、`development-convention` |
 | [`react-convention`](plugins/implement/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
 | [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新 `author-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | 採用した棚卸しの提案や現場で判断が分かれた例 |
 | [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 `write-doc` | 素材、読み手とその問い。指定があれば保存先や書式 | 説明資料・PR 本文・報告・返信文などの完成文 | `grill` の決定、案件の既存資料 |
