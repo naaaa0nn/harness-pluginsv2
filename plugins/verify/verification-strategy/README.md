@@ -1,42 +1,34 @@
 # verification-strategy
 
-**検証は、破れた約束が利用者に届く前に、違反を見分けられる証拠を得る仕事です。** この plugin は、検証の配分からテストの設計、対象版の引き渡しの判断までを扱います。
+**テストは、守る結果の違反を見分ける証拠を得る手段である。**
 
 ## 原則
 
-1. **守る結果から逆算する。** 誰にどんな違反が届くかを、影響の重さ・起きやすさ・気づきにくさで見て、確かめ方の厚みを決めます。テスト数や割合を目標にすると、試しやすい所に検査が集まり、重大な違反が手薄になります。
-2. **一つの約束に一つの主担当を置く。** 違反を観測できる最も内側の境界に置けば、速く原因を絞り、外側のテストを写し方や配線の確認に使えます。同じ組み合わせを各層で繰り返すと、どこでも確かめているつもりで、層をまたぐ失敗を見落とします。
-3. **戦術 DDD の層に合わせて配分する。** 業務判断は集約・値オブジェクト、保存・競合・照会は実 DB、確定範囲はユースケース、認可・再送・拒否の写しは入口で確かめると、それぞれを破る条件を直接作れます。全部を集約か E2E に寄せると、DB の制約や入口の実配線の失敗を見逃すか、境界値の確認まで重くなります。
-4. **公開の振る舞いを、実物で組んで観測する。** 同じ結果を保つ変更を許しつつ、実 DB の制約や外部に届く依頼を確かめられます。内部の呼び出しや管理する依存を模倣すると、振る舞いが壊れても緑になり、正しいリファクタリングで落ちます。
-5. **期待値は独立した根拠から決める。** 合意した資料や業務の具体例で結果を定めれば、実装にある思い違いをテストで発見できます。同じ計算で期待値を作ると、誤りを両側に写して通します。
-6. **同じ条件を作り、再現できるようにする。** 時刻・乱数・採番・操作順と、生成した反例を記録すれば、何を変えたときに結果が変わったかを調べられます。再実行でたまたま緑を拾うと、断続的な違反と不安定な準備の両方が隠れます。
-7. **速いフィードバックから回す。** 静的検査、Small、Medium、Large の順に流し、層とは別に時間と資源でサイズを決めれば、安い失敗を早く見つけられます。すべてを遅い検査に乗せると実行頻度が下がり、変更と原因の距離が広がります。
-8. **例・性質・形式検証を使い分ける。** 境界の具体例、生成した値や操作列の性質、設計モデルの反例探索は、それぞれ異なる故障を見つけます。一つの方法だけでは、境界を外した生成やモデルに現れない実装の違反を見逃します。
-9. **テストそのものの検出力を確かめる。** 実装前の意図した赤と、通常検査の後の mutation の個別点検で、期待に反する振る舞いを拾えるか確かめます。緑の件数や mutation score を追うと、条件に届かない検査や実装を写した期待が残ります。
-10. **書いたテストと、得られた証拠を分ける。** 対象版で条件に達し、結果を観測した証拠を別の担い手が照合することで、受入の根拠を説明できます。ファイルの存在、別版の緑、未到達の実行を数えると、未確認の約束まで満たしたと誤って引き渡してしまいます。
+原則の判断と理由は [検証の原則](internal/verification-principles/SKILL.md) に置く。
 
-配布する各入口は、共通の判断を [検証の原則](internal/verification-principles/SKILL.md) から読み、下の仕事に適用します。
+1. 違反を作れない形にする
+2. 利用者に届く違反から配分する
+3. 一つの約束に一つの主担当を置く
+4. 公開の振る舞いを実物で観測する
+5. 期待値を独立した根拠で決める
+6. 同じ条件を再現する
+7. 判断に間に合う順で回す
+8. 失敗から破れた約束を特定する
+9. テストの存在と観測した証拠を分ける
 
-## 依頼できる成果と主に使う原則
+## 入口と使う原則
 
-| 入口 | 返すもの | 原則 |
-|---|---|---|
-| [design-verification-strategy](skills/design-verification-strategy/SKILL.md) | リスク、層とサイズ、実物と代替、検査を回す時点まで含む全体方針 | 1–10 |
-| [design-change-verification](skills/design-change-verification/SKILL.md) | 今回の受入条件、主担当、違反が起きる条件と観測 | 1–10 |
-| [design-api-test-scenarios](skills/design-api-test-scenarios/SKILL.md) | 呼び手が頼る契約と、実配線で観測するシナリオ | 2–6、10 |
-| [design-e2e-test-scenarios](skills/design-e2e-test-scenarios/SKILL.md) | 実構成で、受け手が結果を得たと判定できる重要な経路 | 1–4、6、7、10 |
-| [design-property-placement](skills/design-property-placement/SKILL.md) | 約束を守る境界、主担当、生成する性質と外側に残す観測 | 2–6、8 |
-| [plan-exploratory-testing](skills/plan-exploratory-testing/SKILL.md) | 未知の違反を探すチャーターと、再現・回帰への引き渡し | 1、2、4–6、9、10 |
-| [verify-change](skills/verify-change/SKILL.md) | 観測した違反、成立した結果、未確認の約束と引き渡しの判断 | 1、2、4–6、9、10 |
-| [review-mutation-results](skills/review-mutation-results/SKILL.md) | 生き残りの分類、足すテスト、その仕様上の根拠 | 1、2、4–9、10 |
+| 入口 | 原則 |
+|---|---|
+| [design-verification-strategy](skills/design-verification-strategy/SKILL.md) | 1、2、3、4、7、9 |
+| [design-change-verification](skills/design-change-verification/SKILL.md) | 1、2、3、5、7、8、9 |
+| [design-api-test-scenarios](skills/design-api-test-scenarios/SKILL.md) | 3、4、5、6、8、9 |
+| [design-e2e-test-scenarios](skills/design-e2e-test-scenarios/SKILL.md) | 2、3、4、6、7、9 |
+| [design-property-placement](skills/design-property-placement/SKILL.md) | 1、3、4、5、6、8 |
+| [plan-exploratory-testing](skills/plan-exploratory-testing/SKILL.md) | 2、3、4、5、6、8 |
+| [verify-change](skills/verify-change/SKILL.md) | 2、4、5、6、8、9 |
+| [review-mutation-results](skills/review-mutation-results/SKILL.md) | 2、3、5、6、7、8、9 |
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、plugin 名を指定します。リポジトリ内で次の操作を行うと、現在の checkout から Claude Code と Codex に導入します。
-
-```bash
-repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin verification-strategy
-```
-
-片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)で、plugin 名に `verification-strategy` を指定する。

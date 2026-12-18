@@ -1,10 +1,10 @@
 # formal-verification
 
-**業務や保存の決まりを小さなモデルで表し、見落としやすい状態や実行順序の組み合わせから、決まりが破れる例を探す plugin です。**
+**業務や保存の決まりを小さなモデルで表し、状態や実行順序の組み合わせから反例を探す。**
 
-## どういう時に使うか
+## 適用する問い
 
-レビューや個別のテストで追い切れない組み合わせがあり、破れたときの影響が大きい性質を確かめたいときに使います。このように、決まりをモデルで表して例や反例を調べる方法が形式検証です。
+破れたときの影響が大きく、レビューや個別のテストで組み合わせを追い切れない性質には、形式検証を使う。
 
 - 「この保存設計で形式検証すべき性質と、使う道具を選んで」なら `choose-formal-method`。
 - 「復元した状態で、許されない遷移が起きないか Alloy で確かめて」なら `verify-with-alloy`。
@@ -20,19 +20,19 @@
 | [`verify-with-alloy`](skills/verify-with-alloy/SKILL.md) | 守る性質、根拠資料、前提、モデルの置き場 | 根拠を注記した Alloy モデル（`.als`）、検査ごとの例・反例、探索範囲と結果 |
 | [`verify-with-quint`](skills/verify-with-quint/SKILL.md) | 守る性質、根拠資料、前提、モデルの置き場 | 根拠を注記した Quint モデル（`.qnt`）、検査ごとの結果と、得られた反例の実行の流れ |
 
-データの関係や状態の移り変わりを追う問いでは Alloy が候補です。並行する変更や配送順、回数の推移が結果を変える問いでは Quint が候補です。
+データの関係や、許された操作に沿う状態の移り変わりを調べる問いは Alloy で扱う。並行する変更、配送順、数値の推移や長い実行が反例を左右する問いは Quint で扱う。
 
 ## 判断を返す先
 
-反例は、破れた性質と探索範囲を添えて、その判断の持ち主に返します。実装や運用で守る結果には、モデルの前提や省いた条件も引き継ぎます。
+反例は、破れた性質と探索範囲を添えて、その判断の持ち主に返す。実装や運用で守る結果には、モデルの前提や省いた条件も引き継ぐ。
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)で、plugin 名に `formal-verification` を指定する。以下は現在の checkout から導入する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
 bash "$repo/install-plugins.sh" --local --plugin formal-verification
 ```
 
-片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
+片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加する。

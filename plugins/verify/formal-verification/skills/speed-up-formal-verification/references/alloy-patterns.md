@@ -1,6 +1,6 @@
 # Alloy の探索を速くする型
 
-Alloy の有界検査は、command ごとの問いと範囲を SAT の問題に変換して探索する。ここにある型は、範囲と command の答えを変えずに、ソルバーが閉じる探索を減らす書き方である。どの変更を入れてよいか、同値をどう確かめるかの判断は、この入口の SKILL.md が持つ。
+Alloy の有界検査は、command ごとの問いと範囲を SAT の問題に変換して探索する。ここにある型は、範囲と command の答えを変えずに、ソルバーが閉じる探索を減らす書き方である。採用の条件と同値の確認は、この入口の SKILL.md に従う。
 
 ## 対称性を、位相順の fact で破る
 
@@ -19,7 +19,7 @@ pred acyclic { no t: Task | t in t.^to }
 fact slotOrder { (reachesAll and acyclic) implies to in ^next }
 ```
 
-この fact を置いてよいのは、次の三つがすべて成り立つときだけである。三つが成り立てば、例のある command には fact を満たす例が必ずあり、例の無い command は fact を足しても例が無いままなので、どの command の SAT と UNSAT も変わらない。この理由をモデルの冒頭に注記する。
+この fact は、次の三つがすべて成り立つときだけ置く。三つが成り立てば、例のある command には fact を満たす例が必ずあり、例の無い command は fact を足しても例が無いままなので、どの command の SAT と UNSAT も変わらない。この理由をモデルの冒頭に注記する。
 
 - どの command も、実際に探す式が、fact を足す前から「先頭から全部に着き、輪を作らない」形を要求する。実際に探す式とは、run なら本体、check なら主張の否定である。`check { accepted implies P }` が探すのは `accepted and not P` なので、前件が要求すれば満たす。要求しない枝を持つ式（`acyclic or P`）は満たさない。
 - そうした例を位相順に前の枠から置き直した例は、枠の順のほかは同じ形である。
