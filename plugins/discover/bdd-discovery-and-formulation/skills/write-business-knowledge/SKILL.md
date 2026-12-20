@@ -42,7 +42,7 @@ description: 合意済みの業務の目的と責任、概念、事実、条件�
 |---|---|---|
 | 構成要素どうしの関係で定義の成立可否が変わる | 申込フォームの定義 | [定義の整合性](assets/examples/definition.md) |
 | 値を変えても、その値で済んだ判断の結果は保たれる | 部署宛てのお知らせ | [単純な設定](assets/examples/simple-setting.md) |
-| 値を変えると、前の値を使った人への結果をやり直す | 講座の予約 | [やり直しを伴う設定](assets/examples/setting-with-rework.md) |
+| 値を変えると、前の値を使った人への結果をやり直す | 倉庫の出荷と集荷 | [やり直しを伴う設定](assets/examples/setting-with-rework.md) |
 | 同じ申請の進行段階が期限ちょうどに移り、判断する役割と義務が変わる | 購買申請の承認 | [期限と義務](assets/examples/deadline-obligation.md) |
 | 対象の状態を変える行為がなく、値の等しさと成立範囲を定める | 倉庫の出荷と集荷 | [値の定義](assets/examples/value-type.md) |
 | 数量の境と丸めが計算の答えを変える | 倉庫の出荷と集荷 | [計算](assets/examples/calculation.md) |
