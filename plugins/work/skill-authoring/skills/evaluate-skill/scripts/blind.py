@@ -9,8 +9,24 @@ import os
 import random
 import shutil
 import sys
-import tempfile
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def staging_directory(parent: Path):
+    # 一時名の長さを出力先のパスに足さないよう、親からの相対名で作業する。
+    previous = Path.cwd()
+    work = Path(f".blind-{os.urandom(8).hex()}")
+    os.chdir(parent)
+    try:
+        work.mkdir(mode=0o700)
+        try:
+            yield work / "answers"
+        finally:
+            shutil.rmtree(work)
+    finally:
+        os.chdir(previous)
 
 
 def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
@@ -26,15 +42,16 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
         raise SystemExit("採点者に渡す場所は、答えの置き場の外に置いてください。")
     target.parent.mkdir(parents=True, exist_ok=True)
     mapping.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=target.parent) as work:
-        staged = Path(work) / "answers"
+    answers = [answer.absolute() for answer in answers]
+    mapping = mapping.absolute()
+    with staging_directory(target.parent) as staged:
         names = copy_answers(answers, staged)
         content = json.dumps(names, ensure_ascii=False, indent=1) + "\n"
         table = mapping.open("x", encoding="utf-8")
         try:
             with table as stream:
                 stream.write(content)
-            staged.rename(target)
+            staged.rename(target.name)
         except BaseException:
             mapping.unlink()
             raise

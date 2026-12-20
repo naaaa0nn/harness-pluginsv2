@@ -82,6 +82,34 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(len(list(target.iterdir())), 2)
         self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
 
+    def test_long_parent_allows_outputs_that_fit(self) -> None:
+        parent = self.root
+        limit = os.pathconf(parent, "PC_PATH_MAX")
+        remaining = limit - 15 - len(os.fsencode(parent))
+        while remaining > 0:
+            size = min(200, remaining - 1)
+            if remaining == size + 2:
+                size -= 1
+            parent /= "p" * size
+            remaining -= size + 1
+        parent.mkdir(parents=True)
+        source = self.root / "single"
+        source.mkdir()
+        (source / "answer").write_text("one")
+        target, mapping = parent / "g", self.root / "map.json"
+        target.mkdir()
+        (target / "R01").write_text("one")
+        (target / "R01").unlink()
+        target.rmdir()
+
+        result = subprocess.run(
+            [sys.executable, str(BLIND), str(source), str(target), str(mapping)],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((target / "R01").read_text(), "one")
+        self.assertEqual(json.loads(mapping.read_text()), {"R01": "answer"})
+
     def test_mapping_without_hard_links(self) -> None:
         target, mapping = self.root / "grade", self.root / "map.json"
         blind = runpy.run_path(str(BLIND))["blind"]
