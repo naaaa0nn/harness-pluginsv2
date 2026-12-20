@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "16.7.1"
+      "version": "16.8.0"
     },
     {
       "name": "development-convention",
@@ -132,7 +132,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "4.0.0"
+      "version": "5.0.0"
     },
     {
       "name": "skill-authoring",
