@@ -18,8 +18,8 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
     if target.exists() or mapping.exists():
         raise SystemExit("採点者に渡す場所か対応表が既にあります。前の採点と混ざるので、新しい場所を指定してください。")
     outside = target.resolve()
-    if mapping.resolve().is_relative_to(outside):
-        raise SystemExit("対応表は、採点者に渡す場所の外に置いてください。")
+    if mapping.resolve().is_relative_to(outside) or mapping.resolve().is_relative_to(source.resolve()):
+        raise SystemExit("対応表は、答えの置き場と採点者に渡す場所の外に置いてください。")
     if outside.is_relative_to(source.resolve()):
         raise SystemExit("採点者に渡す場所は、答えの置き場の外に置いてください。")
     random.SystemRandom().shuffle(answers)

@@ -60,6 +60,23 @@ class BlindTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((target / "R01.md").read_text(encoding="utf-8"), "前の答え")
 
+    def test_mapping_cannot_become_an_answer_on_retry(self) -> None:
+        target = self.root / "grade"
+        for parent in (self.source, self.source / "new-1"):
+            with self.subTest(parent=parent):
+                mapping = parent / "map.json"
+                rejected = self.root / ("grade-" + parent.name)
+                result = self.run_blind(rejected, mapping)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(rejected.exists())
+                self.assertFalse(mapping.exists())
+
+        mapping = self.root / "map.json"
+        result = self.run_blind(target, mapping)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(list(target.iterdir())), 2)
+        self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
+
     def test_empty_answers_are_rejected(self) -> None:
         for path in (self.source / "none-1.md", self.source / "new-1" / "report.md"):
             path.unlink()
