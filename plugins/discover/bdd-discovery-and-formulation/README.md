@@ -10,7 +10,7 @@
 |---|---|---|
 | [`discover`](skills/discover/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`decide`](skills/decide/SKILL.md) | 守る結果、合意した原則、確かめた根拠、これから決めたいこと | 導いた結論と根拠、成立例と反例、原則や結果を左右する問いと推奨 |
-| [`write-business-knowledge`](skills/write-business-knowledge/SKILL.md) | 合意した業務の目的・責任・定義・決まり | 業務知識。決まりと判断が切り替わる具体例。値の置き換えだけで済む業務は、変更の効き方に絞った短い資料になる |
+| [`write-business-knowledge`](skills/write-business-knowledge/SKILL.md) | 合意した業務の目的・責任・定義・決まり | 業務知識。決まりと判断が切り替わる具体例。値の置き換えだけで済む業務は、値が誰のどの判断を変えるかを中心にした短い資料になる |
 | [`write-business-collaboration`](skills/write-business-collaboration/SKILL.md) | 責任の間で合意した前提・義務・期限 | 業務連携。誰が何を引き受け、相手が何を期待できるか |
 | [`write-use-case`](skills/write-use-case/SKILL.md) | 合意した目的、働きかけ、観測できる結果 | ユースケース。達成・未達・回復を確認できる場面 |
 | [`write-persistence`](skills/write-persistence/SKILL.md) | 確定した保存事実、論理表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |

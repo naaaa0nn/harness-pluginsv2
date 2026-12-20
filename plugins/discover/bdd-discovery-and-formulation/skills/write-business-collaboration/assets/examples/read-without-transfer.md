@@ -12,7 +12,7 @@
 
 ### 閲覧と通知に使う条件
 
-人事と広報が示す事実は[本人が読めるお知らせ](../../../write-business-knowledge/assets/examples/read-centered.md#本人が読めるお知らせ)の判定に使う。通知の担当は[判定時点で有効な本人の設定](../../../write-business-knowledge/assets/examples/simple-setting.md#既に使われた値に及ぶか)を確かめ、オフなら通知しない。閲覧受付は本人への通知があったかにかかわらず、閲覧の申出を受ける。
+人事と広報が示す事実は[本人が読めるお知らせ](../../../write-business-knowledge/assets/examples/read-centered.md#本人が読めるお知らせ)の判定に使う。通知の担当は[判定時点で有効な本人の設定](../../../write-business-knowledge/assets/examples/simple-setting.md#公開されたお知らせを本人に通知するか)を確かめ、オフなら通知しない。閲覧受付は本人への通知があったかにかかわらず、閲覧の申出を受ける。
 
 | 判断 | 有効な通知設定がオフのとき |
 |---|---|
