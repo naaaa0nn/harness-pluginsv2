@@ -44,8 +44,14 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
     mapping.parent.mkdir(parents=True, exist_ok=True)
     answers = [answer.absolute() for answer in answers]
     mapping = mapping.absolute()
+    target = target.absolute()
+    limit = os.pathconf(target.parent, "PC_PATH_MAX")
     with staging_directory(target.parent) as staged:
         names = copy_answers(answers, staged)
+        for entry in staged.rglob("*"):
+            final = target / entry.relative_to(staged)
+            if limit > 0 and len(os.fsencode(final)) >= limit:
+                raise SystemExit("答えのパスが長すぎます。短い採点先を指定してください。")
         content = json.dumps(names, ensure_ascii=False, indent=1) + "\n"
         table = mapping.open("x", encoding="utf-8")
         try:

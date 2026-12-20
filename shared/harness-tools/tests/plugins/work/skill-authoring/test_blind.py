@@ -82,7 +82,7 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(len(list(target.iterdir())), 2)
         self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
 
-    def test_long_parent_allows_outputs_that_fit(self) -> None:
+    def long_parent(self) -> Path:
         parent = self.root
         limit = os.pathconf(parent, "PC_PATH_MAX")
         remaining = limit - 15 - len(os.fsencode(parent))
@@ -93,6 +93,27 @@ class BlindTest(unittest.TestCase):
             parent /= "p" * size
             remaining -= size + 1
         parent.mkdir(parents=True)
+        return parent
+
+    def test_long_parent_rejects_unopenable_answers(self) -> None:
+        parent = self.long_parent()
+        for nested in (False, True):
+            with self.subTest(nested=nested):
+                target = parent / ("g" if nested else "h")
+                mapping = self.root / f"{target.name}.json"
+                self.source = self.root / target.name
+                folder = self.source / "new-1" if nested else self.source
+                folder.mkdir(parents=True)
+                answer = folder / ("answer." + "長" * 12)
+                answer.write_text("one")
+                result = self.run_blind(target, mapping)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("短い", result.stderr)
+                self.assertFalse(target.exists())
+                self.assertFalse(mapping.exists())
+
+    def test_long_parent_allows_outputs_that_fit(self) -> None:
+        parent = self.long_parent()
         source = self.root / "single"
         source.mkdir()
         (source / "answer").write_text("one")
