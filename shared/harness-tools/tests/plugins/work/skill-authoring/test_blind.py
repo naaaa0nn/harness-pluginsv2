@@ -3,13 +3,17 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[6]
 BLIND = ROOT / "plugins/work/skill-authoring/skills/evaluate-skill/scripts/blind.py"
@@ -77,6 +81,40 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(list(target.iterdir())), 2)
         self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
+
+    def test_mapping_without_hard_links(self) -> None:
+        target, mapping = self.root / "grade", self.root / "map.json"
+        blind = runpy.run_path(str(BLIND))["blind"]
+        with patch("os.link", side_effect=OSError(errno.ENOTSUP, "no hard links")):
+            blind(self.source, target, mapping)
+        self.assertEqual(len(list(target.iterdir())), 2)
+        self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
+
+    def test_existing_mapping_is_preserved(self) -> None:
+        target, mapping = self.root / "grade", self.root / "map.json"
+        mapping.write_text("previous")
+        self.assertNotEqual(self.run_blind(target, mapping).returncode, 0)
+        self.assertEqual(mapping.read_text(), "previous")
+        self.assertFalse(target.exists())
+
+    def test_partial_mapping_is_removed_before_retry(self) -> None:
+        target, mapping = self.root / "grade", self.root / "map.json"
+        blind = runpy.run_path(str(BLIND))["blind"]
+
+        original_open = Path.open
+
+        @contextmanager
+        def interrupt_write(path, *args, **kwargs):
+            with original_open(path, *args, **kwargs) as stream:
+                yield stream
+                if stream.writable():
+                    raise OSError(errno.ENOSPC, "disk full")
+
+        with patch.object(Path, "open", interrupt_write):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                blind(self.source, target, mapping)
+        self.assertEqual(set(self.root.iterdir()), {self.source})
+        self.assertEqual(self.run_blind(target, mapping).returncode, 0)
 
     def test_mapping_failure_leaves_no_output_and_allows_retry(self) -> None:
         target = self.root / "grade"

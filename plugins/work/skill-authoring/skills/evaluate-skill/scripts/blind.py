@@ -26,16 +26,16 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
         raise SystemExit("採点者に渡す場所は、答えの置き場の外に置いてください。")
     target.parent.mkdir(parents=True, exist_ok=True)
     mapping.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=target.parent) as work, \
-            tempfile.TemporaryDirectory(dir=mapping.parent) as private:
+    with tempfile.TemporaryDirectory(dir=target.parent) as work:
         staged = Path(work) / "answers"
         names = copy_answers(answers, staged)
-        table = Path(private) / "mapping.json"
-        table.write_text(json.dumps(names, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        mapping.hardlink_to(table)
+        content = json.dumps(names, ensure_ascii=False, indent=1) + "\n"
+        table = mapping.open("x", encoding="utf-8")
         try:
+            with table as stream:
+                stream.write(content)
             staged.rename(target)
-        except OSError:
+        except BaseException:
             mapping.unlink()
             raise
     return names
