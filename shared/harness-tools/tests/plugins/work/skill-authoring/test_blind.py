@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from shutil import copyfile
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[6]
@@ -99,6 +100,26 @@ class BlindTest(unittest.TestCase):
         result = self.run_blind(self.root / "grade-2", mapping)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(json.loads(mapping.read_text())), 2)
+
+    def test_second_copy_fails_before_mapping_is_written(self) -> None:
+        source = self.root / "files"
+        source.mkdir()
+        (source / "a.md").write_text("A")
+        (source / "b.md").write_text("B")
+        target, mapping = self.root / "grade", self.root / "map.json"
+        blind = runpy.run_path(str(BLIND))["blind"]
+
+        def fail_second_copy(src: Path, dst: Path) -> Path:
+            if copy.call_count == 1:
+                return copyfile(src, dst)
+            self.assertTrue((target / "R01.md").is_file())
+            self.assertFalse(mapping.exists())
+            raise OSError("disk full")
+
+        with patch("shutil.copyfile", side_effect=fail_second_copy) as copy:
+            with self.assertRaisesRegex(OSError, "disk full"):
+                blind(source, target, mapping)
+        self.assertFalse(mapping.exists())
 
     def test_copied_answers_do_not_show_when_they_were_written(self) -> None:
         written = self.source / "none-1.md"
