@@ -63,7 +63,7 @@
       "name": "security-design",
       "source": "./plugins/design/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計し、今の実装で成立する経路を監査する",
-      "version": "4.0.0"
+      "version": "5.0.0"
     },
     {
       "name": "skill-authoring",
