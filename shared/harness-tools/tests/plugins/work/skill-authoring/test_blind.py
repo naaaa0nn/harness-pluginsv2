@@ -77,6 +77,22 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(len(list(target.iterdir())), 2)
         self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
 
+    def test_mapping_failure_leaves_no_output_and_allows_retry(self) -> None:
+        target = self.root / "grade"
+        parent = self.root / "private"
+        parent.write_text("existing")
+        mapping = parent / "map.json"
+        result = self.run_blind(target, mapping)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(parent.read_text(), "existing")
+        self.assertEqual(set(self.root.iterdir()), {self.source, parent})
+
+        parent.unlink()
+        result = self.run_blind(target, mapping)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(list(target.iterdir())), 2)
+        self.assertEqual(len(json.loads(mapping.read_text())), 2)
+
     def test_empty_answers_are_rejected(self) -> None:
         for path in (self.source / "none-1.md", self.source / "new-1" / "report.md"):
             path.unlink()

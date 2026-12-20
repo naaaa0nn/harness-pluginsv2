@@ -8,6 +8,7 @@ import json
 import random
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -22,8 +23,26 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
         raise SystemExit("対応表は、答えの置き場と採点者に渡す場所の外に置いてください。")
     if outside.is_relative_to(source.resolve()):
         raise SystemExit("採点者に渡す場所は、答えの置き場の外に置いてください。")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    mapping.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as work, \
+            tempfile.TemporaryDirectory(dir=mapping.parent) as private:
+        staged = Path(work) / "answers"
+        names = copy_answers(answers, staged)
+        table = Path(private) / "mapping.json"
+        table.write_text(json.dumps(names, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        mapping.hardlink_to(table)
+        try:
+            staged.rename(target)
+        except OSError:
+            mapping.unlink()
+            raise
+    return names
+
+
+def copy_answers(answers: list[Path], target: Path) -> dict[str, str]:
     random.SystemRandom().shuffle(answers)
-    target.mkdir(parents=True)
+    target.mkdir()
     names = {}
     for number, answer in enumerate(answers, 1):
         label = f"R{number:02d}"
@@ -32,8 +51,6 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
         else:
             shutil.copyfile(answer, target / (label + answer.suffix))
         names[label] = answer.name
-    mapping.parent.mkdir(parents=True, exist_ok=True)
-    mapping.write_text(json.dumps(names, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return names
 
 
