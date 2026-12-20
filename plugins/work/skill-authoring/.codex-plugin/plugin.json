@@ -1,18 +1,19 @@
 {
   "name": "skill-authoring",
   "version": "3.0.1",
-  "description": "繰り返す仕事の skill を作るかを判断して作成・改訂し、記憶と案件の規約を棚卸しする",
+  "description": "繰り返す仕事の skill を作るかを判断して作成・改訂し、題材で効き目を比べて確かめ、記憶と案件の規約を棚卸しする",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/author-skill",
+    "./skills/evaluate-skill",
     "./skills/triage-agent-memory"
   ],
   "interface": {
     "displayName": "Skill Authoring",
     "shortDescription": "skill の作成と記憶の棚卸し",
-    "longDescription": "繰り返す仕事の skill を作るかを判断して作成・改訂し、記憶と案件の規約を棚卸しする。",
+    "longDescription": "繰り返す仕事の skill を作るかを判断して作成・改訂し、題材で効き目を比べて確かめ、記憶と案件の規約を棚卸しする。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
