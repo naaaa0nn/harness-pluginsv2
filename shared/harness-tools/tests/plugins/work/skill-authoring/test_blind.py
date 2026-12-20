@@ -149,6 +149,29 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             cwd=cwd, capture_output=True, text=True, check=False,
         )
 
+    def test_moved_launch_directory_does_not_fail_publication(self) -> None:
+        launch = self.root / "launch"
+        launch.mkdir()
+        target, mapping = self.root / "grade", self.root / "map.json"
+        result = self.run_with_hook("""
+launch = Path.cwd()
+original_rename = Path.rename
+def move_before_publish(path, destination):
+    os.rename(launch, launch.with_name("moved"))
+    return original_rename(path, destination)
+Path.rename = move_before_publish
+""", target, mapping, launch)
+        self.assertTrue((self.root / "moved").is_dir())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        names = json.loads(mapping.read_text())
+        self.assertEqual(sorted(names.values()), ["new-1", "none-1.md"])
+        for label, name in names.items():
+            source = self.source / name
+            if source.is_dir():
+                self.assertEqual((target / label / "report.md").read_bytes(), (source / "report.md").read_bytes())
+            else:
+                self.assertEqual((target / (label + source.suffix)).read_bytes(), source.read_bytes())
+
     def test_termination_before_mapping_write_allows_retry(self) -> None:
         target, mapping = self.root / "grade", self.root / "map.json"
         result = self.run_with_hook("""

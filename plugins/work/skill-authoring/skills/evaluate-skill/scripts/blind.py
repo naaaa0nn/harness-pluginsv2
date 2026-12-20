@@ -10,24 +10,22 @@ import os
 import random
 import shutil
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 
 @contextmanager
 def staging_directory(parent: Path):
     # 一時名の長さを出力先のパスに足さないよう、親からの相対名で作業する。
-    previous = Path.cwd()
     work = Path(f".blind-{os.urandom(8).hex()}")
-    os.chdir(parent)
-    try:
+    with ExitStack() as cleanup:
+        previous = os.open(".", os.O_RDONLY | os.O_DIRECTORY)
+        cleanup.callback(os.close, previous)
+        os.chdir(parent)
+        cleanup.callback(os.fchdir, previous)
         work.mkdir(mode=0o700)
-        try:
-            yield work
-        finally:
-            shutil.rmtree(work)
-    finally:
-        os.chdir(previous)
+        cleanup.callback(shutil.rmtree, work)
+        yield work
 
 
 def publish_mapping(table: Path, destination: Path) -> None:
