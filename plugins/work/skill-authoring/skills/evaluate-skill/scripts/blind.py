@@ -5,6 +5,7 @@
 """
 
 import json
+import os
 import random
 import shutil
 import sys
@@ -43,11 +44,14 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
 def copy_answers(answers: list[Path], target: Path) -> dict[str, str]:
     random.SystemRandom().shuffle(answers)
     target.mkdir()
+    timestamp = target.stat().st_mtime_ns
     names = {}
     for number, answer in enumerate(answers, 1):
         label = f"R{number:02d}"
         if answer.is_dir():
             shutil.copytree(answer, target / label, copy_function=shutil.copyfile)
+            for directory, _, _ in os.walk(target / label):
+                os.utime(directory, ns=(timestamp, timestamp))
         else:
             shutil.copyfile(answer, target / (label + answer.suffix))
         names[label] = answer.name

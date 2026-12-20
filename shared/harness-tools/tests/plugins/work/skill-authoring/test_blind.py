@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -92,6 +93,20 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(list(target.iterdir())), 2)
         self.assertEqual(len(json.loads(mapping.read_text())), 2)
+
+    def test_copied_directories_share_one_timestamp_without_changing_source(self) -> None:
+        answer = self.source / "new-1"
+        nested = answer / "details"
+        nested.mkdir()
+        os.utime(answer, (1000000000, 1000000000))
+        os.utime(nested, (1100000000, 1100000000))
+        target = self.root / "grade"
+        result = self.run_blind(target, self.root / "map.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        copied = next(path for path in target.iterdir() if path.is_dir())
+        self.assertEqual(copied.stat().st_mtime_ns, (copied / "details").stat().st_mtime_ns)
+        self.assertEqual(answer.stat().st_mtime, 1000000000)
+        self.assertEqual(nested.stat().st_mtime, 1100000000)
 
     def test_empty_answers_are_rejected(self) -> None:
         for path in (self.source / "none-1.md", self.source / "new-1" / "report.md"):
