@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "7.5.1"
+      "version": "7.5.2"
     },
     {
       "name": "grill",
