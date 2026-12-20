@@ -4,6 +4,7 @@
 順番を混ぜて R01、R02、… に付け替えて写し、元の名前との対応表を JSON で書く。
 """
 
+import ctypes
 import json
 import os
 import random
@@ -22,11 +23,28 @@ def staging_directory(parent: Path):
     try:
         work.mkdir(mode=0o700)
         try:
-            yield work / "answers"
+            yield work
         finally:
             shutil.rmtree(work)
     finally:
         os.chdir(previous)
+
+
+def publish_mapping(table: Path, destination: Path) -> None:
+    # 通常の rename は確認後に作られた対応表を上書きする。
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(table), os.fsencode(destination)
+    if sys.platform == "darwin":
+        result = libc.renamex_np(src, dst, 0x4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        at_fdcwd = -100
+        result = libc.renameat2(at_fdcwd, src, at_fdcwd, dst, 1)  # RENAME_NOREPLACE
+    else:
+        os.link(table, destination)
+        return
+    if result != 0:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), destination)
 
 
 def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
@@ -46,17 +64,20 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
     mapping = mapping.absolute()
     target = target.absolute()
     limit = os.pathconf(target.parent, "PC_PATH_MAX")
-    with staging_directory(target.parent) as staged:
+    with staging_directory(target.parent) as work:
+        staged = work / "answers"
         names = copy_answers(answers, staged)
         for entry in staged.rglob("*"):
             final = target / entry.relative_to(staged)
             if limit > 0 and len(os.fsencode(final)) >= limit:
                 raise SystemExit("答えのパスが長すぎます。短い採点先を指定してください。")
         content = json.dumps(names, ensure_ascii=False, indent=1) + "\n"
-        table = mapping.open("x", encoding="utf-8")
-        try:
-            with table as stream:
+        with staging_directory(mapping.parent) as private:
+            table = private / "mapping"
+            with table.open("x", encoding="utf-8") as stream:
                 stream.write(content)
+            publish_mapping(table, mapping)
+        try:
             staged.rename(target.name)
         except BaseException:
             mapping.unlink()

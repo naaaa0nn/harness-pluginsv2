@@ -7,6 +7,7 @@ import errno
 import json
 import os
 import runpy
+import signal
 import subprocess
 import sys
 import tempfile
@@ -130,6 +131,41 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((target / "R01").read_text(), "one")
         self.assertEqual(json.loads(mapping.read_text()), {"R01": "answer"})
+
+    def run_with_hook(self, hook: str, target: Path, mapping: Path, cwd: Path) -> subprocess.CompletedProcess[str]:
+        script = """
+import os
+import runpy
+import signal
+import sys
+from pathlib import Path
+
+sys.argv = sys.argv[1:]
+""" + hook + """
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        return subprocess.run(
+            [sys.executable, "-c", script, str(BLIND), str(self.source), str(target), str(mapping)],
+            cwd=cwd, capture_output=True, text=True, check=False,
+        )
+
+    def test_termination_before_mapping_write_allows_retry(self) -> None:
+        target, mapping = self.root / "grade", self.root / "map.json"
+        result = self.run_with_hook("""
+original_open = Path.open
+def stop_on_create(path, mode="r", *args, **kwargs):
+    stream = original_open(path, mode, *args, **kwargs)
+    if "x" in mode:
+        os.kill(os.getpid(), signal.SIGTERM)
+    return stream
+Path.open = stop_on_create
+""", target, mapping, self.root)
+        self.assertEqual(result.returncode, -signal.SIGTERM, result.stderr)
+        self.assertFalse(target.exists())
+        self.assertFalse(mapping.exists())
+        retry = self.run_blind(target, mapping)
+        self.assertEqual(retry.returncode, 0, retry.stderr)
+        self.assertEqual(sorted(json.loads(mapping.read_text()).values()), ["new-1", "none-1.md"])
 
     def test_mapping_without_hard_links(self) -> None:
         target, mapping = self.root / "grade", self.root / "map.json"
