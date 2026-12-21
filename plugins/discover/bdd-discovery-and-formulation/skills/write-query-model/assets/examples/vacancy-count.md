@@ -1,6 +1,6 @@
 # 講座の予約の照会
 
-申込者は、受付中の開催回に申し込むかを決めるために空席数を確認できる。[講座予約の業務知識](../../../write-business-knowledge/assets/examples/concurrent-reservation.md)
+申込者は、受付中の開催回に申し込むかを決めるために空席数を確認できる。[講座予約の業務知識](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ## 取得仕様
 
@@ -8,13 +8,13 @@
 
 開催回一件について、定員と成立済み予約の集合を同じ時点で確認できた最新の事実から、空席数・区分・基準時点を返す。許容される遅れを超える場合や、定員と予約を同じ時点の事実として確認できない場合は、空席数を示さず確認待ちを返す。
 
-申込みの成否は[受講を申し込む](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#受講を申し込む)で決まる。空席数は基準時点の値であり、誰の申込が成立したかはここから分からない。
+申込みの成否は[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#受講を申し込む)で決まる。空席数は基準時点の値であり、誰の申込が成立したかはここから分からない。
 
 受付中の開催回を特定できない場合、受付中でない開催回を指定した場合、または照会資格が無い場合に何を返すかは[照合・決定待ち](#照合決定待ち)で扱う。
 
 ## 読み取り元と実現可否
 
-`courses.capacity` が対象の開催回の確定定員であり、成立済み予約と同じ基準時点の値だと確認できた場合、その定員から `course_reservations.course_id` が対象の開催回と一致する `reservation_id` の件数を引く。区分は[開催回の空席区分](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#開催回の空席区分)に従う。
+`courses.capacity` が対象の開催回の確定定員であり、成立済み予約と同じ基準時点の値だと確認できた場合、その定員から `course_reservations.course_id` が対象の開催回と一致する `reservation_id` の件数を引く。区分は[開催回の空席区分](../../../write-business-knowledge/assets/examples/capacity-limit.md#開催回の空席区分)に従う。
 
 窓口が確定定員を照合できず申込の判定を保留している場合、照会側でも許容される遅れの範囲内で確定定員と成立済み予約を同じ時点の事実として確認できなければ、「確認待ち」を返し、空席数と基準時点は示さない。[申込を保留する場面](../../../write-business-collaboration/assets/examples/composed-guarantees.md#bdd-bc-002-定員の案しか確認できない間は主催者に照合する)
 

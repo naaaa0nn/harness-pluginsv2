@@ -6,7 +6,7 @@
 
 ## 責任の境界
 
-フォーム定義の業務は、管理者が保存した原稿から版を成立させ、成立済みの版の内容を保つ。申込の業務は、回答を始めた版を特定し、その回答が終わるまでその版を使う。[フォーム定義を保存する](../../../write-business-knowledge/assets/examples/definition.md#フォーム定義を保存する)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/definition.md)
+フォーム定義の業務は、管理者が保存した原稿から版を成立させ、成立済みの版の内容を保つ。申込の業務は、回答を始めた版を特定し、その回答が終わるまでその版を使う。[フォーム定義を保存する](../../../write-business-knowledge/assets/examples/definition.md#変更--誰が値をどう変えられるか)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/definition.md)
 
 ## 約束
 
