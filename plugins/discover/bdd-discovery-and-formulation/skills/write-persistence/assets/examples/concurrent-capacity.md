@@ -1,6 +1,6 @@
 # 講座の予約の永続化
 
-申込者は判定時に空席があれば一席を確保できる。同じ講座に申込みが重なった場合も、成立した予約の件数は定員を超えない。[講座予約の業務知識](../../../write-business-knowledge/assets/examples/concurrent-reservation.md)
+申込者は判定時に空席があれば一席を確保できる。同じ講座に申込みが重なった場合も、成立した予約の件数は定員を超えない。[講座予約の業務知識](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ## 残す事実と時点
 
@@ -40,7 +40,7 @@
 
 #### 業務制約: 成立済みの予約は定員以下
 
-申込の成否は対象回の確定定員と、その回で既に確定した予約の集合から決める。一席を確保するまでに同じ回の予約が増えた場合は、その予約も含めて確かめる。空席照会の値が古くても、判定に使う事実は同じである。空席があれば一席を確定して予約番号を返し、満席なら理由を返す。[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#状態不変条件1成立済みの予約は定員以下)、BDD-CDM-001、BDD-CDM-002
+申込の成否は対象回の確定定員と、その回で既に確定した予約の集合から決める。一席を確保するまでに同じ回の予約が増えた場合は、その予約も含めて確かめる。空席照会の値が古くても、判定に使う事実は同じである。空席があれば一席を確定して予約番号を返し、満席なら理由を返す。[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)、BDD-CDM-001、BDD-CDM-002
 
 申込者が受け取る要求結果の確定と、再送時の扱いは[講座の予約要求の再送の永続化](request-replay.md#保存の保証)が定める。この資料の BDD の After は、開催回と成立済み予約の状態を示す。
 
@@ -56,12 +56,12 @@
 
 | 根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BK-001](../../../write-business-knowledge/assets/examples/concurrent-reservation.md) | BDD-CDM-001 |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/concurrent-reservation.md) | BDD-CDM-002 |
+| [BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md) | BDD-CDM-001、BDD-CDM-002 |
+| [BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md) | BDD-CDM-001 |
 
 ## 照合・決定待ち
 
-同時に届いた申込の優先順は[業務知識の「出来事の順序」](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#出来事の順序)で未決である。受付開始後の定員の訂正は[業務連携の「照合・決定待ち」](../../../write-business-collaboration/assets/examples/composed-guarantees.md#照合決定待ち)で扱う。
+同時に届いた申込のどちらに最後の一席を渡すかは、業務知識の[最後の一席を渡す順](../../../write-business-knowledge/assets/examples/capacity-limit.md#最後の一席を渡す順)で未決である。順を約束しないと決まれば、先に確定した申込を成立させる。どちらが先でも、先に確定した予約を含めて判定するので、成立済みの予約は定員を超えない。受付開始後の定員の訂正は[業務連携の「照合・決定待ち」](../../../write-business-collaboration/assets/examples/composed-guarantees.md#照合決定待ち)で扱う。
 
 ## 物理設計への申し送り
 
@@ -80,7 +80,7 @@ And: K-17の予約9件が成立済みである。
 When: K-17に田中（P-TANAKA）と佐藤（P-SATO）の一席ずつの申込が同時に届き、この進行では田中の予約が先に確定する。
 Then: 田中にR-10を返す。
 And: 確定済み予約が10件に達したため佐藤の申込は満席として拒む。
-NOTE: Rule: 成立済みの予約は定員以下（BDD-BK-001）
+NOTE: Rule: [状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)（BDD-BK-002）
 Reason: 田中の確定後にK-17の予約が10件に達している。
 ```
 

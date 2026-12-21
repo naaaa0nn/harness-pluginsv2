@@ -6,11 +6,11 @@
 
 ## 場面
 
-空席を確認してから申し込む場合、空席数が示すのは照会の基準時点の席数である。申込者が席を確保できたかは、選んだ回への申込結果で分かる。[BDD-QDM-001](../../../write-query-model/assets/examples/vacancy-count.md)、[受講を申し込む](../../../write-business-knowledge/assets/examples/concurrent-reservation.md#受講を申し込む)
+空席を確認してから申し込む場合、空席数が示すのは照会の基準時点の席数である。申込者が席を確保できたかは、選んだ回への申込結果で分かる。[BDD-QDM-001](../../../write-query-model/assets/examples/vacancy-count.md)、[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか)
 
 空席の照会が確認待ちでも、受付中の開催回を選べば申し込める。[BDD-QDM-003](../../../write-query-model/assets/examples/vacancy-count.md)
 
-最後の一席に田中と佐藤が申し込む。ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/concurrent-reservation.md)
+最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは業務知識の[最後の一席を渡す順](../../../write-business-knowledge/assets/examples/capacity-limit.md#最後の一席を渡す順)で未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ### [BDD-UJ-001] 空席を見て申し込んでも、判定時に満席なら理由が分かる
 
@@ -24,7 +24,7 @@ When: 二人がK-17に一席ずつ同時に申し込む
 Then: 田中はK-17で予約が成立したと分かる
 And: 田中は予約番号R-10を受け取る
 And: 佐藤はK-17では満席のため席を確保できなかったと分かる
-  NOTE: Rule: 成立済みの予約は定員以下（BDD-BK-001）
+  NOTE: Rule: [状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)（BDD-BK-002）
     Reason: 田中の一席でK-17の定員10人に達した
 ```
 
