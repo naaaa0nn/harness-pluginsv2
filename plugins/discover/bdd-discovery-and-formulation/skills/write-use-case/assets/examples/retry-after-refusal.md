@@ -6,11 +6,11 @@
 
 ## 場面
 
-空席を確認してから申し込む場合、空席数が示すのは照会の基準時点の席数である。申込者が席を確保できたかは、選んだ回への申込結果で分かる。[BDD-QDM-001](../../../write-query-model/assets/examples/vacancy-count.md)、[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか)
+空席を確認してから申し込む場合、空席数はある時点の席数であり、申込の判定時点の席数とは限らない。申込者が席を確保できたかは、選んだ回への申込結果で分かる。空席数を何から読み取り、どの時点の値として返すかは照会に渡す。[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか)
 
-空席の照会が確認待ちでも、受付中の開催回を選べば申し込める。[BDD-QDM-003](../../../write-query-model/assets/examples/vacancy-count.md)
+空席数を確かめられない間も、受付中の開催回を選べば申し込める。申込は判定する時点の値で判定されるからである。[次の申込を成立させるか](../../../write-business-knowledge/assets/examples/capacity-limit.md#次の申込を成立させるか)
 
-最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは[講座の予約の永続化](../../../write-persistence/assets/examples/concurrent-capacity.md#照合決定待ち)で未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
+最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは[照合・決定待ち](#照合決定待ち)の未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ### [BDD-UJ-001] 空席を見て申し込んでも、判定時に満席なら理由が分かる
 
@@ -86,3 +86,5 @@ And: 田中は同じ申込を送り直せる
 ## 照合・決定待ち
 
 **未決**。窓口が確定済みの申込結果をいつまで確かめ直せるようにするかは、窓口と公開操作を設計する側が決める。この見本の再送は結果を確かめ直せる期間内の場面である。
+
+**未決**。同時に申し込んだ二人のうち、最後の一席をどちらに渡すかを申込者に約束するか。業務知識は[判定する時点の値](../../../write-business-knowledge/assets/examples/capacity-limit.md#次の申込を成立させるか)で申込を判定すると定め、受付の順を定めていない。受付の早い順を約束するかは講座の主催者が決める。BDD-UJ-001 は、田中の申込が先に判定された場合を扱う。
