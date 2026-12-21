@@ -9,7 +9,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/discover/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
-      "version": "16.11.0"
+      "version": "16.12.0"
     },
     {
       "name": "development-convention",
@@ -21,7 +21,7 @@
       "name": "domain-modeling",
       "source": "./plugins/design/domain-modeling",
       "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
-      "version": "9.3.1"
+      "version": "9.3.2"
     },
     {
       "name": "go-convention",

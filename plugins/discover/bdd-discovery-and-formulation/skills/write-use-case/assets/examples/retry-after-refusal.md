@@ -10,7 +10,7 @@
 
 空席の照会が確認待ちでも、受付中の開催回を選べば申し込める。[BDD-QDM-003](../../../write-query-model/assets/examples/vacancy-count.md)
 
-最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは業務知識の[最後の一席を渡す順](../../../write-business-knowledge/assets/examples/capacity-limit.md#最後の一席を渡す順)で未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
+最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは[講座の予約の永続化](../../../write-persistence/assets/examples/concurrent-capacity.md#照合決定待ち)で未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ### [BDD-UJ-001] 空席を見て申し込んでも、判定時に満席なら理由が分かる
 

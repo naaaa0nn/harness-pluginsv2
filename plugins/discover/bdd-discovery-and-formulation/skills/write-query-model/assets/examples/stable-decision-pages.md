@@ -1,6 +1,6 @@
 # 研究助成の選考結果の照会
 
-事務局は募集回ごとに確定した採否を照合し、途中で新しい採否が確定しても、一回の点検で対象を飛ばさない。本人に説明する場面では、事務局は対象の申請の結果と理由を一組で確認する。[助成選考の業務知識](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+事務局は募集回ごとに確定した採否を照合し、途中で新しい採否が確定しても、一回の点検で対象を飛ばさない。本人に説明する場面では、事務局は対象の申請の結果と理由を一組で確認する。[助成選考の業務知識](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 取得仕様
 
@@ -33,7 +33,7 @@ grant_applications の round で募集回を絞り、application_id で grant_de
 | [BDD-CDM-003](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-QDM-004 |
 | [BDD-UJ-002](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-QDM-003 |
 | [BDD-UJ-004](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-QDM-004 |
-| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める) | BDD-QDM-005 |
+| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) | BDD-QDM-005 |
 | [本人に説明する申請の結果を確かめる](#本人に説明する申請の結果を確かめる) | BDD-QDM-006 |
 | [BDD-CDM-002](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-QDM-001、BDD-QDM-002 |
 
