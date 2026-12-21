@@ -25,15 +25,17 @@
 一行は、倉庫側で確定した一明細である。
 運送会社の中で、明細番号が一意になる。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `warehouse` | 文字列 |  | 倉庫 |
-| `pickup_on` | 日付 |  | 予定日 |
-| `carrier` | 識別子 | PK | 運送会社 |
-| `line_id` | 識別子 | PK | 運送会社への元の明細番号 |
-| `parcel` | 文字列 |  | 荷物 |
-| `initial_result` | 文字列 |  | 未記録・受付・拒否・未確認 |
-| `current_result` | 文字列 |  | その時点で倉庫側に確定している受付・拒否、または未確認 |
+`initial_result` と `current_result` の値は[集荷依頼の業務知識の状態](../../../write-business-knowledge/assets/examples/batch-dispatch.md#状態)から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `warehouse` | text | 不可 |  | 倉庫 |
+| `pickup_on` | date | 不可 |  | 予定日 |
+| `carrier` | text | 不可 | PK | 運送会社 |
+| `line_id` | text | 不可 | PK | 運送会社への元の明細番号 |
+| `parcel` | text | 不可 |  | 荷物 |
+| `initial_result` | text | 不可 |  | 初回の応答の結果。値：`unrecorded`（未記録）、`accepted`（受付）、`refused`（拒否）、`unconfirmed`（未確認） |
+| `current_result` | text | 不可 |  | その時点で倉庫側に確定している結果。値：`accepted`（受付）、`refused`（拒否）、`unconfirmed`（未確認） |
 
 ## 保存の保証
 
@@ -137,9 +139,9 @@ And: Cの現在結果は未確認である
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 運送会社の確定回答**
 
@@ -154,9 +156,9 @@ And: Cの現在結果は未確認である
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | **受付** | **受付** |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | **拒否** | **拒否** |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | **未確認** | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | **accepted** | **accepted** |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | **refused** | **refused** |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | **unconfirmed** | unconfirmed |
 
 ### [BDD-CDM-002] 受領後に失った応答を元の明細の確認から補う
 
@@ -181,10 +183,10 @@ And: 翌日分のDの事実は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月2日 | X | M-104 | D | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月2日 | X | M-104 | D | unrecorded | unconfirmed |
 
 **所与: 運送会社の確定回答**
 
@@ -198,10 +200,10 @@ And: 翌日分のDの事実は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | **受付** |
-| 東倉庫 | 2026年6月2日 | X | M-104 | D | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | **accepted** |
+| 東倉庫 | 2026年6月2日 | X | M-104 | D | unrecorded | unconfirmed |
 
 ### [BDD-CDM-003] 未確認の明細があっても同じ予定を再実施しない
 
@@ -228,9 +230,9 @@ Reason: 当該予定の明細がすでに確定している
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 出荷担当者が決めた対象荷物**
 
@@ -244,9 +246,9 @@ Reason: 当該予定の明細がすでに確定している
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 ### [BDD-CDM-004] 翌日の予定の実施で前日の未確認の明細を変えない
 
@@ -269,9 +271,9 @@ And: 前日分のM-103は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 出荷担当者が決めた対象荷物**
 
@@ -285,10 +287,10 @@ And: 前日分のM-103は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
-| **東倉庫** | **2026年6月2日** | **X** | **M-104** | **D** | **未記録** | **未確認** |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
+| **東倉庫** | **2026年6月2日** | **X** | **M-104** | **D** | **unrecorded** | **unconfirmed** |
 
 ### [BDD-CDM-005] 送信前の停止に備えて元の明細を全件確定する
 
@@ -325,9 +327,9 @@ And: この直後、送信前に停止しても、元のM-103は未確認の明�
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| **東倉庫** | **2026年6月1日** | **X** | **M-101** | **A** | **未記録** | **未確認** |
-| **東倉庫** | **2026年6月1日** | **X** | **M-102** | **B** | **未記録** | **未確認** |
-| **東倉庫** | **2026年6月1日** | **X** | **M-103** | **C** | **未記録** | **未確認** |
+| **東倉庫** | **2026年6月1日** | **X** | **M-101** | **A** | **unrecorded** | **unconfirmed** |
+| **東倉庫** | **2026年6月1日** | **X** | **M-102** | **B** | **unrecorded** | **unconfirmed** |
+| **東倉庫** | **2026年6月1日** | **X** | **M-103** | **C** | **unrecorded** | **unconfirmed** |
 
 ### [BDD-CDM-006] 後日の明示的な拒否を現在結果に確定する
 
@@ -349,9 +351,9 @@ And: A、Bの事実は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 運送会社の確定回答**
 
@@ -365,9 +367,9 @@ And: A、Bの事実は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | **拒否** |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | **refused** |
 
 ### [BDD-CDM-007] 別明細への回答では記録要求を拒む
 
@@ -392,9 +394,9 @@ Reason: M-101への受付はM-103に適用できない
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 運送会社の確定回答**
 
@@ -408,9 +410,9 @@ Reason: M-101への受付はM-103に適用できない
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 ### [BDD-CDM-008] 同じ予定の実施が重なれば、先に確定した一方だけが明細を確定する
 
@@ -434,9 +436,9 @@ Reason: 確定の時点で、6月1日分の明細がすでにある
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 **所与: 出荷担当者が決めた対象荷物**
 
@@ -450,9 +452,9 @@ Reason: 確定の時点で、6月1日分の明細がすでにある
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 未確認 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | unconfirmed |
 
 ### [BDD-CDM-009] 同じ確定回答の記録が重なっても、現在結果は一件のまま保たれる
 
@@ -477,9 +479,9 @@ And: 他の明細は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 受付 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | accepted |
 
 **所与: 運送会社の確定回答**
 
@@ -493,6 +495,6 @@ And: 他の明細は保たれる
 
 | warehouse | pickup_on | carrier | line_id | parcel | initial_result | current_result |
 | --- | --- | --- | --- | --- | --- | --- |
-| 東倉庫 | 2026年6月1日 | X | M-101 | A | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-102 | B | 未記録 | 未確認 |
-| 東倉庫 | 2026年6月1日 | X | M-103 | C | 未記録 | 受付 |
+| 東倉庫 | 2026年6月1日 | X | M-101 | A | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-102 | B | unrecorded | unconfirmed |
+| 東倉庫 | 2026年6月1日 | X | M-103 | C | unrecorded | accepted |

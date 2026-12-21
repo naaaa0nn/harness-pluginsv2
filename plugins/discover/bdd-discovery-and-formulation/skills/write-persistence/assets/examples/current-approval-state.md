@@ -22,16 +22,18 @@
 
 一行は、提出された購買申請一件である。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `request_id` | 識別子 | PK | 申請番号 |
-| `applicant` | 識別子 |  | 申請者の社員識別子 |
-| `department` | 文字列 |  | 提出時の部署 |
-| `item` | 文字列 |  | 品目 |
-| `amount` | 円 |  | 申請金額 |
-| `status` | 文字列 |  | 課長の承認待ち・部長の承認待ち・承認済み・差し戻し済み |
-| `due_on` | 日付 |  | 今の承認期限。決着後は値なし |
-| `approved_at` | 日時 |  | 承認済みになった時点。承認済み以外は値なし |
+`status` の値は[購買申請の業務知識の状態](../../../write-business-knowledge/assets/examples/deadline-obligation.md#状態)から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `request_id` | text | 不可 | PK | 申請番号 |
+| `applicant` | text | 不可 |  | 申請者の社員番号 |
+| `department` | text | 不可 |  | 提出時の部署 |
+| `item` | text | 不可 |  | 品目 |
+| `amount` | bigint | 不可 |  | 申請金額（円） |
+| `status` | text | 不可 |  | 承認の段階。値：`waiting_section_chief`（課長の承認待ち）、`waiting_department_head`（部長の承認待ち）、`approved`（承認済み）、`returned`（差し戻し済み） |
+| `due_on` | date | 可 |  | 今の承認期限。承認済みか差し戻し済みなら NULL |
+| `approved_at` | timestamptz | 可 |  | 承認済みになった時点。承認済みでなければ NULL |
 
 ## 保存の保証
 
@@ -136,7 +138,7 @@ And: 金額は保たれる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | waiting_section_chief | 2026年6月5日 | ― |
 
 **所与: 役職の割当て**
 
@@ -150,7 +152,7 @@ And: 金額は保たれる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | **承認済み** | **―** | **2026年6月5日 23:59** |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **approved** | **―** | **2026年6月5日 23:59** |
 
 ### [BDD-CDM-002] 課長の期限の翌日には担当役職と期限が一緒に変わる
 
@@ -170,7 +172,7 @@ And: P-0001の期限は2026年6月12日になる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 課長の承認待ち | 2026年6月5日 | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | waiting_section_chief | 2026年6月5日 | ― |
 
 **所与: 営業日カレンダー**
 
@@ -184,7 +186,7 @@ And: P-0001の期限は2026年6月12日になる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | **部長の承認待ち** | **2026年6月12日** | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **waiting_department_head** | **2026年6月12日** | ― |
 
 ### [BDD-CDM-003] 部長の期限の翌日には差し戻しになる
 
@@ -203,7 +205,7 @@ Then: P-0001の差し戻しが確定する
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | waiting_department_head | 2026年6月12日 | ― |
 
 **After**
 
@@ -211,7 +213,7 @@ Then: P-0001の差し戻しが確定する
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | **差し戻し済み** | **―** | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | **returned** | **―** | ― |
 
 ### [BDD-CDM-004] 期限の到来が先に確定すれば、期限の翌日ちょうどの課長の承認は成立しない
 
@@ -235,7 +237,7 @@ Reason: 期限の到来を先に適用したため、部長だけが担当する
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | waiting_department_head | 2026年6月12日 | ― |
 
 **所与: 役職の割当て**
 
@@ -249,7 +251,7 @@ Reason: 期限の到来を先に適用したため、部長だけが担当する
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 部長の承認待ち | 2026年6月12日 | ― |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | waiting_department_head | 2026年6月12日 | ― |
 
 ### [BDD-CDM-005] 承認が先に確定していれば、期限の到来は何も変えない
 
@@ -269,7 +271,7 @@ And: 承認の時点は保たれる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 承認済み | ― | 2026年6月5日 23:59 |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | approved | ― | 2026年6月5日 23:59 |
 
 **After**
 
@@ -277,4 +279,4 @@ And: 承認の時点は保たれる
 
 | request_id | applicant | department | item | amount | status | due_on | approved_at |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | E-001 | 総務部 | 机 | 20000 | 承認済み | ― | 2026年6月5日 23:59 |
+| P-0001 | E-001 | 総務部 | 机 | 20000 | approved | ― | 2026年6月5日 23:59 |

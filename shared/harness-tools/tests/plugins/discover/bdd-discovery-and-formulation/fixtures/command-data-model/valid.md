@@ -28,65 +28,65 @@
 
 予約を見分ける識別子と、予約したときに決まる会議室と利用日。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `reservation_id` | uuid | PK | 予約 |
-| `room_code` | text |  | 会議室 |
-| `use_on` | date |  | 業務が与えた値。利用日 |
-| `status` | text |  | いまの状態 |
-| `current_version` | bigint |  | 反映済みの最後のバージョン |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `reservation_id` | uuid | 不可 | PK | 予約 |
+| `room_code` | text | 不可 |  | 会議室 |
+| `use_on` | date | 不可 |  | 業務が与えた値。利用日 |
+| `status` | text | 不可 |  | いまの状態 |
+| `current_version` | bigint | 不可 |  | 反映済みの最後のバージョン |
 
 ### `reservation_base_events`（予約に起きたこと）
 
 予約に起きた出来事に共通する事実。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `event_id` | uuid | PK | イベント |
-| `reservation_id` | uuid | FK | 対象予約 |
-| `event_type` | text |  | 種類 |
-| `version` | bigint |  | 予約の中の順序 |
-| `occurred_at` | timestamptz |  | 起きた時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `event_id` | uuid | 不可 | PK | イベント |
+| `reservation_id` | uuid | 不可 | FK | 対象予約 |
+| `event_type` | text | 不可 |  | 種類 |
+| `version` | bigint | 不可 |  | 予約の中の順序 |
+| `occurred_at` | timestamptz | 不可 |  | 起きた時点 |
 
 ### `reservation_cancelled_events`（予約取消）
 
 取消に固有の事実。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `event_id` | uuid | PK、FK | 基底イベント |
-| `reason` | text |  | 取消の理由 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `event_id` | uuid | 不可 | PK、FK | 基底イベント |
+| `reason` | text | 不可 |  | 取消の理由 |
 
 ### `cancel_notice_requested_events`（取消の通知の要求）
 
 取消を知らせる要求。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `request_id` | uuid | PK | 要求 |
-| `source_event_id` | uuid | FK | 起因の基底イベント |
-| `occurred_at` | timestamptz |  | 要求した時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `request_id` | uuid | 不可 | PK | 要求 |
+| `source_event_id` | uuid | 不可 | FK | 起因の基底イベント |
+| `occurred_at` | timestamptz | 不可 |  | 要求した時点 |
 
 ### `cancel_notice_claimed_events`（取消の通知の回収）
 
 担い手が要求を引き受けた事実。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `claim_id` | uuid | PK | 回収 |
-| `request_id` | uuid | FK | 要求 |
-| `version` | bigint |  | 要求の中の回収の順序 |
-| `worker_id` | text |  | 引き受けた担い手 |
-| `occurred_at` | timestamptz |  | 回収した時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `claim_id` | uuid | 不可 | PK | 回収 |
+| `request_id` | uuid | 不可 | FK | 要求 |
+| `version` | bigint | 不可 |  | 要求の中の回収の順序 |
+| `worker_id` | text | 不可 |  | 引き受けた担い手 |
+| `occurred_at` | timestamptz | 不可 |  | 回収した時点 |
 
 ### `cancel_notice_succeeded_events`（取消の通知の成功）
 
 知らせ終えた事実。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `request_id` | uuid | PK、FK | 要求 |
-| `claim_id` | uuid | FK | 終えた回収 |
-| `occurred_at` | timestamptz |  | 終えた時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `request_id` | uuid | 不可 | PK、FK | 要求 |
+| `claim_id` | uuid | 不可 | FK | 終えた回収 |
+| `occurred_at` | timestamptz | 不可 |  | 終えた時点 |
 
 ## BDD

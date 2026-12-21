@@ -6,7 +6,7 @@
 正規化: 照会の資料では、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
   「### [BDD-QDM-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
   「**取得結果**」の行を取得結果の目印として読む。持ち主の永続化の資料では、見出し行が
-  「性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | キー | 意味」の表の列の欄を、
+  「性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | NULL | キー | 意味」の表の列の欄を、
   直前の「### `<テーブル名>`」の見出しのテーブルの列として読む。backtick は外して比べる。
 合格述語: 読むテーブルの表が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
   分類の表と列の表を持たない。BDD の見出しは「### [BDD-QDM-<3桁以上の数字>] <本文>」で、番号は資料の中で一意である。
@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     CLASSIFICATION_HEADERS,
+    COLUMN_HEADERS,
     GIVEN_LABEL,
     TABLE_LABEL,
     Problem,
@@ -59,7 +60,6 @@ TABLE_CELL = re.compile(r"^`([^`|]+)`$")
 LINK = re.compile(r"^\[[^\]]*\]\(([^)\s]+)\)$")
 BDD = heading_pattern("QDM", 3)
 RESULT_LABEL = "**取得結果**"
-COLUMN_HEADERS = ["列", "型", "キー", "意味"]
 DEFINITION = re.compile(r"^###\s+`([^`|]+)`")
 SECTION = re.compile(r"^#{1,3}\s")
 

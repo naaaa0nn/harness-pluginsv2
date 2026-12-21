@@ -11,18 +11,18 @@
 
 一行は起因する変更と同時に確定した処理要求を表す。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `request_id` | uuid | PK | 要求 |
-| `source_id` | uuid | FK | 起因する変更 |
-| `occurred_at` | timestamptz |  | 要求した時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `request_id` | uuid | 不可 | PK | 要求 |
+| `source_id` | uuid | 不可 | FK | 起因する変更 |
+| `occurred_at` | timestamptz | 不可 |  | 要求した時点 |
 
 ### `delivery_completed_events`（後続処理の完了）
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `request_id` | uuid | PK、FK | 完了した要求 |
-| `occurred_at` | timestamptz |  | 完了した時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `request_id` | uuid | 不可 | PK、FK | 完了した要求 |
+| `occurred_at` | timestamptz | 不可 |  | 完了した時点 |
 
 ### [BDD-CDM-001] 変更と要求を同時に確定する
 

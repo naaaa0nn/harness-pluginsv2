@@ -1,6 +1,6 @@
 {
   "name": "test-design",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
   "skills": [
     "./skills/design-verification-strategy",

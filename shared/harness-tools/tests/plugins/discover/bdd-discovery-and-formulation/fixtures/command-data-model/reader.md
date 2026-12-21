@@ -26,21 +26,21 @@
 
 予約した部屋へ入ったこと。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `entry_id` | uuid | PK | 入室 |
-| `reservation_id` | uuid | FK | 予約 |
-| `status` | text |  | いまの状態 |
-| `current_version` | bigint |  | 反映済みの最後のバージョン |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `entry_id` | uuid | 不可 | PK | 入室 |
+| `reservation_id` | uuid | 不可 | FK | 予約 |
+| `status` | text | 不可 |  | いまの状態 |
+| `current_version` | bigint | 不可 |  | 反映済みの最後のバージョン |
 
 ### `entry_base_events`（入室に起きたこと）
 
 入室に起きた出来事に共通する事実。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `event_id` | uuid | PK | イベント |
-| `entry_id` | uuid | FK | 対象の入室 |
-| `event_type` | text |  | 種類 |
-| `version` | bigint |  | 入室の中の順序 |
-| `occurred_at` | timestamptz |  | 起きた時点 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `event_id` | uuid | 不可 | PK | イベント |
+| `entry_id` | uuid | 不可 | FK | 対象の入室 |
+| `event_type` | text | 不可 |  | 種類 |
+| `version` | bigint | 不可 |  | 入室の中の順序 |
+| `occurred_at` | timestamptz | 不可 |  | 起きた時点 |

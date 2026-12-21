@@ -3,7 +3,8 @@
 申込者が同じ申込を送り直すと、確定した結果を確かめ直せる。
 同じ申込を何度送っても、予約は一件しか増えない。
 
-利用者のやり取りは [同じ申込を確かめ直す](../../../write-use-case/assets/examples/retry-after-refusal.md#同じ申込を確かめ直す) が持つ。
+送り直された申込をその時点の事実で判定する約束は [定員の確定と受付開始](../../../write-business-collaboration/assets/examples/composed-guarantees.md#定員の確定と受付開始) が持つ。
+満席の判定は [受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか) が持つ。
 
 ## 残す事実と時点
 
@@ -13,7 +14,7 @@
 
 | 性質 | 論理テーブル | 保存表現 | 根拠 |
 | --- | --- | --- | --- |
-| 業務 | `application_results` | 現在状態 | 同じ申込を確かめ直す |
+| 業務 | `application_results` | 現在状態 | 同じ要求の再送で予約を増やさない |
 
 成立した予約とその要求結果は一緒に確定し、満席の拒否は要求結果だけを確定する。
 
@@ -42,13 +43,15 @@ flowchart TD
 一行は、ある申込者の要求番号について確定した結果である。
 申込者と要求番号の組で一意にする。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `request_id` | 識別子 | PK | 申込者が使った要求番号 |
-| `course_id` | 識別子 | FK | 申込先の開催回 |
-| `attendee` | 識別子 | PK | 申込者の識別子 |
-| `outcome` | 区分 |  | 成立または満席 |
-| `reservation_id` | 識別子 | FK | 成立した予約番号。満席なら値なし |
+`outcome` の値は[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか)の成立と拒否から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `request_id` | uuid | 不可 | PK | 申込者が使った要求番号 |
+| `course_id` | text | 不可 | FK | 申込先の開催回 |
+| `attendee` | uuid | 不可 | PK | 申込者の識別子 |
+| `outcome` | text | 不可 |  | 申込の結果。値：`reserved`（成立）、`full`（満席） |
+| `reservation_id` | text | 可 | FK | 成立した予約番号。満席なら NULL |
 
 | 参照するテーブル | 読む列 | 持ち主の資料 |
 | --- | --- | --- |
@@ -68,20 +71,20 @@ erDiagram
     courses ||--o{ application_results : "開催回への要求の結果"
     course_reservations |o--o| application_results : "予約を成立させた要求の結果"
     application_results {
-        識別子 request_id PK "申込者が使った要求番号"
-        識別子 course_id FK "申込先の開催回"
-        識別子 attendee PK "申込者の識別子"
-        区分 outcome "成立または満席"
-        識別子 reservation_id FK "成立した予約番号。満席なら値なし"
+        uuid request_id PK "申込者が使った要求番号"
+        text course_id FK "申込先の開催回"
+        uuid attendee PK "申込者の識別子"
+        text outcome "申込の結果"
+        text reservation_id FK "NULL可。成立した予約番号。満席なら NULL"
     }
     courses["courses（参照: 講座の予約の永続化）"] {
-        識別子 course_id PK "開催回の識別子"
-        人数 capacity "定員"
+        text course_id PK "開催回の識別子"
+        integer capacity "定員の人数"
     }
     course_reservations["course_reservations（参照: 講座の予約の永続化）"] {
-        識別子 reservation_id PK "予約番号"
-        識別子 course_id FK "開催回の識別子"
-        識別子 attendee "申込者の識別子"
+        text reservation_id PK "予約番号"
+        text course_id FK "開催回の識別子"
+        uuid attendee "申込者の識別子"
     }
 ```
 
@@ -135,7 +138,8 @@ erDiagram
 ## 照合・決定待ち
 
 未決。
-[ユースケースの「照合・決定待ち」](../../../write-use-case/assets/examples/retry-after-refusal.md#照合決定待ち)の確認期間。
+確定した申込結果を確かめ直せる期間。
+窓口と公開操作を設計する側が決める。
 その期間で、確定結果の保持期間と、保持期間を過ぎた番号の扱いが決まる。
 
 未決。
@@ -208,7 +212,7 @@ And: 田中にR-10を返す
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| **A-71** | **K-17** | **P-TANAKA** | **成立** | **R-10** |
+| **A-71** | **K-17** | **P-TANAKA** | **reserved** | **R-10** |
 
 **`course_reservations`**
 
@@ -252,8 +256,8 @@ And: 二人の要求結果は増減しない
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
-| A-72 | K-17 | P-SATO | 満席 | ― |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
+| A-72 | K-17 | P-SATO | full | ― |
 
 **`course_reservations`**
 
@@ -276,8 +280,8 @@ And: 二人の要求結果は増減しない
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
-| A-72 | K-17 | P-SATO | 満席 | ― |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
+| A-72 | K-17 | P-SATO | full | ― |
 
 **`course_reservations`**
 
@@ -324,7 +328,7 @@ Reason: 佐藤の要求は新しく、判定時にK-17の10席はすべて埋ま
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
 
 **`course_reservations`**
 
@@ -353,8 +357,8 @@ Reason: 佐藤の要求は新しく、判定時にK-17の10席はすべて埋ま
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
-| **A-72** | **K-17** | **P-SATO** | **満席** | **―** |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
+| **A-72** | **K-17** | **P-SATO** | **full** | **―** |
 
 **`course_reservations`**
 
@@ -383,7 +387,7 @@ Then: 要求番号の再利用を拒む
 And: R-10を今回の結果として返さない
 And: 要求A-71の元の結果は保たれる
 And: 両方の開催回の予約は保たれる
-NOTE: Rule: [同じ申込を確かめ直す](../../../write-use-case/assets/examples/retry-after-refusal.md#同じ申込を確かめ直す)
+NOTE: Rule: [業務制約: 同じ要求の再送で予約を増やさない](#業務制約-同じ要求の再送で予約を増やさない)
 Reason: 同じ申込者と要求番号でも、開催回が元の要求と異なる
 ```
 
@@ -402,8 +406,8 @@ Reason: 同じ申込者と要求番号でも、開催回が元の要求と異な
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
-| A-72 | K-17 | P-SATO | 満席 | ― |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
+| A-72 | K-17 | P-SATO | full | ― |
 
 **`course_reservations`**
 
@@ -428,8 +432,8 @@ Reason: 同じ申込者と要求番号でも、開催回が元の要求と異な
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
-| A-72 | K-17 | P-SATO | 満席 | ― |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
+| A-72 | K-17 | P-SATO | full | ― |
 
 **`course_reservations`**
 
@@ -553,7 +557,7 @@ And: A-71の要求結果は一件のまま保たれる
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
 
 **`course_reservations`**
 
@@ -576,7 +580,7 @@ And: A-71の要求結果は一件のまま保たれる
 
 | request_id | course_id | attendee | outcome | reservation_id |
 | --- | --- | --- | --- | --- |
-| A-71 | K-17 | P-TANAKA | 成立 | R-10 |
+| A-71 | K-17 | P-TANAKA | reserved | R-10 |
 
 **`course_reservations`**
 

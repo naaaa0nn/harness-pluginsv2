@@ -21,15 +21,15 @@
 一行は、異動の最初の判断か、発効時点を訂正した後の判断である。
 異動番号と判断順の組で一意になる。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `transfer_id` | 識別子 | PK | 異動番号 |
-| `sequence` | 整数 | PK | 同じ異動の判断順 |
-| `employee` | 識別子 |  | 人事が社員を特定する社員番号 |
-| `from_department` | 文字列 |  | 異動元 |
-| `to_department` | 文字列 |  | 異動先 |
-| `effective_at` | 日時 |  | 所属が切り替わる時点 |
-| `recorded_at` | 日時 |  | この判断を確定した時点 |
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `transfer_id` | text | 不可 | PK | 異動番号 |
+| `sequence` | integer | 不可 | PK | 同じ異動の判断順 |
+| `employee` | text | 不可 |  | 人事が社員を特定する社員番号 |
+| `from_department` | text | 不可 |  | 異動元 |
+| `to_department` | text | 不可 |  | 異動先 |
+| `effective_at` | timestamptz | 不可 |  | 所属が切り替わる時点 |
+| `recorded_at` | timestamptz | 不可 |  | この判断を確定した時点 |
 
 ## 保存の保証
 

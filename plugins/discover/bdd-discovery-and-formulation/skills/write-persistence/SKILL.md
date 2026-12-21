@@ -17,11 +17,11 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 論理表と BDD の書式
 
-[テンプレート](assets/templates/command-data-model.md)を使う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
+[テンプレート](assets/templates/command-data-model.md)を使う。列の型は使う RDB の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
 BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。BDD は、制約と重なりの表の各行を、成立・拒否・境界・中断・再送・重なりにわたって網羅する。
 
-拒むときは理由と保つものを書き、利用者に見せるエラーの文言は書かない。ロック、分離レベル、トランザクション、索引、DB の型は物理設計が持つので書かず、物理設計への申し送りには守る結果を記す。
+拒むときは理由、保つもの、利用者に示す事実を書き、文面は[公開の契約に任せる](../../internal/knowledge/SKILL.md#拒否の文面は公開の契約が持つ)。ロック、分離レベル、トランザクション、索引、型の長さや精度は物理設計が持つので書かず、物理設計への申し送りには守る結果を記す。「版」の意味の語は「バージョン」と書く。
 
 一文ごとに改行し、段落は二、三文、並ぶものは箇条書き、表のセルは短い句にする。図は Markdown 本文の Mermaid で描き、図の前か後に図が示す結論を一文で書く。ER 図は erDiagram で列と関係を省略せずに、何を一緒に確定するかは flowchart で、重なりの進み方は sequenceDiagram で示す。
 
@@ -43,6 +43,6 @@ BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、ER 図と表の一致、BDD の構造、参照の持ち主を検査する。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、列の型・NULL・取りうる値、ER 図と表の一致、BDD の構造と値、参照の持ち主を検査する。
 
 [同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。資料が[検証を指さない](../../internal/knowledge/SKILL.md#資料から検証を指さない)ことを確かめ、改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

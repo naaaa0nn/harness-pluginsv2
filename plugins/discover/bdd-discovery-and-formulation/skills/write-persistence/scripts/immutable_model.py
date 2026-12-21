@@ -8,7 +8,7 @@
   check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の表の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
 正規化: コードブロックの外で見出し行が「性質 | 論理テーブル | 保存表現 | 根拠」の表を分類として、
-  見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | キー | 意味」の表を、
+  見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | NULL | キー | 意味」の表を、
   直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として、見出し行が「関係元 | 関係先 | 多重度 | 意味」の表を関係として読む。
   参照したテーブルの列は、参照の表の読む列とする。backtick は外して比べる。
   言語が mermaid で最初の行が erDiagram のコードブロックを ER 図として読み、実体の名前、属性の型・名前・キー、関係の両端を取り出す。
@@ -26,15 +26,21 @@
   持ち主の資料があるのに「未定」が残っていれば違反である。判定する資料が分類したテーブルを、残りの引数の資料が分類していない。
   基底イベント規約を宣言した資料では、同じ基底イベントに結ばれた業務リソースと詳細イベントに、キーでない同名の列があれば警告を出す。
   残りの引数の資料そのものの違反は判定しない。
+  列の表の各行は、backtick の列名、RDB の型名（英字で始まる語を空白でつないだもの。末尾の [] は許す。長さや精度の指定は付けない）、
+  NULL の欄の 可 か 不可、キー、意味の5列で、主キーに含む列の NULL は 不可 である。意味の欄に「値：」があれば、その後ろは
+  「`<値>`（<業務の言葉>）」を「、」で並べた形で、括弧は省いてよい。
   ER 図を置いた場合、列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の表と同じ型とキーで載せる。
+  分類したテーブルの属性の説明は、列の表の NULL が 可 の列だけ「NULL可」で始まる。
   ER 図の実体は分類か参照にあるテーブルで、関係の表の各行は ER 図の関係にあり、ER 図の関係は関係の表にある（向きは問わない）。
   読む列が「未定」の参照は ER 図に載せない。
   所与の読み取り元の表は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
   この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
+  分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
+  「（行なし）」の行と、「〜」を含む範囲のセルは見ない。
   いずれも宣言（表の値、テーブルと列の名前）から一意に決まることだけを見る。列の名前の語尾（_at など）から、
-  その列が時点かどうかは判定しない。列の型は製品の型を物理設計が決めるので、判定しない。
+  その列が時点かどうかは判定しない。型名がどの製品にあるかは判定しない。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"}、警告は {"warning", "detail", "howto"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
@@ -42,11 +48,15 @@
   occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、version の無い基底イベント、
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の表、列の表の無いテーブル、
   定義の見出しの外の列の表、分類の表が無いか二つある資料、持ち主の列の表に無い読む列、残りの引数の資料も同じテーブルを分類する組、
-  実在しない図の参照、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図。
+  実在しない図の参照、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の表、
+  論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、読めない取りうる値の並び、
+  NULL を許さない列の「―」、並べた値に無い BDD の値。
 境界例: 見出しに結論を入れた資料や、見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
+  値を並べない状態の列（どの列に値を並べるべきかは意味評価）、double precision のような空白を含む型名、text[] のような配列の型は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
-  status と current_version が必要か、持つなら本当に状態とバージョンを表すか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
+  status と current_version が必要か、持つなら本当に状態とバージョンを表すか、高々数種類の値に限られる列が値を並べているか、
+  型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、ER 図以外の図の中身、資料間の意味の整合。
 """
 
@@ -62,10 +72,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     CLASSIFICATION_HEADERS,
+    COLUMN_HEADERS,
     GIVEN_LABEL,
     OUTSIDE,
     TABLE_LABEL,
     Problem,
+    cells,
     check_given_snapshot,
     check_given_sources,
     example_table,
@@ -87,12 +99,17 @@ COLUMN_LIST = re.compile(r"^`[^`]+`(?:\s*、\s*`[^`]+`)*$")
 LINK = re.compile(r"^\[[^\]]*\]\(([^)\s]+)\)$")
 OCCURRED_AT = "occurred_at"
 PENDING = "未定"
-COLUMN_HEADERS = ["列", "型", "キー", "意味"]
 KEYS = re.compile(r"^(?:(?:PK|FK|UK)(?:\s*、\s*(?:PK|FK|UK))*)?$")
+NULLABILITY = {"可", "不可"}
+NULL_VALUE = "―"
+NULL_COMMENT = "NULL可"
+PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*(?:\[\])?$")
+ENUM_MARK = "値："
+ENUM_LIST = re.compile(r"^`[^`]+`(?:（[^（）]+）)?(?:、`[^`]+`(?:（[^（）]+）)?)*$")
 RELATION_HEADERS = ["関係元", "関係先", "多重度", "意味"]
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 ER_ENTITY = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\["[^"]*"\])?\s*\{$')
-ER_ATTRIBUTE = re.compile(r'^(\S+)\s+([A-Za-z_][A-Za-z0-9_]*)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(?:\s+"[^"]*")?$')
+ER_ATTRIBUTE = re.compile(r'^(\S+)\s+([A-Za-z_][A-Za-z0-9_]*)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(?:\s+"([^"]*)")?$')
 ER_RELATION = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s+[|}o][|o]?(?:--|\.\.)[|o][|{o]?\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:"[^"]+"|\S+)$')
 
 
@@ -188,13 +205,25 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
                 break
             row = split_cells(row_line)
             name = TABLE_CELL.fullmatch(row[0]) if len(row) == len(COLUMN_HEADERS) else None
-            if not name or not row[1] or not KEYS.fullmatch(row[2]):
-                problems.append(Problem(f"{label}.columns.line[{row_number + 1}]", "列の行が、backtick の列名、型、空か PK・FK・UK を「、」で区切ったキー、意味の4列になっていない", "列の表の行をこの形で書く"))
+            if not name or not row[1] or row[2] not in NULLABILITY or not KEYS.fullmatch(row[3]):
+                problems.append(Problem(f"{label}.columns.line[{row_number + 1}]", "列の行が、backtick の列名、型、可か不可の NULL、空か PK・FK・UK を「、」で区切ったキー、意味の5列になっていない", "列の表の行をこの形で書く"))
                 continue
+            where = f"{label}.columns.{owner}.{name.group(1)}"
             if any(r["name"] == name.group(1) for r in rows):
-                problems.append(Problem(f"{label}.columns.{owner}.{name.group(1)}", "同じ列が二行ある", "一つの列は一行で書く"))
+                problems.append(Problem(where, "同じ列が二行ある", "一つの列は一行で書く"))
                 continue
-            rows.append({"name": name.group(1), "type": row[1], "key": bool(row[2]), "keys": row[2], "comment": row[3]})
+            if not PHYSICAL_TYPE.fullmatch(row[1]):
+                problems.append(Problem(f"{where}.型", f"型が RDB の型名になっていない: {row[1]}", "使う RDB の型名（PostgreSQL なら uuid、text、bigint、timestamptz、jsonb など）を、長さや精度の指定を付けずに書く"))
+            if "PK" in key_set(row[3]) and row[2] != "不可":
+                problems.append(Problem(f"{where}.NULL", "主キーの列が NULL を許している", "主キーに含む列の NULL は「不可」にする"))
+            values = None
+            if ENUM_MARK in row[4]:
+                listed = row[4].split(ENUM_MARK, 1)[1].strip()
+                if ENUM_LIST.fullmatch(listed):
+                    values = set(re.findall(r"`([^`]+)`", listed))
+                else:
+                    problems.append(Problem(f"{where}.意味", f"取りうる値の並びを読めない: {listed}", "意味の欄の末尾に「値：`<値>`（<業務の言葉>）、`<値>`（<業務の言葉>）」の形で、取りうる値をすべて並べる"))
+            rows.append({"name": name.group(1), "type": row[1], "nullable": row[2] == "可", "key": bool(row[3]), "keys": row[3], "comment": row[4], "values": values})
         columns[owner] = rows
     return columns
 
@@ -228,12 +257,12 @@ def key_set(text: str) -> set[str]:
     return {key for key in re.split(r"[、,\s]+", text) if key}
 
 
-def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list[tuple[str, str, set[str]]]], list[tuple[str, str]]] | None:
+def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list[tuple[str, str, set[str], str]]], list[tuple[str, str]]] | None:
     """言語が mermaid で erDiagram から始まるコードブロックから、実体の属性と関係を読む。無ければ None。"""
     diagrams = [body for _, language, body in fences if language == "mermaid" and body and body[0].strip() == "erDiagram"]
     if not diagrams:
         return None
-    entities: dict[str, list[tuple[str, str, set[str]]]] = {}
+    entities: dict[str, list[tuple[str, str, set[str], str]]] = {}
     relations: list[tuple[str, str]] = []
     for body in diagrams:
         current = None
@@ -245,7 +274,7 @@ def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list
                 if line == "}":
                     current = None
                 elif attribute := ER_ATTRIBUTE.fullmatch(line):
-                    entities[current].append((attribute[2], attribute[1], key_set(attribute[3])))
+                    entities[current].append((attribute[2], attribute[1], key_set(attribute[3]), attribute[4] or ""))
                 else:
                     problems.append(Problem(f"{label}.er.{current}", f"ER 図の属性を読めない: {line}", "属性は「<型> <列名> <キー> \"<説明>\"」の形で一行に一つ書く"))
             elif entity := ER_ENTITY.fullmatch(line):
@@ -274,11 +303,11 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
         if name not in entities:
             problems.append(Problem(f"{label}.er.{name}", "ER 図にテーブルの属性が無い", "分類したテーブルは全列を、参照したテーブルは読む列を、属性として載せる"))
             continue
-        drawn = {attribute: (kind, keys) for attribute, kind, keys in entities[name]}
+        drawn = {attribute: (kind, keys, comment) for attribute, kind, keys, comment in entities[name]}
         if name in model.references:
             expected = {column: None for column in model.references[name][0]}
         else:
-            expected = {a["name"]: (a["type"], key_set(a["keys"])) for a in model.columns.get(name, [])}
+            expected = {a["name"]: (a["type"], key_set(a["keys"]), a["nullable"]) for a in model.columns.get(name, [])}
         missing = [column for column in expected if column not in drawn]
         extra = [column for column in drawn if column not in expected]
         if missing:
@@ -288,9 +317,11 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
         for column, want in expected.items():
             if want is None or column not in drawn:
                 continue
-            kind, keys = drawn[column]
+            kind, keys, comment = drawn[column]
             if kind != want[0].replace(" ", "") or keys != want[1]:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の表と違う", "属性の型とキー（PK、FK、UK とその組）を列の表と同じにする"))
+            if comment.startswith(NULL_COMMENT) != want[2]:
+                problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の説明の頭の「NULL可」が列の表の NULL と違う", "列の表で NULL が「可」の列だけ、属性の説明を「NULL可。」で始める"))
     drawn_pairs = {frozenset(pair) for pair in relations}
     table_pairs = {frozenset(pair) for pair in model.relations}
     for pair in sorted(table_pairs - drawn_pairs, key=sorted):
@@ -388,6 +419,41 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
 BDD_HEADING = heading_pattern("CDM", 3)
 
 
+def snapshot_rows(lines: list[str]) -> tuple[list[str], list[list[str]]]:
+    """直後にあるデータ表の列名と値の行を返す。表の形は example_table が確かめる。"""
+    table = []
+    for line in lines:
+        if not table and not line.strip():
+            continue
+        if not line.lstrip().startswith("|"):
+            break
+        table.append(cells(line))
+    if len(table) < 2:
+        return [], []
+    return [header.strip("`") for header in table[0]], table[2:]
+
+
+def check_bdd_values(where: str, name: str, lines: list[str], model: Model, problems: list[Problem]) -> None:
+    """定義したテーブルの値が、列の表の NULL と取りうる値に合うかを見る。範囲の行のセルは見ない。"""
+    if name in model.references:
+        return
+    definitions = {a["name"]: a for a in model.columns.get(name, [])}
+    headers, rows = snapshot_rows(lines)
+    for row in rows:
+        if len(row) != len(headers) or (row and row[0].replace("**", "").strip() == "（行なし）"):
+            continue
+        for header, cell in zip(headers, row):
+            column = definitions.get(header)
+            value = cell.replace("**", "").strip()
+            if column is None or "〜" in value:
+                continue
+            if value == NULL_VALUE:
+                if not column["nullable"]:
+                    problems.append(Problem(f"{where}.{name}.{header}", f"NULL を許さない列に「{NULL_VALUE}」がある", f"列の表の NULL を「可」にするか、値を書く"))
+            elif column["values"] is not None and value not in column["values"]:
+                problems.append(Problem(f"{where}.{name}.{header}", f"取りうる値に無い値がある: {value or '（空）'}", "列の表の意味の欄に並べた値のどれかを書く。NULL なら「―」と書く"))
+
+
 def check_bdd_tables(where, section, model, given, problems):
     lines = [line.strip() for _, line in section]
     before = [index for index, line in enumerate(lines) if line == "**Before**"]
@@ -418,6 +484,8 @@ def check_bdd_tables(where, section, model, given, problems):
                 expected = columns_of(model, name)
                 if not expected or expected == [PENDING] or snapshot is None or set(snapshot[0]) != set(expected):
                     problems.append(Problem(f"{where}.{phase}.{name}", "表の構造または列がテーブル定義と一致しない", "定義の全列か参照する全列を見出しにし、区切り行と値の行を置く"))
+                else:
+                    check_bdd_values(f"{where}.{phase}", name, block[index + 1:], model, problems)
                 tables.append(name)
         if not tables or len(set(tables)) != len(tables):
             problems.append(Problem(f"{where}.{phase}", "テーブルが無いか同じテーブルが二つある", "比較する各テーブルを一度ずつ置く"))

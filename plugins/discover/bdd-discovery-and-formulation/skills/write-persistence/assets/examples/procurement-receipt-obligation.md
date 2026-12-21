@@ -41,15 +41,17 @@ flowchart TD
 行が無ければ、受領と期限の組は確かめられない。
 日時は日本時間で扱う。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `request_id` | 識別子 | PK、FK | 受領した購買申請の番号 |
-| `received_at` | 日時 |  | 調達が受領を確認した時点 |
-| `reply_due_on` | 日付 |  | 回答期限。この日の終わりまでに回答する |
-| `answered_at` | 日時 |  | 申請者が回答を確認できるようになった時点。未回答なら値なし |
-| `decision` | 文字列 |  | 発注可能または発注不可。未回答なら値なし |
-| `planned_order_on` | 日付 |  | 発注可能の場合の発注予定日。それ以外は値なし |
-| `refusal_reason` | 文字列 |  | 発注不可の場合の理由。それ以外は値なし |
+`decision` の値は[到達の確認と回答期限の約束](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md#約束)にある調達の回答から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `request_id` | text | 不可 | PK、FK | 受領した購買申請の番号 |
+| `received_at` | timestamptz | 不可 |  | 調達が受領を確認した時点 |
+| `reply_due_on` | date | 不可 |  | 回答期限。この日の終わりまでに回答する |
+| `answered_at` | timestamptz | 可 |  | 申請者が回答を確認できるようになった時点。未回答なら NULL |
+| `decision` | text | 可 |  | 発注の可否。未回答なら NULL。値：`orderable`（発注可能）、`not_orderable`（発注不可） |
+| `planned_order_on` | date | 可 |  | 発注可能の場合の発注予定日。それ以外は NULL |
+| `refusal_reason` | text | 可 |  | 発注不可の場合の理由。それ以外は NULL |
 
 | 関係元 | 関係先 | 多重度 | 意味 |
 | --- | --- | --- | --- |
@@ -66,18 +68,18 @@ flowchart TD
 erDiagram
     purchase_requests ||--o| procurement_receipts : "購買申請一件について調達が確定した受領"
     procurement_receipts {
-        識別子 request_id PK, FK "受領した購買申請の番号"
-        日時 received_at "調達が受領を確認した時点"
-        日付 reply_due_on "回答期限。この日の終わりまでに回答する"
-        日時 answered_at "申請者が回答を確認できるようになった時点。未回答なら値なし"
-        文字列 decision "発注可能または発注不可。未回答なら値なし"
-        日付 planned_order_on "発注可能の場合の発注予定日。それ以外は値なし"
-        文字列 refusal_reason "発注不可の場合の理由。それ以外は値なし"
+        text request_id PK, FK "受領した購買申請の番号"
+        timestamptz received_at "調達が受領を確認した時点"
+        date reply_due_on "回答期限。この日の終わりまでに回答する"
+        timestamptz answered_at "NULL可。申請者が回答を確認できるようになった時点。未回答なら NULL"
+        text decision "NULL可。発注の可否。未回答なら NULL"
+        date planned_order_on "NULL可。発注可能の場合の発注予定日。それ以外は NULL"
+        text refusal_reason "NULL可。発注不可の場合の理由。それ以外は NULL"
     }
     purchase_requests["purchase_requests（参照: 購買申請の承認の永続化）"] {
-        識別子 request_id PK "申請番号"
-        文字列 status "課長の承認待ち・部長の承認待ち・承認済み・差し戻し済み"
-        日時 approved_at "承認済みになった時点"
+        text request_id PK "申請番号"
+        text status "承認の段階"
+        timestamptz approved_at "NULL可。承認済みになった時点。承認済みでなければ NULL"
     }
 ```
 
@@ -164,7 +166,7 @@ And: 調達に受付とP-0001を返す
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -184,7 +186,7 @@ And: 調達に受付とP-0001を返す
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -212,7 +214,7 @@ And: 承認担当はP-0001と承認時点を根拠に調達の受領を照合で
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -232,7 +234,7 @@ And: 承認担当はP-0001と承認時点を根拠に調達の受領を照合で
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -264,7 +266,7 @@ And: P-0001の承認済みは保たれる
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -278,13 +280,13 @@ And: P-0001の承認済みは保たれる
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
 | request_id | received_at | reply_due_on | answered_at | decision | planned_order_on | refusal_reason |
 | --- | --- | --- | --- | --- | --- | --- |
-| P-0001 | 2026年6月8日 09:00 | 2026年6月9日 | **2026年6月9日 12:00** | **発注不可** | ― | **仕入先が机を取り扱っていない** |
+| P-0001 | 2026年6月8日 09:00 | 2026年6月9日 | **2026年6月9日 12:00** | **not_orderable** | ― | **仕入先が机を取り扱っていない** |
 
 ### [BDD-CDM-004] 受領が確定した後で応答を失っても元の期限を確かめられる
 
@@ -307,7 +309,7 @@ And: 承認担当はP-0001で元の回答期限を確かめられる
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
@@ -321,7 +323,7 @@ And: 承認担当はP-0001で元の回答期限を確かめられる
 
 | request_id | status | approved_at |
 | --- | --- | --- |
-| P-0001 | 承認済み | 2026年6月5日 23:59 |
+| P-0001 | approved | 2026年6月5日 23:59 |
 
 **`procurement_receipts`**
 
