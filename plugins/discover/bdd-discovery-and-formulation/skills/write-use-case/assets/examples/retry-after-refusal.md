@@ -6,7 +6,7 @@
 
 ## 場面
 
-空席を確認してから申し込む場合、空席数が示すのは照会の基準時点の席数である。申込者が席を確保できたかは、選んだ回への申込結果で分かる。[BDD-QDM-001](../../../write-query-model/assets/examples/vacancy-count.md)、[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#受講を申し込む)
+空席を確認してから申し込む場合、空席数が示すのは照会の基準時点の席数である。申込者が席を確保できたかは、選んだ回への申込結果で分かる。[BDD-QDM-001](../../../write-query-model/assets/examples/vacancy-count.md)、[受講を申し込む](../../../write-business-knowledge/assets/examples/capacity-limit.md#変更--誰が値をどう変えられるか)
 
 空席の照会が確認待ちでも、受付中の開催回を選べば申し込める。[BDD-QDM-003](../../../write-query-model/assets/examples/vacancy-count.md)
 
