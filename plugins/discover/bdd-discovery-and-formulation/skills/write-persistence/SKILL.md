@@ -11,13 +11,19 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 コマンドが確定済みの何を読み、何を一緒に確定し、要求した人にどの最小の結果を返すかを[永続化の知識](../../internal/knowledge/SKILL.md#五つの資料の境界)に照らして書く。確定した論理表、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
 
+重なり（分離性・競合）は、保存の保証の中の「操作が重なったとき」にまとめ、ほかの節に散らさない。書き方は[操作が重なったときを書く](references/operation-overlap.md)に従う。
+
 保存する事実、復元できる時点、制約や確定範囲の不足や食い違いは[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。保証を満たす形が導けるか、持ち主の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
 
 ## 論理表と BDD の書式
 
 [テンプレート](assets/templates/command-data-model.md)を使う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。物理設計への申し送りには、保存の保証を実現するために必要な条件を記す。
+BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。BDD は、制約と重なりの表の各行を、成立・拒否・境界・中断・再送・重なりにわたって網羅する。
+
+拒むときは理由と保つものを書き、利用者に見せるエラーの文言は書かない。ロック、分離レベル、トランザクション、索引、DB の型は物理設計が持つので書かず、物理設計への申し送りには守る結果を記す。
+
+一文ごとに改行し、段落は二、三文、並ぶものは箇条書き、表のセルは短い句にする。図は Markdown 本文の Mermaid で描き、図の前か後に図が示す結論を一文で書く。ER 図は erDiagram で列と関係を省略せずに、何を一緒に確定するかは flowchart で、重なりの進み方は sequenceDiagram で示す。
 
 ## 見本
 
@@ -31,12 +37,12 @@ BDD の ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通
 | 講座の予約 | 同じ申込を再送するとき、保留などで結果が未確定ならその時点の事実で判定し、確定済みなら元の結果を返す | [確定結果と再送](assets/examples/request-replay.md) |
 | 購買申請の承認 | いまの承認段階と期限で次の判定が決まる | [現在の状態](assets/examples/current-approval-state.md) |
 | 購買申請の承認 | 受領と、そこから生じる回答期限を一緒に確定する | [事実と義務の確定](assets/examples/procurement-receipt-obligation.md) |
-| 申込フォームの定義 | 新しい版が成立しても、回答に使う版の内容を保つ | [確定した版](assets/examples/fixed-version.md) |
+| 申込フォームの定義 | 新しいバージョンが成立しても、回答に使うバージョンの内容を保つ | [確定したバージョン](assets/examples/fixed-version.md) |
 | 研究助成の選考 | 委員が選んだ採否と理由が揃って初めて結果を伝えられる | [採否と理由の同時確定](assets/examples/atomic-decision.md) |
 | 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](assets/examples/effective-and-recorded-time.md) |
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、BDD の構造、根拠の参照を検査する。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、ER 図と表の一致、BDD の構造、参照の持ち主を検査する。
 
 [同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

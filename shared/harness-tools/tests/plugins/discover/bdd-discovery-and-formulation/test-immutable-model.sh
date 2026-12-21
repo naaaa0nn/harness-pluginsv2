@@ -33,11 +33,10 @@ rejects() {
 # edit <perl の置換>: 一時ディレクトリの valid.md を書き換える。
 edit() { perl -0pi -e "$1" "$work/m/valid.md"; }
 
-fresh; accepts "左欄に業務知識の BDD ID を書いた構造の正例" "$work/m/valid.md"
-fresh; accepts "技術処理単独の資料は業務知識BDD対応表を要しない" "$work/m/technical-only.md"
+fresh; accepts "構造の正例" "$work/m/valid.md"
+fresh; accepts "技術処理単独の資料の正例" "$work/m/technical-only.md"
 fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
-fresh; edit 's/^\| 根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。保存の根拠は合意にあり、対応する業務シナリオはない。\n/m'; accepts "対応する業務シナリオが無ければ該当なしの一行を通す" "$work/m/valid.md"
 fresh; accepts "持ち主を参照する資料との組の正例" "$work/m/valid.md" "$work/m/reader.md"
 fresh; accepts "条件付きNULL・状態・削除フラグを含むだけでは拒まない" "$work/m/conditional-null.md"
 fresh; edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "列名が契約と違う分類表を拒否" "分類表が0個ある" "$work/m/valid.md"
@@ -63,6 +62,21 @@ fresh; edit 's/\| `reason` \| text \|  \|/| `reason` | text | 主キー |/'; rej
 fresh; edit 's/(\| `reservation_base_events` \| `reservation_cancelled_events` [^\n]*)/$1\n| `reservations` | `rooms` | 多対1 | 予約した会議室 |/'; rejects "分類にも参照にも無いテーブルを結ぶ関係を拒否" "関係の表のテーブルが分類表にも参照の表にも無い" "$work/m/valid.md"
 fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$work/m/valid.md"; accepts "保存する事実を示す Mermaid 図を置ける" "$work/m/valid.md"
 rm "$work/m/valid.assets/model.drawio.svg"; rejects "実在しない図の参照を拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
+# ER 図: 列と関係を省略しない
+edit_er() { perl -0pi -e "$1" "$work/m/er.md"; }
+fresh; accepts "列と関係を省略しない ER 図を通す" "$work/m/er.md"
+fresh; edit_er 's/reservations \|\|--o\{ entries : "予約した部屋へ入る"/entries }o--|| reservations : "入る部屋の予約"/; s/reservations\["[^"]*"\] \{/reservations {/'; accepts "関係の向き、関係の名前、表示名の書き方だけが違う ER 図を通す" "$work/m/er.md"
+fresh; perl -0pi -e 's/\| `entry_id` \| uuid \| PK \| 入室 \|/| `entry_id` | uuid | PK、UK | 入室 |/; s/uuid entry_id PK "入室"/uuid entry_id UK, PK "入室"/' "$work/m/er.md"; accepts "キーの並びだけが違う ER 図を通す" "$work/m/er.md"
+fresh; edit_er 's/\n        bigint current_version [^\n]*//'; rejects "列を省いた ER 図を拒否" "ER 図に無い列がある" "$work/m/er.md"
+fresh; edit_er 's/(reservations\["[^"]*"\] \{\n[^\n]*\n)/$1        text room_code "部屋"\n/'; rejects "読む列に無い属性を載せた ER 図を拒否" "列の表か読む列に無い属性がある" "$work/m/er.md"
+fresh; edit_er 's/uuid entry_id PK "入室"/uuid entry_id "入室"/'; rejects "キーを省いた ER 図を拒否" "ER 図の型かキーが列の表と違う" "$work/m/er.md"
+fresh; edit_er 's/text event_type "種類"/integer event_type "種類"/'; rejects "型の違う ER 図を拒否" "ER 図の型かキーが列の表と違う" "$work/m/er.md"
+fresh; edit_er 's/\n    reservations \|\|--o\{ entries [^\n]*//'; rejects "関係を省いた ER 図を拒否" "関係の表の関係が ER 図に無い" "$work/m/er.md"
+fresh; edit_er 's/(\n    entries \{)/\n    reservations ||--o{ entry_base_events : "表に無い関係"$1/'; rejects "関係の表に無い関係を載せた ER 図を拒否" "ER 図の関係が関係の表に無い" "$work/m/er.md"
+fresh; edit_er 's/\n    reservations\["[^"]*"\] \{\n.*?\n    \}//s'; rejects "参照するテーブルを省いた ER 図を拒否" "ER 図にテーブルの属性が無い" "$work/m/er.md"
+fresh; edit_er 's/(\n```\n\n## 定義)/\n    rooms {\n        text room_code PK "部屋"\n    }$1/'; rejects "表に無い実体を載せた ER 図を拒否" "ER 図の実体が分類表にも参照の表にも無い" "$work/m/er.md"
+fresh; edit_er 's/(\n    entries \{)/\n    entries -- entry_base_events$1/'; rejects "読めない行を含む ER 図を拒否" "ER 図の行を読めない" "$work/m/er.md"
+fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/er.md"; rejects "未定の参照を載せた ER 図を拒否" "読む列が「未定」の参照を ER 図に載せている" "$work/m/er.md"
 fresh; perl -0pi -e 's/`reservation_id`、`status`/`reservation_id`、`guest_name`/' "$work/m/reader.md"; rejects "持ち主の列の表に無い読む列を拒否" "読む列が持ち主の列の表に無い" "$work/m/reader.md"
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
@@ -71,45 +85,9 @@ fresh; perl -0pi -e 's/reservation_base_events/room_base_events/g' "$work/m/deri
 fresh; edit 's/(\| 業務 \| `reservations` [^\n]*\n)/$1| 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `external_subject` | text | PK | 外部の認証の識別子 |\n| `user_id` | uuid |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
 fresh; perl -0pi -e 's/(\| 業務 \| `entries`[^\n]*\n)/$1| 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | キー | 意味 |\n|---|---|---|---|\n| `reservation_id` | uuid | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
 rejects "残りの引数の資料も同じテーブルを分類していれば判定する資料で拒否" "同じテーブルをほかの資料も分類している" "$work/m/valid.md" "$work/m/reader.md"
-fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | 対象外（拒否） |/'; rejects "許されない対応の欄を拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| (\[BDD-BK-001\]\([^)]+\)) \| 対象外 \|/| $1 | BDD-CDM-009 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-CDM-009 が無い" "$work/m/valid.md"
-fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | クエリデータモデル |/; s/BDD-BK-002/BDD-BK-0001/'; rejects "業務知識の同じ番号の桁違いによる重複を拒否" "根拠の BDD-BK-0001 が二行ある" "$work/m/valid.md"
-fresh; edit 's/BDD-BK-002/BDD-BK-000/'; rejects "番号が0の業務知識の BDDを拒否" "BDD の根拠に資料と有効な ID が必要" "$work/m/valid.md"
-fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-BK-003 |/'; rejects "右欄の業務知識の IDを拒否" "この資料のBDDの欄が許された形ではない" "$work/m/valid.md"
-fresh; edit 's/\| (\[BDD-BK-002\]\([^)]+\)) \| クエリデータモデル \|/| $1 | BDD-CDM-101 |/'
-cat >> "$work/m/valid.md" <<'EOF'
-
-### [BDD-CDM-101] 予約が残る
-
-```gherkin
-Given: 会議室Aに明日の予約がない
-When: 田中が会議室Aを明日分予約する
-Then: 田中の予約が残る
-```
-
-**Before**
-
-**`reservations`**
-
-| reservation_id | room_code | use_on | status | current_version |
-|---|---|---|---|---|
-| （行なし） | | | | |
-
-**After**
-
-**`reservations`**
-
-| reservation_id | room_code | use_on | status | current_version |
-|---|---|---|---|---|
-| R-1 | A | 2026-10-02 | reserved | 1 |
-EOF
-accepts "右欄は自資料にある BDD を参照できる" "$work/m/valid.md"
 for invalid in BDD-BK-001 BDD-001 BDD-CDM-01; do
   fresh; perl -0pi -e "s/BDD-CDM-001/$invalid/" "$work/m/technical-only.md"
   rejects "永続化の見出しで $invalid を拒否" "BDD の見出しが" "$work/m/technical-only.md"
-done
-for invalid in BDD-001 BDD-BK-01; do
-  fresh; edit "s/BDD-BK-001/$invalid/"; rejects "根拠を指す左欄で $invalid を拒否" "BDD の根拠に資料と有効な ID が必要" "$work/m/valid.md"
 done
 fresh; perl -0pi -e 's/\z/
 ### [BDD-CDM-001] 重複した見出し

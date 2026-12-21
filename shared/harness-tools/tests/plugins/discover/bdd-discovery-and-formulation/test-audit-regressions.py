@@ -131,24 +131,6 @@ class AuditRegressions(unittest.TestCase):
                     finally:
                         path.write_text(original)
 
-    def test_mapping_header_spacing(self):
-        self.mutate(self.cdm, "| 根拠 | この資料のBDD |", "|根拠|この資料のBDD|")
-        self.check("CDM", self.cdm)
-
-    def test_persistence_checks_id_from_another_responsibility(self):
-        (self.cdm.parent / "handoff.md").write_text("## [BDD-BC-001] 受領する\n")
-        self.mutate(
-            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
-            "[BDD-BC-009](handoff.md)",
-        )
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.", detail="BDD-BC-009 が無い")
-        self.mutate(self.cdm, "BDD-BC-009", "BDD-BC-001")
-        self.check("CDM", self.cdm)
-
-    def test_persistence_rejects_the_previous_mapping_header(self):
-        self.mutate(self.cdm, "| 根拠 | この資料のBDD |", "| 業務知識のBDD | この資料のBDD |")
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping")
-
     def test_persistence_rejects_classification_with_series(self):
         self.check("CDM", self.delivery)
         self.mutate(
@@ -156,35 +138,6 @@ class AuditRegressions(unittest.TestCase):
             "| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |",
         )
         self.check("CDM", self.delivery, status=1, diagnostic=".classification")
-
-    def test_persistence_reports_unreadable_bdd_source_as_unverified(self):
-        self.mutate(
-            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
-            "[BDD-BC-001](missing.md)",
-        )
-        records = self.check("CDM", self.cdm)
-        self.assertEqual(records[0]["unverified"], str(self.cdm.parent / "missing.md"))
-        self.assertEqual(records[-1]["unverified"], 1)
-
-    def test_persistence_accepts_non_bdd_source(self):
-        self.mutate(
-            self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)",
-            "[営業日の契約](contracts.md#営業日の定義)",
-        )
-        self.check("CDM", self.cdm)
-
-    def test_same_section_reached_by_two_local_paths(self):
-        for identifier, link in (
-            ("BDD-BK-001", "contracts.md#営業日の定義"),
-            ("BDD-BK-002", "./contracts.md#営業日の定義"),
-        ):
-            self.mutate(
-                self.cdm, f"[{identifier}](../business-knowledge/予約/business-knowledge.md)",
-                f"[契約]({link})",
-            )
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.", detail="が二行ある")
-        self.mutate(self.cdm, "./contracts.md#営業日の定義", "contracts.md#休日の決定")
-        self.check("CDM", self.cdm)
 
     def test_persistence_rejects_ambiguous_given_source(self):
         header = "| 所与の読み取り元 | 読む事実 | 持ち主 |\n|---|---|---|\n"
@@ -310,17 +263,6 @@ class AuditRegressions(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, status, result.stderr)
 
-    def test_source_id_requires_document(self):
-        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "BDD-BK-001")
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line")
-
-    def test_same_id_in_two_documents(self):
-        for name in ("one.md", "two.md"):
-            (self.cdm.parent / name).write_text("## [BDD-BK-001] 成立する\n")
-        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
-        self.mutate(self.cdm, "[BDD-BK-002](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](two.md)")
-        self.check("CDM", self.cdm)
-
     def test_query_source_id_must_exist_in_linked_document(self):
         p = self.qdm.parent / "journey.md"
         with p.open("a") as f:
@@ -330,19 +272,68 @@ class AuditRegressions(unittest.TestCase):
         self.mutate(self.qdm, "[BDD-UJ-009](journey.md)", "[BDD-UJ-0001](journey.md)")
         self.check("QDM", self.qdm)
 
-    def test_source_id_must_identify_one_heading(self):
-        (self.cdm.parent / "one.md").write_text(
-            "## [BDD-BK-001] 一件目\n## [BDD-BK-0001] 二件目\n"
-        )
-        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line", detail="BDD-BK-001 が重複")
 
-    def test_source_id_must_exist_in_linked_document(self):
-        (self.cdm.parent / "one.md").write_text("## [BDD-BK-001] 成立する\n")
-        self.mutate(self.cdm, "[BDD-BK-001](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-009](one.md)")
-        self.mutate(self.cdm, "[BDD-BK-002](../business-knowledge/予約/business-knowledge.md)", "[BDD-BK-001](one.md)")
-        self.check("CDM", self.cdm, status=1, diagnostic=".mapping.line", detail="BDD-BK-009 が無い")
+    def test_persistence_does_not_read_a_mapping_table(self):
+        table = "| 根拠 | この資料のBDD |\n|---|---|\n| BDD-BK-001 | 何でもない |\n\n## BDD"
+        self.mutate(self.cdm, "## BDD", table)
+        self.check("CDM", self.cdm)
 
+    def test_mapping_header_spacing(self):
+        self.mutate(self.qdm, "| 読み取りの根拠 | この資料のBDD |", "|読み取りの根拠|この資料のBDD|")
+        self.check("QDM", self.qdm)
+
+    def test_mapping_checks_id_from_another_responsibility(self):
+        (self.qdm.parent / "handoff.md").write_text("## [BDD-BC-001] 受領する\n")
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "[BDD-BC-009](handoff.md)")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.", detail="BDD-BC-009 が無い")
+        self.mutate(self.qdm, "BDD-BC-009", "BDD-BC-001")
+        self.check("QDM", self.qdm)
+
+    def test_mapping_reports_unreadable_bdd_source_as_unverified(self):
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "[BDD-BC-001](missing.md)")
+        records = self.check("QDM", self.qdm)
+        self.assertIn(str(self.qdm.parent / "missing.md"), [record.get("unverified") for record in records])
+
+    def test_mapping_same_section_reached_by_two_local_paths(self):
+        self.mutate(self.qdm, "[予約の確認](journey.md#予約の確認)", "[予約の確認](./calculation.md#指定日の予約)")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.", detail="が二行ある")
+
+    def test_mapping_source_id_requires_document(self):
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "BDD-BK-001")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.line")
+
+    def test_mapping_rejects_malformed_source_ids(self):
+        (self.qdm.parent / "one.md").write_text("## [BDD-BK-001] 成立する\n")
+        original = self.qdm.read_text()
+        for bad in ("BDD-BK-000", "BDD-001", "BDD-BK-01"):
+            with self.subTest(identifier=bad):
+                self.qdm.write_text(original.replace("[指定日の予約](calculation.md#指定日の予約)", f"[{bad}](one.md)", 1))
+                try:
+                    self.check("QDM", self.qdm, status=1, diagnostic=".mapping.line", detail="資料と有効な ID が必要")
+                finally:
+                    self.qdm.write_text(original)
+
+    def test_mapping_same_number_with_different_digits_is_one_source(self):
+        (self.qdm.parent / "one.md").write_text("## [BDD-BK-001] 成立する\n")
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "[BDD-BK-001](one.md)")
+        self.mutate(self.qdm, "[予約の確認](journey.md#予約の確認)", "[BDD-BK-0001](one.md)")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.", detail="根拠の BDD-BK-0001 が二行ある")
+
+    def test_mapping_rejects_another_kind_in_own_column(self):
+        self.mutate(self.qdm, "| BDD-QDM-001 |", "| BDD-BK-003 |")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.", detail="この資料のBDDの欄が許された形ではない")
+
+    def test_mapping_same_id_in_two_documents(self):
+        for name in ("one.md", "two.md"):
+            (self.qdm.parent / name).write_text("## [BDD-BK-001] 成立する\n")
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "[BDD-BK-001](one.md)")
+        self.mutate(self.qdm, "[予約の確認](journey.md#予約の確認)", "[BDD-BK-001](two.md)")
+        self.check("QDM", self.qdm)
+
+    def test_mapping_source_id_must_identify_one_heading(self):
+        (self.qdm.parent / "one.md").write_text("## [BDD-BK-001] 一件目\n## [BDD-BK-0001] 二件目\n")
+        self.mutate(self.qdm, "[指定日の予約](calculation.md#指定日の予約)", "[BDD-BK-001](one.md)")
+        self.check("QDM", self.qdm, status=1, diagnostic=".mapping.line", detail="BDD-BK-001 が重複")
 
 if __name__ == "__main__":
     unittest.main()

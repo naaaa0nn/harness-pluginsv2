@@ -233,10 +233,10 @@ def check_given_snapshot(where, name, lines, given, problems):
         problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
 
 
-def check_mapping(path, prose, own, problems, unverified, *, headers, kind, extra_targets=()):
+def check_mapping(path, prose, own, problems, unverified, *, headers, kind):
     """対応の表があれば、欄の形と、指した BDD が実在するかを見る。"""
     label = str(path)
-    words = {"対象外", "要照合", "未決", "未着手", *extra_targets}
+    words = {"対象外", "要照合", "未決", "未着手"}
     tables = table_rows(prose, headers)
     if not tables:
         return

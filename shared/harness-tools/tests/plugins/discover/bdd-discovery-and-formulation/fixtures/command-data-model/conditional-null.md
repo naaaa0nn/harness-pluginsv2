@@ -21,12 +21,3 @@
 | `optional_value` | text |  | 種類Aの場合に必要、その他はNULL |
 
 ## BDD
-
-## 業務知識のBDDとの対応
-
-| 根拠 | この資料のBDD |
-|---|---|
-| [BDD-BK-001](../business-knowledge/予約/business-knowledge.md) | 対象外 |
-| [BDD-BK-002](../business-knowledge/予約/business-knowledge.md) | クエリデータモデル |
-
-BDD-BK-001 は保存の前に拒まれて記録に届かない。

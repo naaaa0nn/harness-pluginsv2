@@ -10,7 +10,9 @@
 正規化: コードブロックの外で見出し行が「性質 | 論理テーブル | 保存表現 | 根拠」の表を分類として、
   見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | キー | 意味」の表を、
   直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として、見出し行が「関係元 | 関係先 | 多重度 | 意味」の表を関係として読む。
-  参照したテーブルの列は、参照の表の読む列とする。backtick は外して比べる。図（.drawio.svg）の中身は読まない。
+  参照したテーブルの列は、参照の表の読む列とする。backtick は外して比べる。
+  言語が mermaid で最初の行が erDiagram のコードブロックを ER 図として読み、実体の名前、属性の型・名前・キー、関係の両端を取り出す。
+  画像の図（.drawio.svg など）の中身は読まない。
 合格述語: 分類の表が資料に一つだけあり、参照の表と関係の表は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
   分類と定義の見出しが同じテーブルの集合で、分類は一度ずつ。分類したテーブルは、定義の見出しの下に列の表を一つだけ持つ。列の表は定義の見出しの下にだけある。
   参照したテーブルは定義の見出しを持たない。関係の表のテーブルは、分類か、読む列が「未定」でない参照にある。性質・保存表現が許可値で、根拠が空でない。
@@ -24,8 +26,9 @@
   持ち主の資料があるのに「未定」が残っていれば違反である。判定する資料が分類したテーブルを、残りの引数の資料が分類していない。
   基底イベント規約を宣言した資料では、同じ基底イベントに結ばれた業務リソースと詳細イベントに、キーでない同名の列があれば警告を出す。
   残りの引数の資料そのものの違反は判定しない。
-  対応の表を置いた場合、その見出し行が「根拠 | この資料のBDD」で、各行の左は根拠へのリンク。BDD の場合は資料へのリンクと資料内 ID を使い、リンク先を読めれば ID の実在を照合する。
-  左欄が「業務知識のBDD」の対応表は読み取り契約に合わない。右は BDD-CDM-<3桁以上の番号> を「、」で区切ったものか、対象外・クエリデータモデル・要照合・未決・未着手のいずれかである。
+  ER 図を置いた場合、列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の表と同じ型とキーで載せる。
+  ER 図の実体は分類か参照にあるテーブルで、関係の表の各行は ER 図の関係にあり、ER 図の関係は関係の表にある（向きは問わない）。
+  読む列が「未定」の参照は ER 図に載せない。
   所与の読み取り元の表は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
   この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
@@ -39,12 +42,12 @@
   occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、version の無い基底イベント、
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の表、列の表の無いテーブル、
   定義の見出しの外の列の表、分類の表が無いか二つある資料、持ち主の列の表に無い読む列、残りの引数の資料も同じテーブルを分類する組、
-  許されない対応の欄、根拠の重複、この資料に無い BDD を指す対応、実在しない図の参照。
+  実在しない図の参照、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図。
 境界例: 見出しに結論を入れた資料や、見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
   status と current_version が必要か、持つなら本当に状態とバージョンを表すか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
-  技術処理にどの出来事が要るか、図の中身が列の表と関係の表に食い違わないか、資料間の意味の整合。
+  技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、ER 図以外の図の中身、資料間の意味の整合。
 """
 
 from __future__ import annotations
@@ -65,7 +68,6 @@ from bdd_format import (
     Problem,
     check_given_snapshot,
     check_given_sources,
-    check_mapping,
     example_table,
     heading_pattern,
     number_problem,
@@ -89,6 +91,9 @@ COLUMN_HEADERS = ["列", "型", "キー", "意味"]
 KEYS = re.compile(r"^(?:(?:PK|FK|UK)(?:\s*、\s*(?:PK|FK|UK))*)?$")
 RELATION_HEADERS = ["関係元", "関係先", "多重度", "意味"]
 IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+ER_ENTITY = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\["[^"]*"\])?\s*\{$')
+ER_ATTRIBUTE = re.compile(r'^(\S+)\s+([A-Za-z_][A-Za-z0-9_]*)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(?:\s+"[^"]*")?$')
+ER_RELATION = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s+[|}o][|o]?(?:--|\.\.)[|o][|{o]?\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:"[^"]+"|\S+)$')
 
 
 @dataclass
@@ -189,7 +194,7 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
             if any(r["name"] == name.group(1) for r in rows):
                 problems.append(Problem(f"{label}.columns.{owner}.{name.group(1)}", "同じ列が二行ある", "一つの列は一行で書く"))
                 continue
-            rows.append({"name": name.group(1), "type": row[1], "key": bool(row[2]), "comment": row[3]})
+            rows.append({"name": name.group(1), "type": row[1], "key": bool(row[2]), "keys": row[2], "comment": row[3]})
         columns[owner] = rows
     return columns
 
@@ -216,7 +221,82 @@ def check_figures(label: str, path: Path, lines: list[str], problems: list[Probl
         if "://" in target or target.startswith("#"):
             continue
         if not (path.parent / target).is_file():
-            problems.append(Problem(f"{label}.figure.{target}", "図の参照先のファイルが無い", "書き出した .drawio.svg を参照したパスに置く"))
+            problems.append(Problem(f"{label}.figure.{target}", "図の参照先のファイルが無い", "参照した画像をそのパスに置くか、Markdown 本文の Mermaid の図にする"))
+
+
+def key_set(text: str) -> set[str]:
+    return {key for key in re.split(r"[、,\s]+", text) if key}
+
+
+def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list[tuple[str, str, set[str]]]], list[tuple[str, str]]] | None:
+    """言語が mermaid で erDiagram から始まるコードブロックから、実体の属性と関係を読む。無ければ None。"""
+    diagrams = [body for _, language, body in fences if language == "mermaid" and body and body[0].strip() == "erDiagram"]
+    if not diagrams:
+        return None
+    entities: dict[str, list[tuple[str, str, set[str]]]] = {}
+    relations: list[tuple[str, str]] = []
+    for body in diagrams:
+        current = None
+        for raw in body[1:]:
+            line = raw.strip()
+            if not line or line.startswith("%%"):
+                continue
+            if current is not None:
+                if line == "}":
+                    current = None
+                elif attribute := ER_ATTRIBUTE.fullmatch(line):
+                    entities[current].append((attribute[2], attribute[1], key_set(attribute[3])))
+                else:
+                    problems.append(Problem(f"{label}.er.{current}", f"ER 図の属性を読めない: {line}", "属性は「<型> <列名> <キー> \"<説明>\"」の形で一行に一つ書く"))
+            elif entity := ER_ENTITY.fullmatch(line):
+                current = entity[1]
+                if current in entities:
+                    problems.append(Problem(f"{label}.er.{current}", "ER 図に同じ実体の属性が二度ある", "一つの実体の属性は一か所にまとめる"))
+                entities[current] = []
+            elif relation := ER_RELATION.fullmatch(line):
+                relations.append((relation[1], relation[2]))
+            else:
+                problems.append(Problem(f"{label}.er", f"ER 図の行を読めない: {line}", "関係は「<実体> <多重度>--<多重度> <実体> : \"<関係の名前>\"」、実体は「<名前> {」から「}」までに書く"))
+    return entities, relations
+
+
+def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
+    """ER 図が、列の表、参照の表、関係の表を省かずに写しているかを見る。"""
+    entities, relations = er
+    pending = {n for n, (read, _) in model.references.items() if read == [PENDING]}
+    named = {n for pair in relations for n in pair} | set(entities)
+    for name in sorted(named):
+        if name in pending:
+            problems.append(Problem(f"{label}.er.{name}", f"読む列が「{PENDING}」の参照を ER 図に載せている", "持ち主の資料ができるまで、そのテーブルは図に載せない"))
+        elif name not in model.classification and name not in model.references:
+            problems.append(Problem(f"{label}.er.{name}", "ER 図の実体が分類表にも参照の表にも無い", "ER 図には、分類か参照に載せたテーブルだけを書く"))
+    for name in sorted((set(model.classification) | set(model.references)) - pending):
+        if name not in entities:
+            problems.append(Problem(f"{label}.er.{name}", "ER 図にテーブルの属性が無い", "分類したテーブルは全列を、参照したテーブルは読む列を、属性として載せる"))
+            continue
+        drawn = {attribute: (kind, keys) for attribute, kind, keys in entities[name]}
+        if name in model.references:
+            expected = {column: None for column in model.references[name][0]}
+        else:
+            expected = {a["name"]: (a["type"], key_set(a["keys"])) for a in model.columns.get(name, [])}
+        missing = [column for column in expected if column not in drawn]
+        extra = [column for column in drawn if column not in expected]
+        if missing:
+            problems.append(Problem(f"{label}.er.{name}", f"ER 図に無い列がある: {missing}", "列を省略せず、列の表か読む列の全列を属性として載せる"))
+        if extra:
+            problems.append(Problem(f"{label}.er.{name}", f"列の表か読む列に無い属性がある: {extra}", "ER 図の属性を、列の表か参照の表の読む列に合わせる"))
+        for column, want in expected.items():
+            if want is None or column not in drawn:
+                continue
+            kind, keys = drawn[column]
+            if kind != want[0].replace(" ", "") or keys != want[1]:
+                problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の表と違う", "属性の型とキー（PK、FK、UK とその組）を列の表と同じにする"))
+    drawn_pairs = {frozenset(pair) for pair in relations}
+    table_pairs = {frozenset(pair) for pair in model.relations}
+    for pair in sorted(table_pairs - drawn_pairs, key=sorted):
+        problems.append(Problem(f"{label}.er.relation", f"関係の表の関係が ER 図に無い: {sorted(pair)}", "関係を省略せず、両端の多重度と関係の名前を付けて載せる"))
+    for pair in sorted(drawn_pairs - table_pairs, key=sorted):
+        problems.append(Problem(f"{label}.er.relation", f"ER 図の関係が関係の表に無い: {sorted(pair)}", "関係の表に一行で書くか、ER 図から外す"))
 
 
 def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
@@ -305,8 +385,6 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
                 problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "関係の表で詳細イベントと対応する業務の基底イベントを結ぶ"))
 
 
-MAPPING_HEADERS = ["根拠", "この資料のBDD"]
-PREVIOUS_MAPPING_HEADERS = ["業務知識のBDD", "この資料のBDD"]
 BDD_HEADING = heading_pattern("CDM", 3)
 
 
@@ -419,13 +497,10 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models[subject] = model
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
-    own_bdd = check_bdds(label, prose, fences, model, given, problems)
-    if table_rows(prose, PREVIOUS_MAPPING_HEADERS):
-        problems.append(Problem(f"{label}.mapping", "対応表の左欄が業務知識のBDDだと根拠を読み取れない", "対応表の左欄の見出しを「根拠」にする"))
-    check_mapping(
-        subject, prose, own_bdd, problems, unverified,
-        headers=MAPPING_HEADERS, kind="CDM", extra_targets={"クエリデータモデル"},
-    )
+    check_bdds(label, prose, fences, model, given, problems)
+    er = read_er(label, fences, problems)
+    if er is not None:
+        check_er(label, model, er, problems)
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
     check_figures(label, subject, texts[subject].splitlines(), problems)
