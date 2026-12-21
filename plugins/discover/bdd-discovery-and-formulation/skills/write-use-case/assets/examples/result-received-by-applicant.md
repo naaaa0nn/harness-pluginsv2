@@ -6,7 +6,7 @@
 
 ## 場面
 
-申請者が受付結果を確かめると、審査を待てるかが分かる。審査を行うのは選考委員であり、確定した採否と理由は申請者に届いてはじめて、その人の判断に使える。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#申請を審査に回す)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BC-003](../../../write-business-collaboration/assets/examples/transfer-of-authority.md)
+申請者が受付結果を確かめると、審査を待てるかが分かる。審査を行うのは選考委員であり、確定した採否と理由は申請者に届いてはじめて、その人の判断に使える。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#申請を審査に回す)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)、[BDD-BC-003](../../../write-business-collaboration/assets/examples/transfer-of-authority.md)
 
 ### [BDD-UJ-001] 申請者は審査に進んだことを確認できる
 
@@ -57,13 +57,13 @@ When: 受付担当の三浦がR-8の受付を判定する
 Then: 林は「計画書なし」で受付を拒まれたと分かる
 And: 林は次回に向けて計画書を用意すべきだと判断できる
 And: R-8の採否は確定しない
-  NOTE: Rule: [応募条件を満たさない理由](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#応募条件を満たさない理由)
+  NOTE: Rule: [応募条件を満たさない理由](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#応募条件を満たさない理由)
     Reason: 提出時点の林に会員資格はあるが、計画書の添付がない
 ```
 
 ## 未達と回復
 
-R-8の採否が確定していても、林に評価理由を伴う結果が届かなければ目的は未達である。事務局が確定済みのR-8を確認できれば、審査をやり直さず説明に使える。受付拒否の理由を受け取った場合は、次回の募集に向けて該当する条件を補えるか確かめる。見送りの場合は、受け取った評価の理由を今後の計画に使える。[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+R-8の採否が確定していても、林に評価理由を伴う結果が届かなければ目的は未達である。事務局が確定済みのR-8を確認できれば、審査をやり直さず説明に使える。受付拒否の理由を受け取った場合は、次回の募集に向けて該当する条件を補えるか確かめる。見送りの場合は、受け取った評価の理由を今後の計画に使える。[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)、[BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 照合・決定待ち
 

@@ -6,13 +6,13 @@
 
 ## 責任の境界
 
-事務局の受付担当者は、提出時点の会員資格と計画書の有無に基づき、申請を審査に回すかを決める。選考委員は、審査に回った申請の採否と評価理由を決める。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#申請を審査に回す)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)、[BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+事務局の受付担当者は、提出時点の会員資格と計画書の有無に基づき、申請を審査に回すかを決める。選考委員は、審査に回った申請の採否と評価理由を決める。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#申請を審査に回す)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)、[BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 約束
 
 ### 審査に渡す条件と採否の権限
 
-受付担当者が同じ申請を審査待ちにした時点から、選考委員がその採否を判断できる。受付担当者は受付の結果を説明する。選考委員は確定した採否と評価理由を、同じ申請番号で事務局が結果を伝える際の根拠として示せるようにする。会員資格を確認できず受付が保留されている間は、受付担当者が確認を担う。判定を再開する条件は[受付保留の遷移制約](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#遷移制約)に従う。
+受付担当者が同じ申請を審査待ちにした時点から、選考委員がその採否を判断できる。受付担当者は受付の結果を説明する。選考委員は確定した採否と評価理由を、同じ申請番号で事務局が結果を伝える際の根拠として示せるようにする。会員資格を確認できず受付が保留されている間は、受付担当者が確認を担う。判定を再開する条件は[受付保留の遷移制約](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#遷移制約)に従う。
 
 **受付のどの結果から、選考委員が採否を確定できるか？**
 
@@ -53,7 +53,7 @@ When: 7月2日14時に選考委員の岸がR-8を評価し、見送りを示す
 Then: R-8の見送りは確定しない
 And: 三浦が会員資格の確認を担う
 And: 受付は保留のままである
-  NOTE: Rule: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める)
+  NOTE: Rule: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める)
     Reason: 受付が保留されており、R-8は審査待ちになっていない
 ```
 

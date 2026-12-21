@@ -1,6 +1,6 @@
 # 研究助成の選考の永続化
 
-選考委員の採択・見送りと評価理由を同時に確定し、申請者へ一組の結果として示せるようにする。[助成選考の業務知識](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+選考委員の採択・見送りと評価理由を同時に確定し、申請者へ一組の結果として示せるようにする。[助成選考の業務知識](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 残す事実と時点
 
@@ -45,29 +45,29 @@
 
 #### 業務制約: 同じ申請の採否は一つまで
 
-確定済みの受付が審査待ちであることと、採否がまだないことを判定に使う。選考を委ねられた委員の選択、理由、確定時点を一緒に確定してから委員に受付と申請番号を返す。受付判定は保たれ、申請の審査結果は採否の行から分かる。採否の確定前に止まれば結果の行はなく、確定後に結果の説明が中断しても事務局は同じ申請番号の確定済みの組を使える。[状態不変条件1　同じ申請の採否は一つまで](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md)
+確定済みの受付が審査待ちであることと、採否がまだないことを判定に使う。選考を委ねられた委員の選択、理由、確定時点を一緒に確定してから委員に受付と申請番号を返す。受付判定は保たれ、申請の審査結果は採否の行から分かる。採否の確定前に止まれば結果の行はなく、確定後に結果の説明が中断しても事務局は同じ申請番号の確定済みの組を使える。[状態不変条件1　同じ申請の採否は一つまで](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ### 所与の読み取り元
 
 | 所与の読み取り元 | 読む事実 | 持ち主 |
 | --- | --- | --- |
-| 選考の委任 | その募集回の申請の採否を決める委員 | 範囲の外: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める) |
+| 選考の委任 | その募集回の申請の採否を決める委員 | 範囲の外: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) |
 
-採否の確定時点に、その募集回について効力のある委任を確認する。委任を確認できないときの扱いは[採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める)に従う。
+採否の確定時点に、その募集回について効力のある委任を確認する。委任を確認できないときの扱いは[採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める)に従う。
 
 ## 根拠とBDDの対応
 
 | 根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-001 |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | BDD-CDM-002 |
-| [BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | 対象外 |
-| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める) | BDD-CDM-003 |
-| [BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md) | 対象外 |
+| [BDD-BK-001](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md) | BDD-CDM-001 |
+| [BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md) | BDD-CDM-002 |
+| [BDD-BK-003](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md) | 対象外 |
+| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) | BDD-CDM-003 |
+| [BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md) | 対象外 |
 | [BDD-BC-001](../../../write-business-collaboration/assets/examples/transfer-of-authority.md) | BDD-CDM-002 |
 | [BDD-BC-003](../../../write-business-collaboration/assets/examples/transfer-of-authority.md) | BDD-CDM-001 |
 
-この見本は委員による採否の確定を扱う。受付の状態と受付拒否の理由は、入力となる保存済みの事実を使う。受付保留からの再判定は[受付保留の遷移制約](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#遷移制約)に従う。
+この見本は委員による採否の確定を扱う。受付の状態と受付拒否の理由は、入力となる保存済みの事実を使う。受付保留からの再判定は[受付保留の遷移制約](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#遷移制約)に従う。
 
 ## 照合・決定待ち
 
@@ -190,7 +190,7 @@ When: 2026年7月2日 14:00に選考委員の岸がR-8の見送りを示す。
 Then: 採否の確定を拒む。
 And: R-8の受付拒否は保たれる。
 And: R-8の受付拒否の理由は保たれる。
-NOTE: Rule: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-overlapping-rejections.md#採否を決める)
+NOTE: Rule: [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める)
 Reason: R-8は審査待ちに進んでいない。
 ```
 

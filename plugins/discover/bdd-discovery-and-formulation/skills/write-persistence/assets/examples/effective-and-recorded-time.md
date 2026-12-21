@@ -28,9 +28,9 @@
 
 ## 保存の保証
 
-#### 業務制約: 所属の説明に使う判断の順序は一意である
+#### 業務制約: 同じ異動の判断の順は一意である
 
-訂正は確定済みの同じ異動を対象にする。判定で読んだ異動に対し、前の判断を保ったまま新しい発効時点・判断順・確定時点を一緒に追加し、異動番号を返す。[状態不変条件1　所属の説明に使う判断の順序は一意である](../../../write-business-knowledge/assets/examples/retrospective-correction.md)
+訂正は確定済みの同じ異動を対象にする。判定で読んだ異動に対し、前の判断を保ったまま新しい発効時点・判断順・確定時点を一緒に追加し、異動番号を返す。同じ異動の訂正が重なっても判断順と確定時点の順は一つに定まり、[指定時点の所属](../../../write-business-knowledge/assets/examples/retrospective-correction.md#指定時点の所属)が把握時点までの最新の判断を一つに決められる。[発効時点を訂正する](../../../write-business-knowledge/assets/examples/retrospective-correction.md#発効時点を訂正する)
 
 #### 業務制約: 説明期間にある配布の所属を復元できる
 
