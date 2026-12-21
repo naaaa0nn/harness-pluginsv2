@@ -34,4 +34,4 @@ description: 状態を変えないクエリの取得仕様と読み取り元を�
 
 保存先の絶対パスを [照会の検査](scripts/query_model.py) の `check` に渡して構造を検査する。取得仕様と導出できる範囲を本文と表で照合する。
 
-[同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。
+[同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。資料が[検証を指さない](../../internal/knowledge/SKILL.md#資料から検証を指さない)ことを確かめ、改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

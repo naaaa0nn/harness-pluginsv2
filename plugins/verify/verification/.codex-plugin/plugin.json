@@ -1,6 +1,6 @@
 {
   "name": "verification",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "仕様、形式モデル、対象版の振る舞いを確かめ、約束ごとの証拠とその限界を示す",
   "skills": [
     "./skills/verify-spec",
