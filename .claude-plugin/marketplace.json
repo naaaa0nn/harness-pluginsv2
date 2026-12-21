@@ -9,7 +9,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/discover/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
-      "version": "16.9.0"
+      "version": "16.10.0"
     },
     {
       "name": "development-convention",
@@ -27,7 +27,7 @@
       "name": "go-convention",
       "source": "./plugins/implement/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
-      "version": "7.5.3"
+      "version": "7.5.4"
     },
     {
       "name": "grill",
@@ -81,7 +81,7 @@
       "name": "test-design",
       "source": "./plugins/design/test-design",
       "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
       "name": "verification",

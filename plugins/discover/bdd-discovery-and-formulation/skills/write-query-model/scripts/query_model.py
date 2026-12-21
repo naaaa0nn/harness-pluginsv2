@@ -153,7 +153,7 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
         if issue := number_problem(heading[1], numbers, number + 1, "QDM"):
             problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
         if issue := scenario_step_problem(blocks):
-            problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に各一行で書く"))
+            problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
         check_bdd_tables(f"{label}.{heading[1]}", section, given, used, problems)
 
     check_mapping(path, prose, numbers, problems, unverified, headers=MAPPING_HEADERS, kind="QDM")

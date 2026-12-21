@@ -13,7 +13,8 @@ func TestBorrower_Borrow(t *testing.T) {
 		{
 			id:   "BDD-BK-001",
 			name: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",
-			description: `Given: 利用者 U-0001 は本を1冊も借りておらず、延滞の貸出も無い
+			description: `Given: 利用者 U-0001 は本を1冊も借りていない
+  And: 利用者 U-0001 の延滞の貸出は無い
 When: 利用者 U-0001 が2026年10月1日に本 B-1001 を借りる
 Then: 利用者 U-0001 と本 B-1001 の貸出が貸出中で生まれる`,
 		},
