@@ -30,7 +30,7 @@
 
 原稿内に同じ設問番号が複数あれば保存を拒む。[状態不変条件1](../../../write-business-knowledge/assets/examples/definition.md#状態不変条件1設問番号は版の中で一意)
 
-#### 業務制約: 選択式の設問には選択肢が二つ以上ある
+#### 業務制約: 選択肢は選択式の設問ごとに二つ以上
 
 選択肢が二つに満たない選択式設問があれば保存を拒む。[扱う項目](../../../write-business-knowledge/assets/examples/definition.md#扱う項目--何の値を置き換えるか)
 

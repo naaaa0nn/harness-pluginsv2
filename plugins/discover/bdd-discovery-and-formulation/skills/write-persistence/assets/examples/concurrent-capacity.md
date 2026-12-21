@@ -61,7 +61,7 @@
 
 ## 照合・決定待ち
 
-同時に届いた申込のどちらを先に確定するかは未決である。どちらが先でも、先に確定した予約を含めて判定するので、成立済みの予約は定員を超えない。確定の順によって、最後の一席を受け取る人と満席を伝える相手が入れ替わる。受付開始後の定員の訂正は[業務連携の「照合・決定待ち」](../../../write-business-collaboration/assets/examples/composed-guarantees.md#照合決定待ち)で扱う。
+同時に届いた申込のどちらに最後の一席を渡すかは、業務知識の[最後の一席を渡す順](../../../write-business-knowledge/assets/examples/capacity-limit.md#最後の一席を渡す順)で未決である。順を約束しないと決まれば、先に確定した申込を成立させる。どちらが先でも、先に確定した予約を含めて判定するので、成立済みの予約は定員を超えない。受付開始後の定員の訂正は[業務連携の「照合・決定待ち」](../../../write-business-collaboration/assets/examples/composed-guarantees.md#照合決定待ち)で扱う。
 
 ## 物理設計への申し送り
 
@@ -80,7 +80,7 @@ And: K-17の予約9件が成立済みである。
 When: K-17に田中（P-TANAKA）と佐藤（P-SATO）の一席ずつの申込が同時に届き、この進行では田中の予約が先に確定する。
 Then: 田中にR-10を返す。
 And: 確定済み予約が10件に達したため佐藤の申込は満席として拒む。
-NOTE: Rule: 成立済みの予約は定員以下（BDD-BK-002）
+NOTE: Rule: [状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)（BDD-BK-002）
 Reason: 田中の確定後にK-17の予約が10件に達している。
 ```
 
