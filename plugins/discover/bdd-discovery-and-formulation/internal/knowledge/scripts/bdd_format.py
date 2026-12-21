@@ -16,7 +16,7 @@ OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 BDD_ID = re.compile(r"BDD-([A-Z]+)-([0-9]{3,})")
-STEP = re.compile(r"(Given|When|Then):\s*\S")
+STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 SEPARATOR = re.compile(r":?-+:?")
 CELL_SEPARATOR = re.compile(r"(?<!\\)\|")
@@ -60,16 +60,35 @@ def number_problem(identifier, numbers, line, kind, subject="BDD"):
 
 
 def step_problem(body):
+    """Given、When、Then の順と、And が直前の種類に属することを確かめる。"""
     lines = [line.strip() for line in body if line.strip()]
     if sum(line.startswith("When:") for line in lines) > 1:
         return "一つの BDD に When が二つ以上ある"
-    steps = [STEP.match(line) for line in lines[:3]]
-    if len(steps) != 3 or any(step is None for step in steps):
-        return "Given、When、Then をこの順に内容を伴う各一行で書く"
-    if [step[1] for step in steps] != ["Given", "When", "Then"]:
-        return "Given、When、Then をこの順に各一行で書く"
-    if any(not NOTE.match(line) for line in lines[3:]):
-        return "Then の後には注記だけを置く。And は使わない"
+    kinds = []
+    for line in lines:
+        if NOTE.match(line):
+            if "Then" not in kinds:
+                return "注記は Then の後に置く"
+            kinds.append("NOTE")
+            continue
+        step = STEP.match(line)
+        if step is None:
+            return "Given、When、Then、And の各行を、キーワードとコロンに続けて内容を伴う一行で書く"
+        if kinds and kinds[-1] == "NOTE":
+            return "注記の後にステップを置かない。注記は Then とその And の後にまとめる"
+        if step[1] == "And":
+            if not kinds:
+                return "BDD を And で始めない。最初の行は Given にする"
+            if kinds[-1] == "When":
+                return "When の後に And を置かない。When には一つの要求か出来事だけを書く"
+            kinds.append(kinds[-1])
+        elif kinds and kinds[-1] == step[1]:
+            return f"{step[1]} を続けて書かない。同じ種類の二つ目からは And で書く"
+        else:
+            kinds.append(step[1])
+    order = [kind for index, kind in enumerate(kinds) if kind != "NOTE" and (index == 0 or kinds[index - 1] != kind)]
+    if order != ["Given", "When", "Then"]:
+        return "Given、When、Then をこの順に書く。Given と Then に続く事実は And で書く"
     return None
 
 

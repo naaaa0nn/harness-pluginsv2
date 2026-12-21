@@ -66,8 +66,8 @@ class AuditRegressions(unittest.TestCase):
         for kind, path in (("BK", self.bk), ("CDM", self.delivery), ("QDM", self.qdm)):
             original = path.read_text()
             start = original.index("Given:")
-            end = original.index("\n", original.index("Then:", start))
-            steps = original[start:end].splitlines()
+            end = original.index("\n```", start)
+            steps = [line for line in original[start:end].splitlines() if line.startswith(("Given:", "When:", "Then:"))]
             for bad in (
                 steps[1:],
                 [steps[0], steps[2]],
@@ -80,6 +80,40 @@ class AuditRegressions(unittest.TestCase):
                     path.write_text(original[:start] + "\n".join(bad) + original[end:])
                     try:
                         self.check(kind, path, status=1, diagnostic="Gherkin")
+                    finally:
+                        path.write_text(original)
+
+    def test_step_contract_with_and(self):
+        given, when, then = "Given: 会社「3003」が存在する", "When: 店長が店舗名を「中央店」にする", "Then: 店舗名は「中央店」である"
+        accepted = (
+            [given, "And: 店舗「61」が登録されている", when, then, "And: 店舗「62」の名前は変わらない"],
+            [given, when, then, "And: 変更を拒む", "NOTE: Rule: 店舗名の決まり", "Reason: 名前が空である"],
+        )
+        rejected = (
+            (["And: 店舗「61」が登録されている", when, then], "And で始めない"),
+            ([given, then, when, then], "この順に書く"),
+            ([given, when, "And: 店長が理由を書く", then], "When の後に And を置かない"),
+            ([given, "Given: 店舗「61」が登録されている", when, then], "Given を続けて書かない"),
+            ([given, when, then, "Then: 店舗「62」の名前は変わらない"], "Then を続けて書かない"),
+            ([given, when, then, "NOTE: Rule: 店舗名の決まり", "And: 変更を拒む"], "注記の後にステップを置かない"),
+            ([given, when, then, "And:"], "内容を伴う一行"),
+        )
+        for kind, path in (("BK", self.bk), ("CDM", self.delivery), ("QDM", self.qdm)):
+            original = path.read_text()
+            start = original.index("Given:")
+            end = original.index("\n```", start)
+            for steps in accepted:
+                with self.subTest(kind=kind, steps=steps):
+                    path.write_text(original[:start] + "\n".join(steps) + original[end:])
+                    try:
+                        self.check(kind, path)
+                    finally:
+                        path.write_text(original)
+            for steps, detail in rejected:
+                with self.subTest(kind=kind, steps=steps):
+                    path.write_text(original[:start] + "\n".join(steps) + original[end:])
+                    try:
+                        self.check(kind, path, status=1, diagnostic="Gherkin", detail=detail)
                     finally:
                         path.write_text(original)
 

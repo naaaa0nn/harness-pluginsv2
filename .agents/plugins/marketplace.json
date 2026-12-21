@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "16.9.0"
+      "version": "16.10.0"
     },
     {
       "name": "development-convention",
@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "7.5.3"
+      "version": "7.5.4"
     },
     {
       "name": "grill",
@@ -171,7 +171,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
       "name": "verification",

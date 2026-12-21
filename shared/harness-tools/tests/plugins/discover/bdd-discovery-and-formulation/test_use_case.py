@@ -58,7 +58,7 @@ class UseCaseTest(unittest.TestCase):
             "番号0": (CASE.replace("BDD-UJ-001", "BDD-UJ-000"), "番号が 0"),
             "異なる種別": (CASE.replace("BDD-UJ-001", "BDD-BK-001"), "BDD-UJ"),
             "見出しのない Gherkin": (CASE.replace("### [BDD-UJ-001] 集合場所を確認する", ""), "対応する"),
-            "空の When": (CASE.replace("When: 木村はその回の案内を確認する", "When:"), "各一行"),
+            "空の When": (CASE.replace("When: 木村はその回の案内を確認する", "When:"), "内容を伴う一行"),
             "When と Then の逆転": (
                 CASE.replace("When: 木村はその回の案内を確認する", "Then: 木村は案内を読む")
                 .replace("Then: 木村は集合場所が分かる", "When: 木村は案内を確認する"),

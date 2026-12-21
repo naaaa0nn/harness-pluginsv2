@@ -51,7 +51,7 @@ def check_scenarios(path, prose, fences, problems):
         elif issue := number_problem(match[1], numbers, number + 1, "BK", "業務シナリオ"):
             problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
         if issue := scenario_step_problem(blocks):
-            problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に各一行で書く"))
+            problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
     for number, language, body in fences:
         if language == "gherkin" and id(body) not in owned_blocks:
             problems.append(Problem(f"{path}.line[{number + 1}]", "Gherkin ブロックに対応する BDD ID が無い",

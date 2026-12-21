@@ -56,7 +56,7 @@ class BusinessCollaborationTest(unittest.TestCase):
             (SCENARIO.replace("BDD-BC-001", "BDD-BK-001"), "BDD-BC"),
             (SCENARIO.replace("[BDD-BC-001] ", ""), "対応する BDD ID が無い"),
             (SCENARIO.replace("Then:", "When:"), "When が二つ以上"),
-            (SCENARIO.replace("Then:", "And:"), "Given、When、Then をこの順に"),
+            (SCENARIO.replace("Then:", "And:"), "When の後に And を置かない"),
         ]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "連携.md"
