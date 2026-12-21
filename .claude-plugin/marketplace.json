@@ -27,7 +27,7 @@
       "name": "go-convention",
       "source": "./plugins/implement/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
-      "version": "7.5.4"
+      "version": "7.5.5"
     },
     {
       "name": "grill",
