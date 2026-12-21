@@ -10,6 +10,7 @@ from urllib.parse import unquote, urlsplit
 HEADING = re.compile(r"^(#{1,6})\s+")
 BDD_HEADING_START = re.compile(r"^#{1,6}\s+\[BDD-")
 CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根拠"]
+COLUMN_HEADERS = ["列", "型", "NULL", "キー", "意味"]
 GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
 GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
 OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")

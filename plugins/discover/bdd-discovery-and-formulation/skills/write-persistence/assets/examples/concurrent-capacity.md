@@ -21,20 +21,20 @@
 
 一行は、確定定員を確認した一つの開催回である。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `course_id` | 識別子 | PK | 開催回の識別子 |
-| `capacity` | 人数 |  | 定員 |
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `course_id` | text | 不可 | PK | 開催回の識別子 |
+| `capacity` | integer | 不可 |  | 定員の人数 |
 
 ### `course_reservations`
 
 一行は、一席の成立した予約である。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `reservation_id` | 識別子 | PK | 予約番号 |
-| `course_id` | 識別子 | FK | 開催回の識別子 |
-| `attendee` | 識別子 |  | 申込者の識別子 |
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `reservation_id` | text | 不可 | PK | 予約番号 |
+| `course_id` | text | 不可 | FK | 開催回の識別子 |
+| `attendee` | uuid | 不可 |  | 申込者の識別子 |
 
 | 関係元 | 関係先 | 多重度 | 意味 |
 | --- | --- | --- | --- |
@@ -46,13 +46,13 @@
 erDiagram
     courses ||--o{ course_reservations : "開催回ごとに成立した予約"
     courses {
-        識別子 course_id PK "開催回の識別子"
-        人数 capacity "定員"
+        text course_id PK "開催回の識別子"
+        integer capacity "定員の人数"
     }
     course_reservations {
-        識別子 reservation_id PK "予約番号"
-        識別子 course_id FK "開催回の識別子"
-        識別子 attendee "申込者の識別子"
+        text reservation_id PK "予約番号"
+        text course_id FK "開催回の識別子"
+        uuid attendee "申込者の識別子"
     }
 ```
 

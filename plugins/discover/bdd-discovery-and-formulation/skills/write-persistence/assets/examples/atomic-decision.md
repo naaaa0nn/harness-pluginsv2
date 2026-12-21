@@ -25,26 +25,30 @@
 
 一行は、提出された申請と受付の結果である。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `application_id` | 識別子 | PK | 申請番号 |
-| `round` | 文字列 |  | 募集回 |
-| `applicant` | 識別子 |  | 申請者番号 |
-| `screening` | 文字列 |  | 受付前・受付保留・審査待ち・受付拒否 |
-| `plan` | 文字列 |  | 提出時の計画書の有無 |
-| `screening_reasons` | 順序付き文字列の一覧 |  | 受付拒否の理由。受付拒否以外は空 |
+`screening` の値は[助成申請の業務知識の状態](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#状態)から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `application_id` | text | 不可 | PK | 申請番号 |
+| `round` | text | 不可 |  | 募集回 |
+| `applicant` | text | 不可 |  | 申請者番号 |
+| `screening` | text | 不可 |  | 受付の判定。値：`pending`（受付前）、`on_hold`（受付保留）、`in_review`（審査待ち）、`rejected`（受付拒否） |
+| `plan` | boolean | 不可 |  | 提出時に計画書があるか |
+| `screening_reasons` | text[] | 不可 |  | 受付拒否の理由の一覧。受付拒否以外は空の一覧 |
 
 ### `grant_decisions`
 
 一行は、選考委員が確定した採否と評価理由である。
 採否は一申請につき一行までである。
 
-| 列 | 型 | キー | 意味 |
-| --- | --- | --- | --- |
-| `application_id` | 識別子 | PK、FK | 申請番号 |
-| `outcome` | 文字列 |  | 採択・見送り |
-| `reason` | 文字列 |  | 選考委員が示した評価の理由 |
-| `decided_at` | 日時 |  | 採否が確定した時点 |
+`outcome` の値は[採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める)で選考委員が選ぶ採否から来る。
+
+| 列 | 型 | NULL | キー | 意味 |
+| --- | --- | --- | --- | --- |
+| `application_id` | text | 不可 | PK、FK | 申請番号 |
+| `outcome` | text | 不可 |  | 採否。値：`adopted`（採択）、`declined`（見送り） |
+| `reason` | text | 不可 |  | 選考委員が示した評価の理由 |
+| `decided_at` | timestamptz | 不可 |  | 採否が確定した時点 |
 
 | 関係元 | 関係先 | 多重度 | 意味 |
 | --- | --- | --- | --- |
@@ -56,18 +60,18 @@
 erDiagram
     grant_applications ||--o| grant_decisions : "申請に対して委員が確定した採否"
     grant_applications {
-        識別子 application_id PK "申請番号"
-        文字列 round "募集回"
-        識別子 applicant "申請者番号"
-        文字列 screening "受付前・受付保留・審査待ち・受付拒否"
-        文字列 plan "提出時の計画書の有無"
-        順序付き文字列の一覧 screening_reasons "受付拒否の理由。受付拒否以外は空"
+        text application_id PK "申請番号"
+        text round "募集回"
+        text applicant "申請者番号"
+        text screening "受付の判定"
+        boolean plan "提出時に計画書があるか"
+        text[] screening_reasons "受付拒否の理由の一覧。受付拒否以外は空の一覧"
     }
     grant_decisions {
-        識別子 application_id PK, FK "申請番号"
-        文字列 outcome "採択・見送り"
-        文字列 reason "選考委員が示した評価の理由"
-        日時 decided_at "採否が確定した時点"
+        text application_id PK, FK "申請番号"
+        text outcome "採否"
+        text reason "選考委員が示した評価の理由"
+        timestamptz decided_at "採否が確定した時点"
     }
 ```
 
@@ -154,7 +158,7 @@ And: 計画書は保たれる
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
@@ -168,13 +172,13 @@ And: 計画書は保たれる
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
 | application_id | outcome | reason | decided_at |
 | --- | --- | --- | --- |
-| **R-8** | **採択** | **調査の実現性を評価** | **2026年7月2日 14:00** |
+| **R-8** | **adopted** | **調査の実現性を評価** | **2026年7月2日 14:00** |
 
 ### [BDD-CDM-002] 見送りも理由を伴う審査の確定結果になる
 
@@ -203,7 +207,7 @@ And: 計画書は保たれる
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
@@ -217,13 +221,13 @@ And: 計画書は保たれる
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
 | application_id | outcome | reason | decided_at |
 | --- | --- | --- | --- |
-| **R-8** | **見送り** | **調査の実現性が低い** | **2026年7月2日 14:00** |
+| **R-8** | **declined** | **調査の実現性が低い** | **2026年7月2日 14:00** |
 
 ### [BDD-CDM-003] 受付を拒んだ申請に採否を確定しない
 
@@ -252,7 +256,7 @@ Reason: R-8は審査待ちに進んでいない
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 受付拒否 | なし | [計画書なし] |
+| R-8 | 第1回 | U-08 | rejected | false | [計画書なし] |
 
 **`grant_decisions`**
 
@@ -266,7 +270,7 @@ Reason: R-8は審査待ちに進んでいない
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 受付拒否 | なし | [計画書なし] |
+| R-8 | 第1回 | U-08 | rejected | false | [計画書なし] |
 
 **`grant_decisions`**
 
@@ -301,13 +305,13 @@ Reason: 確定の時点で、R-8には岸の採択が確定している
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
 | application_id | outcome | reason | decided_at |
 | --- | --- | --- | --- |
-| R-8 | 採択 | 調査の実現性を評価 | 2026年7月2日 14:00 |
+| R-8 | adopted | 調査の実現性を評価 | 2026年7月2日 14:00 |
 
 **After**
 
@@ -315,10 +319,10 @@ Reason: 確定の時点で、R-8には岸の採択が確定している
 
 | application_id | round | applicant | screening | plan | screening_reasons |
 | --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | 審査待ち | あり | [] |
+| R-8 | 第1回 | U-08 | in_review | true | [] |
 
 **`grant_decisions`**
 
 | application_id | outcome | reason | decided_at |
 | --- | --- | --- | --- |
-| R-8 | 採択 | 調査の実現性を評価 | 2026年7月2日 14:00 |
+| R-8 | adopted | 調査の実現性を評価 | 2026年7月2日 14:00 |

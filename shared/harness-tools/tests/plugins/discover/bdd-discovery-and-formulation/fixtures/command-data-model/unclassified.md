@@ -12,17 +12,17 @@
 
 予約。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `reservation_id` | uuid | PK | 予約 |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `reservation_id` | uuid | 不可 | PK | 予約 |
 
 ### `reservation_notes`（予約メモ）
 
 予約のメモ。
 
-| 列 | 型 | キー | 意味 |
-|---|---|---|---|
-| `reservation_id` | uuid | FK | 予約 |
-| `note` | text |  | メモ |
+| 列 | 型 | NULL | キー | 意味 |
+|---|---|---|---|---|
+| `reservation_id` | uuid | 不可 | FK | 予約 |
+| `note` | text | 不可 |  | メモ |
 
 ## BDD
