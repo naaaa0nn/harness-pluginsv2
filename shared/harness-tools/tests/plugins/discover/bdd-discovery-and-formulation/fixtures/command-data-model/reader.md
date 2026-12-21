@@ -44,12 +44,3 @@
 | `event_type` | text |  | 種類 |
 | `version` | bigint |  | 入室の中の順序 |
 | `occurred_at` | timestamptz |  | 起きた時点 |
-
-## 業務知識のBDDとの対応
-
-| 根拠 | この資料のBDD |
-|---|---|
-| [BDD-BK-001](../business-knowledge/予約/business-knowledge.md) | 対象外 |
-| [BDD-BK-002](../business-knowledge/予約/business-knowledge.md) | クエリデータモデル |
-
-BDD-BK-001 は保存の前に拒まれて記録に届かない。
