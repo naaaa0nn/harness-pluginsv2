@@ -3,7 +3,7 @@
 
 基準資料: この入口の references/immutable-data-model.md が定める任意の基底イベント規約と
   テーブルの持ち主の決まり。技術処理でどの出来事が要るかは意味評価に残す。
-  記法はこの入口の assets/templates/command-data-model.md の「検査が読む目印」。見出しの文言は読まない。
+  記法はこの入口の assets/templates/command-data-model.md の「検査が読む目印」。見出しの文言は、固定の「## BDD」のほかは読まない。
 入力: check は、引数に並べた永続化の資料のパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
   check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の表の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
@@ -11,12 +11,16 @@
   見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | NULL | キー | 意味」の表を、
   直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として、見出し行が「関係元 | 関係先 | 多重度 | 意味」の表を関係として読む。
   参照したテーブルの列は、参照の表の読む列とする。backtick は外して比べる。
-  言語が mermaid で最初の行が erDiagram のコードブロックを ER 図として読み、実体の名前、属性の型・名前・キー、関係の両端を取り出す。
-  画像の図（.drawio.svg など）の中身は読まない。
+  言語が mermaid で、前置き（--- で囲んで閉じた front matter、空行、%% の行）の次の行が erDiagram のコードブロックを ER 図として読み、
+  実体の名前、属性の型・名前・キー、関係の両端を取り出す。accTitle、accDescr（一行と「{」から「}」まで）、direction、classDef、
+  class、style の行は描画とアクセシビリティの調整としてデータの形と照合しない。class と style が指す名前は ER 図の実体として扱う。
+  画像のリンク先は CommonMark の書き方（山括弧で囲んだ先、空白を含まない先、続く題、バックスラッシュのエスケープ）で読み、
+  パーセント符号化を戻して資料のディレクトリから解決する。画像の図（.drawio.svg など）の中身は読まない。
+  固定の「## BDD」の見出しから次の第1・第2レベルの見出しまでを BDD の節として読む。
 合格述語: 分類の表が資料に一つだけあり、参照の表と関係の表は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
   分類と定義の見出しが同じテーブルの集合で、分類は一度ずつ。分類したテーブルは、定義の見出しの下に列の表を一つだけ持つ。列の表は定義の見出しの下にだけある。
   参照したテーブルは定義の見出しを持たない。関係の表のテーブルは、分類か、読む列が「未定」でない参照にある。性質・保存表現が許可値で、根拠が空でない。
-  性質は 業務 か 技術。
+  性質は 業務 か 技術。保存表現は 現在状態、有効期間履歴、記録期間履歴、イベント列、派生 のどれか。
   資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、保存表現がイベント列のテーブルの名前が _events で終わることと、次の基底イベント規約を検査する。
   業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは version の列を持ち、関係の表で
   イベント列以外で保存する業務のテーブルと結ばれる。業務の各詳細イベントは、関係の表で対応する基底イベントと結ばれる。
@@ -32,9 +36,11 @@
   ER 図を置いた場合、列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の表と同じ型とキーで載せる。
   分類したテーブルの属性の説明は、列の表の NULL が 可 の列だけ「NULL可」で始まる。
   ER 図の実体は分類か参照にあるテーブルで、関係の表の各行は ER 図の関係にあり、ER 図の関係は関係の表にある（向きは問わない）。
-  読む列が「未定」の参照は ER 図に載せない。
+  読む列が「未定」の参照は ER 図に載せない。erDiagram の行を含む mermaid のコードブロックは、前置きを読めなければ違反とし、黙って飛ばさない。
+  ER 図の行は、関係、実体の属性、上の調整の行のどれかで、複数行の accDescr は閉じる。
   所与の読み取り元の表は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
+  資料は BDD の節を一つだけ持ち、節の第3レベルの見出しはすべて「[BDD-」で始まり、BDD が一件以上ある。型で読めない見出しを黙って飛ばさない。
   この資料の BDD は「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の見出しを持ち、<業務領域> は資料か親の README.md が宣言する業務領域ID と一致し、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
@@ -50,12 +56,16 @@
   定義の見出しの外の列の表、分類の表が無いか二つある資料、持ち主の列の表に無い読む列、残りの引数の資料も同じテーブルを分類する組、
   実在しない図の参照、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の表、
   論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、読めない取りうる値の並び、
-  NULL を許さない列の「―」、並べた値に無い BDD の値。
-境界例: 見出しに結論を入れた資料や、見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
+  NULL を許さない列の「―」、並べた値に無い BDD の値、BDD の節で型の形で読めない見出し、BDD の無い資料、BDD の節が無いか二つある資料、
+  front matter の後で列を省いた ER 図、閉じていない front matter、表に無い実体を class で描く ER 図、閉じていない accDescr、
+  空白を含む山括弧のリンク先や題を付けたリンク先が無い図、許可値でない保存表現。
+境界例: 見出しに結論を入れた資料や、固定の「## BDD」のほかの見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
   値を並べない状態の列（どの列に値を並べるべきかは意味評価）、double precision のような空白を含む型名、text[] のような配列の型は通る。
+  BDD の中の第4レベルの見出し、front matter や %% の指示を前に置いた ER 図、accTitle・accDescr・direction・classDef・class・style の行、
+  山括弧で囲んだリンク先、パーセント符号化したリンク先、保存表現の記録期間履歴は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
-  status と current_version が必要か、持つなら本当に状態とバージョンを表すか、高々数種類の値に限られる列が値を並べているか、
+  status と current_version が必要か、持つなら本当に状態とバージョンを表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
   型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、ER 図以外の図の中身、資料間の意味の整合。
 """
@@ -67,10 +77,12 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
+    BDD_HEADING_START,
     CLASSIFICATION_HEADERS,
     COLUMN_HEADERS,
     GIVEN_LABEL,
@@ -93,7 +105,7 @@ from bdd_format import (
 
 REFERENCE_HEADERS = ["参照するテーブル", "読む列", "持ち主の資料"]
 ALLOWED_NATURES = {"業務", "技術"}
-ALLOWED_SOURCES = {"現在状態", "有効期間履歴", "イベント列", "派生"}
+SOURCES = ("現在状態", "有効期間履歴", "記録期間履歴", "イベント列", "派生")
 TABLE_HEADING = re.compile(r"^###\s+`([^`|]+)`")
 TABLE_CELL = re.compile(r"^`([^`|]+)`$")
 COLUMN_LIST = re.compile(r"^`[^`]+`(?:\s*、\s*`[^`]+`)*$")
@@ -108,9 +120,21 @@ PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*(?
 ENUM_MARK = "値："
 ENUM_LIST = re.compile(r"^`[^`]+`(?:（[^（）]+）)?(?:、`[^`]+`(?:（[^（）]+）)?)*$")
 RELATION_HEADERS = ["関係元", "関係先", "多重度", "意味"]
-IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+# CommonMark の画像のリンク先。山括弧で囲んだ先（空白を含めてよい）か、空白を含まない先に、題を続けてよい。
+IMAGE = re.compile(
+    r"!\[(?:[^\]\\]|\\.)*\]\(\s*"
+    r"(<(?:[^<>\n\\]|\\.)*>|(?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))+)"
+    r"(?:\s+(?:\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?\s*\)"
+)
+ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
 ER_ENTITY = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\["[^"]*"\])?\s*\{$')
 ER_ATTRIBUTE = re.compile(r'^(\S+)\s+([A-Za-z_][A-Za-z0-9_]*)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(?:\s+"([^"]*)")?$')
+# ER 図の中で、データの形を変えず描画とアクセシビリティだけを調整する行。
+ER_NAMES = r"([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)"
+ER_DISPLAY = re.compile(r"^(?:acc(?:Title|Descr)\s*:.*|direction\s+(?:TB|BT|LR|RL)|classDef\s+\S.*)$")
+ER_STYLED = re.compile(rf"^(?:class\s+{ER_NAMES}\s+[A-Za-z_][A-Za-z0-9_-]*|style\s+{ER_NAMES}\s+\S.*)$")
+ER_DESCRIPTION_BLOCK = re.compile(r"^accDescr\s*\{(.*)$")
+BDD_SECTION = re.compile(r"^##\s+BDD\s*$")
 ER_RELATION = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s+[|}o][|o]?(?:--|\.\.)[|o][|{o]?\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:"[^"]+"|\S+)$')
 
 
@@ -244,13 +268,22 @@ def parse_relations(label: str, prose: list[tuple[int, str]], problems: list[Pro
     return relations
 
 
+def image_path(destination: str) -> str | None:
+    """画像のリンク先から、資料のディレクトリから解決するローカルのパスを返す。外部の URI と資料の中の位置は None。"""
+    if destination.startswith("<"):
+        destination = destination[1:-1]
+    target = urlsplit(ESCAPED.sub(r"\1", destination))
+    if target.scheme or target.netloc or not target.path:
+        return None
+    return unquote(target.path)
+
+
 def check_figures(label: str, path: Path, lines: list[str], problems: list[Problem]) -> None:
     """資料の中の画像の参照先がファイルとして実在するかを見る。"""
     prose = [line for _, line in prose_lines(lines)]
-    for target in (t for line in prose for t in IMAGE.findall(line)):
-        if "://" in target or target.startswith("#"):
-            continue
-        if not (path.parent / target).is_file():
+    for destination in (d for line in prose for d in IMAGE.findall(line)):
+        target = image_path(destination)
+        if target is not None and not (path.parent / target).is_file():
             problems.append(Problem(f"{label}.figure.{target}", "図の参照先のファイルが無い", "参照した画像をそのパスに置くか、Markdown 本文の Mermaid の図にする"))
 
 
@@ -258,17 +291,49 @@ def key_set(text: str) -> set[str]:
     return {key for key in re.split(r"[、,\s]+", text) if key}
 
 
-def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list[tuple[str, str, set[str], str]]], list[tuple[str, str]]] | None:
-    """言語が mermaid で erDiagram から始まるコードブロックから、実体の属性と関係を読む。無ければ None。"""
-    diagrams = [body for _, language, body in fences if language == "mermaid" and body and body[0].strip() == "erDiagram"]
+def diagram_start(body: list[str]) -> int | None:
+    """front matter（--- で囲む）、空行、%% の行を前置きとして飛ばし、erDiagram の行の位置を返す。ER 図でなければ None。"""
+    index = 0
+    while index < len(body) and not body[index].strip():
+        index += 1
+    if index < len(body) and body[index].strip() == "---":
+        close = next((i for i in range(index + 1, len(body)) if body[i].strip() == "---"), None)
+        if close is None:
+            return None
+        index = close + 1
+    while index < len(body) and (not body[index].strip() or body[index].strip().startswith("%%")):
+        index += 1
+    return index if index < len(body) and body[index].strip() == "erDiagram" else None
+
+
+def read_er(label: str, fences, problems: list[Problem]):
+    """言語が mermaid の ER 図から、実体の属性、関係、class と style が指す実体を読む。ER 図が無ければ None。
+
+    前置きと、描画とアクセシビリティだけを調整する行はデータの形を変えないので照合しない。
+    erDiagram の行を含むのに前置きを読めないブロックは、黙って飛ばさずに違反にする。
+    """
+    diagrams = []
+    for start, language, body in fences:
+        if language != "mermaid":
+            continue
+        begin = diagram_start(body)
+        if begin is not None:
+            diagrams.append(body[begin:])
+        elif any(line.strip() == "erDiagram" for line in body):
+            problems.append(Problem(f"{label}.er.line[{start + 1}]", "ER 図の前置きを読めない", "erDiagram の前には、--- で囲んで閉じた front matter、空行、%% の行だけを置く"))
     if not diagrams:
         return None
     entities: dict[str, list[tuple[str, str, set[str], str]]] = {}
     relations: list[tuple[str, str]] = []
+    styled: set[str] = set()
     for body in diagrams:
         current = None
+        describing = False
         for raw in body[1:]:
             line = raw.strip()
+            if describing:
+                describing = "}" not in line
+                continue
             if not line or line.startswith("%%"):
                 continue
             if current is not None:
@@ -278,6 +343,8 @@ def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list
                     entities[current].append((attribute[2], attribute[1], key_set(attribute[3]), attribute[4] or ""))
                 else:
                     problems.append(Problem(f"{label}.er.{current}", f"ER 図の属性を読めない: {line}", "属性は「<型> <列名> <キー> \"<説明>\"」の形で一行に一つ書く"))
+            elif block := ER_DESCRIPTION_BLOCK.fullmatch(line):
+                describing = "}" not in block[1]
             elif entity := ER_ENTITY.fullmatch(line):
                 current = entity[1]
                 if current in entities:
@@ -285,16 +352,22 @@ def read_er(label: str, fences, problems: list[Problem]) -> tuple[dict[str, list
                 entities[current] = []
             elif relation := ER_RELATION.fullmatch(line):
                 relations.append((relation[1], relation[2]))
+            elif ER_DISPLAY.fullmatch(line):
+                continue
+            elif names := ER_STYLED.fullmatch(line):
+                styled |= set(re.split(r"\s*,\s*", names[1] or names[2]))
             else:
-                problems.append(Problem(f"{label}.er", f"ER 図の行を読めない: {line}", "関係は「<実体> <多重度>--<多重度> <実体> : \"<関係の名前>\"」、実体は「<名前> {」から「}」までに書く"))
-    return entities, relations
+                problems.append(Problem(f"{label}.er", f"ER 図の行を読めない: {line}", "関係は「<実体> <多重度>--<多重度> <実体> : \"<関係の名前>\"」、実体は「<名前> {」から「}」までに書く。描画の調整は accTitle、accDescr、direction、classDef、class、style の行で書く"))
+        if describing:
+            problems.append(Problem(f"{label}.er", "ER 図の accDescr の「{」が閉じていない", "複数行の accDescr は「}」で閉じる"))
+    return entities, relations, styled
 
 
 def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
     """ER 図が、列の表、参照の表、関係の表を省かずに写しているかを見る。"""
-    entities, relations = er
+    entities, relations, styled = er
     pending = {n for n, (read, _) in model.references.items() if read == [PENDING]}
-    named = {n for pair in relations for n in pair} | set(entities)
+    named = {n for pair in relations for n in pair} | set(entities) | styled
     for name in sorted(named):
         if name in pending:
             problems.append(Problem(f"{label}.er.{name}", f"読む列が「{PENDING}」の参照を ER 図に載せている", "持ち主の資料ができるまで、そのテーブルは図に載せない"))
@@ -381,8 +454,8 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         prefix = f"{label}.{name}"
         if row["性質"] not in ALLOWED_NATURES:
             problems.append(Problem(f"{prefix}.性質", f"許可値ではない: {row['性質']}", "業務か技術にする"))
-        if row["保存表現"] not in ALLOWED_SOURCES:
-            problems.append(Problem(f"{prefix}.保存表現", f"許可値ではない: {row['保存表現']}", "分類表の「保存表現」列を現在状態・有効期間履歴・イベント列・派生のいずれかにする"))
+        if row["保存表現"] not in SOURCES:
+            problems.append(Problem(f"{prefix}.保存表現", f"許可値ではない: {row['保存表現']}", f"分類表の「保存表現」列を{'・'.join(SOURCES)}のいずれかにする"))
         if not row["根拠"] or row["根拠"] in {"-", "なし"}:
             problems.append(Problem(f"{prefix}.根拠", "分類表の根拠の欄が空か「-」「なし」である", "保存を必要とする決まりの名前か要求の出どころを書く"))
         if not base_events or row["保存表現"] != "イベント列":
@@ -495,6 +568,30 @@ def check_bdd_tables(where, section, model, given, problems):
         problems.append(Problem(f"{where}.After", "Before と After のテーブルの並びが異なる", "同じテーブルを同じ順に置く"))
 
 
+def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> None:
+    """固定の「## BDD」の節を一つ持ち、節の第3レベルの見出しがすべて BDD の見出しで、BDD が一件以上あるかを見る。
+
+    型で読めない見出しを黙って飛ばすと、BDD を一件も照合せずに合格させるからである。
+    「[BDD-」で始まる見出しの形の誤りは check_bdds が報告するので、ここでは数えるだけにする。
+    """
+    sections = [index for index, (_, line) in enumerate(prose) if BDD_SECTION.fullmatch(line.rstrip())]
+    if len(sections) != 1:
+        problems.append(Problem(f"{label}.bdd", f"BDD の節（見出し『## BDD』）が{len(sections)}個ある", "資料の末尾に『## BDD』の節を一つ置き、BDD をその下に一件ずつ置く"))
+        return
+    start = sections[0]
+    end = next((index for index in range(start + 1, len(prose)) if re.match(r"^#{1,2}\s", prose[index][1])), len(prose))
+    count = 0
+    for number, line in prose[start + 1:end]:
+        if not re.match(r"^###\s", line):
+            continue
+        if BDD_HEADING_START.match(line):
+            count += 1
+        else:
+            problems.append(Problem(f"{label}.line[{number + 1}]", f"BDD の節の第3レベルの見出しを BDD として読めない: {line.strip()}", "BDD の見出しを「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の形にする。BDD でない内容は BDD の節の外に置く"))
+    if count == 0:
+        problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "保存の保証の制約と、操作が重なったときの表の各行を確かめる BDD を一件以上置く"))
+
+
 def check_bdds(label, prose, fences, model, given, domains, problems):
     numbers = {}
     for number, line, section, blocks in scenarios(prose, fences):
@@ -566,6 +663,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models[subject] = model
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
+    check_bdd_section(label, prose, problems)
     check_bdds(label, prose, fences, model, given, declared_domains(subject, texts[subject]), problems)
     er = read_er(label, fences, problems)
     if er is not None:

@@ -24,6 +24,8 @@
 | `request_id` | uuid | 不可 | PK、FK | 完了した要求 |
 | `occurred_at` | timestamptz | 不可 |  | 完了した時点 |
 
+## BDD
+
 ### [BDD-ROOM-RESERVATION-001] 変更と要求を同時に確定する
 
 ```gherkin
