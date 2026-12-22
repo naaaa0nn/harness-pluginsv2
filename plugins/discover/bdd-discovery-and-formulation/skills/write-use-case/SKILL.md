@@ -7,7 +7,7 @@ description: 合意した利用者の目的とやり取りを、観測できる�
 
 確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って受け取る。目的の区切り、受付から達成までの観測、未達と回復の条件は[五つの資料の境界からユースケースの知識](../../internal/knowledge/SKILL.md#五つの資料の境界)をたどって照合する。
 
-[テンプレート](assets/templates/user-journey-bdd.md)に沿って書き、次にできることや結果が切り替わる場面を BDD にする。BDD の ID は `BDD-UJ` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
+[テンプレート](assets/templates/user-journey-bdd.md)に沿って書き、次にできることや結果が切り替わる場面を BDD にする。BDD の ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
 開始・達成・回復の答えが変わる不足や食い違いは[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。照合で足りるか、当事者の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
 

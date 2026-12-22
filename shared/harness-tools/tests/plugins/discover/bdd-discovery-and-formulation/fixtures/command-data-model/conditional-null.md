@@ -22,7 +22,7 @@
 
 ## BDD
 
-### [BDD-CDM-001] 設定を完了する
+### [BDD-ROOM-RESERVATION-001] 設定を完了する
 
 ```gherkin
 Given: 設定S-1は有効である

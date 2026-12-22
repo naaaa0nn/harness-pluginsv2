@@ -1,5 +1,7 @@
 # 満席と分かった後で、別の開催回の席を確保する
 
+業務領域ID: `COURSE-RESERVATION`
+
 ## 目的と達成条件
 
 講座を受講したい申込者は、自分が参加できる開催回の席を一つ確保する。受付中の開催回を選べばその回への申込みを始められる。選んだ回で予約が成立したと分かり、予約番号を受け取れたときに目的を果たす。
@@ -10,9 +12,9 @@
 
 空席数を確かめられない間も、受付中の開催回を選べば申し込める。申込は判定する時点の値で判定されるからである。[次の申込を成立させるか](../../../write-business-knowledge/assets/examples/capacity-limit.md#次の申込を成立させるか)
 
-最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは[照合・決定待ち](#照合決定待ち)の未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-BK-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
+最後の一席に田中と佐藤が申し込む。どちらに席を渡すかは[照合・決定待ち](#照合決定待ち)の未決であり、ここでは田中の予約が先に成立した場合を扱う。[BDD-COURSE-RESERVATION-001](../../../write-business-knowledge/assets/examples/capacity-limit.md)、[BDD-COURSE-RESERVATION-002](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
-### [BDD-UJ-001] 空席を見て申し込んでも、判定時に満席なら理由が分かる
+### [BDD-COURSE-RESERVATION-005] 空席を見て申し込んでも、判定時に満席なら理由が分かる
 
 ```gherkin
 Given: 2026年6月1日 10:01、田中は受付中のK-17に10:00時点の空席が1席あると確認した
@@ -24,11 +26,11 @@ When: 二人がK-17に一席ずつ同時に申し込む
 Then: 田中はK-17で予約が成立したと分かる
 And: 田中は予約番号R-10を受け取る
 And: 佐藤はK-17では満席のため席を確保できなかったと分かる
-  NOTE: Rule: [状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)（BDD-BK-002）
+  NOTE: Rule: [状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)（BDD-COURSE-RESERVATION-002）
     Reason: 田中の一席でK-17の定員10人に達した
 ```
 
-### [BDD-UJ-002] 別の開催回の予約番号を受け取る
+### [BDD-COURSE-RESERVATION-006] 別の開催回の予約番号を受け取る
 
 ```gherkin
 Given: 2026年6月1日 10:05、佐藤はK-17の満席を確認した
@@ -40,7 +42,7 @@ Then: 佐藤はK-18の予約番号を受け取る
 And: 佐藤はK-18で受講する席を確保できたと分かる
 ```
 
-### [BDD-UJ-003] 応答が届かなかった申込の結果を確かめ直す
+### [BDD-COURSE-RESERVATION-007] 応答が届かなかった申込の結果を確かめ直す
 
 ```gherkin
 Given: 2026年6月1日 10:01、田中がK-17に申し込んだ最後の一席はR-10として確定した
@@ -51,7 +53,7 @@ Then: 田中は元の結果を確認する
 And: 田中はK-17の予約番号R-10を受け取る
 ```
 
-### [BDD-UJ-004] 開催回を変えて同じ要求番号を使うと申込を拒まれる
+### [BDD-COURSE-RESERVATION-008] 開催回を変えて同じ要求番号を使うと申込を拒まれる
 
 ```gherkin
 Given: 2026年6月1日 10:02、田中はK-17への申込A-71の結果として予約番号R-10を受け取っている
@@ -63,7 +65,7 @@ And: K-17の予約番号R-10は有効なままである
     Reason: 開催回の違う申込には別の要求番号が必要である
 ```
 
-### [BDD-UJ-005] 定員を照合できない間は未確定と分かり、同じ申込を送り直せる
+### [BDD-COURSE-RESERVATION-009] 定員を照合できない間は未確定と分かり、同じ申込を送り直せる
 
 ```gherkin
 Given: 2026年6月1日 10:01、受付中のK-17の確定定員を窓口担当者が照合できない
@@ -73,7 +75,7 @@ Then: 田中は申込結果が未確定だと分かる
 And: 田中は同じ申込を送り直せる
 ```
 
-窓口担当者はK-17の確定定員を主催者に照合する。[BDD-BC-002](../../../write-business-collaboration/assets/examples/composed-guarantees.md)
+窓口担当者はK-17の確定定員を主催者に照合する。[BDD-COURSE-RESERVATION-004](../../../write-business-collaboration/assets/examples/composed-guarantees.md)
 
 ## 未達と回復
 
@@ -87,4 +89,4 @@ And: 田中は同じ申込を送り直せる
 
 **未決**。窓口が確定済みの申込結果をいつまで確かめ直せるようにするかは、窓口と公開操作を設計する側が決める。この見本の再送は結果を確かめ直せる期間内の場面である。
 
-**未決**。同時に申し込んだ二人のうち、最後の一席をどちらに渡すかを申込者に約束するか。業務知識は[判定する時点の値](../../../write-business-knowledge/assets/examples/capacity-limit.md#次の申込を成立させるか)で申込を判定すると定め、受付の順を定めていない。受付の早い順を約束するかは講座の主催者が決める。BDD-UJ-001 は、田中の申込が先に判定された場合を扱う。
+**未決**。同時に申し込んだ二人のうち、最後の一席をどちらに渡すかを申込者に約束するか。業務知識は[判定する時点の値](../../../write-business-knowledge/assets/examples/capacity-limit.md#次の申込を成立させるか)で申込を判定すると定め、受付の順を定めていない。受付の早い順を約束するかは講座の主催者が決める。BDD-COURSE-RESERVATION-005 は、田中の申込が先に判定された場合を扱う。

@@ -1,12 +1,14 @@
 # お知らせの閲覧と通知で異なる約束
 
+業務領域ID: `NOTICE-VIEWING`
+
 ## 守る結果
 
 社員は、自分の部署宛てに公開されたお知らせを閲覧できる。通知を受け取らない設定を選んでも、必要なときに自分で読みに行ける。
 
 ## 責任の境界
 
-人事担当者は閲覧時点の所属を、広報担当者は公開時点と宛先を示す。閲覧受付は本人の所属とお知らせの公開・宛先を照合する。通知の業務は、通知するかを判断する時点で有効な本人の設定を使う。[閲覧の前提](../../../write-business-knowledge/assets/examples/read-centered.md#所属の履歴とお知らせの公開)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/read-centered.md)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/simple-setting.md)
+人事担当者は閲覧時点の所属を、広報担当者は公開時点と宛先を示す。閲覧受付は本人の所属とお知らせの公開・宛先を照合する。通知の業務は、通知するかを判断する時点で有効な本人の設定を使う。[閲覧の前提](../../../write-business-knowledge/assets/examples/read-centered.md#所属の履歴とお知らせの公開)、[BDD-NOTICE-VIEWING-002](../../../write-business-knowledge/assets/examples/read-centered.md)、[BDD-NOTICE-SETTING-001](../../../write-business-knowledge/assets/examples/simple-setting.md)
 
 ## 約束
 
@@ -19,7 +21,7 @@
 | 本人からの閲覧 | 閲覧条件を満たすお知らせを返す |
 | 通知 | 本人に通知しない |
 
-## [BDD-BC-001] 通知をオフにしても現在の部署宛てのお知らせを読める
+## [BDD-NOTICE-VIEWING-006] 通知をオフにしても現在の部署宛てのお知らせを読める
 
 ```gherkin
 Given: 佐藤の異動M-7は総務部から調達部へ2026年7月3日9時に発効する
@@ -32,7 +34,7 @@ And: Bの公開と宛先は保たれる
 And: 佐藤の通知設定は保たれる
 ```
 
-## [BDD-BC-002] 同じお知らせを読めても通知は設定に従って止まる
+## [BDD-NOTICE-VIEWING-007] 同じお知らせを読めても通知は設定に従って止まる
 
 ```gherkin
 Given: 佐藤の異動M-7は総務部から調達部へ2026年7月3日9時に発効する

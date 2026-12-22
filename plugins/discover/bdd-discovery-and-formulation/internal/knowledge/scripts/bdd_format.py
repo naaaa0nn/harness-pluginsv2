@@ -16,7 +16,11 @@ GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
 OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
-BDD_ID = re.compile(r"BDD-([A-Z]+)-([0-9]{3,})")
+DOMAIN = r"[A-Z]+(?:-[A-Z]+)*"
+BDD_ID = re.compile(rf"BDD-({DOMAIN})-([0-9]{{3,}})")
+# 資料の種類を表す略号は ID に入れないので、業務領域の語としても受けない。
+KIND_CODES = {"BK", "BC", "UJ", "CDM", "QDM"}
+DOMAIN_LINE = re.compile(rf"^業務領域ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
 STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 SEPARATOR = re.compile(r":?-+:?")
@@ -33,27 +37,62 @@ class Problem:
         return json.dumps(self.__dict__, ensure_ascii=False)
 
 
-def heading_pattern(kind, level):
-    return re.compile(rf"^{'#' * level}\s+\[(BDD-{kind}-[0-9]+)\]\s+\S")
+def heading_pattern(level):
+    return re.compile(rf"^{'#' * level}\s+\[(BDD-[^\]\s]+)\]\s+\S")
 
 
-def bdd_key(identifier, kind=None):
+def bdd_key(identifier):
+    """ID を (業務領域, 番号) にする。番号は桁が違っても同じ数なら同じ番号にする。"""
     match = BDD_ID.fullmatch(identifier)
     if match:
-        prefix, digits = match.groups()
+        domain, digits = match.groups()
         number = digits.lstrip("0")
-        if number and (kind is None or prefix == kind):
-            return prefix, number
+        if number and not KIND_CODES.intersection(domain.split("-")):
+            return domain, number
     return None
 
 
-def number_problem(identifier, numbers, line, kind, subject="BDD"):
+def domain_lines(text):
+    """コードブロックとコメントの外にある業務領域ID の宣言。"""
+    text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL)
+    prose, _ = split_fences(text.splitlines())
+    return set(DOMAIN_LINE.findall("\n".join(line for _, line in prose)))
+
+
+def readme_declaration(path):
+    """資料の親へたどって最初に宣言を持つ README.md と、その語。無ければ (None, 空)。"""
+    for directory in path.resolve().parents:
+        readme = directory / "README.md"
+        try:
+            found = domain_lines(readme.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError):
+            found = set()
+        if found:
+            return readme, found
+        if (directory / ".git").exists():
+            break
+    return None, set()
+
+
+def declared_domains(path, text):
+    """資料自身の宣言と、親の README.md の宣言を合わせたもの。"""
+    return domain_lines(text) | readme_declaration(path)[1]
+
+
+def number_problem(identifier, numbers, line, subject="BDD", *, domains):
     prefix = subject + (" " if subject == "BDD" else "")
-    key = bdd_key(identifier, kind)
+    key = bdd_key(identifier)
     if key is None:
-        if re.fullmatch(rf"BDD-{kind}-0{{3,}}", identifier):
+        if re.fullmatch(rf"BDD-{DOMAIN}-0{{3,}}", identifier):
             return f"{prefix}の番号が 0 である"
-        return f"{prefix}の見出しが3桁以上の番号を持っていない"
+        return f"{prefix}の見出しが BDD-<業務領域>-<3桁以上の番号> の ID を持っていない"
+    if not domains:
+        return f"{prefix}の業務領域ID の宣言が無い（資料の業務領域のディレクトリの README.md に「業務領域ID: `<語>`」の行を置く）"
+    if len(domains) > 1:
+        return f"業務領域ID の宣言が食い違っている: {'、'.join(sorted(domains))}"
+    domain = next(iter(domains))
+    if key[0] != domain:
+        return f"{identifier} の業務領域が宣言の {domain} と一致しない"
     if key in numbers:
         return f"{prefix}の番号が {numbers[key]} 行目と重複している（{identifier} が資料の中で重複している）"
     numbers[key] = line
@@ -202,7 +241,7 @@ def document_bdd_counts(path, cache):
         else:
             text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL)
             prose, _ = split_fences(text.splitlines())
-            pattern = re.compile(r"^#{1,6}\s+\[(BDD-[A-Z]+-[0-9]+)\]\s+\S")
+            pattern = re.compile(r"^#{1,6}\s+\[(BDD-[^\]\s]+)\]\s+\S")
             cache[path] = Counter(
                 key for _, line in prose if (match := pattern.match(line))
                 if (key := bdd_key(match[1]))
@@ -234,7 +273,7 @@ def check_given_snapshot(where, name, lines, given, problems):
         problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
 
 
-def check_mapping(path, prose, own, problems, unverified, *, headers, kind):
+def check_mapping(path, prose, own, problems, unverified, *, headers):
     """対応の表があれば、欄の形と、指した BDD が実在するかを見る。"""
     label = str(path)
     words = {"対象外", "要照合", "未決", "未着手"}
@@ -278,9 +317,9 @@ def check_mapping(path, prose, own, problems, unverified, *, headers, kind):
         if row[1] in words:
             continue
         targets = [target.strip() for target in row[1].split("、")]
-        keys = [bdd_key(target, kind) for target in targets]
+        keys = [bdd_key(target) for target in targets]
         if None in keys:
-            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-{kind}-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
+            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-<業務領域>-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
             continue
         for target, key in zip(targets, keys):
             if key not in own:

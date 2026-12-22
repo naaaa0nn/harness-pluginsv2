@@ -1,5 +1,7 @@
 # 講座の予約の永続化
 
+業務領域ID: `COURSE-RESERVATION`
+
 申込者は、確定の時点に空席があれば一席を確保できる。
 申込みが重なっても、成立した予約の件数は定員を超えない。
 
@@ -65,7 +67,7 @@ erDiagram
 
 空席があれば一席を確定し、予約番号を返す。
 満席なら満席を理由に拒み、開催回と予約の行を保つ。
-[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)を、BDD-CDM-001〜BDD-CDM-003 で確かめる。
+[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)を、BDD-COURSE-RESERVATION-010〜BDD-COURSE-RESERVATION-012 で確かめる。
 
 要求結果の確定と再送の扱いは、[講座の予約要求の再送の永続化](request-replay.md#保存の保証)が持つ。
 
@@ -78,7 +80,7 @@ erDiagram
 
 | 判定に使った事実 | 確定するまでに変わったとき | BDD |
 | --- | --- | --- |
-| 同じ開催回の成立した予約 | 確定の時点の予約で判定し直す | BDD-CDM-002、BDD-CDM-003 |
+| 同じ開催回の成立した予約 | 確定の時点の予約で判定し直す | BDD-COURSE-RESERVATION-011、BDD-COURSE-RESERVATION-012 |
 
 判定し直すのは、定員以下であることが、今ある予約どうしの決まりだからである。
 
@@ -107,7 +109,7 @@ sequenceDiagram
 | 主催者が示す確定定員 | 対象の開催回と受付中に有効な確定定員 | 範囲の外: [定員の確定と受付開始](../../../write-business-collaboration/assets/examples/composed-guarantees.md#定員の確定と受付開始) |
 
 窓口担当者は、予約を確定する時点に有効な対象回の定員を使う。
-確定定員を確認できない間は判定を保留し、予約も要求結果も確定しない（[保留時の保存状態](request-replay.md#bdd-cdm-005-確定定員を照合できない間は予約も要求結果も確定しない)）。
+確定定員を確認できない間は判定を保留し、予約も要求結果も確定しない（[保留時の保存状態](request-replay.md#bdd-reservation-replay-005-確定定員を照合できない間は予約も要求結果も確定しない)）。
 
 ## 照合・決定待ち
 
@@ -127,7 +129,7 @@ sequenceDiagram
 
 ## BDD
 
-### [BDD-CDM-001] 空席があれば申込が成立する
+### [BDD-COURSE-RESERVATION-010] 空席があれば申込が成立する
 
 ```gherkin
 Given: 2026年6月1日 10:01、K-17は受付中である
@@ -191,7 +193,7 @@ And: 田中にR-10を返す
 | R-9 | K-17 | P-9 |
 | **R-10** | **K-17** | **P-TANAKA** |
 
-### [BDD-CDM-002] 最後の一席では、先に確定した予約を含めて数え、後の申込を拒む
+### [BDD-COURSE-RESERVATION-011] 最後の一席では、先に確定した予約を含めて数え、後の申込を拒む
 
 ```gherkin
 Given: 2026年6月1日 10:01、K-17は受付中である
@@ -260,7 +262,7 @@ Reason: 田中の確定後に、K-17の予約が10件に達している
 | R-9 | K-17 | P-9 |
 | R-10 | K-17 | P-TANAKA |
 
-### [BDD-CDM-003] 空席が二席なら、先の確定の後も後の申込が成立する
+### [BDD-COURSE-RESERVATION-012] 空席が二席なら、先の確定の後も後の申込が成立する
 
 ```gherkin
 Given: 2026年6月1日 10:01、K-17は受付中である

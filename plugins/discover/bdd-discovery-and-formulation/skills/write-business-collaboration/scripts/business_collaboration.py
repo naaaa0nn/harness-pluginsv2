@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     bdd_key,
+    declared_domains,
     document_bdd_counts,
     heading_pattern,
     local_reference,
@@ -19,12 +20,12 @@ from bdd_format import (
 )
 
 
-SCENARIO_HEADING = heading_pattern("BC", 2)
+SCENARIO_HEADING = heading_pattern(2)
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
 
-def check_scenarios(prose, fences):
+def check_scenarios(prose, fences, domains):
     numbers = {}
     owned_blocks = set()
     for number, heading, _, blocks in scenarios(prose, fences):
@@ -32,8 +33,8 @@ def check_scenarios(prose, fences):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "業務連携の BDD の見出しは ## [BDD-BC-<番号>] <約束の結果> と書く"
-        elif issue := number_problem(match[1], numbers, line, "BC"):
+            yield line, "業務連携の BDD の見出しは ## [BDD-<業務領域>-<番号>] <約束の結果> と書く"
+        elif issue := number_problem(match[1], numbers, line, domains=domains):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
@@ -75,7 +76,8 @@ def main():
 
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
-    issues = sorted([*check_scenarios(prose, fences), *check_references(path, prose)])
+    domains = declared_domains(path, source)
+    issues = sorted([*check_scenarios(prose, fences, domains), *check_references(path, prose)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

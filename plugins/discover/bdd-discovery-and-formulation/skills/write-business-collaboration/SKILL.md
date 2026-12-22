@@ -7,7 +7,7 @@ description: 複数の業務責任の間で、何を前提に誰が何を引き�
 
 確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って受け取る。責任の境界、引受けのきっかけ、期限や途中の結果で変わる保証は[五つの資料の境界から業務連携の知識](../../internal/knowledge/SKILL.md#五つの資料の境界)をたどって照合する。
 
-[テンプレート](assets/templates/business-collaboration.md)に沿って書き、引受けや結果が切り替わる場面を BDD にする。BDD の ID は `BDD-BC` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
+[テンプレート](assets/templates/business-collaboration.md)に沿って書き、引受けや結果が切り替わる場面を BDD にする。BDD の ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
 主体、前提、結果、期限が根拠から確定しない箇所は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。照合で足りるか、約束の持ち主の判断が要るかは[判断が切り替わる境界](../../internal/knowledge/SKILL.md#判断が切り替わる境界)を参照する。
 

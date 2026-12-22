@@ -1,6 +1,8 @@
 # 購買申請の承認結果と調達の回答の照会
 
-申請者は同じ申請番号で承認結果と調達の回答をそれぞれ確かめる。P-0001 では、田中は承認済みを確かめれば承認結果を知る目的を果たす。その後、調達の回答で発注可否を確かめる。[BDD-UJ-002](../../../write-use-case/assets/examples/waiting-through-deadline.md)、[到達の確認と回答期限](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md#到達の確認と回答期限)
+業務領域ID: `PURCHASE-APPROVAL`
+
+申請者は同じ申請番号で承認結果と調達の回答をそれぞれ確かめる。P-0001 では、田中は承認済みを確かめれば承認結果を知る目的を果たす。その後、調達の回答で発注可否を確かめる。[BDD-PURCHASE-APPROVAL-010](../../../write-use-case/assets/examples/waiting-through-deadline.md)、[到達の確認と回答期限](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md#到達の確認と回答期限)
 
 ## 取得仕様
 
@@ -20,7 +22,7 @@
 | 発注可能の回答が確認できた | 発注可能 | 発注予定日、回答期限、回答が確認可能になった時点 |
 | 発注不可の回答が確認できた | 発注不可 | 発注不可の理由、回答期限、回答が確認可能になった時点 |
 
-受領を確認できていない場合、承認担当が同じ申請番号で調達に照合する。未受領と確かめられるのは、その照合で調達の未受領を確認したときである。[BDD-BC-001](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md)
+受領を確認できていない場合、承認担当が同じ申請番号で調達に照合する。未受領と確かめられるのは、その照合で調達の未受領を確認したときである。[BDD-PURCHASE-APPROVAL-005](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md)
 
 たとえば P-0001 を2026年6月8日09:00に受領し、6月9日の終わりまで回答がなければ、期限内は「回答待ち」、6月10日00:00からは「期限違反」となる。その後に回答した場合は、回答内容と、期限までに回答を確認できなかった事実の両方を確かめられる。
 
@@ -41,10 +43,10 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-UJ-002](../../../write-use-case/assets/examples/waiting-through-deadline.md) | BDD-QDM-001、BDD-QDM-002 |
-| [BDD-BC-001](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-QDM-005 |
-| [BDD-BC-002](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-QDM-006、BDD-QDM-004 |
-| [BDD-BC-003](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-QDM-003 |
+| [BDD-PURCHASE-APPROVAL-010](../../../write-use-case/assets/examples/waiting-through-deadline.md) | BDD-PURCHASE-APPROVAL-018、BDD-PURCHASE-APPROVAL-019 |
+| [BDD-PURCHASE-APPROVAL-005](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-PURCHASE-APPROVAL-020 |
+| [BDD-PURCHASE-APPROVAL-006](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-PURCHASE-APPROVAL-021、BDD-PURCHASE-APPROVAL-022 |
+| [BDD-PURCHASE-APPROVAL-007](../../../write-business-collaboration/assets/examples/receipt-and-deadline.md) | BDD-PURCHASE-APPROVAL-023 |
 
 ## 照合・決定待ち
 
@@ -57,7 +59,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 確定した承認結果を確かめられる
+### [BDD-PURCHASE-APPROVAL-018] 確定した承認結果を確かめられる
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001の承認は2026年6月5日23:59に確定した。
@@ -82,7 +84,7 @@ Then: 承認済みを返す。
 | --- | --- | --- |
 | P-0001 | 承認済み | ― |
 
-### [BDD-QDM-002] 承認の確定まで読めなければ確認待ちを返す
+### [BDD-PURCHASE-APPROVAL-019] 承認の確定まで読めなければ確認待ちを返す
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001の承認は2026年6月5日23:59に確定した。
@@ -107,7 +109,7 @@ Then: 確認待ちを返す。
 | --- | --- | --- |
 | P-0001 | 確認待ち | ― |
 
-### [BDD-QDM-005] 受領行がなければ受領を確認できていないと返す
+### [BDD-PURCHASE-APPROVAL-020] 受領行がなければ受領を確認できていないと返す
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001は2026年6月5日23:59に承認済みになった。
@@ -139,7 +141,7 @@ Then: 受領を確認できていないと返す。
 | --- | --- | --- | --- | --- | --- |
 | P-0001 | 受領を確認できていない | ― | ― | ― | ― |
 
-### [BDD-QDM-006] 回答がないまま期限の翌日0時を迎えたら期限違反を返す
+### [BDD-PURCHASE-APPROVAL-021] 回答がないまま期限の翌日0時を迎えたら期限違反を返す
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001は承認済みになった。
@@ -174,7 +176,7 @@ And: 回答期限を返す。
 | --- | --- | --- | --- | --- | --- |
 | P-0001 | 期限違反 | ― | ― | 2026年6月9日 | ― |
 
-### [BDD-QDM-004] 期限後に発注可能と回答しても期限違反が分かる
+### [BDD-PURCHASE-APPROVAL-022] 期限後に発注可能と回答しても期限違反が分かる
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001は2026年6月5日23:59に承認済みになった。
@@ -212,7 +214,7 @@ And: 回答が期限後だったと分かる。
 | --- | --- | --- | --- | --- | --- |
 | P-0001 | 発注可能 | 2026年6月10日 | ― | 2026年6月9日 | 2026年6月10日 09:00 |
 
-### [BDD-QDM-003] 承認済みのP-0001に調達が発注不可と回答した場合
+### [BDD-PURCHASE-APPROVAL-023] 承認済みのP-0001に調達が発注不可と回答した場合
 
 ```gherkin
 Given: 田中（申請者の識別子はE-001）のP-0001は2026年6月5日23:59に承認済みになった。

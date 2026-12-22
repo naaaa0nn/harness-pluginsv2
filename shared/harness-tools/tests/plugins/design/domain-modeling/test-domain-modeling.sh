@@ -39,8 +39,8 @@ for fixture in "$TEST_DIR"/fixtures/*; do
 done
 
 # 旧形式の業務知識と既存の参照はそのまま照合できる。
-sed -e 's/^## \[BDD-BK-/### [BDD-/' "$FIX/business-knowledge.md" > "$TMP/legacy-source.md"
-sed -e 's/BDD-BK-/BDD-/g' "$FIX/domain-model.md" > "$TMP/legacy-model.md"
+sed -e 's/^## \[BDD-LENDING-/### [BDD-/' "$FIX/business-knowledge.md" > "$TMP/legacy-source.md"
+sed -e 's/BDD-LENDING-/BDD-/g' "$FIX/domain-model.md" > "$TMP/legacy-model.md"
 if python3 "$PB/scripts/verify.py" --source "$TMP/legacy-source.md" < "$TMP/legacy-model.md" >"$TMP/out" 2>"$TMP/err"; then
   ok "旧形式の見出しと参照"
 else
@@ -72,23 +72,23 @@ cases = {
     "empty-label": text.replace("| Loan | 貸出 |", "| Loan |  |"),
     "duplicate": text.replace("| Loan | 貸出 | 集約ルート |", "| Loan | 貸出 | 集約ルート |\n| Loan | 仮名 |  |"),
     "duplicate-marker": text + "\n<!-- domain-model:elements -->\n",
-    "wrong-kind": text.replace("BDD-BK-007", "BDD-BC-007", 1),
-    "range": text + "\n出典は BDD-BK-013〜BDD-BK-014。\n",
-    "range-reversed": text + "\n出典は BDD-BK-014〜000。\n",
+    "wrong-kind": text.replace("BDD-LENDING-007", "BDD-BC-007", 1),
+    "range": text + "\n出典は BDD-LENDING-013〜BDD-LENDING-014。\n",
+    "range-reversed": text + "\n出典は BDD-LENDING-014〜000。\n",
     "mermaid": text + "\n```mermaid\nflowchart TD\n  A --> B\n```\n",
-    "comment": text + "\n<!-- 出典の例\nBDD-BK-999\n-->\n",
-    "hidden-heading": text + "\n\n<!-- 例 -->## [BDD-BK-999] 架空の見出し\n",
-    "range-huge": text + "\n出典は BDD-BK-017〜999999999999。\n",
-    "range-missing": text + "\n出典は BDD-BK-017〜018。\n",
-    "unknown-bdd": text + "\n出典は BDD-BK-999。\n",
-    "inline-comment": text + "\n記号の例は ``例 ` <!--`` です。\n\n出典は BDD-BK-999。\n",
-    "multiline-inline-comment": text + "\n記号の例は ``例\n記号 <!--`` です。\n\n出典は BDD-BK-999。\n",
-    "indented-example": text + "\n\n    ![図](example.svg) [資料](example.md) BDD-BK-999\n",
-    "list-continuation": text + "\n\n100. 出典の一覧\n\n     ![図](example.svg) [資料](example.md) BDD-BK-999\n",
-    "paragraph-continuation": text + "\n\n出典の一覧\n    ![図](example.svg) [資料](example.md) BDD-BK-999\n",
-    "range-width": text + "\n出典は BDD-BK-013〜BDD-BK-0014。\n",
-    "range-width-explicit-end": text + "\n出典は BDD-BK-013〜BDD-BK-0015。\n",
-    "range-different-prefix": text + "\n出典は BDD-BK-013〜BDD-014。\n",
+    "comment": text + "\n<!-- 出典の例\nBDD-LENDING-999\n-->\n",
+    "hidden-heading": text + "\n\n<!-- 例 -->## [BDD-LENDING-999] 架空の見出し\n",
+    "range-huge": text + "\n出典は BDD-LENDING-017〜999999999999。\n",
+    "range-missing": text + "\n出典は BDD-LENDING-017〜018。\n",
+    "unknown-bdd": text + "\n出典は BDD-LENDING-999。\n",
+    "inline-comment": text + "\n記号の例は ``例 ` <!--`` です。\n\n出典は BDD-LENDING-999。\n",
+    "multiline-inline-comment": text + "\n記号の例は ``例\n記号 <!--`` です。\n\n出典は BDD-LENDING-999。\n",
+    "indented-example": text + "\n\n    ![図](example.svg) [資料](example.md) BDD-LENDING-999\n",
+    "list-continuation": text + "\n\n100. 出典の一覧\n\n     ![図](example.svg) [資料](example.md) BDD-LENDING-999\n",
+    "paragraph-continuation": text + "\n\n出典の一覧\n    ![図](example.svg) [資料](example.md) BDD-LENDING-999\n",
+    "range-width": text + "\n出典は BDD-LENDING-013〜BDD-LENDING-0014。\n",
+    "range-width-explicit-end": text + "\n出典は BDD-LENDING-013〜BDD-LENDING-0015。\n",
+    "range-different-prefix": text + "\n出典は BDD-LENDING-013〜BDD-014。\n",
     "fenced-marker": "```text\n" + text + "\n```\n",
 }
 # 関係が無い叩き台も許す。図の有無と内容はここで判定しない。
@@ -128,35 +128,35 @@ expect_error "BDD参照範囲が逆順" "$TMP/range-reversed.md"
 expect_ok "$TMP/mermaid.md" "Mermaid を本文の構造検査から除く"
 expect_ok "$TMP/comment.md" "説明コメントを出典と数えない"
 expect_ok "$TMP/hidden-heading.md" "コメントブロックの後ろに書いた番号を本文の参照にしない"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-018" "$TMP/range-missing.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-018" "$TMP/range-missing.md"
 
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-018" "$TMP/range-huge.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-018" "$TMP/range-huge.md"
 
 for fence in '```' '~~~' '````'; do
   {
     cat "$FIX/business-knowledge.md"
     printf '\n%stext\n' "$fence"
     if [ "$fence" = '````' ]; then printf '```\n'; fi
-    printf '## [BDD-BK-999] 架空の見出し\n%s\n' "$fence"
+    printf '## [BDD-LENDING-999] 架空の見出し\n%s\n' "$fence"
   } > "$TMP/fenced-source.md"
   if python3 "$PB/scripts/verify.py" --source "$TMP/fenced-source.md" < "$TMP/unknown-bdd.md" >"$TMP/out" 2>"$TMP/err"; then
     ng "コード例の中だけにあるBDD参照: $fence"
-  elif grep -qF "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/err"; then
+  elif grep -qF "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/err"; then
     ok "コード例の中だけにあるBDD参照: $fence"
   else
     ng "コード例の中だけにあるBDD参照: $(cat "$TMP/err")"
   fi
 done
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/unknown-bdd.md"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/inline-comment.md"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/multiline-inline-comment.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/unknown-bdd.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/inline-comment.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/multiline-inline-comment.md"
 expect_ok "$TMP/indented-example.md" "字下げされたコード例の番号は参照ではない"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/list-continuation.md"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/paragraph-continuation.md"
-expect_error "業務知識の資料に無いBDD参照: BDD-BK-0014" "$TMP/range-width.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/list-continuation.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/paragraph-continuation.md"
+expect_error "業務知識の資料に無いBDD参照: BDD-LENDING-0014" "$TMP/range-width.md"
 {
   cat "$FIX/business-knowledge.md"
-  printf '\n## [BDD-BK-0015] 明示された終点\n'
+  printf '\n## [BDD-LENDING-0015] 明示された終点\n'
 } > "$TMP/numbered-source.md"
 if python3 "$PB/scripts/verify.py" --source "$TMP/numbered-source.md" < "$TMP/range-width-explicit-end.md" >"$TMP/out" 2>"$TMP/err"; then
   ok "途中番号と、桁が異なる明示の終点を照合する"
@@ -174,14 +174,14 @@ elif grep -qF "BDD参照範囲を解釈できない" "$TMP/err"; then
 else
   ng "別の系列をまたぐ範囲: $(cat "$TMP/err")"
 fi
-for heading in '<!-- 例 -->## [BDD-BK-999] 架空の見出し' $'<!-- 例\n-->## [BDD-BK-999] 架空の見出し' '    ## [BDD-BK-999] 字下げされたコード'; do
+for heading in '<!-- 例 -->## [BDD-LENDING-999] 架空の見出し' $'<!-- 例\n-->## [BDD-LENDING-999] 架空の見出し' '    ## [BDD-LENDING-999] 字下げされたコード'; do
   {
     cat "$FIX/business-knowledge.md"
     printf '\n\n%s\n' "$heading"
   } > "$TMP/hidden-source.md"
   if python3 "$PB/scripts/verify.py" --source "$TMP/hidden-source.md" < "$TMP/unknown-bdd.md" >"$TMP/out" 2>"$TMP/err"; then
     ng "本文の見出しではない出典を認めた: $heading"
-  elif grep -qF "業務知識の資料に無いBDD参照: BDD-BK-999" "$TMP/err"; then
+  elif grep -qF "業務知識の資料に無いBDD参照: BDD-LENDING-999" "$TMP/err"; then
     ok "本文の見出しではない出典を除く: $heading"
   else
     ng "本文の見出しではない出典: $(cat "$TMP/err")"

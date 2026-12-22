@@ -35,7 +35,7 @@
   読む列が「未定」の参照は ER 図に載せない。
   所与の読み取り元の表は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](パスかURL)」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
-  この資料の BDD は「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の見出しを持ち、ID が重複しない。
+  この資料の BDD は「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の見出しを持ち、<業務領域> は資料か親の README.md が宣言する業務領域ID と一致し、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
   「（行なし）」の行と、「〜」を含む範囲のセルは見ない。
@@ -80,6 +80,7 @@ from bdd_format import (
     cells,
     check_given_snapshot,
     check_given_sources,
+    declared_domains,
     example_table,
     heading_pattern,
     number_problem,
@@ -416,7 +417,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
                 problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "関係の表で詳細イベントと対応する業務の基底イベントを結ぶ"))
 
 
-BDD_HEADING = heading_pattern("CDM", 3)
+BDD_HEADING = heading_pattern(3)
 
 
 def snapshot_rows(lines: list[str]) -> tuple[list[str], list[list[str]]]:
@@ -494,16 +495,16 @@ def check_bdd_tables(where, section, model, given, problems):
         problems.append(Problem(f"{where}.After", "Before と After のテーブルの並びが異なる", "同じテーブルを同じ順に置く"))
 
 
-def check_bdds(label, prose, fences, model, given, problems):
+def check_bdds(label, prose, fences, model, given, domains, problems):
     numbers = {}
     for number, line, section, blocks in scenarios(prose, fences):
         where = f"{label}.line[{number + 1}]"
         heading = BDD_HEADING.match(line)
         if not heading:
-            problems.append(Problem(where, "BDD の見出しが「### [BDD-CDM-<3桁以上の番号>] <データの変化>」の形ではない", "BDD-CDM- に続けて3桁以上の番号を置く"))
+            problems.append(Problem(where, "BDD の見出しが「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の形ではない", "BDD-<業務領域>- に続けて3桁以上の番号を置く"))
             continue
-        if issue := number_problem(heading[1], numbers, number + 1, "CDM"):
-            problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
+        if issue := number_problem(heading[1], numbers, number + 1, domains=domains):
+            problems.append(Problem(where, issue, "宣言した業務領域ID を使い、番号は1以上、3桁以上で、領域の中で一意にする"))
         if issue := scenario_step_problem(blocks):
             problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
         check_bdd_tables(where, section, model, given, problems)
@@ -565,7 +566,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models[subject] = model
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
-    check_bdds(label, prose, fences, model, given, problems)
+    check_bdds(label, prose, fences, model, given, declared_domains(subject, texts[subject]), problems)
     er = read_er(label, fences, problems)
     if er is not None:
         check_er(label, model, er, problems)

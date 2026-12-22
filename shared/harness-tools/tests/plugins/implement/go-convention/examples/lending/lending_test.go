@@ -36,7 +36,7 @@ func TestBorrower_Borrow(t *testing.T) {
 		wantErr     error          // Then:  nil なら借りられる
 	}{
 		{
-			id:   "BDD-BK-001",
+			id:   "BDD-LENDING-001",
 			name: "延滞の無い利用者が本を借りると貸出中の貸出が生まれる",
 			description: `Given: 利用者 U-0001 は本を1冊も借りていない
   And: 利用者 U-0001 の延滞の貸出は無い
@@ -49,7 +49,7 @@ Then: 貸出中の貸出が生まれる
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
 		},
 		{
-			id:   "BDD-BK-003",
+			id:   "BDD-LENDING-003",
 			name: "5冊借りている利用者は6冊目を借りられない",
 			description: `Given: 利用者 U-0001 は貸出中の本を5冊借りている
   And: 利用者 U-0001 の延滞の貸出は無い
@@ -63,7 +63,7 @@ Then: 貸出は生まれない
 			wantErr: lending.ErrLoanLimitReached,
 		},
 		{
-			id:   "BDD-BK-004",
+			id:   "BDD-LENDING-004",
 			name: "延滞の貸出がある利用者は本を借りられない",
 			description: `Given: 利用者 U-0002 は延滞の貸出を1冊持っている
   And: 利用者 U-0002 の借りている冊数は1冊である

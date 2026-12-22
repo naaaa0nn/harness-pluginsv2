@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     bdd_key,
+    declared_domains,
     document_bdd_counts,
     heading_pattern,
     local_reference,
@@ -20,11 +21,11 @@ from bdd_format import (
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
-SCENARIO_HEADING = heading_pattern("UJ", 3)
+SCENARIO_HEADING = heading_pattern(3)
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
 
-def scenario_problems(prose, fences):
+def scenario_problems(prose, fences, domains):
     numbers = {}
     owned_blocks = set()
     for number, heading, _, blocks in scenarios(prose, fences):
@@ -32,15 +33,15 @@ def scenario_problems(prose, fences):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "場面の見出しを ### [BDD-UJ-<番号>] <場面名> と書く"
-        elif issue := number_problem(match[1], numbers, line, "UJ"):
+            yield line, "場面の見出しを ### [BDD-<業務領域>-<番号>] <場面名> と書く"
+        elif issue := number_problem(match[1], numbers, line, domains=domains):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
 
     for number, language, body in fences:
         if language == "gherkin" and id(body) not in owned_blocks:
-            yield number + 1, "Gherkin ブロックに対応する BDD-UJ の ID が無い"
+            yield number + 1, "Gherkin ブロックに対応する BDD-<業務領域>-<番号> の ID が無い"
 
 
 def reference_problems(path, prose):
@@ -71,7 +72,8 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    problems = [*scenario_problems(prose, fences), *reference_problems(path, prose)]
+    domains = declared_domains(path, text)
+    problems = [*scenario_problems(prose, fences, domains), *reference_problems(path, prose)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

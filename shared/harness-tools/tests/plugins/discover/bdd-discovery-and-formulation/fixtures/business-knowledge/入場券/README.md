@@ -1,0 +1,1 @@
+業務領域ID: `ADMISSION-TICKET`

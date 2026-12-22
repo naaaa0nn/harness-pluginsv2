@@ -10,12 +10,12 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parents[6] / "plugins/discover/bdd-discovery-and-formulation"
 SKILL = PACKAGE / "skills/write-use-case"
 CHECKER = SKILL / "scripts/use_case.py"
-sys.path.insert(0, str(PACKAGE / "internal/knowledge/scripts"))
-from bdd_format import bdd_key, document_bdd_counts
 
 
 CASE = """\
-### [BDD-UJ-001] 集合場所を確認する
+業務領域ID: `ROOM-RESERVATION`
+
+### [BDD-ROOM-RESERVATION-001] 集合場所を確認する
 
 ```gherkin
 Given: 木村は参加する回を選んだ
@@ -37,27 +37,27 @@ class UseCaseTest(unittest.TestCase):
     def test_all_bundled_examples(self):
         examples = sorted((SKILL / "assets/examples").rglob("*.md"))
         self.assertTrue(examples, "同梱見本が無い")
-        first_number = bdd_key("BDD-UJ-001")
         for example in examples:
             with self.subTest(example=example):
                 result = check(example)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                numbers = document_bdd_counts(example, {})
-                self.assertEqual(next(iter(numbers), None), first_number)
 
     def test_bdd_format(self):
         accepted = {
             "本文と場面名の言い換え": "# 当日の案内を読む\n\n" + CASE.replace(
                 "集合場所を確認する", "どこに集まるかが分かる"
             ),
-            "改訂で欠番になった番号は振り直さない": CASE.replace("BDD-UJ-001", "BDD-UJ-009"),
+            "改訂で欠番になった番号は振り直さない": CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-009"),
         }
         rejected = {
-            "桁の違う重複": (CASE + "\n" + CASE.replace("BDD-UJ-001", "BDD-UJ-0001"), "重複"),
-            "3桁未満": (CASE.replace("BDD-UJ-001", "BDD-UJ-01"), "3桁"),
-            "番号0": (CASE.replace("BDD-UJ-001", "BDD-UJ-000"), "番号が 0"),
-            "異なる種別": (CASE.replace("BDD-UJ-001", "BDD-BK-001"), "BDD-UJ"),
-            "見出しのない Gherkin": (CASE.replace("### [BDD-UJ-001] 集合場所を確認する", ""), "対応する"),
+            "桁の違う重複": (CASE + "\n" + CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-0001"), "重複"),
+            "3桁未満": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-01"), "3桁"),
+            "番号0": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-000"), "番号が 0"),
+            "業務領域の無い旧い形": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-UJ-001"), "持っていない"),
+            "宣言と違う業務領域": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-SHOP-001"), "一致しない"),
+            "宣言が無い": (CASE.replace("業務領域ID: `ROOM-RESERVATION`", ""), "宣言が無い"),
+            "種別の入った形": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-UJ-001"), "持っていない"),
+            "見出しのない Gherkin": (CASE.replace("### [BDD-ROOM-RESERVATION-001] 集合場所を確認する", ""), "対応する"),
             "空の When": (CASE.replace("When: 木村はその回の案内を確認する", "When:"), "内容を伴う一行"),
             "When と Then の逆転": (
                 CASE.replace("When: 木村はその回の案内を確認する", "Then: 木村は案内を読む")
@@ -83,14 +83,14 @@ class UseCaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "use-case.md"
             source = path.with_name("upstream.md")
-            source.write_text("## [BDD-BK-012] 参照先\n", encoding="utf-8")
-            path.write_text(CASE + "\n[BDD-BK-0012](upstream.md)\n", encoding="utf-8")
+            source.write_text("## [BDD-ROOM-RESERVATION-012] 参照先\n", encoding="utf-8")
+            path.write_text(CASE + "\n[BDD-ROOM-RESERVATION-0012](upstream.md)\n", encoding="utf-8")
             result = check(path)
             self.assertEqual(result.returncode, 0, result.stderr)
 
             for link, diagnostic in [
-                ("[BDD-BK-999](upstream.md)", "0件"),
-                ("[BDD-BK-012](missing.md)", "参照先を読めない"),
+                ("[BDD-ROOM-RESERVATION-999](upstream.md)", "0件"),
+                ("[BDD-ROOM-RESERVATION-012](missing.md)", "参照先を読めない"),
             ]:
                 with self.subTest(link=link):
                     path.write_text(CASE + f"\n{link}\n", encoding="utf-8")

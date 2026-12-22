@@ -1,5 +1,7 @@
 # 申込フォームの定義の照会
 
+業務領域ID: `APPLICATION-FORM-DEFINITION`
+
 申込者は開始時の版に沿って回答を続けるために、その版の設問と分岐を受け取る。[フォーム定義の業務知識](../../../write-business-knowledge/assets/examples/definition.md)
 
 ## 取得仕様
@@ -29,10 +31,10 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-CDM-001](../../../write-persistence/assets/examples/fixed-version.md) | BDD-QDM-001 |
-| [BDD-BC-001](../../../write-business-collaboration/assets/examples/retain-started-version.md) | BDD-QDM-001、BDD-QDM-002、BDD-QDM-003、BDD-QDM-005 |
-| [BDD-UJ-001](../../../write-use-case/assets/examples/resume-on-original-version.md) | BDD-QDM-001 |
-| [成立済みの版を置く `form_versions` の定義](../../../write-persistence/assets/examples/fixed-version.md#form_versions) | BDD-QDM-004 |
+| [BDD-APPLICATION-FORM-DEFINITION-009](../../../write-persistence/assets/examples/fixed-version.md) | BDD-APPLICATION-FORM-DEFINITION-013 |
+| [BDD-APPLICATION-FORM-DEFINITION-004](../../../write-business-collaboration/assets/examples/retain-started-version.md) | BDD-APPLICATION-FORM-DEFINITION-013、BDD-APPLICATION-FORM-DEFINITION-014、BDD-APPLICATION-FORM-DEFINITION-015、BDD-APPLICATION-FORM-DEFINITION-017 |
+| [BDD-APPLICATION-FORM-DEFINITION-006](../../../write-use-case/assets/examples/resume-on-original-version.md) | BDD-APPLICATION-FORM-DEFINITION-013 |
+| [成立済みの版を置く `form_versions` の定義](../../../write-persistence/assets/examples/fixed-version.md#form_versions) | BDD-APPLICATION-FORM-DEFINITION-016 |
 
 ## 照合・決定待ち
 
@@ -46,7 +48,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 新しい版が成立していても開始した版を返す
+### [BDD-APPLICATION-FORM-DEFINITION-013] 新しい版が成立していても開始した版を返す
 
 ```gherkin
 Given: 6月1日10時に林はF-1の版2でANS-7を始めた。
@@ -76,7 +78,7 @@ And: 設問2の「はい」の行き先は設問3である。
 | --- | --- | --- |
 | F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
 
-### [BDD-QDM-002] 開始版の確定を読めないときは指定版の取得待ち
+### [BDD-APPLICATION-FORM-DEFINITION-014] 開始版の確定を読めないときは指定版の取得待ち
 
 ```gherkin
 Given: 回答ANS-7の開始版はF-1の版2だと確認できる。
@@ -102,7 +104,7 @@ Then: 指定版の取得待ちと返す。
 | --- |
 | 指定版の取得待ち |
 
-### [BDD-QDM-003] 開始版が不明なら定義の照会に進めない
+### [BDD-APPLICATION-FORM-DEFINITION-015] 開始版が不明なら定義の照会に進めない
 
 ```gherkin
 Given: 6月1日13時、ANS-7の再開に使うフォーム番号F-1は分かる。
@@ -130,7 +132,7 @@ And: F-1の版3で補わない。
 | --- |
 | 開始版を確認できず、定義の照会に進めない |
 
-### [BDD-QDM-004] 確定を読めていて該当する版がなければ指定版なし
+### [BDD-APPLICATION-FORM-DEFINITION-016] 確定を読めていて該当する版がなければ指定版なし
 
 ```gherkin
 Given: 6月1日13時までのF-1の定義の確定を照会側で読めている。
@@ -156,7 +158,7 @@ Then: 指定版なしと返す。
 | --- |
 | 指定版なし |
 
-### [BDD-QDM-005] 次の設問が不明でも指定版の定義は取得できる
+### [BDD-APPLICATION-FORM-DEFINITION-017] 次の設問が不明でも指定版の定義は取得できる
 
 ```gherkin
 Given: 6月1日13時、ANS-7の開始版はF-1の版2と確認できる。

@@ -1,5 +1,7 @@
 # 図書館の貸出の照会
 
+業務領域ID: `LIBRARY-LOAN`
+
 利用者は自分が返す本と返却期限を確認し、期限の早い本から準備できる。[貸出の業務知識](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)
 
 ## 取得仕様
@@ -21,13 +23,13 @@ loans の borrower で絞り、loan_id で loan_events を結ぶ。返却の有�
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BK-001](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-QDM-002 |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-QDM-001 |
-| [BDD-BK-004](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-QDM-002、BDD-QDM-003 |
-| [BDD-CDM-003](../../../write-persistence/assets/examples/event-history.md) | BDD-QDM-002、BDD-QDM-003 |
-| [BDD-UJ-003](../../../write-use-case/assets/examples/read-to-decide.md) | BDD-QDM-003 |
-| [BDD-UJ-004](../../../write-use-case/assets/examples/read-to-decide.md) | BDD-QDM-002 |
-| [返す本を確かめるときの未達と回復](../../../write-use-case/assets/examples/read-to-decide.md#未達と回復) | BDD-QDM-004 |
+| [BDD-LIBRARY-LOAN-001](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-LIBRARY-LOAN-018 |
+| [BDD-LIBRARY-LOAN-002](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-LIBRARY-LOAN-017 |
+| [BDD-LIBRARY-LOAN-004](../../../write-business-knowledge/assets/examples/entity-lifecycle.md) | BDD-LIBRARY-LOAN-018、BDD-LIBRARY-LOAN-019 |
+| [BDD-LIBRARY-LOAN-014](../../../write-persistence/assets/examples/event-history.md) | BDD-LIBRARY-LOAN-018、BDD-LIBRARY-LOAN-019 |
+| [BDD-LIBRARY-LOAN-010](../../../write-use-case/assets/examples/read-to-decide.md) | BDD-LIBRARY-LOAN-019 |
+| [BDD-LIBRARY-LOAN-011](../../../write-use-case/assets/examples/read-to-decide.md) | BDD-LIBRARY-LOAN-018 |
+| [返す本を確かめるときの未達と回復](../../../write-use-case/assets/examples/read-to-decide.md#未達と回復) | BDD-LIBRARY-LOAN-020 |
 
 ## 照合・決定待ち
 
@@ -41,7 +43,7 @@ loans の borrower で絞り、loan_id で loan_events を結ぶ。返却の有�
 
 ## BDD
 
-### [BDD-QDM-001] 延滞中も含め、同じ期限なら先に借りた本を先に返す
+### [BDD-LIBRARY-LOAN-017] 延滞中も含め、同じ期限なら先に借りた本を先に返す
 
 ```gherkin
 Given: 田中（U-12）はB-17を借りている。
@@ -82,7 +84,7 @@ And: 貸出の事実は保たれる。
 | B-20 | 2026年6月16日 |
 | B-21 | 2026年6月16日 |
 
-### [BDD-QDM-002] 同じ本を二回借りていても返却済みだけなら0件
+### [BDD-LIBRARY-LOAN-018] 同じ本を二回借りていても返却済みだけなら0件
 
 ```gherkin
 Given: 田中（U-12）はB-17のL-101を2026年6月15日 10:00に返した。
@@ -118,7 +120,7 @@ Then: 返却する本は0件である。
 | --- | --- |
 | （行なし） |  |
 
-### [BDD-QDM-003] 前の返却を除き、借り直した本は返す対象に含める
+### [BDD-LIBRARY-LOAN-019] 前の返却を除き、借り直した本は返す対象に含める
 
 ```gherkin
 Given: 田中（U-12）はB-17の貸出L-101を2026年6月15日 10:00に返した。
@@ -154,7 +156,7 @@ And: L-101の返却は保たれる。
 | --- | --- |
 | B-17 | 2026年7月4日 |
 
-### [BDD-QDM-004] 読めた範囲が古ければ返却の要否を保留する
+### [BDD-LIBRARY-LOAN-020] 読めた範囲が古ければ返却の要否を保留する
 
 ```gherkin
 Given: 窓口はL-102の返却を2026年6月21日 10:00に確定した。

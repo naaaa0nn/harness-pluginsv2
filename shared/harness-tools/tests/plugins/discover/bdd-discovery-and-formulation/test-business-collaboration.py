@@ -11,7 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 SKILL = ROOT / "plugins/discover/bdd-discovery-and-formulation/skills/write-business-collaboration"
 CHECKER = SKILL / "scripts/business_collaboration.py"
-SCENARIO = """## [BDD-BC-001] 受付を確かめる
+SCENARIO = """業務領域ID: `ROOM-RESERVATION`
+
+## [BDD-ROOM-RESERVATION-001] 受付を確かめる
 
 ```gherkin
 Given: 依頼が届いている
@@ -39,7 +41,7 @@ class BusinessCollaborationTest(unittest.TestCase):
     def test_check_accepts_wording_changes_and_retired_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "連携.md"
-            second = SCENARIO.replace("BDD-BC-001", "BDD-BC-004")
+            second = SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-004")
             path.write_text(
                 "# 集荷\n\n## 引渡しを確かめる\n\n" + SCENARIO + "\n"
                 + second.replace("依頼の受付が分かる", "受付済みと確認できる"),
@@ -50,11 +52,11 @@ class BusinessCollaborationTest(unittest.TestCase):
 
     def test_check_rejects_unreadable_scenarios(self):
         cases = [
-            (SCENARIO.replace("BDD-BC-001", "BDD-BC-000"), "番号が 0"),
-            (SCENARIO.replace("BDD-BC-001", "BDD-BC-01"), "3桁以上"),
-            (SCENARIO + "\n" + SCENARIO.replace("BDD-BC-001", "BDD-BC-0001"), "重複"),
-            (SCENARIO.replace("BDD-BC-001", "BDD-BK-001"), "BDD-BC"),
-            (SCENARIO.replace("[BDD-BC-001] ", ""), "対応する BDD ID が無い"),
+            (SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-000"), "番号が 0"),
+            (SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-01"), "3桁以上"),
+            (SCENARIO + "\n" + SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-0001"), "重複"),
+            (SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-BC-001"), "持っていない"),
+            (SCENARIO.replace("[BDD-ROOM-RESERVATION-001] ", ""), "対応する BDD ID が無い"),
             (SCENARIO.replace("Then:", "When:"), "When が二つ以上"),
             (SCENARIO.replace("Then:", "And:"), "When の後に And を置かない"),
         ]
@@ -72,11 +74,11 @@ class BusinessCollaborationTest(unittest.TestCase):
             root = Path(folder)
             path = root / "連携.md"
             owner = root / "根拠.md"
-            owner.write_text(SCENARIO.replace("BDD-BC-001", "BDD-BK-001"), encoding="utf-8")
-            path.write_text("[BDD-BK-004](根拠.md)\n\n" + SCENARIO, encoding="utf-8")
+            owner.write_text(SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-001"), encoding="utf-8")
+            path.write_text("[BDD-ROOM-RESERVATION-004](根拠.md)\n\n" + SCENARIO, encoding="utf-8")
             result = check(path)
             self.assertEqual(1, result.returncode, result.stderr)
-            self.assertIn("参照した資料に BDD-BK-004 が無い", result.stderr)
+            self.assertIn("参照した資料に BDD-ROOM-RESERVATION-004 が無い", result.stderr)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)]) {1,4}(?=\S)")
 BLOCK_START = re.compile(r"^ {0,3}(?:#{1,6}(?:\s|$)|>|<!--|(?:[-*_] *){3,}$|=+ *$)")
 INLINE = re.compile(r"\\[\\`<]|(`+)|<!--|-->")
 TABLE_MARKER = re.compile(r"^ {0,3}<!-- domain-model:(?:elements|relations) -->[ \t]*$")
-BDD_ID = re.compile(r"^\[(BDD-(?:[A-Z]+-)?[0-9]{3,})\](?:\s|$)")
+BDD_ID = re.compile(r"^\[(BDD-(?:[A-Z]+-)*[0-9]{3,})\](?:\s|$)")
 
 
 def regular_file(raw: str, label: str) -> Path:

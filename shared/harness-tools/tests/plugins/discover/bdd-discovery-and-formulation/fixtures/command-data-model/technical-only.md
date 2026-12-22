@@ -24,7 +24,7 @@
 | `request_id` | uuid | 不可 | PK、FK | 完了した要求 |
 | `occurred_at` | timestamptz | 不可 |  | 完了した時点 |
 
-### [BDD-CDM-001] 変更と要求を同時に確定する
+### [BDD-ROOM-RESERVATION-001] 変更と要求を同時に確定する
 
 ```gherkin
 Given: 起因する変更が未確定
@@ -60,7 +60,7 @@ Then: 要求の行も同時に増える
 |---|---|
 | （行なし） | |
 
-### [BDD-CDM-002] 完了した要求を記録する
+### [BDD-ROOM-RESERVATION-002] 完了した要求を記録する
 
 ```gherkin
 Given: 起因する変更が確定している

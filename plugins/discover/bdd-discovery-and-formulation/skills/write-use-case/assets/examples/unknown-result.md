@@ -1,12 +1,14 @@
 # 結果が分からない集荷明細を元の番号で確かめる
 
+業務領域ID: `CARRIER-RESPONSE`
+
 ## 目的と達成条件
 
 東倉庫の倉庫担当者は、2026年6月1日分の荷物Cを運送会社Xに引き渡せるか確かめる。元の明細 `M-103` が確定していれば、初回の応答の記録がなくても、この番号で結果を尋ねられる。倉庫担当者が受付または拒否を確認し、続く記録で引渡しの可否を確定できれば達成となる。[明細ごとの引渡しと残りの確認](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#明細ごとの引渡しと残りの確認)・[明細の確定回答を記録する](../../../write-business-knowledge/assets/examples/batch-dispatch.md#明細の確定回答を記録する)
 
 ## 場面
 
-### [BDD-UJ-001] 同じ明細の受付を確かめて引渡しに進める
+### [BDD-CARRIER-RESPONSE-004] 同じ明細の受付を確かめて引渡しに進める
 
 ```gherkin
 Given: 東倉庫の2026年6月1日分を運送会社Xが受領した
@@ -20,7 +22,7 @@ And: 初回の応答は未記録のままである
 And: 翌日分のM-104は未確認のままである
 ```
 
-### [BDD-UJ-002] 別の明細の回答では結果が分からない
+### [BDD-CARRIER-RESPONSE-005] 別の明細の回答では結果が分からない
 
 ```gherkin
 Given: 2026年6月2日、東倉庫の倉庫担当者は前日分のM-103の結果を確認できていない
@@ -28,13 +30,13 @@ And: 運送会社Xへの照会で得られるのはM-101の受付だけである
 When: 倉庫担当者がM-103の結果を照会する
 Then: 倉庫担当者はM-103の結果が不明だと分かる
 And: 倉庫担当者は荷物Cの引渡しを保留する
-  NOTE: Rule: 回答を適用する明細（下記のBDD-BC-002）
+  NOTE: Rule: 回答を適用する明細（下記のBDD-CARRIER-RESPONSE-002）
     Reason: 回答の番号M-101は対象のM-103と一致しない
 ```
 
-[BDD-BC-002](../../../write-business-collaboration/assets/examples/response-identity.md#bdd-bc-002-番号が合わない回答では対象明細の結果は分からない)
+[BDD-CARRIER-RESPONSE-002](../../../write-business-collaboration/assets/examples/response-identity.md#bdd-carrier-response-002-番号が合わない回答では対象明細の結果は分からない)
 
-### [BDD-UJ-003] 同じ予定を再実施しても結果は分からない
+### [BDD-CARRIER-RESPONSE-006] 同じ予定を再実施しても結果は分からない
 
 ```gherkin
 Given: 東倉庫の2026年6月1日分の集荷明細は確定済みである
@@ -43,13 +45,13 @@ When: 倉庫担当者が6月2日16:00に6月1日分の集荷予定を再び実�
 Then: 倉庫担当者は再実施が拒まれたと分かる
 And: M-103は未確認のままだと分かる
 And: 追加の明細は生まれない
-  NOTE: Rule: 同じ集荷予定の実施は一回まで（下記のBDD-BK-003）
+  NOTE: Rule: 同じ集荷予定の実施は一回まで（下記のBDD-PICKUP-DISPATCH-003）
     Reason: 倉庫、運送会社、予定日が明細を確定した予定と同じである
 ```
 
-[BDD-BK-003](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-bk-003-同じ予定は重ねて実施しない)
+[BDD-PICKUP-DISPATCH-003](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-pickup-dispatch-003-同じ予定は重ねて実施しない)
 
-### [BDD-UJ-004] 同じ明細の拒否が分かれば確認を終えられる
+### [BDD-CARRIER-RESPONSE-007] 同じ明細の拒否が分かれば確認を終えられる
 
 ```gherkin
 Given: 2026年6月2日、東倉庫の倉庫担当者は前日分のM-103の受付を記録していない
@@ -67,9 +69,9 @@ And: 倉庫側の記録は拒否済みになる
 
 ## 未達と回復
 
-明細を確定して送る前に止まっても、倉庫担当者は残った `M-103` で結果を照会できる。運送会社が受領した後に応答が消えた場合も同じ番号を使う。確定結果が分からなければ引渡しを保留する。[BDD-BC-004](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-bc-004-送信前に停止しても元の明細を確認の対象にできる)
+明細を確定して送る前に止まっても、倉庫担当者は残った `M-103` で結果を照会できる。運送会社が受領した後に応答が消えた場合も同じ番号を使う。確定結果が分からなければ引渡しを保留する。[BDD-PICKUP-DISPATCH-009](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-pickup-dispatch-009-送信前に停止しても元の明細を確認の対象にできる)
 
-`M-101` の受付を `M-103` に記録するよう求めても、倉庫担当者には記録要求の拒否と理由が返る。荷物Cの引渡しは保留したまま、元の `M-103` で確認を続けられる。[BDD-BK-005](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-bk-005-別明細への回答を使った記録要求を拒む)
+`M-101` の受付を `M-103` に記録するよう求めても、倉庫担当者には記録要求の拒否と理由が返る。荷物Cの引渡しは保留したまま、元の `M-103` で確認を続けられる。[BDD-PICKUP-DISPATCH-005](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-pickup-dispatch-005-別明細への回答を使った記録要求を拒む)
 
 ## 照合・決定待ち
 
