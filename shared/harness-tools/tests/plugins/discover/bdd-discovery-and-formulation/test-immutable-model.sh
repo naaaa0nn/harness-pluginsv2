@@ -35,7 +35,7 @@ edit() { perl -0pi -e "$1" "$work/m/valid.md"; }
 
 fresh; accepts "構造の正例" "$work/m/valid.md"
 fresh; accepts "技術処理単独の資料の正例" "$work/m/technical-only.md"
-fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/`occurred_at`/`effective_at`/g; s/(\| `effective_at` \| timestamptz \| 不可 \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz | 不可 |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
+fresh; edit 's/^<!-- 保存規約: 基底イベント -->\n//m; s/reservation_base_events/reservation_history/g; s/\boccurred_at\b/effective_at/g; s/(\| `effective_at` \| timestamptz \| 不可 \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz | 不可 |  | 記録した時点 |/'; accepts "規約を選ばない資料は独自の表名と二時点を使える" "$work/m/valid.md"
 edit 's/\| 保存表現 \|/| 保存の形 |/'; rejects "規約を選ばない資料も分類表の形を検査する" "分類表が0個ある" "$work/m/valid.md"
 fresh; accepts "持ち主を参照する資料との組の正例" "$work/m/valid.md" "$work/m/reader.md"
 fresh; accepts "条件付きNULL・状態・削除フラグを含むだけでは拒まない" "$work/m/conditional-null.md"
@@ -127,6 +127,31 @@ fresh; edit_null 's/値：`active`（有効）、`completed`（完了）/値：a
 fresh; edit_null 's/\*\*completed\*\*/**done**/'; rejects "並べた値に無い BDD の値を拒否" "取りうる値に無い値がある: done" "$work/m/conditional-null.md"
 fresh; edit_null 's/\| S-1 \| active \| ― \| false \|/| S-1 | active | ― | ― |/'; rejects "NULL を許さない列の ― を拒否" "NULL を許さない列に「―」がある" "$work/m/conditional-null.md"
 fresh; edit_null 's/値：`active`（有効）、`completed`（完了）/値：`active`、`completed`/'; accepts "業務の言葉を添えない値の並びも読む" "$work/m/conditional-null.md"
+# BDD の節: 読めない BDD を黙って飛ばさない
+edit_tech() { perl -0pi -e "$1" "$work/m/technical-only.md"; }
+fresh; edit_tech 's/^### \[BDD-CDM-00(\d)\] /### 永続化シナリオ$1　/mg'; rejects "BDD の節の型で読めない見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
+fresh; edit_tech 's/^### \[BDD-CDM-001\] /### BDD-CDM-001 /m'; rejects "角括弧の無い BDD の見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
+fresh; edit_tech 's/\n### \[BDD-CDM-001\].*//s'; rejects "BDD が一件も無い資料を拒否" "BDD の節に BDD が一件も無い" "$work/m/technical-only.md"
+fresh; edit_tech 's/^## BDD\n\n//m'; rejects "BDD の節の無い資料を拒否" "BDD の節（見出し『## BDD』）が0個ある" "$work/m/technical-only.md"
+fresh; edit_tech 's/^(### \[BDD-CDM-002\])/## BDD\n\n$1/m'; rejects "BDD の節が二つある資料を拒否" "BDD の節（見出し『## BDD』）が2個ある" "$work/m/technical-only.md"
+fresh; edit_tech 's/^(\*\*Before\*\*)/#### データの状態\n\n$1/mg'; accepts "BDD の中の第4レベルの見出しは BDD として読まない" "$work/m/technical-only.md"
+# ER 図: 描画の調整だけを持つ前置きと行を許し、ER 図そのものは検査する
+fresh; edit_er 's/```mermaid\nerDiagram/```mermaid\n---\ntitle: 入室\nconfig:\n  theme: neutral\n---\nerDiagram/'; accepts "front matter のある ER 図を通す" "$work/m/er.md"
+fresh; edit_er 's/```mermaid\nerDiagram/```mermaid\n---\nconfig:\n  theme: neutral\n---\nerDiagram/; s/\n        bigint current_version [^\n]*//'; rejects "front matter のある ER 図も列を省けば拒否" "ER 図に無い列がある" "$work/m/er.md"
+fresh; edit_er 's/```mermaid\nerDiagram/```mermaid\n%%{init: {"theme": "neutral"}}%%\nerDiagram/; s/\n        bigint current_version [^\n]*//'; rejects "%% の指示を前に置いた ER 図も検査する" "ER 図に無い列がある" "$work/m/er.md"
+fresh; edit_er 's/```mermaid\nerDiagram/```mermaid\n---\nconfig:\n  theme: neutral\nerDiagram/'; rejects "閉じていない front matter の ER 図を拒否" "ER 図の前置きを読めない" "$work/m/er.md"
+fresh; edit_er 's/(\nerDiagram\n)/$1    accTitle: 入室と予約\n    accDescr: 入室は予約を一つ指す\n    accDescr {\n        起きたことを\n        一件以上持つ\n    }\n    direction LR\n    classDef owned fill:#eef\n    class entries,entry_base_events owned\n    style reservations fill:#eee\n/'; accepts "アクセシビリティと描画の調整の行を許す" "$work/m/er.md"
+fresh; edit_er 's/(\nerDiagram\n)/$1    class entries,rooms owned\n/'; rejects "表に無い実体を class で描く ER 図を拒否" "ER 図の実体が分類表にも参照の表にも無い" "$work/m/er.md"
+fresh; edit_er 's/(\n```\n\n## 定義)/\n    accDescr {\n        閉じない説明$1/'; rejects "閉じていない accDescr の ER 図を拒否" "accDescr の「{」が閉じていない" "$work/m/er.md"
+# 画像のリンク先: CommonMark の書き方で読む
+fresh; edit 's/\(valid\.assets\/model\.drawio\.svg\)/(<valid.assets\/model.drawio.svg>)/'; accepts "山括弧のリンク先の図を通す" "$work/m/valid.md"
+fresh; cp "$work/m/valid.assets/model.drawio.svg" "$work/m/valid.assets/model with space.drawio.svg"; edit 's/\(valid\.assets\/model\.drawio\.svg\)/(<valid.assets\/model with space.drawio.svg>)/'; accepts "空白を含む山括弧のリンク先の図を通す" "$work/m/valid.md"
+fresh; edit 's/\(valid\.assets\/model\.drawio\.svg\)/(<valid.assets\/no such.drawio.svg>)/'; rejects "空白を含む山括弧のリンク先が無ければ拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
+fresh; cp "$work/m/valid.assets/model.drawio.svg" "$work/m/valid.assets/model with space.drawio.svg"; edit 's/\(valid\.assets\/model\.drawio\.svg\)/(valid.assets\/model%20with%20space.drawio.svg)/'; accepts "パーセント符号化したリンク先の図を通す" "$work/m/valid.md"
+fresh; edit 's/\(valid\.assets\/model\.drawio\.svg\)/(valid.assets\/missing.drawio.svg "題")/'; rejects "題を付けたリンク先が無ければ拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
+# 保存表現: 記録期間の履歴
+fresh; edit 's/\| 業務 \| `reservations` \| 現在状態 \|/| 業務 | `reservations` | 記録期間履歴 |/'; accepts "記録期間履歴の保存表現を通す" "$work/m/valid.md"
+fresh; edit 's/\| 業務 \| `reservations` \| 現在状態 \|/| 業務 | `reservations` | 記録履歴 |/'; rejects "許可値でない保存表現を拒否し、許可値を示す" "現在状態・有効期間履歴・記録期間履歴・イベント列・派生" "$work/m/valid.md"
 python3 "$checker" check >/dev/null 2>&1; [ $? -eq 2 ] && pass "引数の無い呼び出しは exit 2" || fail "引数の無い呼び出しの終了code"
 python3 "$checker" check "$work/none.md" >/dev/null 2>&1; [ $? -eq 2 ] && pass "読めない資料は exit 2" || fail "読めない資料の終了code"
 

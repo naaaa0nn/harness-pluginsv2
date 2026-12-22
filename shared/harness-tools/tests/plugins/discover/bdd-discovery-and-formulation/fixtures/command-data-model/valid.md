@@ -90,3 +90,29 @@
 | `occurred_at` | timestamptz | 不可 |  | 終えた時点 |
 
 ## BDD
+
+### [BDD-CDM-001] 取消を知らせる要求を確定する
+
+```gherkin
+Given: 予約R-1の取消が基底イベントE-1として確定している
+When: 取消の確定に続いて通知の要求が確定する
+Then: 要求Q-1が基底イベントE-1を起因として増える
+```
+
+#### データの状態
+
+**Before**
+
+**`cancel_notice_requested_events`**
+
+| request_id | source_event_id | occurred_at |
+|---|---|---|
+| （行なし） | | |
+
+**After**
+
+**`cancel_notice_requested_events`**
+
+| request_id | source_event_id | occurred_at |
+|---|---|---|
+| **Q-1** | **E-1** | **2026年10月1日 10:00** |

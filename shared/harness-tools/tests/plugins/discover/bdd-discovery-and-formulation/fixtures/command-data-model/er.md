@@ -71,3 +71,31 @@ erDiagram
 | `event_type` | text | 不可 |  | 種類 |
 | `version` | bigint | 不可 |  | 入室の中の順序 |
 | `occurred_at` | timestamptz | 不可 |  | 起きた時点 |
+
+## BDD
+
+### [BDD-CDM-001] 入室の出来事を足す
+
+```gherkin
+Given: 入室N-1が確定している
+When: 入室N-1に出来事が起きる
+Then: 入室N-1の出来事E-1が増える
+```
+
+#### データの状態
+
+**Before**
+
+**`entry_base_events`**
+
+| event_id | entry_id | event_type | version | occurred_at |
+|---|---|---|---|---|
+| （行なし） | | | | |
+
+**After**
+
+**`entry_base_events`**
+
+| event_id | entry_id | event_type | version | occurred_at |
+|---|---|---|---|---|
+| **E-1** | **N-1** | **entered** | **1** | **2026年10月1日 10:00** |
