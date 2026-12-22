@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     bdd_key,
+    declared_domains,
     document_bdd_counts,
     heading_pattern,
     local_reference,
@@ -23,7 +24,7 @@ from bdd_format import (
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
-SCENARIO_HEADING = heading_pattern("BK", 2)
+SCENARIO_HEADING = heading_pattern(2)
 INVARIANT_ID = re.compile(r"^#{1,6}\s+状態不変条件([0-9]+)(?=\s|$)")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
@@ -38,7 +39,7 @@ class Problem:
         return json.dumps(self.__dict__, ensure_ascii=False)
 
 
-def check_scenarios(path, prose, fences, problems):
+def check_scenarios(path, prose, fences, domains, problems):
     numbers = {}
     owned_blocks = set()
     for number, heading, _, blocks in scenarios(prose, fences):
@@ -46,16 +47,16 @@ def check_scenarios(path, prose, fences, problems):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            problems.append(Problem(where, "業務シナリオの見出しが BDD-BK の ID を持っていない",
-                                    "## [BDD-BK-<3桁以上の番号>] <業務結果> と書く"))
-        elif issue := number_problem(match[1], numbers, number + 1, "BK", "業務シナリオ"):
-            problems.append(Problem(where, issue, "番号は1以上、3桁以上にし、資料の中で一意にする"))
+            problems.append(Problem(where, "業務シナリオの見出しが BDD-<業務領域>-<番号> の ID を持っていない",
+                                    "## [BDD-<業務領域>-<3桁以上の番号>] <業務結果> と書く"))
+        elif issue := number_problem(match[1], numbers, number + 1, "業務シナリオ", domains=domains):
+            problems.append(Problem(where, issue, "宣言した業務領域ID を使い、番号は1以上、3桁以上で、領域の中で一意にする"))
         if issue := scenario_step_problem(blocks):
             problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
     for number, language, body in fences:
         if language == "gherkin" and id(body) not in owned_blocks:
             problems.append(Problem(f"{path}.line[{number + 1}]", "Gherkin ブロックに対応する BDD ID が無い",
-                                    "ブロックの上のシナリオに BDD-BK の ID を付ける"))
+                                    "ブロックの上のシナリオに BDD-<業務領域>-<番号> の ID を付ける"))
 
 
 def check_invariant_numbers(path, prose, problems):
@@ -103,9 +104,10 @@ def check_links(path, prose, problems, unverified, sources):
 
 
 def check_document(path, text, problems, unverified, sources):
+    domains = declared_domains(path, text)
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    check_scenarios(path, prose, fences, problems)
+    check_scenarios(path, prose, fences, domains, problems)
     check_invariant_numbers(path, prose, problems)
     check_links(path, prose, problems, unverified, sources)
 

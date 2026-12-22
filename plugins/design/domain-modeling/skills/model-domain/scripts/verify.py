@@ -23,8 +23,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from source import bdd_ids, markdown_lines, regular_file  # noqa: E402
 
-BDD_REF = re.compile(r"BDD-((?:[A-Z]+-)?)([0-9]{3,})(?![A-Za-z0-9-])"
-                     r"(?:〜(?:(BDD-(?:[A-Z]+-)?)?([0-9]{3,})(?![A-Za-z0-9-]))?)?")
+BDD_REF = re.compile(r"BDD-((?:[A-Z]+-)*)([0-9]{3,})(?![A-Za-z0-9-])"
+                     r"(?:〜(?:(BDD-(?:[A-Z]+-)*)?([0-9]{3,})(?![A-Za-z0-9-]))?)?")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 RELATION_KINDS = {"参照", "依存", "構成", "集約", "継承", "実現", "関連"}
 

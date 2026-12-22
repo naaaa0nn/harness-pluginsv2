@@ -1,12 +1,14 @@
 # 応募受付から研究助成の審査へ案件を渡す約束
 
+業務領域ID: `RESEARCH-GRANT-SELECTION`
+
 ## 守る結果
 
 申請者は、自分の申請が応募条件で拒まれたか、審査で見送られたかを区別できる。審査の結論で受付の判定まで置き換えると、申請者はどの判断について説明を求めればよいか分からなくなる。
 
 ## 責任の境界
 
-事務局の受付担当者は、提出時点の会員資格と計画書の有無に基づき、申請を審査に回すかを決める。選考委員は、審査に回った申請の採否と評価理由を決める。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#申請を審査に回す)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)、[BDD-BK-004](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
+事務局の受付担当者は、提出時点の会員資格と計画書の有無に基づき、申請を審査に回すかを決める。選考委員は、審査に回った申請の採否と評価理由を決める。[申請を審査に回す](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#申請を審査に回す)、[BDD-RESEARCH-GRANT-SELECTION-002](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)、[BDD-RESEARCH-GRANT-SELECTION-004](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 約束
 
@@ -30,7 +32,7 @@ flowchart TB
     class Rejected failed
 ```
 
-## [BDD-BC-001] 審査待ちになった申請は選考委員が見送れる
+## [BDD-RESEARCH-GRANT-SELECTION-005] 審査待ちになった申請は選考委員が見送れる
 
 ```gherkin
 Given: 林の申請R-8には計画書がある
@@ -43,7 +45,7 @@ And: 岸は同じR-8の結果を事務局に示せる
 And: 三浦が審査に回した受付結果は保たれる
 ```
 
-## [BDD-BC-002] 受付保留中の申請は選考委員が見送りを確定できない
+## [BDD-RESEARCH-GRANT-SELECTION-006] 受付保留中の申請は選考委員が見送りを確定できない
 
 ```gherkin
 Given: 林の申請R-8には計画書がある
@@ -57,7 +59,7 @@ And: 受付は保留のままである
     Reason: 受付が保留されており、R-8は審査待ちになっていない
 ```
 
-## [BDD-BC-003] 確定した採択と評価理由を同じ申請番号で説明に使える
+## [BDD-RESEARCH-GRANT-SELECTION-007] 確定した採択と評価理由を同じ申請番号で説明に使える
 
 ```gherkin
 Given: 林の申請R-8は審査待ちとなった

@@ -11,7 +11,7 @@ func TestMarkOverdue_Execute(t *testing.T) {
 		description string
 	}{
 		{
-			id:   "BDD-BK-004",
+			id:   "BDD-LENDING-004",
 			name: "延滞になった貸出の通知の要求が延滞と同時に記録される",
 			description: `Given: 貸出 L-0001 は貸出中である
   And: 貸出 L-0001 の返却期限は2026年10月15日である

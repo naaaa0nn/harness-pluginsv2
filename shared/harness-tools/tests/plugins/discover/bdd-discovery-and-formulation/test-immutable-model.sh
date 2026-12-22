@@ -85,14 +85,14 @@ fresh; perl -0pi -e 's/reservation_base_events/room_base_events/g' "$work/m/deri
 fresh; edit 's/(\| 業務 \| `reservations` [^\n]*\n)/$1| 技術 | `external_accounts` | 現在状態 | 認証の識別子を失うと利用を続けられない（品質要求） |\n/; s/(### `reservations`)/### `external_accounts`（外部の認証とのひも付け）\n\nひも付け。\n\n| 列 | 型 | NULL | キー | 意味 |\n|---|---|---|---|---|\n| `external_subject` | text | 不可 | PK | 外部の認証の識別子 |\n| `user_id` | uuid | 不可 |  | 利用者 |\n\n$1/'; accepts "技術のリソースは status と current_version を求めない" "$work/m/valid.md"
 fresh; perl -0pi -e 's/(\| 業務 \| `entries`[^\n]*\n)/$1| 業務 | `reservations` | 現在状態 | 入室の業務知識 |\n/; s/\n\| `reservations` \| `reservation_id`、`status` \|[^\n]*//; s/^(### `entries`)/### `reservations`（予約）\n\n予約。\n\n| 列 | 型 | NULL | キー | 意味 |\n|---|---|---|---|---|\n| `reservation_id` | uuid | 不可 | PK | 予約 |\n\n$1/m' "$work/m/reader.md"
 rejects "残りの引数の資料も同じテーブルを分類していれば判定する資料で拒否" "同じテーブルをほかの資料も分類している" "$work/m/valid.md" "$work/m/reader.md"
-for invalid in BDD-BK-001 BDD-001 BDD-CDM-01; do
-  fresh; perl -0pi -e "s/BDD-CDM-001/$invalid/" "$work/m/technical-only.md"
+for invalid in BDD-CDM-001 BDD-ROOM-RESERVATION-CDM-001 BDD-001 BDD-ROOM-RESERVATION-01; do
+  fresh; perl -0pi -e "s/BDD-ROOM-RESERVATION-001/$invalid/" "$work/m/technical-only.md"
   rejects "永続化の見出しで $invalid を拒否" "BDD の見出しが" "$work/m/technical-only.md"
 done
 fresh; perl -0pi -e 's/\z/
-### [BDD-CDM-001] 重複した見出し
+### [BDD-ROOM-RESERVATION-001] 重複した見出し
 /' "$work/m/technical-only.md"
-rejects "永続化の重複 ID を拒否" "BDD-CDM-001 が資料の中で重複している" "$work/m/technical-only.md"
+rejects "永続化の重複 ID を拒否" "BDD-ROOM-RESERVATION-001 が資料の中で重複している" "$work/m/technical-only.md"
 
 fresh; perl -0pi -e 's/\(valid\.md\)/(missing.md)/; s/`reservation_id`、`status`/未定/; s/\n\| `reservations` \| `entries` [^\n]*//' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
@@ -129,11 +129,11 @@ fresh; edit_null 's/\| S-1 \| active \| ― \| false \|/| S-1 | active | ― | �
 fresh; edit_null 's/値：`active`（有効）、`completed`（完了）/値：`active`、`completed`/'; accepts "業務の言葉を添えない値の並びも読む" "$work/m/conditional-null.md"
 # BDD の節: 読めない BDD を黙って飛ばさない
 edit_tech() { perl -0pi -e "$1" "$work/m/technical-only.md"; }
-fresh; edit_tech 's/^### \[BDD-CDM-00(\d)\] /### 永続化シナリオ$1　/mg'; rejects "BDD の節の型で読めない見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
-fresh; edit_tech 's/^### \[BDD-CDM-001\] /### BDD-CDM-001 /m'; rejects "角括弧の無い BDD の見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
-fresh; edit_tech 's/\n### \[BDD-CDM-001\].*//s'; rejects "BDD が一件も無い資料を拒否" "BDD の節に BDD が一件も無い" "$work/m/technical-only.md"
+fresh; edit_tech 's/^### \[BDD-ROOM-RESERVATION-00(\d)\] /### 永続化シナリオ$1　/mg'; rejects "BDD の節の型で読めない見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
+fresh; edit_tech 's/^### \[BDD-ROOM-RESERVATION-001\] /### BDD-CDM-001 /m'; rejects "角括弧の無い BDD の見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
+fresh; edit_tech 's/\n### \[BDD-ROOM-RESERVATION-001\].*//s'; rejects "BDD が一件も無い資料を拒否" "BDD の節に BDD が一件も無い" "$work/m/technical-only.md"
 fresh; edit_tech 's/^## BDD\n\n//m'; rejects "BDD の節の無い資料を拒否" "BDD の節（見出し『## BDD』）が0個ある" "$work/m/technical-only.md"
-fresh; edit_tech 's/^(### \[BDD-CDM-002\])/## BDD\n\n$1/m'; rejects "BDD の節が二つある資料を拒否" "BDD の節（見出し『## BDD』）が2個ある" "$work/m/technical-only.md"
+fresh; edit_tech 's/^(### \[BDD-ROOM-RESERVATION-002\])/## BDD\n\n$1/m'; rejects "BDD の節が二つある資料を拒否" "BDD の節（見出し『## BDD』）が2個ある" "$work/m/technical-only.md"
 fresh; edit_tech 's/^(\*\*Before\*\*)/#### データの状態\n\n$1/mg'; accepts "BDD の中の第4レベルの見出しは BDD として読まない" "$work/m/technical-only.md"
 # ER 図: 描画の調整だけを持つ前置きと行を許し、ER 図そのものは検査する
 fresh; edit_er 's/```mermaid\nerDiagram/```mermaid\n---\ntitle: 入室\nconfig:\n  theme: neutral\n---\nerDiagram/'; accepts "front matter のある ER 図を通す" "$work/m/er.md"

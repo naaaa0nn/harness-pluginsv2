@@ -74,7 +74,7 @@ erDiagram
 
 ## BDD
 
-### [BDD-CDM-001] 入室の出来事を足す
+### [BDD-ROOM-RESERVATION-004] 入室の出来事を足す
 
 ```gherkin
 Given: 入室N-1が確定している

@@ -1,5 +1,7 @@
 # お知らせ通知をオフにして、必要なときに自分で読む
 
+業務領域ID: `NOTICE-SETTING`
+
 ## 目的と達成条件
 
 通知を受け取る利用者は、今後の通知の判断に使う自分の設定をオフにする。設定の対象と指定値を特定できれば始められる。利用者本人が、指定が受け付けられ、現在有効な値がオフだと確かめた時点で目的を果たす。実際にお知らせが配信されるまで待つ必要はない。
@@ -8,9 +10,9 @@
 
 ## 場面
 
-設定の受付が値を受け付けた時点で有効になる。オンから切り替える場合も、すでにオフの場合も、一回の指定で結果を確かめられる。[BDD-BK-001](../../../write-business-knowledge/assets/examples/simple-setting.md)、[BDD-BK-002](../../../write-business-knowledge/assets/examples/simple-setting.md)
+設定の受付が値を受け付けた時点で有効になる。オンから切り替える場合も、すでにオフの場合も、一回の指定で結果を確かめられる。[BDD-NOTICE-SETTING-001](../../../write-business-knowledge/assets/examples/simple-setting.md)、[BDD-NOTICE-SETTING-002](../../../write-business-knowledge/assets/examples/simple-setting.md)
 
-### [BDD-UJ-001] 切り替えた場で有効な値を確かめる
+### [BDD-NOTICE-SETTING-005] 切り替えた場で有効な値を確かめる
 
 ```gherkin
 Given: 6月1日10時の直前に佐藤は利用資格がある
@@ -23,7 +25,7 @@ And: 佐藤の有効な値はその時点からオフだと確かめられる
 And: 鈴木の設定はオンのままである
 ```
 
-### [BDD-UJ-002] すでにオフでも指定を受け付けた結果が分かる
+### [BDD-NOTICE-SETTING-006] すでにオフでも指定を受け付けた結果が分かる
 
 ```gherkin
 Given: 6月1日10時の直前に佐藤は利用資格がある
@@ -38,7 +40,7 @@ And: 鈴木の設定はオンのままである
 
 通知をオフにした後の閲覧では、閲覧時点の所属で読めるお知らせが決まる。
 
-### [BDD-UJ-003] 通知をオフにしていても異動後の部署宛てのお知らせを読める
+### [BDD-NOTICE-SETTING-007] 通知をオフにしていても異動後の部署宛てのお知らせを読める
 
 ```gherkin
 Given: 佐藤は6月1日に通知をオフにした
@@ -53,7 +55,7 @@ Then: 佐藤はBだけを読める
 And: 佐藤の通知設定はオフのままである
 ```
 
-閲覧が切り替わる条件は[閲覧の業務知識の BDD-BK-002](../../../write-business-knowledge/assets/examples/read-centered.md)、通知設定との関係は[業務連携の BDD-BC-001](../../../write-business-collaboration/assets/examples/read-without-transfer.md)に従う。
+閲覧が切り替わる条件は[閲覧の業務知識の BDD-NOTICE-VIEWING-002](../../../write-business-knowledge/assets/examples/read-centered.md)、通知設定との関係は[業務連携の BDD-NOTICE-VIEWING-006](../../../write-business-collaboration/assets/examples/read-without-transfer.md)に従う。
 
 ## 未達と回復
 

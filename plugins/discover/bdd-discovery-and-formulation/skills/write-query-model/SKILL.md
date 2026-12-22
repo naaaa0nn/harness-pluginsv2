@@ -13,7 +13,7 @@ description: 状態を変えないクエリの取得仕様と読み取り元を�
 
 ## 取得結果と読み取り元の書式
 
-[テンプレート](assets/templates/query-data-model.md)を使う。BDD の ID は `BDD-QDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
+[テンプレート](assets/templates/query-data-model.md)を使う。BDD の ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
 
 ## 見本
 

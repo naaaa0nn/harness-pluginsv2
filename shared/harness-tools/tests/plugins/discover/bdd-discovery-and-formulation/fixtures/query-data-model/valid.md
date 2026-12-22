@@ -12,15 +12,15 @@
 
 | 読み取りの根拠 | この資料のBDD |
 |---|---|
-| [指定日の予約](calculation.md#指定日の予約) | BDD-QDM-001 |
-| [予約の確認](journey.md#予約の確認) | BDD-QDM-002 |
+| [指定日の予約](calculation.md#指定日の予約) | BDD-ROOM-RESERVATION-001 |
+| [予約の確認](journey.md#予約の確認) | BDD-ROOM-RESERVATION-002 |
 | [担当者の確認](journey.md#担当者の確認) | 対象外 |
 
 担当者の確認はデータを読まない。
 
 ## BDD
 
-### [BDD-QDM-001] その日の予約だけが会議室の順に並ぶ
+### [BDD-ROOM-RESERVATION-001] その日の予約だけが会議室の順に並ぶ
 
 ```gherkin
 Given: 2026年10月1日の予約が二件ある
@@ -46,7 +46,7 @@ Then: 10月1日の二件が会議室の順に返る
 | A | R-2 |
 | B | R-1 |
 
-### [BDD-QDM-002] 予約の無い日は何も返らない
+### [BDD-ROOM-RESERVATION-002] 予約の無い日は何も返らない
 
 ```gherkin
 Given: 2026年10月3日の予約は無い

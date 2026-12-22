@@ -19,7 +19,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 [テンプレート](assets/templates/command-data-model.md)を使う。保存表現は[保存表現を選ぶ](references/storage-representations.md)に従い、業務の有効期間とシステムの記録期間を取り違えない。列の型は使う RDB の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD は固定の `## BDD` の節に一件以上置き、ID は `BDD-CDM` の種別を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。BDD は、制約と重なりの表の各行を、成立・拒否・境界・中断・再送・重なりにわたって網羅する。
+BDD は固定の `## BDD` の節に一件以上置き、ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。BDD は、制約と重なりの表の各行を、成立・拒否・境界・中断・再送・重なりにわたって網羅する。
 
 拒むときは理由、保つもの、利用者に示す事実を書き、文面は[公開の契約に任せる](../../internal/knowledge/SKILL.md#拒否の文面は公開の契約が持つ)。ロック、分離レベル、トランザクション、索引、型の長さや精度は物理設計が持つので書かず、物理設計への申し送りには守る結果を記す。「版」の意味の語は「バージョン」と書く。
 

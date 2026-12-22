@@ -1,5 +1,7 @@
 # 部署宛てのお知らせに用いる過去の所属の照会
 
+業務領域ID: `DEPARTMENT-TRANSFER`
+
 配布担当者は、当時使えた所属でお知らせの宛先に社員を含めた理由を説明し、訂正後の同じ時点の所属も確かめられる。[所属異動の業務知識](../../../write-business-knowledge/assets/examples/retrospective-correction.md)
 
 ## 取得仕様
@@ -24,11 +26,11 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-QDM-001 |
-| [BDD-BK-003](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-QDM-002 |
-| [BDD-BC-001](../../../write-business-collaboration/assets/examples/correction-after-handoff.md) | BDD-QDM-001 |
-| [BDD-BC-002](../../../write-business-collaboration/assets/examples/correction-after-handoff.md) | BDD-QDM-002 |
-| [配布を説明できる保存の保証](../../../write-persistence/assets/examples/effective-and-recorded-time.md#業務制約-説明期間にある配布の所属を復元できる) | BDD-QDM-001、BDD-QDM-002 |
+| [BDD-DEPARTMENT-TRANSFER-002](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-DEPARTMENT-TRANSFER-009 |
+| [BDD-DEPARTMENT-TRANSFER-003](../../../write-business-knowledge/assets/examples/retrospective-correction.md) | BDD-DEPARTMENT-TRANSFER-010 |
+| [BDD-DEPARTMENT-TRANSFER-004](../../../write-business-collaboration/assets/examples/correction-after-handoff.md) | BDD-DEPARTMENT-TRANSFER-009 |
+| [BDD-DEPARTMENT-TRANSFER-005](../../../write-business-collaboration/assets/examples/correction-after-handoff.md) | BDD-DEPARTMENT-TRANSFER-010 |
+| [配布を説明できる保存の保証](../../../write-persistence/assets/examples/effective-and-recorded-time.md#業務制約-説明期間にある配布の所属を復元できる) | BDD-DEPARTMENT-TRANSFER-009、BDD-DEPARTMENT-TRANSFER-010 |
 
 ## 照合・決定待ち
 
@@ -44,7 +46,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 配布担当が当時知っていた所属を返す
+### [BDD-DEPARTMENT-TRANSFER-009] 配布担当が当時知っていた所属を返す
 
 ```gherkin
 Given: 2026年7月2日 09:00、配布担当者が総務部宛てのお知らせAを佐藤に配布した。
@@ -79,7 +81,7 @@ And: 配布担当者はAの宛先に佐藤を含めた根拠を確認できる�
 | --- |
 | 総務部 |
 
-### [BDD-QDM-002] 訂正後の知識で同じ対象時点を答える
+### [BDD-DEPARTMENT-TRANSFER-010] 訂正後の知識で同じ対象時点を答える
 
 ```gherkin
 Given: 2026年7月2日 09:00、配布担当者が総務部宛てのお知らせAを佐藤に配布した。

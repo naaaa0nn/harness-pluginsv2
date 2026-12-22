@@ -1,12 +1,14 @@
 # フォーム定義が更新されても開始時の版で回答を続ける約束
 
+業務領域ID: `APPLICATION-FORM-DEFINITION`
+
 ## 守る結果
 
 申込者は、回答を始めたときに提示された設問の並びと分岐で最後まで回答できる。途中で新しい版に切り替えると、すでに選んだ答えの分岐先が変わりうる。
 
 ## 責任の境界
 
-フォーム定義の業務は、管理者が保存した原稿から版を成立させ、成立済みの版の内容を保つ。申込の業務は、回答を始めた版を特定し、その回答が終わるまでその版を使う。[フォーム定義を保存する](../../../write-business-knowledge/assets/examples/definition.md#変更--誰が値をどう変えられるか)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/definition.md)
+フォーム定義の業務は、管理者が保存した原稿から版を成立させ、成立済みの版の内容を保つ。申込の業務は、回答を始めた版を特定し、その回答が終わるまでその版を使う。[フォーム定義を保存する](../../../write-business-knowledge/assets/examples/definition.md#変更--誰が値をどう変えられるか)、[BDD-APPLICATION-FORM-DEFINITION-001](../../../write-business-knowledge/assets/examples/definition.md)
 
 ## 約束
 
@@ -14,7 +16,7 @@
 
 申込の業務は、回答開始時に選んだ版の設問と分岐を、以後の回答にも用いる。フォーム定義の業務は開始時に渡した版の内容を保つ。申込の業務は中断後も同じ回答の開始版と続きの設問を確認できる場合、その版と設問を使う。回答を開始した版の分岐先と、別の版で同じ番号の設問は区別する。
 
-## [BDD-BC-001] 更新前から回答していれば、更新前の分岐を使う
+## [BDD-APPLICATION-FORM-DEFINITION-004] 更新前から回答していれば、更新前の分岐を使う
 
 ```gherkin
 Given: 6月1日10時に林はF-1の版2で回答ANS-7を始めた
@@ -28,7 +30,7 @@ Then: 林は版2の設問3へ進める
 And: ANS-7の開始版は版2のままである
 ```
 
-## [BDD-BC-002] 新版で回答を始めた場合は新版の分岐を使う
+## [BDD-APPLICATION-FORM-DEFINITION-005] 新版で回答を始めた場合は新版の分岐を使う
 
 ```gherkin
 Given: F-1の版2では設問2の「はい」は設問3へ進む

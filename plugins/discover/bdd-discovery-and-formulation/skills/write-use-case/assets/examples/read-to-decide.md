@@ -1,14 +1,16 @@
 # 返す本があるか確かめる
 
+業務領域ID: `LIBRARY-LOAN`
+
 ## 目的と達成条件
 
 図書館の利用者は、返却の準備に先立って、いま返す必要がある本を確かめる。利用者番号で本人を特定できれば始められる。本の番号と返却期限、または返す本が0件だと分かれば、持参する本があるかを判断できる。
 
 ## 場面
 
-返却期限を過ぎても返却の義務は続く。窓口が返却を受けた貸出は返す対象から外れる。借り直した場合は新しい貸出として扱う。[BDD-BK-004](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)[BDD-BK-002](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)、[BDD-BK-001](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)
+返却期限を過ぎても返却の義務は続く。窓口が返却を受けた貸出は返す対象から外れる。借り直した場合は新しい貸出として扱う。[BDD-LIBRARY-LOAN-004](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)[BDD-LIBRARY-LOAN-002](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)、[BDD-LIBRARY-LOAN-001](../../../write-business-knowledge/assets/examples/entity-lifecycle.md)
 
-### [BDD-UJ-001] 延滞している本も持参する必要があると分かる
+### [BDD-LIBRARY-LOAN-008] 延滞している本も持参する必要があると分かる
 
 ```gherkin
 Given: 2026年6月16日10時に、田中の貸出は本B-17のL-101だけである
@@ -21,7 +23,7 @@ And: 田中はB-17を持参する必要があると分かる
 And: 貸出L-101は延滞のままである
 ```
 
-### [BDD-UJ-002] 0件の結果で持参する本はないと分かる
+### [BDD-LIBRARY-LOAN-009] 0件の結果で持参する本はないと分かる
 
 ```gherkin
 Given: 2026年6月16日10時に、田中が借りた本B-17は前日に返却済みである
@@ -32,7 +34,7 @@ And: 田中は返却のために持参する本はないと判断できる
 And: 貸出L-101は返却済みのままである
 ```
 
-### [BDD-UJ-003] 前の返却は借り直した本を一覧から消さない
+### [BDD-LIBRARY-LOAN-010] 前の返却は借り直した本を一覧から消さない
 
 ```gherkin
 Given: 田中は2026年6月15日10時にB-17の貸出L-101を返した
@@ -44,7 +46,7 @@ And: L-101は返却済みのままである
 And: L-102は貸出中のままである
 ```
 
-### [BDD-UJ-004] 借り直した本も返すと一覧から消える
+### [BDD-LIBRARY-LOAN-011] 借り直した本も返すと一覧から消える
 
 ```gherkin
 Given: 田中は6月20日に借り直したB-17の貸出L-102を、2026年6月21日10時に窓口へ返した

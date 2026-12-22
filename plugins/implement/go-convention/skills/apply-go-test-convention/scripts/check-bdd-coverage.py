@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Go のケース表と Markdown の BDD の対応を照合する。
 
-資料の第2・第3レベルの ATX 見出しは [BDD-<種別>-<3桁以上の番号>] 見出し
+資料の第2・第3レベルの ATX 見出しは [BDD-<業務領域>-<3桁以上の番号>] 見出し
 または [BDD-<3桁以上の番号>] 見出しとし、本文は同じ節の gherkin フェンスに置く。
 ケースの id、name、description はそれぞれ ID、見出し本文、フェンス内の文字列と照合する。
 各 ID は、宣言した資料のケース表かファイル末尾の理由付き列挙にちょうど一度現れる。
@@ -22,7 +22,7 @@ from dataclasses import dataclass
 sys.dont_write_bytecode = True
 from go_test_cases import read_test_files, test_files
 
-BDD_ID = r"BDD-(?:[A-Z]+-)?[0-9]{3,}"
+BDD_ID = r"BDD-(?:[A-Z]+-)*[0-9]{3,}"
 ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
 BDD_HEADING_CANDIDATE_RE = re.compile(r"^\[BDD(?=[^A-Za-z]|[A-Z]+-[0-9]|$)")
 BDD_HEADING_RE = re.compile(rf"^\[({BDD_ID})\][ \t]+(\S.*)$")
@@ -232,7 +232,7 @@ def main(argv: list[str]) -> int:
         claims.extend((f"{name}:{n}（列挙）", bdd_id, None) for n, bdd_id in listed)
         for where, bdd_id, case in claims:
             if not ID_VALUE_RE.fullmatch(bdd_id):
-                problems.append(f"{where}: {bdd_id} は BDD-<種別>-<3桁以上の番号> または BDD-<3桁以上の番号> の形でない")
+                problems.append(f"{where}: {bdd_id} は BDD-<業務領域>-<3桁以上の番号> または BDD-<3桁以上の番号> の形でない")
                 continue
             scenario = docs[key].get(bdd_id)
             if scenario is None:

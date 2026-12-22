@@ -1,5 +1,7 @@
 # 研究助成の選考結果の照会
 
+業務領域ID: `RESEARCH-GRANT-SELECTION`
+
 事務局は募集回ごとに確定した採否を照合し、途中で新しい採否が確定しても、一回の点検で対象を飛ばさない。本人に説明する場面では、事務局は対象の申請の結果と理由を一組で確認する。[助成選考の業務知識](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md)
 
 ## 取得仕様
@@ -12,7 +14,7 @@
 
 事務局が申請者本人へ説明するため、申請番号と申請者番号の組で対象を指定する。対象を特定できない要求や事務局の担当者と確認できない要求への応答は未決であり、申請の結果は渡さない。
 
-照会時点までに必要な確定を読めていれば、確定した採否と評価理由、または受付拒否とその理由を一組で返す。受付前・受付保留・審査待ちで採否が未確定なら「採否未確定」を返す。必要な確定まで読めたと確認できない場合は「確認待ち」を返す。[BDD-UJ-002](../../../write-use-case/assets/examples/result-received-by-applicant.md)、[BDD-UJ-004](../../../write-use-case/assets/examples/result-received-by-applicant.md)
+照会時点までに必要な確定を読めていれば、確定した採否と評価理由、または受付拒否とその理由を一組で返す。受付前・受付保留・審査待ちで採否が未確定なら「採否未確定」を返す。必要な確定まで読めたと確認できない場合は「確認待ち」を返す。[BDD-RESEARCH-GRANT-SELECTION-009](../../../write-use-case/assets/examples/result-received-by-applicant.md)、[BDD-RESEARCH-GRANT-SELECTION-011](../../../write-use-case/assets/examples/result-received-by-applicant.md)
 
 ## 読み取り元と実現可否
 
@@ -29,13 +31,13 @@ grant_applications の round で募集回を絞り、application_id で grant_de
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-CDM-001](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-QDM-001、BDD-QDM-002、BDD-QDM-003 |
-| [BDD-CDM-003](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-QDM-004 |
-| [BDD-UJ-002](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-QDM-003 |
-| [BDD-UJ-004](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-QDM-004 |
-| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) | BDD-QDM-005 |
-| [本人に説明する申請の結果を確かめる](#本人に説明する申請の結果を確かめる) | BDD-QDM-006 |
-| [BDD-CDM-002](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-QDM-001、BDD-QDM-002 |
+| [BDD-RESEARCH-GRANT-SELECTION-012](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-RESEARCH-GRANT-SELECTION-016、BDD-RESEARCH-GRANT-SELECTION-017、BDD-RESEARCH-GRANT-SELECTION-018 |
+| [BDD-RESEARCH-GRANT-SELECTION-014](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-RESEARCH-GRANT-SELECTION-019 |
+| [BDD-RESEARCH-GRANT-SELECTION-009](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-RESEARCH-GRANT-SELECTION-018 |
+| [BDD-RESEARCH-GRANT-SELECTION-011](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-RESEARCH-GRANT-SELECTION-019 |
+| [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) | BDD-RESEARCH-GRANT-SELECTION-020 |
+| [本人に説明する申請の結果を確かめる](#本人に説明する申請の結果を確かめる) | BDD-RESEARCH-GRANT-SELECTION-021 |
+| [BDD-RESEARCH-GRANT-SELECTION-013](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-RESEARCH-GRANT-SELECTION-016、BDD-RESEARCH-GRANT-SELECTION-017 |
 
 ## 照合・決定待ち
 
@@ -51,7 +53,7 @@ grant_applications の round で募集回を絞り、application_id で grant_de
 
 ## BDD
 
-### [BDD-QDM-001] 確定が同時刻でも申請番号で取得順が決まる
+### [BDD-RESEARCH-GRANT-SELECTION-016] 確定が同時刻でも申請番号で取得順が決まる
 
 ```gherkin
 Given: 第1回にR-8の採否が2026年7月2日 14:00に確定した。
@@ -88,7 +90,7 @@ And: 続きありと返す。
 | --- | --- | --- |
 | R-8 | 採択 | あり |
 
-### [BDD-QDM-002] 途中で確定が増えても点検開始時の同順位の残りだけを返す
+### [BDD-RESEARCH-GRANT-SELECTION-017] 途中で確定が増えても点検開始時の同順位の残りだけを返す
 
 ```gherkin
 Given: 2026年7月2日 14:30開始の点検でR-8まで取得済みである。
@@ -125,7 +127,7 @@ And: この点検の対象は残っていないと示す。
 | --- | --- | --- |
 | R-9 | 見送り | なし |
 
-### [BDD-QDM-003] 採択の説明に使う結果と評価理由を同じ申請から取得する
+### [BDD-RESEARCH-GRANT-SELECTION-018] 採択の説明に使う結果と評価理由を同じ申請から取得する
 
 ```gherkin
 Given: 林（U-08）のR-8は2026年7月2日 14:00に採択が確定した。
@@ -157,7 +159,7 @@ Then: R-8の採択と評価理由を一組で返す。
 | --- | --- | --- |
 | R-8 | 採択 | 調査の実現性を評価 |
 
-### [BDD-QDM-004] 受付拒否は審査による見送りと区別できる
+### [BDD-RESEARCH-GRANT-SELECTION-019] 受付拒否は審査による見送りと区別できる
 
 ```gherkin
 Given: 林（U-08）のR-8は「計画書なし」で受付を拒まれた。
@@ -190,7 +192,7 @@ And: 「計画書なし」を返す。
 | --- | --- | --- |
 | R-8 | 受付拒否 | 計画書なし |
 
-### [BDD-QDM-005] 照会時点まで読めて採否がなければ採否未確定
+### [BDD-RESEARCH-GRANT-SELECTION-020] 照会時点まで読めて採否がなければ採否未確定
 
 ```gherkin
 Given: 照会側は2026年7月2日14:30までの確定を読めている。
@@ -222,7 +224,7 @@ Then: R-8の採否は未確定と返す。
 | --- | --- |
 | R-8 | 採否未確定 |
 
-### [BDD-QDM-006] 照会時点までの採否を読めたか分からなければ確認待ち
+### [BDD-RESEARCH-GRANT-SELECTION-021] 照会時点までの採否を読めたか分からなければ確認待ち
 
 ```gherkin
 Given: 林（U-08）のR-8の審査待ちは読めている。

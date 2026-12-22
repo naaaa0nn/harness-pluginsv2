@@ -17,7 +17,7 @@
 
 | 読み取りの根拠 | この資料のBDD |
 |---|---|
-| [締日の残高](agreement.md#締日の残高) | BDD-QDM-001 |
+| [締日の残高](agreement.md#締日の残高) | BDD-ROOM-RESERVATION-001 |
 | [訂正の表示](agreement.md#訂正の表示) | 未決 |
 
 ## 未決
@@ -30,7 +30,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 締日までに効力が生じた入金を含める
+### [BDD-ROOM-RESERVATION-001] 締日までに効力が生じた入金を含める
 
 ```gherkin
 Given: 残高は100円である

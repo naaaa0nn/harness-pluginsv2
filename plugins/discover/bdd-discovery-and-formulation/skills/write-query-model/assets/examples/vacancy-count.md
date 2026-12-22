@@ -1,5 +1,7 @@
 # 講座の予約の照会
 
+業務領域ID: `COURSE-RESERVATION`
+
 申込者は、受付中の開催回に申し込むかを決めるために空席数を確認できる。[講座予約の業務知識](../../../write-business-knowledge/assets/examples/capacity-limit.md)
 
 ## 取得仕様
@@ -16,7 +18,7 @@
 
 `courses.capacity` が対象の開催回の確定定員であり、成立済み予約と同じ基準時点の値だと確認できた場合、その定員から `course_reservations.course_id` が対象の開催回と一致する `reservation_id` の件数を引く。区分は[開催回の空席区分](../../../write-business-knowledge/assets/examples/capacity-limit.md#開催回の空席区分)に従う。
 
-窓口が確定定員を照合できず申込の判定を保留している場合、照会側でも許容される遅れの範囲内で確定定員と成立済み予約を同じ時点の事実として確認できなければ、「確認待ち」を返し、空席数と基準時点は示さない。[申込を保留する場面](../../../write-business-collaboration/assets/examples/composed-guarantees.md#bdd-bc-002-定員の案しか確認できない間は主催者に照合する)
+窓口が確定定員を照合できず申込の判定を保留している場合、照会側でも許容される遅れの範囲内で確定定員と成立済み予約を同じ時点の事実として確認できなければ、「確認待ち」を返し、空席数と基準時点は示さない。[申込を保留する場面](../../../write-business-collaboration/assets/examples/composed-guarantees.md#bdd-course-reservation-004-定員の案しか確認できない間は主催者に照合する)
 
 | 読むテーブル | 持ち主の資料 |
 | --- | --- |
@@ -27,9 +29,9 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-CDM-001](../../../write-persistence/assets/examples/concurrent-capacity.md) | BDD-QDM-001、BDD-QDM-002 |
+| [BDD-COURSE-RESERVATION-010](../../../write-persistence/assets/examples/concurrent-capacity.md) | BDD-COURSE-RESERVATION-013、BDD-COURSE-RESERVATION-014 |
 
-BDD-QDM-001 と BDD-QDM-003 は、照会時点からの許容される遅れとして1分以内を所与とした場合の境界を示す。
+BDD-COURSE-RESERVATION-013 と BDD-COURSE-RESERVATION-015 は、照会時点からの許容される遅れとして1分以内を所与とした場合の境界を示す。
 
 ## 照合・決定待ち
 
@@ -45,7 +47,7 @@ BDD-QDM-001 と BDD-QDM-003 は、照会時点からの許容される遅れと�
 
 ## BDD
 
-### [BDD-QDM-001] 最後の一席が残っている時点では一席と答える
+### [BDD-COURSE-RESERVATION-013] 最後の一席が残っている時点では一席と答える
 
 ```gherkin
 Given: 許容される遅れは1分以内とする。
@@ -90,7 +92,7 @@ And: 「空席あり」を返す。
 | --- | --- | --- | --- |
 | K-17 | 1 | 空席あり | 2026年6月1日 10:00 |
 
-### [BDD-QDM-002] 同じ開催回の予約が一件増えると満席になる
+### [BDD-COURSE-RESERVATION-014] 同じ開催回の予約が一件増えると満席になる
 
 ```gherkin
 Given: 2026年6月1日 10:01、定員10人のK-17に田中のR-10も成立し、合計10件になった。
@@ -135,7 +137,7 @@ And: 「満席」を返す。
 | --- | --- | --- | --- |
 | K-17 | 0 | 満席 | 2026年6月1日 10:01 |
 
-### [BDD-QDM-003] 確認できる事実が1分を超えて古ければ確認待ちとなる
+### [BDD-COURSE-RESERVATION-015] 確認できる事実が1分を超えて古ければ確認待ちとなる
 
 ```gherkin
 Given: 許容される遅れは1分以内とする。

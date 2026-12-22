@@ -1,5 +1,7 @@
 # 倉庫の出荷と集荷の照会
 
+業務領域ID: `CARRIER-RESPONSE`
+
 倉庫担当者は、受付も拒否も倉庫側で確定していない集荷明細を、元の番号で確かめられる。東倉庫の2026年6月1日分では、荷物Cの `M-103` を指定して運送会社Xの回答を確かめる。[結果が分からない集荷明細を元の番号で確かめる](../../../write-use-case/assets/examples/unknown-result.md)
 
 ## 取得仕様
@@ -34,11 +36,11 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BC-002](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-bc-002-応答を失っても元の明細番号で受付を確かめられる) | BDD-QDM-001 |
-| [BDD-BC-002](../../../write-business-collaboration/assets/examples/response-identity.md#bdd-bc-002-番号が合わない回答では対象明細の結果は分からない) | BDD-QDM-002 |
-| [BDD-UJ-002](../../../write-use-case/assets/examples/unknown-result.md#bdd-uj-002-別の明細の回答では結果が分からない) | BDD-QDM-002 |
-| [BDD-UJ-004](../../../write-use-case/assets/examples/unknown-result.md#bdd-uj-004-同じ明細の拒否が分かれば確認を終えられる) | BDD-QDM-003 |
-| [BDD-CDM-005](../../../write-persistence/assets/examples/batch-progress.md#bdd-cdm-005-送信前の停止に備えて元の明細を全件確定する) | BDD-QDM-004 |
+| [BDD-PICKUP-DISPATCH-007](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-pickup-dispatch-007-応答を失っても元の明細番号で受付を確かめられる) | BDD-CARRIER-RESPONSE-008 |
+| [BDD-CARRIER-RESPONSE-002](../../../write-business-collaboration/assets/examples/response-identity.md#bdd-carrier-response-002-番号が合わない回答では対象明細の結果は分からない) | BDD-CARRIER-RESPONSE-009 |
+| [BDD-CARRIER-RESPONSE-005](../../../write-use-case/assets/examples/unknown-result.md#bdd-carrier-response-005-別の明細の回答では結果が分からない) | BDD-CARRIER-RESPONSE-009 |
+| [BDD-CARRIER-RESPONSE-007](../../../write-use-case/assets/examples/unknown-result.md#bdd-carrier-response-007-同じ明細の拒否が分かれば確認を終えられる) | BDD-CARRIER-RESPONSE-010 |
+| [BDD-PICKUP-DISPATCH-016](../../../write-persistence/assets/examples/batch-progress.md#bdd-pickup-dispatch-016-送信前の停止に備えて元の明細を全件確定する) | BDD-CARRIER-RESPONSE-011 |
 
 ## 照合・決定待ち
 
@@ -54,7 +56,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 受領後に応答を失った明細の受付を確認できる
+### [BDD-CARRIER-RESPONSE-008] 受領後に応答を失った明細の受付を確認できる
 
 ```gherkin
 Given: 運送会社Xが東倉庫の2026年6月1日分を受領しM-103を受け付けた
@@ -93,7 +95,7 @@ And: 翌日分のM-104の倉庫側の現在結果は未確認のままである
 | --- | --- |
 | M-103 | 受付 |
 
-### [BDD-QDM-002] 他の明細しか返らなければ対象明細の結果は不明である
+### [BDD-CARRIER-RESPONSE-009] 他の明細しか返らなければ対象明細の結果は不明である
 
 ```gherkin
 Given: 東倉庫の2026年6月1日分は初回の応答を失った
@@ -131,7 +133,7 @@ And: M-103の倉庫側の現在結果は未確認のままである
 | --- | --- |
 | M-103 | 不明 |
 
-### [BDD-QDM-003] 同じ明細への明示的な拒否を返す
+### [BDD-CARRIER-RESPONSE-010] 同じ明細への明示的な拒否を返す
 
 ```gherkin
 Given: 東倉庫の2026年6月1日分は初回の応答を失った
@@ -168,7 +170,7 @@ And: M-103の倉庫側の現在結果は未確認のままである
 | --- | --- |
 | M-103 | 拒否 |
 
-### [BDD-QDM-004] 送信前に停止しても確定した明細を確認の対象にする
+### [BDD-CARRIER-RESPONSE-011] 送信前に停止しても確定した明細を確認の対象にする
 
 ```gherkin
 Given: 東倉庫の2026年6月1日分は明細を確定した直後、運送会社Xへの送信前に停止した

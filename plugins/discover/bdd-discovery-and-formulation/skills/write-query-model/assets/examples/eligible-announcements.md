@@ -1,5 +1,7 @@
 # 部署宛てのお知らせの照会
 
+業務領域ID: `NOTICE-VIEWING`
+
 社員は閲覧時点に所属する部署に公開されたお知らせを取得できる。[閲覧の業務知識](../../../write-business-knowledge/assets/examples/read-centered.md)
 
 ## 取得仕様
@@ -26,14 +28,14 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-BK-001](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-001 |
-| [BDD-BK-002](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-002 |
-| [BDD-BK-003](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-003 |
-| [BDD-BK-004](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-004 |
-| [BDD-BK-005](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-QDM-005 |
-| [BDD-BC-001](../../../write-business-collaboration/assets/examples/read-without-transfer.md) | BDD-QDM-002 |
-| [BDD-UJ-003](../../../write-use-case/assets/examples/immediate-setting.md) | BDD-QDM-001、BDD-QDM-002 |
-| [閲覧の未達と回復](../../../write-use-case/assets/examples/immediate-setting.md#未達と回復) | BDD-QDM-005、BDD-QDM-006 |
+| [BDD-NOTICE-VIEWING-001](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-NOTICE-VIEWING-008 |
+| [BDD-NOTICE-VIEWING-002](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-NOTICE-VIEWING-009 |
+| [BDD-NOTICE-VIEWING-003](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-NOTICE-VIEWING-010 |
+| [BDD-NOTICE-VIEWING-004](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-NOTICE-VIEWING-011 |
+| [BDD-NOTICE-VIEWING-005](../../../write-business-knowledge/assets/examples/read-centered.md) | BDD-NOTICE-VIEWING-012 |
+| [BDD-NOTICE-VIEWING-006](../../../write-business-collaboration/assets/examples/read-without-transfer.md) | BDD-NOTICE-VIEWING-009 |
+| [BDD-NOTICE-SETTING-007](../../../write-use-case/assets/examples/immediate-setting.md) | BDD-NOTICE-VIEWING-008、BDD-NOTICE-VIEWING-009 |
+| [閲覧の未達と回復](../../../write-use-case/assets/examples/immediate-setting.md#未達と回復) | BDD-NOTICE-VIEWING-012、BDD-NOTICE-VIEWING-013 |
 
 ## 照合・決定待ち
 
@@ -47,7 +49,7 @@
 
 ## BDD
 
-### [BDD-QDM-001] 異動発効の直前は旧部署宛てを返す
+### [BDD-NOTICE-VIEWING-008] 異動発効の直前は旧部署宛てを返す
 
 ```gherkin
 Given: 照会側は2026年7月3日08:59までの人事の確定を読めている。
@@ -82,7 +84,7 @@ Then: Aだけを返す。
 | --- |
 | A |
 
-### [BDD-QDM-002] 同じ公開記録でも異動の発効時点から新部署宛てを返す
+### [BDD-NOTICE-VIEWING-009] 同じ公開記録でも異動の発効時点から新部署宛てを返す
 
 ```gherkin
 Given: 照会側は2026年7月3日09:00までの人事の確定を読めている。
@@ -117,7 +119,7 @@ Then: Bだけを返す。
 | --- |
 | B |
 
-### [BDD-QDM-003] 本人の部署にお知らせがなければ0件
+### [BDD-NOTICE-VIEWING-010] 本人の部署にお知らせがなければ0件
 
 ```gherkin
 Given: 照会側は2026年7月3日09:00までの人事の確定を読めている。
@@ -152,7 +154,7 @@ And: 0件を返す。
 | --- |
 | （行なし） |
 
-### [BDD-QDM-004] 本人と確認できないときは件数を渡さない
+### [BDD-NOTICE-VIEWING-011] 本人と確認できないときは件数を渡さない
 
 ```gherkin
 Given: 照会の対象は佐藤（E-12）である。
@@ -188,7 +190,7 @@ Reason: 要求者と対象者が一致しない。
 | --- |
 | 本人と確認できない |
 
-### [BDD-QDM-005] 公開済みのお知らせの宛先を読めなければ確認待ち
+### [BDD-NOTICE-VIEWING-012] 公開済みのお知らせの宛先を読めなければ確認待ち
 
 ```gherkin
 Given: 照会側は2026年7月3日09:00までの人事の確定を読めている。
@@ -224,7 +226,7 @@ And: 件数を渡さない。
 | --- |
 | 確認待ち |
 
-### [BDD-QDM-006] 公開記録が閲覧時点までそろうか分からなければ確認待ち
+### [BDD-NOTICE-VIEWING-013] 公開記録が閲覧時点までそろうか分からなければ確認待ち
 
 ```gherkin
 Given: 照会側は2026年7月3日09:00までの人事の確定を読めている。
