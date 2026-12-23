@@ -20,6 +20,8 @@ func TestBorrower_Borrow(t *testing.T) {
 	require.NoError(t, err)
 	one, err := lending.NewCount(1)
 	require.NoError(t, err)
+	two, err := lending.NewCount(2)
+	require.NoError(t, err)
 	four, err := lending.NewCount(4)
 	require.NoError(t, err)
 	five, err := lending.NewCount(5)
@@ -44,6 +46,19 @@ When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
 Then: 貸出中の貸出が生まれる
   And: 返却期限は2026年10月15日である`,
 			lent:       none,
+			overdue:    none,
+			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
+			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			id:   "BDD-LENDING-002",
+			name: "4冊借りている利用者は5冊目を借りられる",
+			description: `Given: 利用者 U-0001 は貸出中の本を4冊借りている
+  And: 利用者 U-0001 の延滞の貸出は無い
+When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
+Then: 貸出中の貸出が生まれる
+  And: 返却期限は2026年10月15日である`,
+			lent:       four,
 			overdue:    none,
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
@@ -78,13 +93,13 @@ Then: 貸出は生まれない
 		},
 		{
 			id:   "7c2e19",
-			name: "4冊借りている利用者は5冊目を借りられる",
-			description: `Given: 利用者は貸出中の本を4冊借りている
+			name: "2冊借りている利用者は3冊目を借りられる",
+			description: `Given: 利用者は貸出中の本を2冊借りている
   And: 利用者の延滞の貸出は無い
 When: 利用者が2026年10月1日 10:00に本を借りる
 Then: 貸出中の貸出が生まれる
   And: 返却期限は2026年10月15日である`,
-			lent:       four,
+			lent:       two,
 			overdue:    none,
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),

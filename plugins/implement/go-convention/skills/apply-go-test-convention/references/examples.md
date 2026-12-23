@@ -2,7 +2,7 @@
 
 規約を満たしたテストファイルを一つ置く。書き始める前に一度読む。写すのは形である。テーブルの struct のフィールドの並び、ループ本体に一回だけ書く実行と検証、`require` と `assert` の使い分けがこれに当たる。写さないのは題材である。テスト関数と型の名前、BDD の ID、値は、対象の資料から取る。
 
-資料 `docs/lending/業務知識.md` の BDD のうち、このテストが主に担う三つ（BDD-LENDING-001、BDD-LENDING-003、BDD-LENDING-004）を、ID、見出し、gherkin をそのまま写している。資料に無い上限直前のケースには、生成した id を使う。延滞と上限の両方に当たったときの公開の拒否理由は資料から決まらないため、順位は未決として持ち主に返す。
+資料 `docs/lending/業務知識.md` の BDD のうち、このテストが主に担う四つ（BDD-LENDING-001、BDD-LENDING-002、BDD-LENDING-003、BDD-LENDING-004）を、ID、見出し、gherkin をそのまま写している。資料に無いケースは、BDD がすでに見分ける上限の決まりを別の冊数で確かめるもので、生成した id を使う。延滞と上限の両方に当たったときの公開の拒否理由は資料から決まらないため、順位は未決として持ち主に返す。
 
 被験体の公開 API は次のとおりである。
 
@@ -41,6 +41,8 @@ func TestBorrower_Borrow(t *testing.T) {
 	require.NoError(t, err)
 	one, err := lending.NewCount(1)
 	require.NoError(t, err)
+	two, err := lending.NewCount(2)
+	require.NoError(t, err)
 	four, err := lending.NewCount(4)
 	require.NoError(t, err)
 	five, err := lending.NewCount(5)
@@ -65,6 +67,19 @@ When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
 Then: 貸出中の貸出が生まれる
   And: 返却期限は2026年10月15日である`,
 			lent:       none,
+			overdue:    none,
+			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
+			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
+		},
+		{
+			id:   "BDD-LENDING-002",
+			name: "4冊借りている利用者は5冊目を借りられる",
+			description: `Given: 利用者 U-0001 は貸出中の本を4冊借りている
+  And: 利用者 U-0001 の延滞の貸出は無い
+When: 利用者 U-0001 が2026年10月1日 10:00に本を借りる
+Then: 貸出中の貸出が生まれる
+  And: 返却期限は2026年10月15日である`,
+			lent:       four,
 			overdue:    none,
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
@@ -99,13 +114,13 @@ Then: 貸出は生まれない
 		},
 		{
 			id:   "7c2e19",
-			name: "4冊借りている利用者は5冊目を借りられる",
-			description: `Given: 利用者は貸出中の本を4冊借りている
+			name: "2冊借りている利用者は3冊目を借りられる",
+			description: `Given: 利用者は貸出中の本を2冊借りている
   And: 利用者の延滞の貸出は無い
 When: 利用者が2026年10月1日 10:00に本を借りる
 Then: 貸出中の貸出が生まれる
   And: 返却期限は2026年10月15日である`,
-			lent:       four,
+			lent:       two,
 			overdue:    none,
 			lentAt:     lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
 			wantDueDay: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC),
