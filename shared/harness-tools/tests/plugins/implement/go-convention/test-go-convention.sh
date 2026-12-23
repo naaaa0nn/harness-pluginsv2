@@ -55,14 +55,14 @@ loop_end = "\t\t\tassert.Equal(t, tt.wantDueDay, got.Due().Day())\n\t\t})\n\t}\n
 sut_line = "\t\t\tborrower := lending.NewBorrower(lending.NewStanding(tt.lent, tt.overdue))\n"
 edits = {
     "dup-id": ('"7c2e19"', '"BDD-LENDING-001"'),
-    "dup-name": ('"4冊借りている利用者は5冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
+    "dup-name": ('"2冊借りている利用者は3冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
     "empty-id": ('"7c2e19"', '""'),
     "package-comment": ("package lending_test\n", "package lending_test // external package\n"),
     "commented-test": ("func TestBorrower_Borrow(t *testing.T) {", "func TestBorrower_Borrow(t *testing.T) {\n/*"),
     "internal-package": ("package lending_test\n", "package lending\n"),
     "one-line-case": (
-        '\t\t\tid:   "7c2e19",\n\t\t\tname: "4冊借りている利用者は5冊目を借りられる",\n',
-        '\t\t\tid: "7c2e19", name: "4冊借りている利用者は5冊目を借りられる",\n',
+        '\t\t\tid:   "7c2e19",\n\t\t\tname: "2冊借りている利用者は3冊目を借りられる",\n',
+        '\t\t\tid: "7c2e19", name: "2冊借りている利用者は3冊目を借りられる",\n',
     ),
     # 負例。別ファイルのテスト関数に同じ id があれば、ディレクトリ内の重複として拒む
     "dup-id-across-files": ("package lending_test\n", "package lending_test\n"),
@@ -83,8 +83,8 @@ edits = {
     ),
     # 正例。name にエスケープした引用符があってもケースとして読む
     "escaped-quote-name": (
-        '"4冊借りている利用者は5冊目を借りられる"',
-        '"4冊借りている利用者は \\"5冊目\\" を借りられる"',
+        '"2冊借りている利用者は3冊目を借りられる"',
+        '"2冊借りている利用者は \\"3冊目\\" を借りられる"',
     ),
     # 正例。同じディレクトリに TestMain だけの main_test.go があっても、TestMain を Test* として扱わない
     "testmain-accepted": ("package lending_test\n", "package lending_test\n"),
