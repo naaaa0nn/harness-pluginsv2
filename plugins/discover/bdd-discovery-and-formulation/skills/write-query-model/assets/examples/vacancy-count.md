@@ -29,7 +29,7 @@
 
 | 読み取りの根拠 | この資料のBDD |
 | --- | --- |
-| [BDD-COURSE-RESERVATION-010](../../../write-persistence/assets/examples/concurrent-capacity.md) | BDD-COURSE-RESERVATION-013、BDD-COURSE-RESERVATION-014 |
+| [BDD-COURSE-RESERVATION-012](../../../write-persistence/assets/examples/concurrent-capacity.md) | BDD-COURSE-RESERVATION-013、BDD-COURSE-RESERVATION-014 |
 
 BDD-COURSE-RESERVATION-013 と BDD-COURSE-RESERVATION-015 は、照会時点からの許容される遅れとして1分以内を所与とした場合の境界を示す。
 

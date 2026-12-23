@@ -82,8 +82,8 @@ erDiagram
 #### 業務制約: 同じ申請の採否は一つまで
 
 判定には、確定した受付が審査待ちであることと、採否がまだ無いことを使う。
-成立すれば、委員の選択、理由、確定の時点を一緒に確定し、委員に受付と申請番号を返す（BDD-RESEARCH-GRANT-SELECTION-012、BDD-RESEARCH-GRANT-SELECTION-013）。
-受付判定は保たれ、審査の結果は採否の行から分かる。
+成立すれば、委員の選択、理由、確定の時点を一緒に確定し、委員に受付と申請番号を返す（BDD-RESEARCH-GRANT-SELECTION-012）。
+受付判定は保たれ、審査の結果は採否の行から分かる。採択でも見送りでも、確定する行の形は同じである。
 
 審査待ちでない申請には、採否を確定しない（BDD-RESEARCH-GRANT-SELECTION-014）。
 
@@ -133,7 +133,7 @@ erDiagram
 
 各場面で申請者番号 `U-08` が林を指す。
 
-### [BDD-RESEARCH-GRANT-SELECTION-012] 採択とその評価理由が一緒に確定する
+### [BDD-RESEARCH-GRANT-SELECTION-012] 採否とその評価理由が一緒に確定する
 
 ```gherkin
 Given: 林のR-8は2026年7月1日に応募条件を満たして審査待ちになった
@@ -181,55 +181,6 @@ And: 計画書は保たれる
 | application_id | outcome | reason | decided_at |
 | --- | --- | --- | --- |
 | **R-8** | **adopted** | **調査の実現性を評価** | **2026年7月2日 14:00** |
-
-### [BDD-RESEARCH-GRANT-SELECTION-013] 見送りも理由を伴う審査の確定結果になる
-
-```gherkin
-Given: 林のR-8は2026年7月1日に応募条件を満たして審査待ちになった
-And: R-8の採否はまだない
-When: 2026年7月2日 14:00に選考委員の岸が調査の実現性を低く評価して見送りを示す
-Then: 見送りが確定する
-And: 評価理由が確定する
-And: 岸に受付とR-8を返す
-And: 受付判定は保たれる
-And: 計画書は保たれる
-```
-
-#### データの状態
-
-**Before**
-
-**所与: 選考の委任**
-
-| 募集回 | 委員 | 委任を確認した時点 |
-| --- | --- | --- |
-| 第1回 | 岸 | 2026年7月2日 14:00 |
-
-**`grant_applications`**
-
-| application_id | round | applicant | screening | plan | screening_reasons |
-| --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | in_review | true | [] |
-
-**`grant_decisions`**
-
-| application_id | outcome | reason | decided_at |
-| --- | --- | --- | --- |
-| （行なし） |  |  |  |
-
-**After**
-
-**`grant_applications`**
-
-| application_id | round | applicant | screening | plan | screening_reasons |
-| --- | --- | --- | --- | --- | --- |
-| R-8 | 第1回 | U-08 | in_review | true | [] |
-
-**`grant_decisions`**
-
-| application_id | outcome | reason | decided_at |
-| --- | --- | --- | --- |
-| **R-8** | **declined** | **調査の実現性が低い** | **2026年7月2日 14:00** |
 
 ### [BDD-RESEARCH-GRANT-SELECTION-014] 受付を拒んだ申請に採否を確定しない
 
