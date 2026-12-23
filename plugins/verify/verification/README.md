@@ -10,9 +10,9 @@
 
 | 知りたいこと | 入口 | 返すもの |
 |---|---|---|
-| 仕様の決まりと例は両立するか | [verify-spec](skills/verify-spec/SKILL.md) | 成否を分ける具体例、矛盾・不足・未決、モデルで調べる問い |
+| 仕様の決まりと例は両立するか | [verify-spec](skills/verify-spec/SKILL.md) | 成否を分ける具体例、矛盾・不足・未決、戻す決まりの案、モデルで調べる問い |
 | 形式モデルで反例を探せるか、同じ検査を速くできるか | [verify-with-model](skills/verify-with-model/SKILL.md) | 手法の判断、モデル、例・反例、戻す決まりの案、探索の範囲、同条件での比較 |
-| 対象版を受け入れられるか | [verify-implementation](skills/verify-implementation/SKILL.md) | 約束ごとの証拠、受入の判定、次に要る観測 |
+| 対象版を受け入れられるか | [verify-implementation](skills/verify-implementation/SKILL.md) | 約束ごとの証拠、受入の判定、戻す決まりの案、次に要る観測 |
 | 既存の検査や報告をどこまで信用できるか | [audit-evidence](skills/audit-evidence/SKILL.md) | 検査ごとの効き目、誤って通す違反や拒む正例、証拠の限界 |
 
 どの入口も、約束との対応、期待の出所、検出力、結論の範囲を自分の証拠に当てる。判定、人が決めること、約束ごとの証拠、検査の差分と再実行の手順を返す。
