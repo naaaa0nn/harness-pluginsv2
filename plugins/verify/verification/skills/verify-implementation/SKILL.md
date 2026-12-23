@@ -14,4 +14,4 @@ description: 実装済みの対象版が合意した約束を満たすかを観�
 
 受入は [共通の報告](../../internal/evidence-conditions/SKILL.md#報告) の判定基準に従う。違反の再現条件と不足する観測を、人が決めること、約束ごとの証拠、検査の差分と再実行の手順とともに返す。
 
-検査の追加や実行では [変更を止める条件](../../internal/evidence-conditions/SKILL.md#変更を止める条件) に従う。実装や仕様の修正が必要なら、原因と修正条件を持ち主へ返す。
+検査の追加や実行では [変更を止める条件](../../internal/evidence-conditions/SKILL.md#変更を止める条件) に従う。実装や仕様の修正が必要なら、[不一致の出所](../../internal/evidence-conditions/SKILL.md#期待との不一致を返す)を分けて[決まりへ戻し](../../internal/evidence-conditions/SKILL.md#反例を決まりへ戻す)、原因と修正条件を持ち主へ返す。
