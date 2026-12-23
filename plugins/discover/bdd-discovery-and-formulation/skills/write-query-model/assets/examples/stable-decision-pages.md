@@ -37,7 +37,6 @@ grant_applications の round で募集回を絞り、application_id で grant_de
 | [BDD-RESEARCH-GRANT-SELECTION-011](../../../write-use-case/assets/examples/result-received-by-applicant.md) | BDD-RESEARCH-GRANT-SELECTION-019 |
 | [採否を決める](../../../write-business-knowledge/assets/examples/discretion-and-multiple-rejections.md#採否を決める) | BDD-RESEARCH-GRANT-SELECTION-020 |
 | [本人に説明する申請の結果を確かめる](#本人に説明する申請の結果を確かめる) | BDD-RESEARCH-GRANT-SELECTION-021 |
-| [BDD-RESEARCH-GRANT-SELECTION-013](../../../write-persistence/assets/examples/atomic-decision.md) | BDD-RESEARCH-GRANT-SELECTION-016、BDD-RESEARCH-GRANT-SELECTION-017 |
 
 ## 照合・決定待ち
 

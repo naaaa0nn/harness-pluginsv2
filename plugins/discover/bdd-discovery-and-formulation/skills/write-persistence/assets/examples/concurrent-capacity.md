@@ -67,7 +67,7 @@ erDiagram
 
 空席があれば一席を確定し、予約番号を返す。
 満席なら満席を理由に拒み、開催回と予約の行を保つ。
-[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)を、BDD-COURSE-RESERVATION-010〜BDD-COURSE-RESERVATION-012 で確かめる。
+[状態不変条件1　成立済みの予約は定員以下](../../../write-business-knowledge/assets/examples/capacity-limit.md#状態不変条件1成立済みの予約は定員以下)を、BDD-COURSE-RESERVATION-011、BDD-COURSE-RESERVATION-012 で確かめる。
 
 要求結果の確定と再送の扱いは、[講座の予約要求の再送の永続化](request-replay.md#保存の保証)が持つ。
 
@@ -128,70 +128,6 @@ sequenceDiagram
 - 判定と確定が、開催回ごとに閉じること
 
 ## BDD
-
-### [BDD-COURSE-RESERVATION-010] 空席があれば申込が成立する
-
-```gherkin
-Given: 2026年6月1日 10:01、K-17は受付中である
-And: K-17の定員は10人である
-And: K-17の予約9件が成立済みである
-When: 田中（P-TANAKA）がK-17に一席を申し込む
-Then: 田中の予約R-10が成立する
-And: 田中にR-10を返す
-```
-
-#### データの状態
-
-**Before**
-
-**`courses`**
-
-| course_id | capacity |
-| --- | --- |
-| K-17 | 10 |
-
-**`course_reservations`**
-
-| reservation_id | course_id | attendee |
-| --- | --- | --- |
-| R-1 | K-17 | P-1 |
-| R-2 | K-17 | P-2 |
-| R-3 | K-17 | P-3 |
-| R-4 | K-17 | P-4 |
-| R-5 | K-17 | P-5 |
-| R-6 | K-17 | P-6 |
-| R-7 | K-17 | P-7 |
-| R-8 | K-17 | P-8 |
-| R-9 | K-17 | P-9 |
-
-**所与: 主催者が示す確定定員**
-
-| 開催回 | 窓口担当者が確認できる事実 |
-| --- | --- |
-| K-17 | 受付中に有効な確定定員は10人 |
-
-**After**
-
-**`courses`**
-
-| course_id | capacity |
-| --- | --- |
-| K-17 | 10 |
-
-**`course_reservations`**
-
-| reservation_id | course_id | attendee |
-| --- | --- | --- |
-| R-1 | K-17 | P-1 |
-| R-2 | K-17 | P-2 |
-| R-3 | K-17 | P-3 |
-| R-4 | K-17 | P-4 |
-| R-5 | K-17 | P-5 |
-| R-6 | K-17 | P-6 |
-| R-7 | K-17 | P-7 |
-| R-8 | K-17 | P-8 |
-| R-9 | K-17 | P-9 |
-| **R-10** | **K-17** | **P-TANAKA** |
 
 ### [BDD-COURSE-RESERVATION-011] 最後の一席では、先に確定した予約を含めて数え、後の申込を拒む
 

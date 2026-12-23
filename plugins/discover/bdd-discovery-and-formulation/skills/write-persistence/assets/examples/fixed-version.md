@@ -49,12 +49,12 @@
 #### 業務制約: 分岐先は同じバージョンの設問である
 
 設問番号が一意なら、分岐先が原稿の中にあるかを判定する。
-別のバージョンの設問では補えない（BDD-APPLICATION-FORM-DEFINITION-011）。
+別のバージョンの設問では補えない。拒む場面は[BDD-APPLICATION-FORM-DEFINITION-003](../../../write-business-knowledge/assets/examples/definition.md)が示し、この資料は書かない。
 [状態不変条件2](../../../write-business-knowledge/assets/examples/definition.md#状態不変条件2分岐先は同じ版の設問である)を指す。
 
 #### 業務制約: 分岐先は後ろの設問である
 
-原稿の中で分岐先を特定できたら、その設問が分岐元より後ろにあるかを判定する（BDD-APPLICATION-FORM-DEFINITION-010）。
+原稿の中で分岐先を特定できたら、その設問が分岐元より後ろにあるかを判定する。拒む場面は[BDD-APPLICATION-FORM-DEFINITION-002](../../../write-business-knowledge/assets/examples/definition.md)が示し、この資料は書かない。
 [状態不変条件3](../../../write-business-knowledge/assets/examples/definition.md#状態不変条件3分岐先は後ろの設問である)を指す。
 
 ### 操作が重なったとき
@@ -136,86 +136,6 @@ And: バージョン2の内容は保たれる
 | --- | --- | --- |
 | F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
 | **F-1** | **3** | **設問1→設問2→設問3→設問4（各 はい・いいえ）。設問2の「はい」は設問4へ** |
-
-### [BDD-APPLICATION-FORM-DEFINITION-010] 前の設問に戻る原稿では新しいバージョンが成立しない
-
-```gherkin
-Given: 2026年6月1日、佐藤はF-1の管理者である
-And: F-1はバージョン2が成立済みである
-And: 原稿の設問1、2、3はこの順で並ぶ
-And: 原稿の各設問は「はい」と「いいえ」を持つ
-And: 設問2の「はい」だけが設問1を指す
-When: 6月1日に佐藤が原稿の保存を求める
-Then: 分岐先が前の設問であることを理由に、保存を拒む
-And: 新しいバージョンは成立しない
-And: バージョン2は保たれる
-NOTE: Rule: [分岐先は後ろの設問である](../../../write-business-knowledge/assets/examples/definition.md#状態不変条件3分岐先は後ろの設問である)
-Reason: 設問1は分岐元の設問2より前にある
-```
-
-#### データの状態
-
-**Before**
-
-**所与: フォーム管理者の割当て**
-
-| フォーム番号 | 管理者 | 照合時点 |
-| --- | --- | --- |
-| F-1 | 佐藤 | 2026年6月1日の保存要求時点 |
-
-**`form_versions`**
-
-| form_id | version | definition |
-| --- | --- | --- |
-| F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
-
-**After**
-
-**`form_versions`**
-
-| form_id | version | definition |
-| --- | --- | --- |
-| F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
-
-### [BDD-APPLICATION-FORM-DEFINITION-011] 別のバージョンにあるだけの設問を分岐先にできない
-
-```gherkin
-Given: 2026年6月1日、佐藤はF-1の管理者である
-And: F-1のバージョン2には設問3がある
-And: 原稿には設問1、2がこの順で並ぶ
-And: 原稿の設問1、2はそれぞれ「はい」と「いいえ」を持つ
-And: 設問2の「はい」だけが設問3を指す
-When: 6月1日に佐藤が原稿の保存を求める
-Then: 分岐先の設問3が原稿に無いことを理由に、保存を拒む
-And: 分岐先の前後は判定しない
-And: バージョン2は保たれる
-NOTE: Rule: [分岐先は同じバージョンの設問である](../../../write-business-knowledge/assets/examples/definition.md#状態不変条件2分岐先は同じ版の設問である)
-Reason: 別のバージョンにある設問は、今回の原稿の分岐先にできない
-```
-
-#### データの状態
-
-**Before**
-
-**所与: フォーム管理者の割当て**
-
-| フォーム番号 | 管理者 | 照合時点 |
-| --- | --- | --- |
-| F-1 | 佐藤 | 2026年6月1日の保存要求時点 |
-
-**`form_versions`**
-
-| form_id | version | definition |
-| --- | --- | --- |
-| F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
-
-**After**
-
-**`form_versions`**
-
-| form_id | version | definition |
-| --- | --- | --- |
-| F-1 | 2 | 設問1→設問2→設問3（各 はい・いいえ）。設問2の「はい」は設問3へ |
 
 ### [BDD-APPLICATION-FORM-DEFINITION-012] 同じフォームの保存が重なっても、それぞれ別のバージョンとして成立する
 
