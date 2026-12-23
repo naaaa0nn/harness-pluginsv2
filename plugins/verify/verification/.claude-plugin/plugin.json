@@ -1,6 +1,6 @@
 {
   "name": "verification",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "反例や違反を一般の決まり（不変条件・行いの条件）へ戻し、仕様、形式モデル、対象版の振る舞いの約束ごとの証拠とその限界を示す",
   "skills": [
     "./skills/verify-spec",
