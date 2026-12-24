@@ -15,7 +15,7 @@ Given: 東倉庫の2026年6月1日分を運送会社Xが受領した
 And: 運送会社XはM-103を受け付けた
 And: M-103の初回の応答は失われた
 And: 6月2日分のM-104を依頼した
-And: 倉庫担当者は照会でXからM-103の受付を確認した
+And: 倉庫担当者は問い合わせでXからM-103の受付を確認した
 When: 倉庫担当者がその受付を記録する
 Then: 倉庫担当者は荷物Cを引き渡せると分かる
 And: 初回の応答は未記録のままである
@@ -26,8 +26,8 @@ And: 翌日分のM-104は未確認のままである
 
 ```gherkin
 Given: 2026年6月2日、東倉庫の倉庫担当者は前日分のM-103の結果を確認できていない
-And: 運送会社Xへの照会で得られるのはM-101の受付だけである
-When: 倉庫担当者がM-103の結果を照会する
+And: 運送会社Xへの問い合わせで得られるのはM-101の受付だけである
+When: 倉庫担当者がM-103の結果を問い合わせる
 Then: 倉庫担当者はM-103の結果が不明だと分かる
 And: 倉庫担当者は荷物Cの引渡しを保留する
   NOTE: Rule: 回答を適用する明細（下記のBDD-CARRIER-RESPONSE-002）
@@ -56,7 +56,7 @@ And: 追加の明細は生まれない
 ```gherkin
 Given: 2026年6月2日、東倉庫の倉庫担当者は前日分のM-103の受付を記録していない
 And: 2026年6月2日、東倉庫の倉庫担当者は前日分のM-103の拒否を記録していない
-And: 照会では運送会社XからM-103の明示的な拒否を確認した
+And: 問い合わせでは運送会社XからM-103の明示的な拒否を確認した
 When: 倉庫担当者がその拒否を記録する
 Then: 倉庫担当者は荷物Cを引き渡せないと分かる
 And: M-103の受付確認は終わる
@@ -69,10 +69,10 @@ And: 倉庫側の記録は拒否済みになる
 
 ## 未達と回復
 
-明細を確定して送る前に止まっても、倉庫担当者は残った `M-103` で結果を照会できる。運送会社が受領した後に応答が消えた場合も同じ番号を使う。確定結果が分からなければ引渡しを保留する。[BDD-PICKUP-DISPATCH-009](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-pickup-dispatch-009-送信前に停止しても元の明細を確認の対象にできる)
+明細を確定して送る前に止まっても、倉庫担当者は残った `M-103` で結果を問い合わせられる。運送会社が受領した後に応答が消えた場合も同じ番号を使う。確定結果が分からなければ引渡しを保留する。[BDD-PICKUP-DISPATCH-009](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#bdd-pickup-dispatch-009-送信前に停止しても元の明細を確認の対象にできる)
 
 `M-101` の受付を `M-103` に記録するよう求めても、倉庫担当者には記録要求の拒否と理由が返る。荷物Cの引渡しは保留したまま、元の `M-103` で確認を続けられる。[BDD-PICKUP-DISPATCH-005](../../../write-business-knowledge/assets/examples/batch-dispatch.md#bdd-pickup-dispatch-005-別明細への回答を使った記録要求を拒む)
 
 ## 照合・決定待ち
 
-未決。照会が不明だったときに安全に送信を再開できる条件と、確定回答が後から訂正された場合の引渡しへの影響は、運送会社と倉庫の合意を待つ。[確認結果が不明なときの送信再開](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#確認結果が不明なときの送信再開)・[訂正された回答の効力](../../../write-business-collaboration/assets/examples/response-identity.md#訂正された回答の効力)
+未決。問い合わせの結果が不明だったときに安全に送信を再開できる条件と、確定回答が後から訂正された場合の引渡しへの影響は、運送会社と倉庫の合意を待つ。[確認結果が不明なときの送信再開](../../../write-business-collaboration/assets/examples/partial-fulfillment.md#確認結果が不明なときの送信再開)・[訂正された回答の効力](../../../write-business-collaboration/assets/examples/response-identity.md#訂正された回答の効力)

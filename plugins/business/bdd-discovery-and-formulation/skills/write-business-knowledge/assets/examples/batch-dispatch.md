@@ -193,7 +193,7 @@ flowchart TB
     Refused["拒否済み"]
     Pending -->|受付を記録| Accepted
     Pending -.->|拒否を記録| Refused
-    Pending -->|結果を照会・記録要求を拒否| Pending
+    Pending -->|結果の問い合わせ・記録要求の拒否| Pending
     classDef done fill:#153126,stroke:#85cfa6,color:#f2f2f2,stroke-width:2px
     classDef failed fill:#2e1216,stroke:#ff1f2a,color:#f2f2f2,stroke-width:2px,stroke-dasharray:5 3
     class Accepted done
@@ -202,7 +202,7 @@ flowchart TB
 
 ## 遷移制約
 
-受付済みまたは拒否済みになった明細は、未確認分としての照会の対象から外れる。回答が食い違う場合の効力は [訂正された回答の効力](../../../write-business-collaboration/assets/examples/response-identity.md#訂正された回答の効力) に残る未決である。
+受付済みまたは拒否済みになった明細は、未確認分としての問い合わせの対象から外れる。回答が食い違う場合の効力は [訂正された回答の効力](../../../write-business-collaboration/assets/examples/response-identity.md#訂正された回答の効力) に残る未決である。
 
 # 業務シナリオ — どんな例で答えが分かるか？
 
@@ -235,7 +235,7 @@ And: 初回の応答で確定回答なしだったことがCの明細M-103に記
 Given: 東倉庫の2026年6月1日分は初回の応答を失った
 And: M-103は未確認である
 And: 6月2日にM-104の依頼をした
-And: M-104の依頼後、倉庫担当者が照会で運送会社XからM-103の受付を確認した
+And: M-104の依頼後、倉庫担当者が問い合わせで運送会社XからM-103の受付を確認した
 When: 倉庫担当者がM-103の受付を記録する
 Then: 荷物Cを引き渡せる
 And: 初回の応答の記録はないままである

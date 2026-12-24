@@ -8,7 +8,7 @@
 
 - 「この集約の状態遷移と拒否を Go で実装し、テストを書いて」なら `develop-domain-model`。
 - 「保存した結果とロールバックを PostgreSQL で確かめて」なら `develop-repository`。
-- 「照会モデルの一覧と順位を実装して、取得結果をテストして」なら `develop-query-service`。
+- 「クエリモデルの一覧と順位を実装して、取得結果をテストして」なら `develop-query-service`。
 - 「この RPC を実装し、本番と同じ組み立てを通して確かめて」なら `develop-handler`。
 - 「この外部エラーの分類と翻訳を定めて」なら `handle-errors`。
 
@@ -23,8 +23,8 @@
 | [`apply-go-test-convention`](skills/apply-go-test-convention/SKILL.md) | 対象の Go の振る舞い、資料の具体例や不変条件、既存テスト | 公開 API で観測する Go テスト。必要に応じて実 DB や生成した操作列を使う検査 |
 | [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、ドメインモデル、確定済みなら保存契約 | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル、物理設計、対象の保存単位 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
-| [`develop-query-service`](skills/develop-query-service/SKILL.md) | クエリデータモデル、物理設計、照会の窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
-| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・照会、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、照会のいずれか一つの実装と、手順・確定範囲のテスト |
+| [`develop-query-service`](skills/develop-query-service/SKILL.md) | クエリデータモデル、物理設計、クエリの窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
+| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
 | [`develop-handler`](skills/develop-handler/SKILL.md) | 入口の公開契約、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
 層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装します。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合します。

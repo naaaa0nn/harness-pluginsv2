@@ -14,7 +14,7 @@
 | [`write-business-collaboration`](skills/write-business-collaboration/SKILL.md) | 責任の間で合意した前提・義務・期限 | 業務連携。誰が何を引き受け、相手が何を期待できるか |
 | [`write-use-case`](skills/write-use-case/SKILL.md) | 合意した目的、働きかけ、観測できる結果 | ユースケース。達成・未達・回復を確認できる場面 |
 | [`write-persistence`](skills/write-persistence/SKILL.md) | 確定した保存事実、論理表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
-| [`write-query-model`](skills/write-query-model/SKILL.md) | 確定した取得仕様。あれば読み取り元 | 照会。具体的な取得結果と、その結果を根拠から導ける範囲 |
+| [`write-query-model`](skills/write-query-model/SKILL.md) | 確定した取得仕様。あれば読み取り元 | クエリ。具体的な取得結果と、その結果を根拠から導ける範囲 |
 
 ## 判断の持ち主と対象範囲
 
@@ -28,7 +28,7 @@
 
 各テンプレートの固定節を残すと、検討した観点を読み手がたどれます。当てはまらない節には `該当なし。<理由>` の一行を置きます。業務知識は、判断の根拠と扱う場面に漏れがないかを本文と具体例から確かめます。業務知識と永続化のどちらが順や重なりを扱うかは、[五つの資料の境界](internal/knowledge/SKILL.md#五つの資料の境界)に従います。
 
-BDD は、資料の集まり全体で一意な `BDD-<業務領域>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造（Given と Then の後に And で一行に一つずつ事実を続け、When は一つの出来事だけにする）を共通にします。永続化・照会のデータ表は後続処理が読み取れる書式で示します。永続化の列の表は、使う RDB の型名（PostgreSQL なら `uuid`、`text` など）、NULL を許すか、取りうる値が限られる列の値をすべて示します。永続化の検査は、分類表の見出しに `系列` がある書式を拒み、列の型・NULL・取りうる値と、BDD の値がそれらに合うかを照合します。Mermaid の ER 図を置いた資料では、列・NULL・関係が論理表と一致するかも照合します。[BDD と採番](internal/knowledge/references/bdd-format.md)
+BDD は、資料の集まり全体で一意な `BDD-<業務領域>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造（Given と Then の後に And で一行に一つずつ事実を続け、When は一つの出来事だけにする）を共通にします。永続化・クエリのデータ表は後続処理が読み取れる書式で示します。永続化の列の表は、使う RDB の型名（PostgreSQL なら `uuid`、`text` など）、NULL を許すか、取りうる値が限られる列の値をすべて示します。永続化の検査は、分類表の見出しに `系列` がある書式を拒み、列の型・NULL・取りうる値と、BDD の値がそれらに合うかを照合します。Mermaid の ER 図を置いた資料では、列・NULL・関係が論理表と一致するかも照合します。[BDD と採番](internal/knowledge/references/bdd-format.md)
 
 ### ID の重複とテストの名乗りを一覧にする
 
