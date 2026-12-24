@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "17.4.0"
+      "version": "17.5.0"
     },
     {
       "name": "development-convention",
@@ -184,7 +184,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.5.0"
+      "version": "1.6.0"
     },
     {
       "name": "write-doc",
