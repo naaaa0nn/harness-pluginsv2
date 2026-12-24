@@ -9,7 +9,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/discover/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
-      "version": "17.3.0"
+      "version": "17.4.0"
     },
     {
       "name": "development-convention",
@@ -87,7 +87,7 @@
       "name": "verification",
       "source": "./plugins/verify/verification",
       "description": "反例や違反を一般の決まり（不変条件・行いの条件）へ戻し、仕様、形式モデル、対象版の振る舞いの約束ごとの証拠とその限界を示す",
-      "version": "1.4.0"
+      "version": "1.5.0"
     },
     {
       "name": "write-doc",
