@@ -11,16 +11,16 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
-SKILLS = ROOT / "plugins/structure/system-design/skills"
+SKILLS = ROOT / "plugins/business/service-objectives/skills"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REQUIREMENTS = SKILLS / "discover-requirements/scripts/check.py"
 QUALITY = SKILLS.parent / "scripts/document.py"
-ARCHITECTURE = SKILLS / "design-cloud-architecture/scripts/architecture.py"
+ARCHITECTURE = ROOT / "plugins/platform/cloud-architecture/skills/design-cloud-architecture/scripts/architecture.py"
 
 
 class CheckTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="system-design-check-")
+        temporary = tempfile.TemporaryDirectory(prefix="service-objectives-check-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         shutil.copytree(FIXTURES, self.root, dirs_exist_ok=True)
@@ -59,7 +59,7 @@ class CheckTests(unittest.TestCase):
         self.assert_pass(*self.architecture())
 
     def test_packaged_architecture_example_passes(self):
-        example = SKILLS / 'design-cloud-architecture/assets/examples/cloud-architecture.example.md'
+        example = ARCHITECTURE.parents[1] / 'assets/examples/cloud-architecture.example.md'
         self.assert_pass(str(ARCHITECTURE), str(example))
 
     def test_architecture_requires_a_rendered_image(self):

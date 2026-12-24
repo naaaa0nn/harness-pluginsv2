@@ -1,0 +1,34 @@
+{
+  "name": "cloud-architecture",
+  "version": "1.0.0",
+  "description": "指定されたクラウドの中で、要求した性質を満たす構成、障害時の振る舞い、費用を根拠付きで決める",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/design-cloud-architecture"
+  ],
+  "interface": {
+    "displayName": "クラウド構成",
+    "shortDescription": "要求した性質を、実物のサービスと設定で満たす構成を決める",
+    "longDescription": "design-cloud-architecture は、指定された一つのプロバイダーをもとに、編集できる構成図、選定理由、障害時の振る舞い、費用見込みを持つ資料一つを作ります。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills",
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "要件と非機能要件から、AWS のインフラ構成を候補と比べて決めて。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions"
+      }
+    }
+  }
+}

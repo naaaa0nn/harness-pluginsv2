@@ -1,0 +1,36 @@
+{
+  "name": "service-objectives",
+  "version": "1.0.0",
+  "description": "守る業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/discover-requirements",
+    "./skills/define-non-functional-requirements"
+  ],
+  "interface": {
+    "displayName": "守る結果と水準",
+    "shortDescription": "何を守るかと、どこまで許すかを測れる形で決める",
+    "longDescription": "discover-requirements は守る業務の結果と範囲を、define-non-functional-requirements は品質を守る条件と水準を、それぞれ資料一つにまとめます。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills",
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "この素材から要件の資料を作って。",
+      "この要件から、守る順位と測れる目標を持つ非機能要件を決めて。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions"
+      }
+    }
+  }
+}

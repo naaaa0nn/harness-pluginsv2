@@ -12,6 +12,12 @@
       "version": "17.4.0"
     },
     {
+      "name": "cloud-architecture",
+      "source": "./plugins/platform/cloud-architecture",
+      "description": "指定されたクラウドの中で、要求した性質を満たす構成、障害時の振る舞い、費用を根拠付きで決める",
+      "version": "1.0.0"
+    },
+    {
       "name": "development-convention",
       "source": "./plugins/implementation/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
@@ -66,16 +72,16 @@
       "version": "5.0.0"
     },
     {
+      "name": "service-objectives",
+      "source": "./plugins/business/service-objectives",
+      "description": "守る業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
+      "version": "1.0.0"
+    },
+    {
       "name": "skill-authoring",
       "source": "./plugins/work/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
       "version": "3.1.1"
-    },
-    {
-      "name": "system-design",
-      "source": "./plugins/structure/system-design",
-      "description": "要件、非機能要件、指定されたクラウド内の構成を、それぞれ独立した入口で資料にする",
-      "version": "6.3.1"
     },
     {
       "name": "test-design",
