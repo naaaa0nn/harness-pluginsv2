@@ -1,18 +1,17 @@
 {
   "name": "cloud-architecture",
-  "version": "2.0.0",
-  "description": "指定されたクラウドの中で、要求した性質を満たす構成を根拠付きで決め、性質ごとに満たす設定と確かめた証拠を残す",
+  "version": "2.1.0",
+  "description": "指定されたクラウドの中で、要件と守る水準に適合する構成を根拠付きで決め、構成図、障害時の振る舞い、費用見込みと選定理由を残す",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
-    "./skills/design-cloud-architecture",
-    "./skills/map-properties-to-settings"
+    "./skills/design-cloud-architecture"
   ],
   "interface": {
     "displayName": "クラウド構成",
-    "shortDescription": "要求した性質を満たす構成を決め、満たす設定と証拠を残す",
-    "longDescription": "design-cloud-architecture は、指定された一つのプロバイダーをもとに、編集できる構成図、選定理由、障害時の振る舞い、費用見込みを持つ資料一つを作ります。map-properties-to-settings は、要求した性質ごとに、満たす部品と設定、確かめた証拠、まだ確かめていないものを示し、満たせない性質を持ち主へ返します。",
+    "shortDescription": "要件と守る水準に適合するクラウド構成を根拠付きで決める",
+    "longDescription": "design-cloud-architecture は、指定された一つのプロバイダーをもとに、編集できる構成図、選定理由、障害時の振る舞い、費用見込みを持つ資料一つを作ります。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -21,8 +20,7 @@
       "Write"
     ],
     "defaultPrompt": [
-      "要件と非機能要件から、AWS のインフラ構成を候補と比べて決めて。",
-      "この構成で、要求した性質をどの設定が満たすか、確かめた証拠と一緒に示して。"
+      "要件と非機能要件から、AWS のインフラ構成を候補と比べて決めて。"
     ]
   },
   "metadata": {
