@@ -91,7 +91,6 @@ flowchart TD
     S["screen-design<br/>画面の骨組みと動線"]
     F["react-convention<br/>表示と操作"]
     E["verification<br/>仕様と対象版、検査の効き目"]
-    O["recoverability<br/>気づく・止める・数える・戻す"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|確かめたい問い| X
@@ -123,9 +122,6 @@ flowchart TD
     CA -->|満たせない性質と、その根拠| R
     B -->|許さない損失の識別子と一文| SE
     SE -->|成立する経路と塞ぐ順| I
-    G -->|動いているもの| O
-    CA -->|実物の構成と設定| O
-    O -->|どの流れの定義が足りなかったか| BDD
 ```
 
 ### 作りたい成果から公開入口を選ぶ
@@ -142,7 +138,6 @@ flowchart TD
 | [`domain-modeling`](plugins/structure/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/implementation/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・クエリの契約。あれば `domain-modeling` の設計、`cloud-architecture` の構成 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、入口の保護 `protect-entry-points`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
-| [`recoverability`](plugins/operation/recoverability/README.md) | 事故への備え `design-incident-response`、予行 `rehearse-recovery`、起きたことの振り返り `review-incident` | 守る結果と許せる損失の識別子と一文、対象の構成、実際に起きたことの記録 | 気づく・止める・数える・戻す手だて、一度走らせた証拠、どの流れの定義が足りなかったかの問い |
 | [`test-design`](plugins/structure/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
 | [`verification`](plugins/structure/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、対象版と実行条件 |
 | [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存とクエリの設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design`、`development-convention` |
