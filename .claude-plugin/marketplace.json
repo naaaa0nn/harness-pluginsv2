@@ -18,12 +18,6 @@
       "version": "2.0.0"
     },
     {
-      "name": "cross-boundary-guarantees",
-      "source": "./plugins/structure/cross-boundary-guarantees",
-      "description": "分けてつないでも約束が守れるように、確定・応答・動かす単位・データの置き場と、途中で壊れたときに続ける人を決め、捨てた案と理由を残す",
-      "version": "1.0.0"
-    },
-    {
       "name": "development-convention",
       "source": "./plugins/implementation/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、資料が決めていなかった所の返却を扱う",

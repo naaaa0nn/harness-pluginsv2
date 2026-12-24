@@ -84,7 +84,6 @@ flowchart TD
         X <-->|根拠と論点| C
     end
     D["domain-modeling<br/>責務と整合性の境界"]
-    CB["cross-boundary-guarantees<br/>分け方とつなぎ方"]
     DB["rdb-design<br/>制約・インデックス・トランザクション"]
     V["test-design<br/>観測の持ち場とシナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
@@ -102,10 +101,6 @@ flowchart TD
     P -.->|利用者が渡す価値仮説| BDD
     R -.->|利用者が渡す要求資料| BDD
     B -->|業務知識と BDD| D
-    D -->|一緒に整合させる範囲| CB
-    CB -->|形が頼る性質| CA
-    CB -->|守る手段の選択| DB
-    CB -->|二つを同時に決める約束は要るか| BDD
     L -->|保存の保証と読み取り要求| DB
     B -->|業務の例と利用者が見る結果| V
     B -->|業務知識・利用者の場面| F
@@ -142,7 +137,6 @@ flowchart TD
 | [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウド内の構成 `design-cloud-architecture`、性質と設定の対応 `map-properties-to-settings` | 指定した AWS または Google Cloud、守る結果と水準、分け方とつなぎ方、運用・予算の制約 | 編集できる構成図、選定理由、障害時の振る舞い、費用見込み、見直し条件 | `service-objectives` の水準、`bdd-discovery-and-formulation` の業務用語 |
 | [`bdd-discovery-and-formulation`](plugins/business/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・クエリと BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`domain-modeling`](plugins/structure/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
-| [`cross-boundary-guarantees`](plugins/structure/cross-boundary-guarantees/README.md) | 走らせたときの分け方とつなぎ方 `design-runtime-boundaries` | 守る約束の識別子と一文、一緒に整合させる範囲、約束に関わる操作と量 | 確定・応答・動かす単位・データの置き場の決定、約束ごとの守る手段、捨てた案と理由、形が頼る性質 |
 | [`rdb-design`](plugins/implementation/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・クエリの契約。あれば `domain-modeling` の設計、`cloud-architecture` の構成 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、入口の保護 `protect-entry-points`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
 | [`recoverability`](plugins/operation/recoverability/README.md) | 事故への備え `design-incident-response`、予行 `rehearse-recovery`、起きたことの振り返り `review-incident` | 守る結果と許せる損失の識別子と一文、対象の構成、実際に起きたことの記録 | 気づく・止める・数える・戻す手だて、一度走らせた証拠、どの流れの定義が足りなかったかの問い |
