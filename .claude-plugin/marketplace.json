@@ -92,7 +92,7 @@
     {
       "name": "test-design",
       "source": "./plugins/structure/test-design",
-      "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
+      "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計し、置いた検査が毎回走り、性質を壊せば落ちるかを確かめる",
       "version": "1.1.0"
     },
     {
