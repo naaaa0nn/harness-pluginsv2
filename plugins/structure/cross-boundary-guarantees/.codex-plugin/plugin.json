@@ -1,0 +1,22 @@
+{
+  "name": "cross-boundary-guarantees",
+  "version": "1.0.0",
+  "description": "分けてつないでも約束が守れるように、確定・応答・動かす単位・データの置き場と、途中で壊れたときに続ける人を決め、捨てた案と理由を残す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/design-runtime-boundaries"
+  ],
+  "interface": {
+    "displayName": "分け方とつなぎ方",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins"
+    }
+  }
+}
