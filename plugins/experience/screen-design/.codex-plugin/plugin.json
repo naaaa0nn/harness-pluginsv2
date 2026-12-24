@@ -1,6 +1,6 @@
 {
   "name": "screen-design",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "利用者の判断に要る情報、状態ごとの画面の骨組み、目的への動線、API が呼ぶ側に守る約束を、それぞれ資料にする",
   "author": {
     "name": "NaoyaNakamori"
@@ -8,8 +8,7 @@
   "skills": [
     "./skills/define-api-contract",
     "./skills/draft-screen-skeleton",
-    "./skills/draft-ux-story",
-    "./skills/map-user-decisions"
+    "./skills/draft-ux-story"
   ],
   "interface": {
     "displayName": "Screen Design",

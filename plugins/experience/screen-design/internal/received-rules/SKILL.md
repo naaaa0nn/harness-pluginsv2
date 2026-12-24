@@ -1,6 +1,6 @@
 ---
 name: received-rules
-description: 業務の決まりを識別子と一文の要約で受け取り、足りない結果を持ち主に問う。map-user-decisions と define-api-contract が共有する内部判断。
+description: 業務の決まりを識別子と一文の要約で受け取り、足りない結果を持ち主に問う。define-api-contract が使う内部判断。
 ---
 
 # 決まりを識別子と一文で受け取る
