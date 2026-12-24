@@ -96,6 +96,7 @@ flowchart TD
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
     V -->|検証方針と期待結果| E
+    E -->|決まりと食い違う一件と根拠| BDD
 ```
 
 ### 作りたい成果から公開入口を選ぶ
@@ -114,7 +115,7 @@ flowchart TD
 | [`screen-design`](plugins/experience/screen-design/README.md) | 画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、合意した公開契約 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
 | [`test-design`](plugins/structure/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
-| [`verification`](plugins/structure/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 矛盾・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定または検査の効き目 | 業務知識、永続化資料、対象版と実行条件 |
+| [`verification`](plugins/structure/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定または検査の効き目 | 業務知識、永続化資料、対象版と実行条件 |
 | [`development-convention`](plugins/implementation/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、入口の保護 `protect-entry-points`、読みやすさ `write-readable-code` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design` のシナリオ |
 | [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存と照会の設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design`、`development-convention` |
 | [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
