@@ -74,8 +74,8 @@
     {
       "name": "screen-design",
       "source": "./plugins/experience/screen-design",
-      "description": "利用者の判断に要る情報、状態ごとの画面の骨組み、目的への動線、API が呼ぶ側に守る約束を、それぞれ資料にする",
-      "version": "2.0.0"
+      "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
+      "version": "3.0.0"
     },
     {
       "name": "security-design",
