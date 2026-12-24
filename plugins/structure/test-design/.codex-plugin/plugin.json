@@ -6,7 +6,6 @@
     "./skills/design-verification-strategy",
     "./skills/design-change-verification",
     "./skills/design-property-placement",
-    "./skills/wire-checks-to-run",
     "./skills/design-api-test-scenarios",
     "./skills/design-e2e-test-scenarios",
     "./skills/plan-exploratory-testing"

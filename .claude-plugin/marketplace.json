@@ -92,14 +92,14 @@
     {
       "name": "test-design",
       "source": "./plugins/structure/test-design",
-      "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計し、置いた検査が毎回走り、性質を壊せば落ちるかを確かめる",
+      "description": "守る結果ごとに、どこで何を観測するかと、変更ごとの受入・回帰を決める",
       "version": "1.1.0"
     },
     {
       "name": "verification",
       "source": "./plugins/structure/verification",
-      "description": "仕様、形式モデル、対象版の振る舞いを合意した約束に照らし、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
-      "version": "1.5.0"
+      "description": "仕様と約束の食い違いを示し、形式モデルで反例を探し、対象版の受入を判定し、検査が走り効いているかを点検する",
+      "version": "1.6.0"
     },
     {
       "name": "write-doc",
