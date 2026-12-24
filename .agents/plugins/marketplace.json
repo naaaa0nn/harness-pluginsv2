@@ -41,7 +41,8 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "6.4.0"
+      "version": "7.0.0",
+      "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、資料が決めていなかった所の返却を扱う"
     },
     {
       "name": "domain-modeling",
@@ -158,7 +159,8 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "5.0.0"
+      "version": "5.1.0",
+      "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、外から呼べる入口の保護を宣言し、今の実装で成立する経路を判定する"
     },
     {
       "name": "service-objectives",

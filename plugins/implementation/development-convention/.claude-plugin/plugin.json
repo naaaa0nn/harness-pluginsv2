@@ -1,7 +1,7 @@
 {
   "name": "development-convention",
-  "version": "6.4.0",
-  "description": "言語非依存の開発規約（論理責務・CommandとQuery・複数集約の整合性）、内側から外へ進める開発プロセス（BDD ゲート・ATDD）、YAGNI、名前とコメントとテストの規律、症状から根本原因の一か所を直す不具合修正、資料が決めていない答えを持ち主への問いにする列挙を配布する",
+  "version": "7.0.0",
+  "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、資料が決めていなかった所の返却を扱う",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -11,7 +11,6 @@
     "./skills/apply-yagni",
     "./skills/fix-root-cause",
     "./skills/list-undecided-points",
-    "./skills/protect-entry-points",
     "./skills/write-readable-code"
   ],
   "interface": {
