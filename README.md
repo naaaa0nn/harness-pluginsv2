@@ -88,6 +88,7 @@ flowchart TD
     V["test-design<br/>観測の持ち場とシナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
+    S["screen-design<br/>画面の骨組みと動線"]
     F["react-convention<br/>表示と操作"]
     E["verification<br/>仕様と対象版、検査の効き目"]
     O["recoverability<br/>気づく・止める・数える・戻す"]
@@ -103,7 +104,9 @@ flowchart TD
     B -->|業務知識と BDD| D
     L -->|保存の保証と読み取り要求| DB
     B -->|業務の例と利用者が見る結果| V
-    B -->|業務知識・利用者の場面| F
+    B -->|業務知識・利用者の場面| S
+    S -->|画面の骨組みと動線| F
+    S -->|利用者が見る区画と操作| V
     D -->|ドメインモデル| G
     L -->|永続化・クエリ| G
     DB -->|物理設計| G
