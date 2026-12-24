@@ -98,8 +98,8 @@
     {
       "name": "verification",
       "source": "./plugins/structure/verification",
-      "description": "仕様と約束の食い違いを示し、形式モデルで反例を探し、対象版の受入を判定し、検査が走り効いているかを点検する",
-      "version": "1.6.0"
+      "description": "仕様と約束の食い違いを示し、形式モデルで反例を探し、対象版の受入を判定し、既存の証拠を監査する",
+      "version": "1.7.0"
     },
     {
       "name": "write-doc",

@@ -1,13 +1,12 @@
 {
   "name": "verification",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "仕様、形式モデル、対象版の振る舞いを合意した約束に照らし、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
   "skills": [
     "./skills/audit-evidence",
     "./skills/verify-implementation",
     "./skills/verify-spec",
-    "./skills/verify-with-model",
-    "./skills/wire-checks-to-run"
+    "./skills/verify-with-model"
   ],
   "interface": {
     "displayName": "検証",

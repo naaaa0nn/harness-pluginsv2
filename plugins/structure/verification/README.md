@@ -12,7 +12,6 @@
 | 形式モデルで反例を探せるか、同じ検査を速くできるか | [verify-with-model](skills/verify-with-model/SKILL.md) | 手法の判断、モデル、例・反例、不一致の一件、探索の範囲、同条件での比較 |
 | 対象版を受け入れられるか | [verify-implementation](skills/verify-implementation/SKILL.md) | 約束ごとの証拠、受入の判定、不一致の一件、次に要る観測 |
 | 既存の検査や報告をどこまで信用できるか | [audit-evidence](skills/audit-evidence/SKILL.md) | 検査ごとの効き目、誤って通す違反や拒む正例、証拠の限界 |
-| 宣言した性質に、走っていて効いている検査があるか | [wire-checks-to-run](skills/wire-checks-to-run/SKILL.md) | 性質と検査の対応、走っていない検査、壊しても落ちない検査とその理由、持ち主へ返す文 |
 
 どの入口も、約束との対応、期待の出所、検出力、結論の範囲を自分の証拠に当てる。判定、人が決めること、約束ごとの証拠、検査の差分と再実行の手順を返す。
 
