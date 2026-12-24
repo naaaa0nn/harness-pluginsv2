@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[6]
-SKILL = ROOT / "plugins/discover/bdd-discovery-and-formulation/skills/write-business-collaboration"
+SKILL = ROOT / "plugins/business/bdd-discovery-and-formulation/skills/write-business-collaboration"
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """業務領域ID: `ROOM-RESERVATION`
 

@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 ROOT = Path(__file__).resolve().parents[6]
-SCRIPTS = ROOT / 'plugins/design/screen-design/internal/skeleton-figure/scripts'
+SCRIPTS = ROOT / 'plugins/experience/screen-design/internal/skeleton-figure/scripts'
 sys.path.insert(0, str(SCRIPTS))
 
 

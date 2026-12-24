@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 
-PACKAGE = Path(__file__).resolve().parents[6] / "plugins/discover/bdd-discovery-and-formulation"
+PACKAGE = Path(__file__).resolve().parents[6] / "plugins/business/bdd-discovery-and-formulation"
 SKILL = PACKAGE / "skills/write-use-case"
 CHECKER = SKILL / "scripts/use_case.py"
 

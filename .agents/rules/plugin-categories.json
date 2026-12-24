@@ -1,9 +1,13 @@
 {
   "categories": [
-    "discover",
-    "design",
-    "implement",
-    "verify",
+    "product",
+    "business",
+    "experience",
+    "structure",
+    "implementation",
+    "platform",
+    "operation",
+    "security",
     "work"
   ]
 }

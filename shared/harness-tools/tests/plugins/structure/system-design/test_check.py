@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
-SKILLS = ROOT / "plugins/design/system-design/skills"
+SKILLS = ROOT / "plugins/structure/system-design/skills"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 REQUIREMENTS = SKILLS / "discover-requirements/scripts/check.py"
 QUALITY = SKILLS.parent / "scripts/document.py"

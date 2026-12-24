@@ -7,61 +7,61 @@
   "plugins": [
     {
       "name": "bdd-discovery-and-formulation",
-      "source": "./plugins/discover/bdd-discovery-and-formulation",
+      "source": "./plugins/business/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
       "version": "17.4.0"
     },
     {
       "name": "development-convention",
-      "source": "./plugins/implement/development-convention",
+      "source": "./plugins/implementation/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
       "version": "6.3.2"
     },
     {
       "name": "domain-modeling",
-      "source": "./plugins/design/domain-modeling",
+      "source": "./plugins/structure/domain-modeling",
       "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
       "version": "9.4.0"
     },
     {
       "name": "go-convention",
-      "source": "./plugins/implement/go-convention",
+      "source": "./plugins/implementation/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
       "version": "7.7.0"
     },
     {
       "name": "grill",
-      "source": "./plugins/discover/grill",
+      "source": "./plugins/work/grill",
       "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
       "version": "6.0.0"
     },
     {
       "name": "product-planning",
-      "source": "./plugins/discover/product-planning",
+      "source": "./plugins/product/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
       "version": "7.1.1"
     },
     {
       "name": "rdb-design",
-      "source": "./plugins/design/rdb-design",
+      "source": "./plugins/implementation/rdb-design",
       "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
       "version": "6.0.0"
     },
     {
       "name": "react-convention",
-      "source": "./plugins/implement/react-convention",
+      "source": "./plugins/implementation/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
       "version": "4.0.0"
     },
     {
       "name": "screen-design",
-      "source": "./plugins/design/screen-design",
+      "source": "./plugins/experience/screen-design",
       "description": "状態ごとの画面の骨組みと、既存の図や画像から目的への動線を示す UX 資料を作る",
       "version": "1.2.1"
     },
     {
       "name": "security-design",
-      "source": "./plugins/design/security-design",
+      "source": "./plugins/security/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計し、今の実装で成立する経路を監査する",
       "version": "5.0.0"
     },
@@ -73,19 +73,19 @@
     },
     {
       "name": "system-design",
-      "source": "./plugins/design/system-design",
+      "source": "./plugins/structure/system-design",
       "description": "要件、非機能要件、指定されたクラウド内の構成を、それぞれ独立した入口で資料にする",
       "version": "6.3.1"
     },
     {
       "name": "test-design",
-      "source": "./plugins/design/test-design",
+      "source": "./plugins/structure/test-design",
       "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
       "version": "1.1.0"
     },
     {
       "name": "verification",
-      "source": "./plugins/verify/verification",
+      "source": "./plugins/structure/verification",
       "description": "反例や違反を一般の決まり（不変条件・行いの条件）へ戻し、仕様、形式モデル、対象版の振る舞いの約束ごとの証拠とその限界を示す",
       "version": "1.5.0"
     },

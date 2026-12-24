@@ -8,7 +8,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": {
         "source": "local",
-        "path": "./plugins/discover/bdd-discovery-and-formulation"
+        "path": "./plugins/business/bdd-discovery-and-formulation"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -21,7 +21,7 @@
       "name": "development-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implement/development-convention"
+        "path": "./plugins/implementation/development-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -34,7 +34,7 @@
       "name": "domain-modeling",
       "source": {
         "source": "local",
-        "path": "./plugins/design/domain-modeling"
+        "path": "./plugins/structure/domain-modeling"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -47,7 +47,7 @@
       "name": "go-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implement/go-convention"
+        "path": "./plugins/implementation/go-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -60,7 +60,7 @@
       "name": "grill",
       "source": {
         "source": "local",
-        "path": "./plugins/discover/grill"
+        "path": "./plugins/work/grill"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -73,7 +73,7 @@
       "name": "product-planning",
       "source": {
         "source": "local",
-        "path": "./plugins/discover/product-planning"
+        "path": "./plugins/product/product-planning"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -86,7 +86,7 @@
       "name": "rdb-design",
       "source": {
         "source": "local",
-        "path": "./plugins/design/rdb-design"
+        "path": "./plugins/implementation/rdb-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -99,7 +99,7 @@
       "name": "react-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implement/react-convention"
+        "path": "./plugins/implementation/react-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -112,7 +112,7 @@
       "name": "screen-design",
       "source": {
         "source": "local",
-        "path": "./plugins/design/screen-design"
+        "path": "./plugins/experience/screen-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -125,7 +125,7 @@
       "name": "security-design",
       "source": {
         "source": "local",
-        "path": "./plugins/design/security-design"
+        "path": "./plugins/security/security-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -151,7 +151,7 @@
       "name": "system-design",
       "source": {
         "source": "local",
-        "path": "./plugins/design/system-design"
+        "path": "./plugins/structure/system-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -164,7 +164,7 @@
       "name": "test-design",
       "source": {
         "source": "local",
-        "path": "./plugins/design/test-design"
+        "path": "./plugins/structure/test-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -177,7 +177,7 @@
       "name": "verification",
       "source": {
         "source": "local",
-        "path": "./plugins/verify/verification"
+        "path": "./plugins/structure/verification"
       },
       "policy": {
         "installation": "AVAILABLE",

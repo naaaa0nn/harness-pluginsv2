@@ -6,7 +6,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/discover/bdd-discovery-and-formulation/skills/write-query-model/scripts/query_model.py"
+checker="$ROOT/plugins/business/bdd-discovery-and-formulation/skills/write-query-model/scripts/query_model.py"
 fixtures="$TEST_DIR/fixtures"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }

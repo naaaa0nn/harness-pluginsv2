@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PLUGIN = HERE.parents[5] / "plugins" / "discover" / "bdd-discovery-and-formulation"
+PLUGIN = HERE.parents[5] / "plugins" / "business" / "bdd-discovery-and-formulation"
 SCRIPTS = {
     "BK": ("write-business-knowledge", "business_knowledge.py"),
     "CDM": ("write-persistence", "immutable_model.py"),
