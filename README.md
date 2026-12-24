@@ -46,6 +46,24 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
+### まず、何に照らせば分かるかで引く
+
+**いま何が間違いうるかではなく、間違っていたとき何に照らせば分かるかで、分類を引く。** `plugins/` 直下の名前がそれで、新しい入口の置き場も、入口が一つも無い流れも、ここで決まる。
+
+| 分類 | 守るもの | 答え合わせの相手 |
+|---|---|---|
+| `product` | 作る価値があるか | 顧客が実際に困っているか、選ぶか |
+| `business` | 何が正しいかの定義そのもの | 業務を決める人の答え |
+| `experience` | 何をすると何が起きるかが、利用者に分かること | 実際に使う人の操作と勘違い |
+| `structure` | 分けてつないでも約束が守れること | 同時実行、部分障害、順序 |
+| `implementation` | コードが決めたとおり動くこと | 実行結果と、本物の DB |
+| `platform` | 実物が、置いた前提を満たすこと | 本物のクラウドの挙動、上限、課金 |
+| `operation` | 破れたときに取り返せること | 本番で実際に起きたこと |
+| `security` | 許さない損失を、相手の手で出させないこと | 最大化してくる相手の最善手 |
+| `work` | — | 製品ではなく、この plugin 群と資料そのものが対象 |
+
+`platform` と `operation` の答え合わせの相手は、どちらも動いている本番である。分かれるのは**手がかりの取り方**で、`platform` は問えば答える（同じ設定なら同じ答えが返り、事故の前に確かめられる）が、`operation` は起きてからしか答えない（わざと起こさない限り、答えが来ない）。
+
 **すでにある事実・要求・合意を確かめるなら `discover`、少数の原則で一貫した答えを決めるなら `decide`、確定した答えを資料にするなら `write-*` を選ぶ。** いずれも `bdd-discovery-and-formulation` の入口で、問いに応じて使える。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた約束を、設計と実装へ渡す
@@ -67,11 +85,13 @@ flowchart TD
     end
     D["domain-modeling<br/>責務と整合性の境界"]
     DB["rdb-design<br/>制約・インデックス・トランザクション"]
-    V["test-design<br/>検証方針とシナリオ"]
+    V["test-design<br/>観測の持ち場とシナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
     F["react-convention<br/>表示と操作"]
-    E["verification<br/>仕様と対象版の検証"]
+    E["verification<br/>仕様と対象版、検査の効き目"]
+    O["recoverability<br/>気づく・止める・数える・戻す"]
+    SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|確かめたい問い| X
     A -->|決めたい問い| C
@@ -97,6 +117,12 @@ flowchart TD
     F -->|実装とテストの証拠| E
     V -->|検証方針と期待結果| E
     E -->|決まりと食い違う一件と根拠| BDD
+    CA -->|満たせない性質と、その根拠| R
+    B -->|許さない損失の識別子と一文| SE
+    SE -->|成立する経路と塞ぐ順| I
+    G -->|動いているもの| O
+    CA -->|実物の構成と設定| O
+    O -->|どの流れの定義が足りなかったか| BDD
 ```
 
 ### 作りたい成果から公開入口を選ぶ
@@ -114,6 +140,7 @@ flowchart TD
 | [`rdb-design`](plugins/implementation/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling` の設計、`cloud-architecture` の構成 |
 | [`screen-design`](plugins/experience/screen-design/README.md) | 判断の材料 `map-user-decisions`、画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story`、呼ぶ側との約束 `define-api-contract` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、合意した公開契約 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、入口の保護 `protect-entry-points`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
+| [`recoverability`](plugins/operation/recoverability/README.md) | 事故への備え `design-incident-response`、予行 `rehearse-recovery`、起きたことの振り返り `review-incident` | 守る結果と許せる損失の識別子と一文、対象の構成、実際に起きたことの記録 | 気づく・止める・数える・戻す手だて、一度走らせた証拠、どの流れの定義が足りなかったかの問い |
 | [`test-design`](plugins/structure/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
 | [`verification`](plugins/structure/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence`、検査が走り効いているかの点検 `wire-checks-to-run` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定または検査の効き目 | 業務知識、永続化資料、対象版と実行条件 |
 | [`development-convention`](plugins/implementation/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、読みやすさ `write-readable-code`、資料が決めていなかった所 `list-undecided-points` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design` のシナリオ |
