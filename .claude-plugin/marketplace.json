@@ -14,8 +14,8 @@
     {
       "name": "cloud-architecture",
       "source": "./plugins/platform/cloud-architecture",
-      "description": "指定されたクラウドの中で、要求した性質を満たす構成、障害時の振る舞い、費用を根拠付きで決める",
-      "version": "1.0.0"
+      "description": "指定されたクラウドの中で、要求した性質を満たす構成を根拠付きで決め、性質ごとに満たす設定と確かめた証拠を残す",
+      "version": "1.1.0"
     },
     {
       "name": "development-convention",
