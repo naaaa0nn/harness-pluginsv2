@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""照会の資料（query-data-model）の BDD が読むテーブルと列が、永続化の資料に実在するかを検査する。
+"""クエリの資料（query-data-model）の BDD が読むテーブルと列が、永続化の資料に実在するかを検査する。
 
 基準資料: この入口の assets/templates/query-data-model.md の「検査が読む目印」と、永続化資料の目印（分類の表と列の表）。見出しの文言は読まない。
-入力: check は、判定する照会の資料（保存した資料）のパス一本。check-set は、明示された照会の資料のパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
-正規化: 照会の資料では、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
+入力: check は、判定するクエリの資料（保存した資料）のパス一本。check-set は、明示されたクエリの資料のパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
+正規化: クエリの資料では、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
   「### [BDD-<業務領域>-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
   「**取得結果**」の行を取得結果の目印として読む。持ち主の永続化の資料では、見出し行が
   「性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | NULL | キー | 意味」の表の列の欄を、
@@ -117,9 +117,9 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     label = str(path)
     prose, fences = split_fences(text.splitlines())
     if header_rows(prose, CLASSIFICATION_HEADERS):
-        problems.append(Problem(f"{label}.classification", "照会の資料が分類の表を持っている", "テーブルは永続化の資料にだけ定義し、この資料では読むテーブルの表で指す"))
+        problems.append(Problem(f"{label}.classification", "クエリの資料が分類の表を持っている", "テーブルは永続化の資料にだけ定義し、この資料では読むテーブルの表で指す"))
     if header_rows(prose, COLUMN_HEADERS):
-        problems.append(Problem(f"{label}.columns", "照会の資料が列の表を持っている", "テーブルの列は永続化の資料の列の表にだけ書く"))
+        problems.append(Problem(f"{label}.columns", "クエリの資料が列の表を持っている", "テーブルの列は永続化の資料の列の表にだけ書く"))
 
     given = check_given_sources(label, prose, problems)
     domains = declared_domains(path, text)
@@ -191,7 +191,7 @@ def check_bdd_tables(where, section, given, used, problems):
 
     before = [index for index, line in enumerate(lines) if line == "**Before**"]
     if len(before) != 1 or (results and before[0] >= results[0]):
-        problems.append(Problem(f"{where}.Before", "取得結果の前に Before が一つ必要", "Before に照会が読む事実を表で示す"))
+        problems.append(Problem(f"{where}.Before", "取得結果の前に Before が一つ必要", "Before にクエリが読む事実を表で示す"))
         return
     sources = 0
     end = results[0] if results else len(lines)
@@ -220,7 +220,7 @@ MAPPING_HEADERS = ["読み取りの根拠", "この資料のBDD"]
 
 def main() -> int:
     if len(sys.argv) < 3 or sys.argv[1] not in {"check", "check-set"} or (sys.argv[1] == "check" and len(sys.argv) != 3):
-        print(json.dumps({"error": "usage: query_model.py check <保存した資料のパス> | check-set <照合する照会の資料のパス>..."}, ensure_ascii=False))
+        print(json.dumps({"error": "usage: query_model.py check <保存した資料のパス> | check-set <照合するクエリの資料のパス>..."}, ensure_ascii=False))
         return 2
     paths = [Path(arg).resolve() for arg in sys.argv[2:]]
     texts: dict[Path, str] = {}

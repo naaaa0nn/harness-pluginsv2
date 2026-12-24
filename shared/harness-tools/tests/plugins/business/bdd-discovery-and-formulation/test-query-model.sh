@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# query_model.py（write-query-model の照会の資料を検査）を、正例・反例・境界例で確かめる。
+# query_model.py（write-query-model のクエリの資料を検査）を、正例・反例・境界例で確かめる。
 # fixture は fixtures/query-data-model/valid.md で、持ち主は fixtures/command-data-model/valid.md である。
 # 反例は一時ディレクトリへ写した fixture を一か所だけ変えて作り、出口コード 1 と、違反箇所に対応する診断を確かめる。
 set -uo pipefail
@@ -41,7 +41,7 @@ fresh; edit 's/\*\*取得結果\*\*\n\n\| 会議室 \| 予約 \|\n\|---\|---\|\n
 fresh; edit 's/(\*\*取得結果\*\*\n)/$1\n| 会議室 |\n|---|\n| A |\n\n$1/'; rejects "取得結果が二つある BDD を拒否" "「**取得結果**」の行が2個ある" "$doc"
 fresh; edit 's/\[BDD-ROOM-RESERVATION-002\]/[BDD-ROOM-RESERVATION-001]/'; rejects "BDD 番号の重複を拒否" "BDD の番号が" "$doc"
 for invalid in BDD-QDM-002 BDD-ROOM-RESERVATION-QDM-002 BDD-002 BDD-ROOM-RESERVATION-02; do
-  fresh; edit "s/\[BDD-ROOM-RESERVATION-002\]/[$invalid]/"; rejects "照会の見出しで $invalid を拒否" "BDD の見出しが" "$doc"
+  fresh; edit "s/\[BDD-ROOM-RESERVATION-002\]/[$invalid]/"; rejects "クエリの見出しで $invalid を拒否" "BDD の見出しが" "$doc"
 done
 
 fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$doc"; accepts "取得の流れを示す Mermaid 図を置ける" "$doc"
