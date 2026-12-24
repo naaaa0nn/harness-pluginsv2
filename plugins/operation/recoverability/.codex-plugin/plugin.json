@@ -1,0 +1,27 @@
+{
+  "name": "recoverability",
+  "version": "1.0.0",
+  "description": "本番で約束が破れたときに気づく・止める・数える・戻す手だてを決め、実際に走らせて証拠を残し、起きた事故から足りなかった定義を持ち主へ問い返す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/design-incident-response",
+    "./skills/rehearse-recovery",
+    "./skills/review-incident"
+  ],
+  "interface": {
+    "displayName": "Recoverability",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "breakage-list": "./internal/breakage-list"
+      }
+    }
+  }
+}

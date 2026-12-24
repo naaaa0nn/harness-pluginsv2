@@ -60,6 +60,12 @@
       "version": "4.0.0"
     },
     {
+      "name": "recoverability",
+      "source": "./plugins/operation/recoverability",
+      "description": "本番で約束が破れたときに気づく・止める・数える・戻す手だてを決め、実際に走らせて証拠を残し、起きた事故から足りなかった定義を持ち主へ問い返す",
+      "version": "1.0.0"
+    },
+    {
       "name": "screen-design",
       "source": "./plugins/experience/screen-design",
       "description": "状態ごとの画面の骨組みと、既存の図や画像から目的への動線を示す UX 資料を作る",
