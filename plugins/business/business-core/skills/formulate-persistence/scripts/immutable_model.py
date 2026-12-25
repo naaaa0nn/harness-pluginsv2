@@ -238,7 +238,7 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
                 problems.append(Problem(where, "同じ列が二行ある", "一つの列は一行で書く"))
                 continue
             if not PHYSICAL_TYPE.fullmatch(row[1]):
-                problems.append(Problem(f"{where}.型", f"型が RDB の型名になっていない: {row[1]}", "使う RDB の型名（PostgreSQL なら uuid、text、bigint、timestamptz、jsonb など）を、長さや精度の指定を付けずに書く"))
+                problems.append(Problem(f"{where}.型", f"型が RDB の型名になっていない: {row[1]}", "使う RDB の型名を、長さや精度の指定を付けずに書く"))
             if "PK" in key_set(row[3]) and row[2] != "不可":
                 problems.append(Problem(f"{where}.NULL", "主キーの列が NULL を許している", "主キーに含む列の NULL は「不可」にする"))
             values = None
@@ -456,8 +456,8 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
             problems.append(Problem(f"{prefix}.性質", f"許可値ではない: {row['性質']}", "業務か技術にする"))
         if row["保存表現"] not in SOURCES:
             problems.append(Problem(f"{prefix}.保存表現", f"許可値ではない: {row['保存表現']}", f"分類表の「保存表現」列を{'・'.join(SOURCES)}のいずれかにする"))
-        if not row["根拠"] or row["根拠"] in {"-", "なし"}:
-            problems.append(Problem(f"{prefix}.根拠", "分類表の根拠の欄が空か「-」「なし」である", "保存を必要とする決まりの名前か要求の出どころを書く"))
+        if not row["根拠"]:
+            problems.append(Problem(f"{prefix}.根拠", "分類表の根拠の欄が空である", "保存を必要とする決まりの名前か要求の出どころを書く"))
         if not base_events or row["保存表現"] != "イベント列":
             continue
         column_names = columns_of(model, name)

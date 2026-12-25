@@ -67,7 +67,7 @@
 
 **一周まるごと頼むなら `settle-business-core`** です。どこから始めてどこで止めるか、反例が出たらどこへ戻るかを持ちます。人にしか決められない問いは `grill` plugin の対話で確かめます。
 
-一つの段だけ頼むこともできます。「今後は当日中の返答が必要」という当事者の要求を確かめるのは `discover-business` です。当日中と翌営業日のどちらを約束するかで結果が変わるなら、その資料を定式化する入口 で当事者に問います。確定すれば `write-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探します。
+一つの段だけ頼むこともできます。「今後は当日中の返答が必要」という当事者の要求を確かめるのは `discover-business` です。当日中と翌営業日のどちらを約束するかで結果が変わるなら、その資料を定式化する入口で当事者に問います。確定すれば `formulate-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探します。
 
 資料の違いは[六つの資料の境界](internal/knowledge/SKILL.md#六つの資料の境界)、依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できます。
 
