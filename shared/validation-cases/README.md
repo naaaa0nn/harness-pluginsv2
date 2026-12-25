@@ -20,10 +20,10 @@
 Codex の作業者は、利用者の設定ディレクトリではなく、評価ごとに作る空の `CODEX_HOME` で起動する。置くのは次の二つだけである。
 
 - **認証**：利用者の `auth.json` への symbolic link。値を読んだり写したりしない。
-- **`config.toml`**：モデルの指定と、外部の指示や道具を届ける機能を止める設定。
+- **`config.toml`**：使う AI の指定と、外部の指示や道具を届ける機能を止める設定。
 
 ```toml
-model = "<作業者のモデル>"
+model = "<作業者が使う AI>"
 [features]
 apps = false
 plugins = false
@@ -45,7 +45,7 @@ skill_mcp_dependency_install = false
 2. 使える skill、plugin、アプリの名前。
 3. 共通の指示にだけある決まりを受け取っているか。
 
-Codex に組み込みの skill と、Codex 自身の既定の指示は消せない。これらは素のモデルの一部として扱い、題材に関わるものが無いことを記録する。
+Codex に組み込みの skill と、Codex 自身の既定の指示は消せない。これらは素の作業者の一部として扱い、題材に関わるものが無いことを記録する。
 
 ## 評価記録の型
 

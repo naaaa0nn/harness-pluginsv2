@@ -14,7 +14,7 @@
 | [`write-business-knowledge`](skills/write-business-knowledge/SKILL.md) | 合意した業務の目的・責任・定義・決まり | 業務知識。決まりと判断が切り替わる具体例 |
 | [`write-persistence`](skills/write-persistence/SKILL.md) | 確定した保存事実、確定した表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない約束 |
-| [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記したモデル |
+| [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |
 
 **一周まるごと頼むなら `settle-business-core`** です。どこから始めてどこで止めるか、反例が出たらどこへ戻るかを持ちます。人にしか決められない問いは `grill` plugin の対話で確かめます。
 

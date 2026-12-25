@@ -2,8 +2,8 @@
 
 ## CLI で対象の検査を走らせる
 
-Alloy 6 は JDK 17 以上で動く一つの jar である。CLI は 6.2 から使え、`java -jar org.alloytools.alloy.dist.jar exec -f -t none <model.als>` で全 command を走らせ、各 command の SAT と UNSAT を一行ずつ出す。6.2.0 では、結果が `expect` と違うと 0 以外で終わる。使える引数は版で変わるので、`java -jar org.alloytools.alloy.dist.jar help` で確かめる。jar を直接走らせるときは、`-o <作業場所のディレクトリ>` で出力先を作業場所に指定する。省くと、実行したディレクトリにモデル名のディレクトリと `receipt.json` ができ、対象の repository に検証の出力が混ざるからである。反例を業務の担当者と図で見ながら話すときは、`gui` で開いて可視化する。
+Alloy 6 は JDK 17 以上で動く一つの jar である。CLI は 6.2 から使え、`java -jar org.alloytools.alloy.dist.jar exec -f -t none <model.als>` で全 command を走らせ、各 command の SAT と UNSAT を一行ずつ出す。6.2.0 では、結果が `expect` と違うと 0 以外で終わる。使える引数は版で変わるので、`java -jar org.alloytools.alloy.dist.jar help` で確かめる。jar を直接走らせるときは、`-o <作業場所のディレクトリ>` で出力先を作業場所に指定する。省くと、実行したディレクトリに形式モデル名のディレクトリと `receipt.json` ができ、対象の repository に検証の出力が混ざるからである。反例を業務の担当者と図で見ながら話すときは、`gui` で開いて可視化する。
 
 ## 範囲と実行器の制約を確かめる
 
-手数を書かない command の探索は `1..10 steps` である。必要な実行列が入る明示の上限を使う。手数の上限なし（`1.. steps`）の検査は、完全なモデル検査に対応するソルバーを使う。6.2.0 の同梱の SAT ソルバーは、この指定では `Bounded engines do not support complete model checking` で止まる。対応するソルバーを使えない場合は、有限の結果と手数上限を報告する。数える値が整数のビット幅に収まることを確かめる。`4 Int` の範囲は -8〜7 である。
+手数を書かない command の探索は `1..10 steps` である。必要な実行列が入る明示の上限を使う。手数の上限なし（`1.. steps`）の検査は、完全な形式モデル検査に対応するソルバーを使う。6.2.0 の同梱の SAT ソルバーは、この指定では `Bounded engines do not support complete model checking` で止まる。対応するソルバーを使えない場合は、有限の結果と手数上限を報告する。数える値が整数のビット幅に収まることを確かめる。`4 Int` の範囲は -8〜7 である。
