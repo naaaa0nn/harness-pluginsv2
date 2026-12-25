@@ -35,7 +35,7 @@ def check_scenarios(prose, fences, domains):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "業務連携の BDD の見出しは ## [BDD-<業務領域>-<番号>] <約束の結果> と書く"
+            yield line, "業務連携の BDD の見出しは ## [BDD-<業務領域>-<番号>] <取り決めの結果> と書く"
         elif issue := number_problem(match[1], numbers, line, domains=domains):
             yield line, issue
         if issue := scenario_step_problem(blocks):

@@ -60,8 +60,8 @@ flowchart TB
 
 1. [`formulate-business-purpose`](../formulate-business-purpose/SKILL.md)：どの資料の答えも根拠にしない。根拠にするのは `discover-purpose` が集めた理由だけで、**ほかの資料の決まりは、すべてここの結果へたどる**。
 2. [`formulate-business-knowledge`](../formulate-business-knowledge/SKILL.md)：目的の結果だけを根拠に、一つの責任が単独で果たせる判断を定める。決まりごとに、外すとどの結果が崩れるかを示す。
-3. [`formulate-business-collaboration`](../formulate-business-collaboration/SKILL.md)：各責任の業務知識が定めた判断と保証を前提に、責任の間の約束を定める。
-4. [`formulate-persistence`](../formulate-persistence/SKILL.md)：業務が約束する順と、後で説明・復元・再開する必要を受け取る。
+3. [`formulate-business-collaboration`](../formulate-business-collaboration/SKILL.md)：各責任の業務知識が定めた判断と保証を前提に、責任の間の取り決めを定める。
+4. [`formulate-persistence`](../formulate-persistence/SKILL.md)：業務が保証する順と、後で説明・復元・再開する必要を受け取る。
 
 **一つの資料だけを直す依頼では、この順をなぞらない。** 直した資料より後ろの資料が、直した答えを根拠にしていないかだけを確かめる。
 

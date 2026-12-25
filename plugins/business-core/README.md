@@ -101,12 +101,12 @@ flowchart TB
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的が定めた満たす結果 | 業務知識。決まりと判断が切り替わる具体例 |
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各責任の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、不達のときの担い手 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定した表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
-| [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない約束 |
+| [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない要件 |
 | [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |
 
 **一周まるごと頼むなら `playbook`** を使う。どこから始めてどこで止めるか、反例が出たらどこへ戻るかを持つ。人にしか決められない問いは `grill` plugin の対話で確かめる。
 
-一つの段だけ頼むこともできる。「今後は当日中の返答が必要」という当事者の要求を確かめるなら `discover-business` を使う。当日中と翌営業日のどちらを約束するかで結果が変わるなら、その資料を定式化する入口で当事者に問う。確定すれば `formulate-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探す。
+一つの段だけ頼むこともできる。「今後は当日中の返答が必要」という当事者の要求を確かめるなら `discover-business` を使う。当日中と翌営業日のどちらで取り決めるかで結果が変わるなら、その資料を定式化する入口で当事者に問う。確定すれば `formulate-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探す。
 
 資料の違いは[六つの資料の境界](internal/knowledge/SKILL.md#六つの資料の境界)、依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できる。
 
