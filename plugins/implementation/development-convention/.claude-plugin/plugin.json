@@ -1,6 +1,6 @@
 {
   "name": "development-convention",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
   "author": {
     "name": "NaoyaNakamori"

@@ -83,7 +83,6 @@ flowchart TD
         L["write-*<br/>永続化・クエリ"]
         X <-->|根拠と論点| C
     end
-    D["domain-modeling<br/>責務と整合性の境界"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["screen-design<br/>画面の骨組みと動線"]
@@ -98,12 +97,10 @@ flowchart TD
     P -.->|価値仮説と対象利用者| R
     P -.->|利用者が渡す価値仮説| BDD
     R -.->|利用者が渡す要求資料| BDD
-    B -->|業務知識と BDD| D
     B -->|業務の例と利用者が見る結果| E
     B -->|業務知識・利用者の場面| S
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
-    D -->|ドメインモデル| G
     L -->|永続化・クエリ| G
     E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
@@ -130,10 +127,9 @@ flowchart TD
 | [`service-objectives`](plugins/business/service-objectives/README.md) | 守る結果と範囲 `discover-requirements`、許す損失と測れる水準 `define-non-functional-requirements` | 依頼と根拠資料、当事者の目的、利用規模、制約 | 受益者と守る結果、品質を守る条件と水準、優先順位、未決 | `product-planning` の価値仮説 |
 | [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウド内の構成 `design-cloud-architecture` | 指定した AWS または Google Cloud、守る結果と水準、分け方とつなぎ方、運用・予算の制約 | 編集できる構成図、選定理由、障害時の振る舞い、費用見込み、見直し条件 | `service-objectives` の水準、`bdd-discovery-and-formulation` の業務用語 |
 | [`bdd-discovery-and-formulation`](plugins/business/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・クエリと BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
-| [`domain-modeling`](plugins/structure/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計と今の実装の監査 `design-security`、入口の保護 `protect-entry-points` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
 | [`verification`](plugins/structure/verification/README.md) | 観測の設計 `design-verification`、仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入と検査の効き目 `verify-implementation` | 守る結果と合意した約束・業務例、仕様・設計、公開契約、対象版の検査と記録 | 観測の持ち場と実行時点、シナリオと探索計画、決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、設計資料、対象版と実行条件 |
-| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存とクエリの設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`verification`、`development-convention` |
+| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、保存とクエリの設計、責務の置き場、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`verification`、`development-convention` |
 | [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
 | [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新 `author-skill`、題材での効き目の比較 `evaluate-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | 採用した棚卸しの提案や現場で判断が分かれた例 |
 | [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 `write-doc` | 素材、読み手とその問い。指定があれば保存先や書式 | 説明資料・PR 本文・報告・返信文などの完成文 | `grill` の決定、案件の既存資料 |

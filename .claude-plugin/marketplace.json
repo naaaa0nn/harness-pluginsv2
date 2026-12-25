@@ -21,13 +21,7 @@
       "name": "development-convention",
       "source": "./plugins/implementation/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
-      "version": "8.0.0"
-    },
-    {
-      "name": "domain-modeling",
-      "source": "./plugins/structure/domain-modeling",
-      "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
-      "version": "9.4.0"
+      "version": "9.0.0"
     },
     {
       "name": "go-convention",
