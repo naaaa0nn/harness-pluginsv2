@@ -1,0 +1,16 @@
+{
+  "name": "terraform-convention",
+  "version": "1.0.0",
+  "description": "決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/develop-terraform"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins"
+    }
+  }
+}

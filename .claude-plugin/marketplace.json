@@ -36,6 +36,12 @@
       "version": "5.0.0"
     },
     {
+      "name": "terraform-convention",
+      "source": "./plugins/terraform-convention",
+      "description": "決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す",
+      "version": "1.0.0"
+    },
+    {
       "name": "product-planning",
       "source": "./plugins/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
