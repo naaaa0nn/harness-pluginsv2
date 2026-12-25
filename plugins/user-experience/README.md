@@ -80,7 +80,7 @@ flowchart TB
 
 ## 何を頼めるか
 
-**全体を詰めたいなら [`settle-user-experience`](skills/settle-user-experience/SKILL.md) に頼みます。** 使う人と目的、分かっている業務の決まりを渡してください。依頼の断片からでも始められます。
+**全体を詰めたいなら、一周の入口 [`playbook`](skills/playbook/SKILL.md) に頼みます。** 使う人と目的、分かっている業務の決まりを渡してください。依頼の断片からでも始められます。
 
 確定した資料、誰がどこで止まったか、いまどの段にいるかが返ります。
 

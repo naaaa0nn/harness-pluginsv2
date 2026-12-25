@@ -115,7 +115,7 @@ flowchart LR
 |---|---|---|
 | 何が正しいか、どの結果を満たすか | `business-core` plugin の `formulate-business-purpose` と `formulate-business-knowledge` | 受け取る。無ければ比べる基準が無いので着手しない。どう分けても守れないときは、その一件を返す |
 | 何を残し、何を一緒に確定し、重なっても何が成り立つか | `business-core` plugin の `formulate-persistence` | 受け取る。一緒に確定する範囲を分けると守れないときは、分け方を見直す |
-| どれだけ待たされると目的を諦めるか、どれだけ古い答えまで役に立つか | `user-experience` plugin の `settle-user-experience` | 受け取る。その中でどこまで出せるかと、出すために何を引き受けるかを、ここで決める |
+| どれだけ待たされると目的を諦めるか、どれだけ古い答えまで役に立つか | `user-experience` plugin の一周の入口 `playbook` | 受け取る。その中でどこまで出せるかと、出すために何を引き受けるかを、ここで決める |
 | API の約束。返ったら確定しているか、再送しても一度か、直後に読めば見えるか | その API の約束を決める人 | 受け取り、引き受け手を置く。「その費用では、その場で確定を返せない」という食い違いは、一件として返す |
 | 責務の置き場、層と依存の向き、一つの集約にまとめる範囲 | `development-convention` plugin の `apply-layer-convention` | 渡す。単位が負う水準と仕組みを受け取り、その中のどこに置くかを決める |
 | 言語ごとの書き方と、本物の DB での確かめ | `go-convention` など、使う言語の規約 | 渡す。条件を満たすコードを書き、動かして確かめる |
