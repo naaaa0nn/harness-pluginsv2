@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""分け方の資料の「壊れ方」と「破れた後の備え」の場面、「単位」「受け渡し」の表とシーケンス図を照合する。"""
+"""ソフトウェアアーキテクチャの資料の「壊れ方」と「検知と復旧の手順」の場面、「コンポーネント」「受け渡し」の表とシーケンス図を照合する。"""
 
 import re
 import sys
@@ -52,18 +52,18 @@ def problems(text):
             failures[match[0]] = number
 
     responses = {}
-    for number, cells in tables.get("破れた後の備え", []):
+    for number, cells in tables.get("検知と復旧の手順", []):
         for identifier in FAIL_ID.findall(cells[0]):
             responses[identifier] = number
     for identifier, number in failures.items():
         if identifier not in responses:
-            yield number, f"{identifier} が「破れた後の備え」に無い"
+            yield number, f"{identifier} が「検知と復旧の手順」に無い"
     for identifier, number in responses.items():
         if identifier not in failures:
             yield number, f"{identifier} が「壊れ方」に無い"
 
     pairs = {frozenset(cells[:2]) for _, cells in tables.get("受け渡し", []) if len(cells) > 1}
-    known = {cells[0] for _, cells in tables.get("単位", [])}.union(*pairs)
+    known = {cells[0] for _, cells in tables.get("コンポーネント", [])}.union(*pairs)
 
     for block in diagrams:
         if not any(line == "sequenceDiagram" for _, line in block):
@@ -76,7 +76,7 @@ def problems(text):
                 if kind == "actor":
                     people.add(alias)
                 elif names[alias] not in known:
-                    yield number, f"{names[alias]} が「単位」にも「受け渡し」にも無い"
+                    yield number, f"{names[alias]} が「コンポーネント」にも「受け渡し」にも無い"
             elif match := MESSAGE.match(line):
                 ends = match.groups()
                 missing = [end for end in ends if end not in names]

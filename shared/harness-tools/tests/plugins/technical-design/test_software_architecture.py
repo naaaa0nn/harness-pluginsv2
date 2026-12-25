@@ -1,4 +1,4 @@
-"""分け方の資料の検査が、正しい資料を通し、一か所だけ壊した資料をその所で落とすことを確かめる。"""
+"""ソフトウェアアーキテクチャの資料の検査が、正しい資料を通し、一か所だけ壊した資料をその所で落とすことを確かめる。"""
 
 import subprocess
 import sys
@@ -13,11 +13,11 @@ EXAMPLES = SKILL / "assets/examples"
 
 
 DOCUMENT = """\
-# 予約の通知の分け方
+# 予約の通知のソフトウェアアーキテクチャ
 
-## 単位
+## コンポーネント
 
-| 単位 | 判断すること | 持つデータ | 知っている相手 |
+| コンポーネント | 判断すること | 持つデータ | 知っている相手 |
 |---|---|---|---|
 | `予約` | 予約の成否 | 予約 | `通知` |
 | `通知` | 誰へ送るか | 送信結果 | 外部のメール配信 |
@@ -48,7 +48,7 @@ sequenceDiagram
     Note over N,M: FAIL-1
 ```
 
-## 破れた後の備え
+## 検知と復旧の手順
 
 | 場面 | どれくらい起きるか | 何で気づくか | 打ち手 | 選び直す件数 |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ FAILURE = "| `FAIL-2` 通知が失われた | 届かない | 突き合わせれ�
 RESPONSE = "| `FAIL-2` | 月1通 | 突き合わせ | 人が判断する | 月3件 |\n"
 RETRY = "    N->>M: もう一度送る\n"
 NOTE = "    Note over N,M: FAIL-1\n"
-FIGURE = DOCUMENT[DOCUMENT.index("```mermaid\nsequenceDiagram"):DOCUMENT.index("## 破れた後の備え")]
+FIGURE = DOCUMENT[DOCUMENT.index("```mermaid\nsequenceDiagram"):DOCUMENT.index("## 検知と復旧の手順")]
 
 
 def changed(old, new):
@@ -83,12 +83,12 @@ def after(line, added):
 ACCEPTED = {
     "正例": DOCUMENT,
     "順番で結果が変わる場面が無く、シーケンス図を置かない": changed(FIGURE, ""),
-    "一行の備えが二つの場面を引き受ける": changed(RESPONSE, "").replace("| `FAIL-1` | 月2通", "| `FAIL-1`、`FAIL-2` | 月3通"),
+    "一行の手順が二つの場面を扱う": changed(RESPONSE, "").replace("| `FAIL-1` | 月2通", "| `FAIL-1`、`FAIL-2` | 月3通"),
     "欠番のある番号": DOCUMENT.replace("FAIL-2", "FAIL-7"),
     "受け渡しと逆向きの応答": after(RETRY, "    M-->>N: 受け付けたという応答\n"),
     "人とのやりとりは受け渡しに無くてよい": after(RETRY, "    E->>N: 届いていないと知らせる\n"),
-    "一つの単位の中の処理は受け渡しに無くてよい": after(RETRY, "    N->>N: 送信結果を残す\n"),
-    "別名を付けない単位": DOCUMENT.replace("participant N as 通知", "participant 通知").replace("N->>M", "通知->>M")
+    "一つのコンポーネントの中の処理は受け渡しに無くてよい": after(RETRY, "    N->>N: 送信結果を残す\n"),
+    "別名を付けないコンポーネント": DOCUMENT.replace("participant N as 通知", "participant 通知").replace("N->>M", "通知->>M")
     .replace("--xN", "--x通知").replace("over N,", "over 通知,"),
     "コメントの中の書きかけは読まない": after(NOTE + "```\n", "\n<!--\n| `FAIL-9` 書きかけ | | | |\n-->\n"),
 }
@@ -96,9 +96,9 @@ ACCEPTED = {
 REJECTED = {
     "場面に番号が無い": (after(FAILURE, "| 応答が返らない | 待つ | やり直せる | 無い |\n"), ["壊れる場面の先頭に FAIL-<番号> が無い"]),
     "場面の番号が重複する": (after(FAILURE, FAILURE.replace("通知が失われた", "予約が落ちた")), [f"FAIL-2 が {DOCUMENT.splitlines().index(FAILURE.strip()) + 1} 行目と重複している"]),
-    "場面が備えに無い": (changed(RESPONSE, ""), ["FAIL-2 が「破れた後の備え」に無い"]),
-    "備えの場面が壊れ方に無い": (after(RESPONSE, RESPONSE.replace("FAIL-2", "FAIL-9")), ["FAIL-9 が「壊れ方」に無い"]),
-    "図の単位がどの表にも無い": (after("    actor E as 予約者\n", "    participant X as 請求\n"), ["請求 が「単位」にも「受け渡し」にも無い"]),
+    "場面が手順に無い": (changed(RESPONSE, ""), ["FAIL-2 が「検知と復旧の手順」に無い"]),
+    "手順の場面が壊れ方に無い": (after(RESPONSE, RESPONSE.replace("FAIL-2", "FAIL-9")), ["FAIL-9 が「壊れ方」に無い"]),
+    "図のコンポーネントがどの表にも無い": (after("    actor E as 予約者\n", "    participant X as 請求\n"), ["請求 が「コンポーネント」にも「受け渡し」にも無い"]),
     "図の相手を宣言していない": (after(RETRY, "    N->>Z: 知らせる\n"), ["Z が actor にも participant にも宣言されていない"]),
     "図のやりとりが受け渡しに無い": (
         after("    actor E as 予約者\n", "    participant R as 予約\n").replace(RETRY, RETRY + "    R->>M: 直接送る\n"),
