@@ -18,3 +18,16 @@
 どの入口も、約束との対応、期待の出所、検出力、結論の範囲を自分の証拠に当てる。判定、人が決めること、約束ごとの証拠、検査の差分と再実行の手順を返す。
 
 この plugin は証拠を作り、その限界を示す。見つけた不一致は、どの決まりと、どの一件が、どう食い違うかと根拠までを返す。仕様や実装をどう直すかは、それぞれの持ち主が決める。誤った受入や証拠の書き換えを阻止する仕組みは、独立した再実行や別の担い手による確認など、案件が担う。
+
+## 導入
+
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定する。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入する。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+bash "$repo/install-plugins.sh" --local --plugin verification
+```
+
+片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加する。
+
+仕様の照合と形式モデルでの反例探しも頼むなら、`business-core` も導入する。
