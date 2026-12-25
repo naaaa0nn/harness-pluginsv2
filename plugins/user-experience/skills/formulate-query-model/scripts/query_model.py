@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """クエリの資料（query-data-model）の BDD が読むテーブルと列が、永続化の資料に実在するかを検査する。
 
-基準資料: この入口の assets/templates/query-data-model.md の「検査が読む目印」と、永続化資料の目印（分類の表と列の表）。見出しの文言は読まない。
-入力: check は、判定するクエリの資料（保存した資料）のパス一本。check-set は、明示されたクエリの資料のパスで、それぞれを同じく判定する。読むテーブルの表の持ち主のリンクは、その資料のディレクトリから解決して読む。
+基準資料: この入口の assets/templates/query-data-model.md の「検査が読む目印」と、永続化資料の目印（分類の一覧と列の一覧）。見出しの文言は読まない。
+入力: check は、判定するクエリの資料（保存した資料）のパス一本。check-set は、明示されたクエリの資料のパスで、それぞれを同じく判定する。読むテーブルの一覧の持ち主のリンクは、その資料のディレクトリから解決して読む。
 正規化: クエリの資料では、コードブロックの外で見出し行が「読むテーブル | 持ち主の資料」の表を読むテーブルとして、
   「### [BDD-<業務領域>-<数字>]」の見出しから次の見出しまでを一件の BDD として、その中の「**`<テーブル名>`**」の行に続く表の見出し行を読む列として、
   「**取得結果**」の行を取得結果の目印として読む。持ち主の永続化の資料では、見出し行が
   「性質 | 論理テーブル | 保存表現 | 根拠」の表の論理テーブルの欄と、見出し行が「列 | 型 | NULL | キー | 意味」の表の列の欄を、
   直前の「### `<テーブル名>`」の見出しのテーブルの列として読む。backtick は外して比べる。
-合格述語: 読むテーブルの表が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
-  分類の表と列の表を持たない。BDD の見出しは「### [BDD-<業務領域>-<3桁以上の数字>] <本文>」で、<業務領域> は資料か親の README.md が宣言する業務領域ID と一致し、番号は資料の中で一意である。
+合格述語: 読むテーブルの一覧が一つだけあり、各行は backtick のテーブル名と相対 Markdown リンクで、同じテーブルは一行だけである。
+  分類の一覧と列の一覧を持たない。BDD の見出しは「### [BDD-<業務領域>-<3桁以上の数字>] <本文>」で、<業務領域> は資料か親の README.md が宣言する業務領域ID と一致し、番号は資料の中で一意である。
   見出し行が「所与の読み取り元 | 読む事実 | 持ち主」の表は無いか一つで、各行の持ち主は「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」の形である。
-  BDD の「**所与: <名前>**」の名前は、その表にある。所与の読み取り元だけを読む資料は、読むテーブルの表を持たなくてよい。
-  各 BDD の gherkin、Before の入力表、取得結果表の構造を検査する。BDD に出たテーブルはすべて読むテーブルの表にあり、
-  リンク先の資料があれば、そのテーブルを分類しており、BDD の表の見出しの列名はすべて、持ち主のそのテーブルの列の表にある。
+  BDD の「**所与: <名前>**」の名前は、その表にある。所与の読み取り元だけを読む資料は、読むテーブルの一覧を持たなくてよい。
+  各 BDD の gherkin、Before の入力表、取得結果表の構造を検査する。BDD に出たテーブルはすべて読むテーブルの一覧にあり、
+  リンク先の資料があれば、そのテーブルを分類しており、BDD の表の見出しの列名はすべて、持ち主のそのテーブルの列の一覧にある。
   リンク先の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。
   見出し行が「読み取りの根拠 | この資料のBDD」の対応の表を置く場合は一つとし、各行の左は Markdown リンク（リンク先の重複なし）、右は BDD-<業務領域>-<番号> を「、」で
   区切ったものか 対象外・要照合・未決・未着手 で、右に書いた BDD はこの資料の「### [BDD-<業務領域>-<番号>]」の見出しにある。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の business-core の fixtures/query-data-model/valid.md（持ち主は fixtures/command-data-model/valid.md）。
-反例: scripts/test-query-model.sh の、持ち主の列の表に無い列、読むテーブルの表に無いテーブル、持ち主が分類していないテーブル、
-  取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の表を持つ資料、列の表を持つ資料、リンクでない根拠、根拠の重複、
+反例: scripts/test-query-model.sh の、持ち主の列の一覧に無い列、読むテーブルの一覧に無いテーブル、持ち主が分類していないテーブル、
+  取得結果の無い BDD と二つある BDD、BDD 番号の重複、分類の一覧を持つ資料、列の一覧を持つ資料、リンクでない根拠、根拠の重複、
   許されない対応の欄、この資料に無い BDD を指す対応。
 意味評価として残す範囲: 根拠のリンクが必要な計算や場面を指すか、取得結果が計算と場面に合うか、範囲の行の書き方が正しいか、読み取りが本当に実現できるか、
   境界の例が足りるか、保存の形の関心が混ざっていないか。
@@ -118,9 +118,9 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     label = str(path)
     prose, fences = split_fences(text.splitlines())
     if header_rows(prose, CLASSIFICATION_HEADERS):
-        problems.append(Problem(f"{label}.classification", "クエリの資料が分類の表を持っている", "テーブルは永続化の資料にだけ定義し、この資料では読むテーブルの表で指す"))
+        problems.append(Problem(f"{label}.classification", "クエリの資料が分類の一覧を持っている", "テーブルは永続化の資料にだけ定義し、この資料では読むテーブルの一覧で指す"))
     if header_rows(prose, COLUMN_HEADERS):
-        problems.append(Problem(f"{label}.columns", "クエリの資料が列の表を持っている", "テーブルの列は永続化の資料の列の表にだけ書く"))
+        problems.append(Problem(f"{label}.columns", "クエリの資料が列の一覧を持っている", "テーブルの列は永続化の資料の列の一覧にだけ書く"))
 
     given = check_given_sources(label, prose, problems)
     domains = declared_domains(path, text)
@@ -128,7 +128,7 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     starts = header_rows(prose, READ_HEADERS)
     reads: dict[str, str] = {}
     if len(starts) > 1 or (not starts and not given):
-        problems.append(Problem(f"{label}.read_tables", f"見出し行が『| {' | '.join(READ_HEADERS)} |』の表が{len(starts)}個ある", "読むテーブルの表を資料に一つだけ置く（所与の読み取り元だけを読む資料なら置かなくてよい）"))
+        problems.append(Problem(f"{label}.read_tables", f"見出し行が『| {' | '.join(READ_HEADERS)} |』の表が{len(starts)}個ある", "読むテーブルの一覧を資料に一つだけ置く（所与の読み取り元だけを読む資料なら置かなくてよい）"))
     elif starts:
         for number, line in prose[starts[0] + 2:]:
             if not line.lstrip().startswith("|"):
@@ -164,7 +164,7 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
     for table, columns in sorted(used.items()):
         where = f"{label}.{table}"
         if table not in reads:
-            problems.append(Problem(where, "BDD に出たテーブルが読むテーブルの表に無い", "読むテーブルの表に、そのテーブルと持ち主の永続化の資料へのリンクを書く"))
+            problems.append(Problem(where, "BDD に出たテーブルが読むテーブルの一覧に無い", "読むテーブルの一覧に、そのテーブルと持ち主の永続化の資料へのリンクを書く"))
             continue
         if reads[table] is None:
             unverified.append({"unverified": f"{label}.{table}", "detail": f"持ち主が別の配布物にあるので、`{table}` の列を照合していない"})
@@ -181,7 +181,7 @@ def check(path: Path, text: str, owners: dict[Path, Owner | None], problems: lis
             continue
         missing = sorted(columns - owner.columns.get(table, set()))
         if missing:
-            problems.append(Problem(where, f"持ち主の列の表に無い列を読んでいる: {missing}", "持ち主の列の表の列名を使う。列が本当に無いなら、永続化の資料の欠けとして差し戻す"))
+            problems.append(Problem(where, f"持ち主の列の一覧に無い列を読んでいる: {missing}", "持ち主の列の一覧の列名を使う。列が本当に無いなら、永続化の資料の欠けとして差し戻す"))
 
 
 def check_bdd_tables(where, section, given, used, problems):
