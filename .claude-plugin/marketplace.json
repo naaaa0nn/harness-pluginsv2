@@ -7,79 +7,79 @@
   "plugins": [
     {
       "name": "business-core",
-      "source": "./plugins/business/business-core",
+      "source": "./plugins/business-core",
       "version": "13.0.0",
       "description": "一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させる。業務を決める人の答え、起きた一件、規則と契約に照らし、業務の目的・業務知識・業務連携・永続化と BDD にして、仕様の照合と形式モデルで反例を探す"
     },
     {
       "name": "user-experience",
-      "source": "./plugins/experience/user-experience",
+      "source": "./plugins/user-experience",
       "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と返す結果を、それぞれ資料にする",
       "version": "2.0.0"
     },
     {
       "name": "development-convention",
-      "source": "./plugins/implementation/development-convention",
+      "source": "./plugins/development-convention",
       "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
       "version": "10.0.0"
     },
     {
       "name": "go-convention",
-      "source": "./plugins/implementation/go-convention",
+      "source": "./plugins/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
       "version": "9.0.0"
     },
     {
       "name": "react-convention",
-      "source": "./plugins/implementation/react-convention",
+      "source": "./plugins/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
       "version": "5.0.0"
     },
     {
       "name": "cloud-architecture",
-      "source": "./plugins/platform/cloud-architecture",
+      "source": "./plugins/cloud-architecture",
       "description": "指定されたクラウドの中で、要件と守る水準に適合する構成を根拠付きで決め、構成図、障害時の振る舞い、費用見込みと選定理由を残す",
       "version": "2.1.0"
     },
     {
       "name": "product-planning",
-      "source": "./plugins/product/product-planning",
+      "source": "./plugins/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
       "version": "7.1.1"
     },
     {
       "name": "security-design",
-      "source": "./plugins/security/security-design",
+      "source": "./plugins/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
       "version": "7.0.0"
     },
     {
       "name": "software-architecture",
-      "source": "./plugins/structure/software-architecture",
+      "source": "./plugins/software-architecture",
       "version": "2.0.0",
       "description": "満たす水準を測れる形で決め、システムをどの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める。分けたせいで壊れる場面とプラットフォームに要求する保証を、形式検証にかけられる形で書く"
     },
     {
       "name": "verification",
-      "source": "./plugins/structure/verification",
+      "source": "./plugins/verification",
       "description": "満たす結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象の version の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
       "version": "4.0.0"
     },
     {
       "name": "grill",
-      "source": "./plugins/work/grill",
+      "source": "./plugins/grill",
       "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
       "version": "6.0.0"
     },
     {
       "name": "skill-authoring",
-      "source": "./plugins/work/skill-authoring",
+      "source": "./plugins/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
       "version": "4.0.0"
     },
     {
       "name": "write-doc",
-      "source": "./plugins/work/write-doc",
+      "source": "./plugins/write-doc",
       "description": "人に読ませる文章を、読み手の前提と読んだ後にすることに合わせて書く・直す",
       "category": "Productivity",
       "version": "17.0.0"

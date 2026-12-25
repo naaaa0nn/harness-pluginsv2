@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, plugin_categories, relative
+from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, relative
 
 
 def skill_name(path: Path) -> str:
@@ -471,21 +471,12 @@ def package_sources(repository: Path) -> set[str]:
     if not plugins.is_dir() or plugins.is_symlink():
         fail(f"plugins/ が実ディレクトリではない: {plugins}")
     reject_manifests(plugins)
-    categories = plugin_categories(repository)
     sources = set()
-    for category in sorted(plugins.iterdir()):
-        if category.is_symlink():
-            fail(f"分類のディレクトリに symlink を使わない: {category}")
-        if not category.is_dir():
-            continue
-        if category.name not in categories:
-            fail(f"配布契約にある分類の直下に plugin を置く: {category}")
-        reject_manifests(category)
-        for package in sorted(category.iterdir()):
-            if package.is_symlink():
-                fail(f"配布ディレクトリに symlink を使わない: {package}")
-            if package.is_dir():
-                sources.add(f"./{package.relative_to(repository).as_posix()}")
+    for package in sorted(plugins.iterdir()):
+        if package.is_symlink():
+            fail(f"配布ディレクトリに symlink を使わない: {package}")
+        if package.is_dir():
+            sources.add(f"./{package.relative_to(repository).as_posix()}")
     return sources
 
 

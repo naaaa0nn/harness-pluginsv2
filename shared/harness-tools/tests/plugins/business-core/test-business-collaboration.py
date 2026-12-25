@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[6]
-SKILL = ROOT / "plugins/business/business-core/skills/formulate-business-collaboration"
-EXAMPLES = ROOT / "plugins/business/business-core/skills/formulate-business-collaboration/assets/examples"
+ROOT = Path(__file__).resolve().parents[5]
+SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
+EXAMPLES = ROOT / "plugins/business-core/skills/formulate-business-collaboration/assets/examples"
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """業務領域ID: `ROOM-RESERVATION`
 

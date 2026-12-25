@@ -12,8 +12,8 @@ from urllib.parse import quote
 import xml.etree.ElementTree as ET
 import zlib
 
-ROOT = Path(__file__).resolve().parents[6]
-SCRIPTS = ROOT / 'plugins/experience/user-experience/internal/skeleton-figure/scripts'
+ROOT = Path(__file__).resolve().parents[5]
+SCRIPTS = ROOT / 'plugins/user-experience/internal/skeleton-figure/scripts'
 sys.path.insert(0, str(SCRIPTS))
 
 

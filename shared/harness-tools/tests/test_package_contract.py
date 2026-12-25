@@ -18,8 +18,7 @@ class PackageContractTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         self.write("LICENSE", "fixture license\n")
-        self.write_json(".agents/rules/plugin-categories.json", {"categories": ["structure", "work"]})
-        packages = {"one": "plugins/structure/one", "two": "plugins/work/two"}
+        packages = {"one": "plugins/one", "two": "plugins/two"}
         for name, package in packages.items():
             self.write(f"{package}/LICENSE", "fixture license\n")
             manifest = {
@@ -41,7 +40,7 @@ class PackageContractTests(unittest.TestCase):
                     source = {"source": "local", "path": source}
                 entries.append({"name": name, "version": "1.0.0", "source": source})
             self.write_json(path, {"name": "fixture", "plugins": entries})
-        self.entry = "plugins/structure/one/skills/one/SKILL.md"
+        self.entry = "plugins/one/skills/one/SKILL.md"
 
     def write(self, path, content):
         target = self.root / path
@@ -67,14 +66,14 @@ class PackageContractTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn(expected, result.stderr)
 
-    def test_both_catalogs_cover_packages_in_multiple_categories(self):
+    def test_both_catalogs_cover_multiple_packages(self):
         self.edit_json(MARKETPLACES[1], lambda data: data["plugins"].reverse())
         self.validate()
 
     def test_registration_missing_from_both_catalogs(self):
         for path in MARKETPLACES:
             self.edit_json(path, lambda data: data["plugins"].pop())
-        self.validate("登録漏れ=['./plugins/work/two']")
+        self.validate("登録漏れ=['./plugins/two']")
 
     def test_registration_missing_from_one_catalog(self):
         for path in MARKETPLACES:
@@ -85,34 +84,34 @@ class PackageContractTests(unittest.TestCase):
                 self.write(path, original)
 
     def test_deleted_package_still_registered_in_both_catalogs(self):
-        shutil.rmtree(self.root / "plugins/work/two")
-        self.validate("存在しない配布元=['./plugins/work/two']")
+        shutil.rmtree(self.root / "plugins/two")
+        self.validate("存在しない配布元=['./plugins/two']")
         for path in MARKETPLACES:
             self.edit_json(path, lambda data: data["plugins"].pop())
         self.validate()
 
     def test_registered_source_must_be_a_directory(self):
-        shutil.rmtree(self.root / "plugins/work/two")
-        self.write("plugins/work/two", "file at a package path\n")
-        self.validate("存在しない配布元=['./plugins/work/two']")
+        shutil.rmtree(self.root / "plugins/two")
+        self.write("plugins/two", "file at a package path\n")
+        self.validate("存在しない配布元=['./plugins/two']")
 
-    def test_unregistered_package_directly_under_plugins_is_rejected(self):
-        shutil.copytree(self.root / "plugins/work/two", self.root / "plugins/two")
-        self.validate("配布契約にある分類の直下に plugin を置く")
+    def test_unregistered_package_is_rejected(self):
+        shutil.copytree(self.root / "plugins/two", self.root / "plugins/three")
+        self.validate("登録漏れ=['./plugins/three']")
 
-    def test_unregistered_package_in_unknown_category_is_rejected(self):
-        shutil.copytree(self.root / "plugins/work/two", self.root / "plugins/unknown/two")
-        self.validate("配布契約にある分類の直下に plugin を置く")
+    def test_nested_package_is_rejected(self):
+        shutil.copytree(self.root / "plugins/two", self.root / "plugins/group/two")
+        self.validate("登録漏れ=['./plugins/group']")
 
-    def test_catalogs_cannot_register_a_package_outside_categories(self):
-        for source in ("./plugins/two", "./plugins/unknown/two"):
-            with self.subTest(source=source):
-                self.edit_json(MARKETPLACES[0], lambda data: data["plugins"][1].update(source=source))
-                self.edit_json(MARKETPLACES[1], lambda data: data["plugins"][1]["source"].update(path=source))
-                self.validate("source は ./plugins/<許可された分類>/<package>")
+    def test_catalogs_cannot_register_a_nested_package(self):
+        shutil.copytree(self.root / "plugins/two", self.root / "plugins/group/two")
+        source = "./plugins/group/two"
+        self.edit_json(MARKETPLACES[0], lambda data: data["plugins"][1].update(source=source))
+        self.edit_json(MARKETPLACES[1], lambda data: data["plugins"][1]["source"].update(path=source))
+        self.validate("source は ./plugins/<package>")
 
-    def test_category_cannot_have_a_manifest(self):
-        self.write_json("plugins/structure/.codex-plugin/plugin.json", {"name": "design"})
+    def test_plugins_directory_cannot_have_a_manifest(self):
+        self.write_json("plugins/.codex-plugin/plugin.json", {"name": "design"})
         self.validate("配布ディレクトリの外に manifest を置かない")
 
     def test_duplicate_registration(self):
@@ -132,14 +131,14 @@ class PackageContractTests(unittest.TestCase):
     def test_links_after_inline_comment_delimiter_are_checked(self):
         self.append("コメント開始は ``例 ` <!--`` と書く。\n\n[資料](missing.md)\n")
         self.validate("リンク先が存在しない")
-        self.write("plugins/structure/one/skills/one/missing.md", "# 資料\n")
+        self.write("plugins/one/skills/one/missing.md", "# 資料\n")
         self.validate()
 
     def test_multiline_inline_code_ignores_comment_delimiter_and_link_example(self):
         self.append("記号の例は ``例\n記号 <!-- [資料](code-example.md)`` と書く。\n\n"
                     "[資料](missing.md)\n")
         self.validate("missing.md")
-        self.write("plugins/structure/one/skills/one/missing.md", "# 資料\n")
+        self.write("plugins/one/skills/one/missing.md", "# 資料\n")
         self.validate()
 
     def test_comment_cannot_create_reference_definition(self):
@@ -157,15 +156,15 @@ class PackageContractTests(unittest.TestCase):
                     self.write(self.entry, "---\nname: one\ndescription: Skill\n---\n\n"
                                + introduction + indent + reference + "\n")
                     self.validate("リンク先が存在しない")
-        self.write("plugins/structure/one/skills/one/missing.svg", "<svg/>\n")
+        self.write("plugins/one/skills/one/missing.svg", "<svg/>\n")
         self.validate()
 
     def test_manifest_version_mismatch(self):
-        self.edit_json("plugins/structure/one/.codex-plugin/plugin.json", lambda data: data.update(version="2.0.0"))
+        self.edit_json("plugins/one/.codex-plugin/plugin.json", lambda data: data.update(version="2.0.0"))
         self.validate("manifest（名前・version・skills・metadata.harness）が一致しない")
 
     def test_distributed_license_matches_repository_license(self):
-        self.write("plugins/structure/one/LICENSE", "different license\n")
+        self.write("plugins/one/LICENSE", "different license\n")
         self.validate("ルートのライセンス本文と一致しない")
 
     def test_dangling_documented_script(self):
@@ -173,9 +172,9 @@ class PackageContractTests(unittest.TestCase):
         self.validate("実行先が存在しない")
 
     def internal_skill(self):
-        self.write("plugins/structure/one/internal/judge/SKILL.md", "---\nname: judge\ndescription: Skill\n---\n")
+        self.write("plugins/one/internal/judge/SKILL.md", "---\nname: judge\ndescription: Skill\n---\n")
         for runtime in ("claude", "codex"):
-            self.edit_json(f"plugins/structure/one/.{runtime}-plugin/plugin.json",
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json",
                            lambda data: data["metadata"]["harness"].update(internalPlugins={"judge": "./internal/judge"}))
 
     def test_internal_skill_identifier_requires_local_link(self):
@@ -224,8 +223,8 @@ class PackageContractTests(unittest.TestCase):
         self.validate()
 
     def test_positive_references_and_examples(self):
-        self.write("plugins/structure/one/skills/one/references/補足.md", "# 補足\n")
-        self.write("plugins/structure/one/skills/one/scripts/check.py", "pass\n")
+        self.write("plugins/one/skills/one/references/補足.md", "# 補足\n")
+        self.write("plugins/one/skills/one/scripts/check.py", "pass\n")
         self.append(
             "[`補足`](references/補足.md)\n"
             "[外部](https://example.org/)\n"
@@ -239,7 +238,7 @@ class PackageContractTests(unittest.TestCase):
     def bdd_writer(self):
         """見本を内部 skill に置く配布物。見本の到達性は公開入口から確かめる。"""
         name = "business-core"
-        package = f"plugins/structure/{name}"
+        package = f"plugins/{name}"
         skill = f"{package}/skills/write-test"
         self.write(f"{package}/LICENSE", "fixture license\n")
         for runtime, catalog in zip(("claude", "codex"), MARKETPLACES):

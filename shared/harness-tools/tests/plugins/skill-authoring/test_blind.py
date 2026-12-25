@@ -14,8 +14,8 @@ from pathlib import Path
 from shutil import copyfile
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[6]
-BLIND = ROOT / "plugins/work/skill-authoring/skills/evaluate-skill/scripts/blind.py"
+ROOT = Path(__file__).resolve().parents[5]
+BLIND = ROOT / "plugins/skill-authoring/skills/evaluate-skill/scripts/blind.py"
 
 
 class BlindTest(unittest.TestCase):
