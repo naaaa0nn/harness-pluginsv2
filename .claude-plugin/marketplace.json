@@ -12,16 +12,10 @@
       "description": "一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させる。業務を決める人の答え、起きた一件、規則と契約に照らし、業務の目的・業務知識・業務連携・永続化と BDD にして、仕様の照合と形式モデルで反例を探す"
     },
     {
-      "name": "service-objectives",
-      "source": "./plugins/business/service-objectives",
-      "description": "満たす業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
+      "name": "user-experience",
+      "source": "./plugins/experience/user-experience",
+      "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と返す結果を、それぞれ資料にする",
       "version": "1.0.0"
-    },
-    {
-      "name": "screen-design",
-      "source": "./plugins/experience/screen-design",
-      "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
-      "version": "9.0.0"
     },
     {
       "name": "development-convention",
@@ -62,8 +56,8 @@
     {
       "name": "software-architecture",
       "source": "./plugins/structure/software-architecture",
-      "version": "1.1.0",
-      "description": "システムをどの単位に分け、単位の間で何をどう渡すかを決める。分けたせいで壊れる場面と、プラットフォームに要求する保証を、形式検証にかけられる形で書く"
+      "version": "2.0.0",
+      "description": "満たす水準を測れる形で決め、システムをどの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める。分けたせいで壊れる場面とプラットフォームに要求する保証を、形式検証にかけられる形で書く"
     },
     {
       "name": "verification",

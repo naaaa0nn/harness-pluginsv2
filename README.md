@@ -54,8 +54,8 @@ git -C "$repo" diff --check
 |---|---|---|
 | `product` | 作る価値があるか | 顧客が実際に困っているか、選ぶか |
 | `business` | 何が正しいかの定義そのもの | 業務を決める人の答え |
-| `experience` | 何をすると何が起きるかが、利用者に分かること | 実際に使う人の操作と勘違い |
-| `structure` | 分けてつないでも約束が守れること | 同時実行、部分障害、順序 |
+| `experience` | ユーザー体験。何をすると何が起きるかが、利用者に分かること | 実際に使う人の操作と勘違い |
+| `structure` | どこまで許すかの水準と、分けてつないでも約束が守れること | 同時実行、部分障害、順序と、その水準が買えるか |
 | `implementation` | コードが決めたとおり動くこと | 実行結果と、本物の DB |
 | `platform` | 実物が、置いた前提を満たすこと | 本物のクラウドの挙動、上限、課金 |
 | `operation` | 破れたときに取り返せること | 本番で実際に起きたこと |
@@ -64,17 +64,16 @@ git -C "$repo" diff --check
 
 `platform` と `operation` の答え合わせの相手は、どちらも動いている本番である。分かれるのは**手がかりの取り方**で、`platform` は問えば答える（同じ設定なら同じ答えが返り、事故の前に確かめられる）が、`operation` は起きてからしか答えない（わざと起こさない限り、答えが来ない）。
 
-**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。**決める入口は無い。** 新しい約束は、その資料を定式化する入口が、共通の判断原則に従って決めるか、結果を引き受ける人に返す。** 何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースとクエリは利用者の理解の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。**決める入口は無い。** 新しい約束は、その資料を定式化する入口が、共通の判断原則に従って決めるか、結果を引き受ける人に返す。** 何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースとクエリはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた約束を、設計と実装へ渡す
 
-矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。両向きの矢印は、一つの対話で事実の確認と決定を行き来できることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。約束を決めてから公開した後までの順序は[開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md)が持つ。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
+矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。向かい合う二本の矢印は、買えるかを確かめて水準へ戻すように、答えが出るまで往復することを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。約束を決めてから公開した後までの順序は[開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md)が持つ。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
 
 ```mermaid
 flowchart TD
-    P["product-planning<br/>課題と価値仮説"]
-    R["service-objectives<br/>満たす結果と水準"]
-    CA["cloud-architecture<br/>クラウドの構成"]
+    P["product-planning<br/>課題と価値仮説、North Star、戦略"]
+    CA["cloud-architecture<br/>クラウドの構成と費用"]
     A["依頼の断片"]
     subgraph BDD["business-core"]
         W["discover-purpose<br/>なぜこの業務があるかを掘る"]
@@ -86,9 +85,10 @@ flowchart TD
         B -->|確かめる約束| V
         V -->|不一致の一件| B
     end
+    SA["software-architecture<br/>満たす水準、分け方、水準の負い手"]
     I["development-convention<br/>実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
-    S["screen-design<br/>画面の骨組みと動線"]
+    S["user-experience<br/>達成の観測、動線、画面、返す結果"]
     F["react-convention<br/>表示と操作"]
     E["verification<br/>観測の設計、仕様と対象版、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
@@ -96,40 +96,44 @@ flowchart TD
     A -->|なぜやるのかの問い| W
     A -->|確かめたい問い| X
     A -->|確定した答えと根拠| B
-    P -.->|価値仮説と対象利用者| R
-    P -.->|利用者が渡す価値仮説| BDD
-    R -.->|利用者が渡す要求資料| BDD
-    B -->|業務知識・達成の条件| S
+    P -.->|利用者が渡す価値仮説と対象利用者| BDD
+    B -->|業務知識・判定規則・確定済みの事実| S
+    B -->|業務の責任の分かれ方| SA
+    S -->|利用者が待てる長さと、観測する結果| SA
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
     B -->|永続化・クエリ| G
+    SA -->|要求する保証と費用の見込み| CA
+    CA -->|買えない保証と費用の上限| SA
+    SA -->|守る範囲と水準の負い手| I
     E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
     E -->|合意した API 契約を写したシナリオ| G
     E -->|利用者が見る結果のシナリオ| F
-    B -->|合意した決まりと業務例、利用者が見る結果| E
+    B -->|合意した決まりと業務例| E
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
     E -->|決まりと食い違う一件と根拠| BDD
-    CA -->|満たせない性質と、その根拠| R
     B -->|許さない損失の識別子と一文| SE
     SE -->|成立する経路と塞ぐ順| I
 ```
 
-### 作りたい成果から公開入口を選ぶ
+### 配布物ごとに、受け持つ仕事を見る
 
-「渡せる関連資料」には、利用者が入口に渡せる資料の例を示す。案件ですでに確定した資料も使える。
+**どの問いに、どの資料と入口で答えるかは [要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md) が持つ。** 入口ごとの入出力と約束は、各配布物の README が持つ。ここが持つのは、どの分類にどの配布物があるかだけである。
 
-| plugin | 受け持つ仕事と公開入口 | 主な入力 | 主な出力 | 渡せる関連資料 |
-|---|---|---|---|---|
-| [`product-planning`](plugins/product/product-planning/README.md) | 課題発見 `discover-hidden-problem`、目指す方向 `set-product-north-star`、戦略 `set-product-strategy` | 具体的な出来事、顧客理解、価値仮説、確定した North Star | 課題と価値仮説、North Star、戦略 | — |
-| [`grill`](plugins/work/grill/README.md) | 成果を変える未決を利用者と一問ずつ詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
-| [`service-objectives`](plugins/business/service-objectives/README.md) | 満たす結果と範囲 `discover-requirements`、許す損失と測れる水準 `define-non-functional-requirements` | 依頼と根拠資料、当事者の目的、利用規模、制約 | 受益者と満たす結果、品質を守る条件と水準、優先順位、未決 | `product-planning` の価値仮説 |
-| [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウド内の構成 `design-cloud-architecture` | 指定した AWS または Google Cloud、満たす結果と水準、分け方とつなぎ方、運用・予算の制約 | 編集できる構成図、選定理由、障害時の振る舞い、費用見込み、見直し条件 | `service-objectives` の水準、`business-core` の業務用語 |
-| [`business-core`](plugins/business/business-core/README.md) | 一周を回す `settle-business-core`、掘る `discover-purpose`、たどる `discover-business`、定式化する `formulate-business-purpose`・`formulate-business-knowledge`・`formulate-business-collaboration`・`formulate-persistence`、確かめる `verify-spec`・`verify-with-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 業務がある理由と受益者、業務の実態と効いている決まり、持ち主への問い、四つの資料と BDD、決まりと食い違う一件、形式モデルと反例 | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
-| [`security-design`](plugins/security/security-design/README.md) | 満たす結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計と今の実装の監査 `design-security`、入口の保護 `protect-entry-points` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 満たす結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
-| [`verification`](plugins/structure/verification/README.md) | 観測の設計 `design-verification`、対象版の受入と検査の効き目 `verify-implementation` | 満たす結果と合意した約束・業務例、公開契約、対象版の検査と記録 | 観測の持ち場と実行時点、シナリオと探索計画、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、設計資料、対象版と実行条件 |
-| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、保存とクエリの設計、責務の置き場、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `business-core`、`verification`、`development-convention` |
-| [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
-| [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新 `author-skill`、題材での効き目の比較 `evaluate-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | 採用した棚卸しの提案や現場で判断が分かれた例 |
-| [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 `write-doc` | 素材、読み手とその問い。指定があれば保存先や書式 | 説明資料・PR 本文・報告・返信文などの完成文 | `grill` の決定、案件の既存資料 |
+| 配布物 | 受け持つ仕事 |
+|---|---|
+| [`product-planning`](plugins/product/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
+| [`business-core`](plugins/business/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
+| [`user-experience`](plugins/experience/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
+| [`software-architecture`](plugins/structure/software-architecture/README.md) | どこまで許すかの水準を決め、どの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める |
+| [`verification`](plugins/structure/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象版を約束に照らして判定する |
+| [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウドの中で、水準に適合する構成、障害時の振る舞い、費用見込みを決める |
+| [`security-design`](plugins/security/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
+| [`development-convention`](plugins/implementation/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |
+| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
+| [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作の実装・修正 |
+| [`grill`](plugins/work/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
+| [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
+| [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 |

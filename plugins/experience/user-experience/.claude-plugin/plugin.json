@@ -1,0 +1,27 @@
+{
+  "name": "user-experience",
+  "version": "1.0.0",
+  "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と返す結果を、それぞれ資料にする",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/settle-user-experience",
+    "./skills/formulate-use-case",
+    "./skills/draft-ux-story",
+    "./skills/draft-screen-skeleton",
+    "./skills/formulate-query-model"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "skeleton-figure": "./internal/skeleton-figure",
+        "knowledge": "./internal/knowledge"
+      },
+      "sharedInternal": [
+        "knowledge"
+      ]
+    }
+  }
+}
