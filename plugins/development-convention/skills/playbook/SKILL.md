@@ -24,6 +24,8 @@ description: 実装の一周を回す。今あるスキーマ、呼び手、デ�
 | 7 | インフラを書く。Terraform なら `terraform-convention` plugin の `develop-terraform` を使う | `plan` に、意図しない変更と削除が無い |
 | 8 | 実構成で場面を通し、`verification` plugin の `verify-implementation` で判定する | 要件ごとの判定が出た |
 
+**5 と 6 は、3 の形をもとに、入口の保護（`security-design` plugin の `protect-entry-points`）と、返す文面（`verification` plugin の `design-verification` が書く API テストシナリオ）も受け取る。** 決まっていなければ、影響する入口だけを保留する。
+
 **6 は 3 の後、7 は 1 の後なら始められる。** 変更が触れない段は「該当なし。<理由>」として飛ばす。
 
 名前で挙げた plugin が未導入なら、対象の repository の書き方で、同じ条件を満たす。
