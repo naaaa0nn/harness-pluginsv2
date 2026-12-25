@@ -36,12 +36,6 @@
       "version": "5.0.0"
     },
     {
-      "name": "cloud-architecture",
-      "source": "./plugins/cloud-architecture",
-      "description": "指定されたクラウドの中で、要件と守る水準に適合する構成を根拠付きで決め、構成図、障害時の振る舞い、費用見込みと選定理由を残す",
-      "version": "2.1.0"
-    },
-    {
       "name": "product-planning",
       "source": "./plugins/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
@@ -54,15 +48,15 @@
       "version": "7.0.0"
     },
     {
-      "name": "software-architecture",
-      "source": "./plugins/software-architecture",
-      "version": "2.0.0",
-      "description": "満たす水準を測れる形で決め、システムをどの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める。分けたせいで壊れる場面とプラットフォームに要求する保証を、形式検証にかけられる形で書く"
+      "name": "technical-design",
+      "source": "./plugins/technical-design",
+      "version": "1.0.0",
+      "description": "満たす結果を受け取り、どこまで許すかの水準、システムの分け方とつなぎ方、どの単位がどの水準を何で負うか、それを支えるクラウドの構成と費用を、反例が出ず、要求した保証が買えるまで往復して決める"
     },
     {
       "name": "verification",
       "source": "./plugins/verification",
-      "description": "満たす結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象の version の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
+      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す",
       "version": "4.0.0"
     },
     {

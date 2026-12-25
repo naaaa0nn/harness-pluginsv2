@@ -71,19 +71,6 @@
       "version": "5.0.0"
     },
     {
-      "name": "cloud-architecture",
-      "source": {
-        "source": "local",
-        "path": "./plugins/cloud-architecture"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools",
-      "version": "2.1.0"
-    },
-    {
       "name": "product-planning",
       "source": {
         "source": "local",
@@ -111,17 +98,17 @@
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する"
     },
     {
-      "name": "software-architecture",
+      "name": "technical-design",
       "source": {
         "source": "local",
-        "path": "./plugins/software-architecture"
+        "path": "./plugins/technical-design"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.0.0"
+      "version": "1.0.0"
     },
     {
       "name": "verification",
@@ -135,7 +122,7 @@
       },
       "category": "Developer Tools",
       "version": "4.0.0",
-      "description": "満たす結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象の version の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す"
+      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す"
     },
     {
       "name": "grill",

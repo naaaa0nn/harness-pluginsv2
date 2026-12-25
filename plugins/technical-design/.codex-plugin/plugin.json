@@ -1,0 +1,30 @@
+{
+  "name": "technical-design",
+  "version": "1.0.0",
+  "description": "満たす結果を受け取り、どこまで許すかの水準、システムの分け方とつなぎ方、どの単位がどの水準を何で負うか、それを支えるクラウドの構成と費用を、反例が出ず、要求した保証が買えるまで往復して決める",
+  "skills": [
+    "./skills/settle-technical-design",
+    "./skills/define-non-functional-requirements",
+    "./skills/design-software-architecture",
+    "./skills/design-cloud-architecture"
+  ],
+  "interface": {
+    "displayName": "技術設計",
+    "capabilities": [
+      "Skills",
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "満たす結果から、水準、分け方、クラウドの構成と費用まで詰めて。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions"
+      }
+    }
+  }
+}

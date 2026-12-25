@@ -50,12 +50,11 @@ git -C "$repo" diff --check
 
 ### 上流で確かめた約束を、設計と実装へ渡す
 
-矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。向かい合う二本の矢印は、買えるかを確かめて水準へ戻すように、答えが出るまで往復することを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。約束を決めてから公開した後までの順序は[開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md)が持つ。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
+矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。向かい合う二本の矢印は、根拠を渡した先から、食い違いの一件が返ることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。約束を決めてから公開した後までの順序は[開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md)が持つ。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
 
 ```mermaid
 flowchart TD
     P["product-planning<br/>課題と価値仮説、North Star、戦略"]
-    CA["cloud-architecture<br/>クラウドの構成と費用"]
     A["依頼の断片"]
     subgraph BDD["business-core"]
         W["discover-purpose<br/>なぜこの業務があるかを掘る"]
@@ -67,12 +66,12 @@ flowchart TD
         B -->|確かめる約束| V
         V -->|不一致の一件| B
     end
-    SA["software-architecture<br/>満たす水準、分け方、水準の負い手"]
+    TD["technical-design<br/>満たす水準、分け方、水準の負い手<br/>クラウドの構成と費用"]
     I["development-convention<br/>実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面、返す結果"]
     F["react-convention<br/>表示と操作"]
-    E["verification<br/>観測の設計、仕様と対象の version、検査の効き目"]
+    E["verification<br/>観測の設計、対象の version の受入、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|なぜやるのかの問い| W
@@ -80,14 +79,12 @@ flowchart TD
     A -->|確定した答えと根拠| B
     P -.->|利用者が渡す価値仮説と対象利用者| BDD
     B -->|業務知識・判定規則・確定済みの事実| S
-    B -->|業務の責任の分かれ方| SA
-    S -->|利用者が待てる長さと、観測する結果| SA
+    B -->|業務の責任の分かれ方| TD
+    S -->|利用者が待てる長さと、観測する結果| TD
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
     B -->|永続化・クエリ| G
-    SA -->|要求する保証と費用の見込み| CA
-    CA -->|買えない保証と費用の上限| SA
-    SA -->|守る範囲と水準の負い手| I
+    TD -->|分け方と水準の負い手| I
     E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
     E -->|合意した API 契約を写したシナリオ| G
@@ -109,9 +106,8 @@ flowchart TD
 | [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
-| [`software-architecture`](plugins/software-architecture/README.md) | どこまで許すかの水準を決め、どの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める |
-| [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象の version を約束に照らして判定する |
-| [`cloud-architecture`](plugins/cloud-architecture/README.md) | 指定したクラウドの中で、水準に適合する構成、障害時の振る舞い、費用見込みを決める |
+| [`technical-design`](plugins/technical-design/README.md) | どこまで許すかの水準、分け方とつなぎ方、どの単位がどの水準を何で負うか、クラウドの構成と費用を、買えるまで往復して決める |
+| [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を約束に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`development-convention`](plugins/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
