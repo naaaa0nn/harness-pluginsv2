@@ -59,7 +59,7 @@ class AuditRegressions(unittest.TestCase):
     def test_bundled_examples_pass(self):
         for kind in ("CDM", "QDM"):
             category, package, skill, _ = SCRIPTS[kind]
-            examples = sorted(examples_of(category, package, skill).rglob("*.md"))
+            examples = sorted(x for x in examples_of(category, package, skill).rglob("*.md") if x.name != "README.md")
             self.assertTrue(examples, skill)
             for example in examples:
                 with self.subTest(example=example):

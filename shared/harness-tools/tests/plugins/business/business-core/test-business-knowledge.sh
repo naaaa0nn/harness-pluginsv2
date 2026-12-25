@@ -54,7 +54,7 @@ while IFS= read -r -d '' example; do
     fail "同梱見本 $example"
     printf '%s\n' "$output"
   fi
-done < <(find "$examples" -type f -name '*.md' -print0)
+done < <(find "$examples" -type f -name '*.md' ! -name 'README.md' -print0)
 [ "$example_count" -gt 0 ] || fail "同梱見本が見つからない"
 
 # 資料を読んで判断する内容は検査の合否を変えない。

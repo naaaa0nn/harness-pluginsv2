@@ -9,7 +9,7 @@ description: 仕様や設計を形式モデルに写して反例を探し、ど�
 
 1. どんな観測が反例かを定め、[反例を生む条件で手法を選ぶ](../../internal/formal-model/references/choose-method.md)。手法の選択だけを頼まれた場合は、選択と理由を返す。
 
-小さく動く見本は、予約の一生を [reservation.als](assets/examples/reservation.als)、同じ枠への同時予約を [slot.qnt](assets/examples/slot.qnt) に置く。
+小さく動く見本を [assets/examples/](assets/examples/README.md) に置く。どの見本がなぜあるかは [見本の分かれ方](assets/examples/README.md) が持つ。
 2. 合意から満たす性質を、設計から許す状態と操作を導き、それぞれ根拠の箇所を[形式モデルの側に注記する](../../internal/evidence-conditions/SKILL.md#検証から仕様を指す)。保存設計を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を調べる。
 3. 関係の組み合わせは [Alloy](../../internal/formal-model/references/alloy.md)、主体ごとの状態や実行列は [Quint](../../internal/formal-model/references/quint.md) の資料を使う。時間が課題なら [同じ問いを保つ高速化](../../internal/formal-model/references/speed-up.md) を使う。
 4. 自分のモデルにも [検出力の点検](../../internal/detection-power/SKILL.md) を当てる。前件に届く例を出して、検査ごとの期待と結果を照合する。
