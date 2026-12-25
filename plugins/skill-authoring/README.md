@@ -1,6 +1,6 @@
 # skill-authoring
 
-繰り返し頼む仕事の skill を作る、その skill が仕事に効くかを確かめる、記憶や案件の規約を棚卸しするための plugin です。
+繰り返し頼む仕事の skill を作る、その skill が仕事に効くかを確かめる、記憶や案件の規約を棚卸しするための plugin。
 
 | 入口 | 使う場面 | 返すもの |
 |---|---|---|
@@ -10,11 +10,11 @@
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、`skill-authoring` を指定します。現在の checkout から導入するには、リポジトリ内で次を実行します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、`skill-authoring` を指定する。現在の checkout から導入するには、リポジトリ内で次を実行する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
 bash "$repo/install-plugins.sh" --local --plugin skill-authoring
 ```
 
-片方だけに導入するには `--runtime claude` または `--runtime codex` を追加します。
+片方だけに導入するには `--runtime claude` または `--runtime codex` を追加する。

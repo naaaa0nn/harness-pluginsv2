@@ -19,7 +19,7 @@
     "capabilities": [
       "Skills"
     ],
-    "defaultPrompt": "繰り返し頼む仕事を skill にできるか判断してください。"
+    "defaultPrompt": "繰り返し頼む仕事を skill にできるか判断して。"
   },
   "metadata": {
     "harness": {

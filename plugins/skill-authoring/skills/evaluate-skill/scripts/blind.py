@@ -18,13 +18,13 @@ from pathlib import Path
 def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
     answers = [p for p in source.iterdir() if not p.name.startswith(".")]
     if not answers:
-        raise SystemExit(f"答えがありません: {source}")
+        raise SystemExit(f"答えが無い: {source}")
     if target.exists() or mapping.exists():
-        raise SystemExit("採点者に渡す場所か対応表が既にあります。前の採点と混ざるので、新しい場所を指定してください。")
+        raise SystemExit("採点者に渡す場所か対応表が既にある。前の採点と混ざるので、新しい場所を指定する。")
     if any(mapping.resolve().is_relative_to(shown.resolve()) for shown in (source, target)):
-        raise SystemExit("対応表は、答えの置き場と採点者に渡す場所の外に置いてください。")
+        raise SystemExit("対応表は、答えの置き場と採点者に渡す場所の外に置く。")
     if target.resolve().is_relative_to(source.resolve()):
-        raise SystemExit("採点者に渡す場所は、答えの置き場の外に置いてください。")
+        raise SystemExit("採点者に渡す場所は、答えの置き場の外に置く。")
     random.SystemRandom().shuffle(answers)
     target.mkdir(parents=True)
     names = {}
@@ -47,4 +47,4 @@ def blind(source: Path, target: Path, mapping: Path) -> dict[str, str]:
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         raise SystemExit(__doc__)
-    print(f"{len(blind(*map(Path, sys.argv[1:])))} 件を付け替えました")
+    print(f"{len(blind(*map(Path, sys.argv[1:])))} 件を付け替えた")
