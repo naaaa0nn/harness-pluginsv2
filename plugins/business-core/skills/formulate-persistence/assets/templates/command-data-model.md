@@ -29,7 +29,7 @@
 <誰のどのコマンドを扱い、何を守るか。>
 <決まりを持つ資料への参照。>
 
-業務領域の目的と責任は[業務の目的](../../../formulate-business-purpose/SKILL.md)の資料が持つ。**この資料の決まりは、そちらの結果のどれかへ辿れなければならない。** どの記述が結果を指すかは[辿りは両向きに閉じる](../../../../internal/knowledge/references/business-purpose.md#辿りは両向きに閉じる)に従う。
+業務領域の目的と責任は[業務の目的](../../../formulate-business-purpose/SKILL.md)の資料が持つ。**この資料の決まりは、そちらの結果のどれかへたどれなければならない。** どの記述が結果を指すかは[辿りは両向きに閉じる](../../../../internal/knowledge/references/business-purpose.md#辿りは両向きに閉じる)に従う。
 
 ## 残す事実と時点
 

@@ -21,7 +21,7 @@ description: 複数の業務責任の間で、何を前提に誰が何を引き�
 
 ## 完了条件
 
-保存先の絶対パスを [業務連携の検査](scripts/business_collaboration.py) の `check` に渡し、BDD の番号、Gherkin の構造、他の資料の BDD への参照、シーケンス図の登場する人と BDD の ID を検査する。
+保存先の絶対パスを [業務連携の検査](scripts/business_collaboration.py) の `check` に渡し、BDD の番号、Gherkin の構造、ほかの資料の BDD への参照、シーケンス図の登場する人と BDD の ID を検査する。
 
 確定した約束から BDD の結果を導けることを確かめる。
 

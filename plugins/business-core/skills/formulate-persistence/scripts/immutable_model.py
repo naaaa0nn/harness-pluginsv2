@@ -630,7 +630,7 @@ def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
                 if bdd_key(identifier) not in owned:
                     problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。結果が決まっていなければ「未決」と書く"))
     for line, issue in sequence_problems(prose, fences):
-        problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID をこの資料の見出しと揃える。結果が決まっていなければ「未決」と書く"))
+        problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID をこの資料の見出しとそろえる。結果が決まっていなければ「未決」と書く"))
 
 
 def find_copies(model: Model) -> list[dict]:
