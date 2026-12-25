@@ -49,7 +49,7 @@
   その列が時点かどうかは判定しない。型名がどの製品にあるかは判定しない。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"}、警告は {"warning", "detail", "howto"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
-正例: 共通テスト領域の bdd-discovery-and-formulation の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
+正例: 共通テスト領域の business-core の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
 反例: scripts/test-immutable-model.sh の、旧列名、性質が派生のテーブル、未分類のテーブル、_events で終わらないイベント表、
   occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、version の無い基底イベント、
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の表、列の表の無いテーブル、

@@ -21,4 +21,6 @@ description: 利用者が目的を達成するまでの画面間の動線を、�
 
 変更時は動線の本文、図、代替テキストが同じ判断と結果を示すことを確かめる。
 
+[テンプレート](assets/templates/ux-story.md)と[見本](assets/examples/read-notice.example.md)で資料を組み立てる。一周の段と戻り先は [`settle-user-understanding`](../settle-user-understanding/SKILL.md) が持つ。
+
 保存した資料と図の絶対パス、仮置きと未決、必要な画面図や変更提案、検査結果を返す。

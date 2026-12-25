@@ -6,16 +6,10 @@
   "description": "Claude Code と Codex で使うハーネスの plugin",
   "plugins": [
     {
-      "name": "bdd-discovery-and-formulation",
-      "source": "./plugins/business/bdd-discovery-and-formulation",
-      "description": "業務連携・ユースケース・クエリの確定した答えを、資料と BDD にする。責任の間の引受けと期限、利用者が達成を確かめる観測、取得の条件と鮮度を扱う",
-      "version": "19.0.0"
-    },
-    {
       "name": "business-core",
       "source": "./plugins/business/business-core",
-      "version": "1.1.0",
-      "description": "業務を決める人の答え、起きた一件、規則と契約に照らして、何が正しいかの定義を確定させる。すでにある答えを見つけ、少数の原則で導き、業務知識と永続化の資料にし、仕様の照合と形式モデルで反例を探す"
+      "version": "2.0.0",
+      "description": "業務を決める人の答え、起きた一件、規則と契約に照らして、何が正しいかの定義を確定させる。すでにある答えを見つけ、少数の原則で導き、業務知識・業務連携・ユースケース・永続化・クエリの五つの資料と BDD にし、仕様の照合と形式モデルで反例を探す"
     },
     {
       "name": "service-objectives",
@@ -27,7 +21,7 @@
       "name": "screen-design",
       "source": "./plugins/experience/screen-design",
       "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
-      "version": "3.0.0"
+      "version": "4.0.0"
     },
     {
       "name": "development-convention",
@@ -68,14 +62,14 @@
     {
       "name": "software-architecture",
       "source": "./plugins/structure/software-architecture",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "description": "システムをどの単位に分け、単位の間で何をどう渡すかを決める。分けたせいで壊れる場面と、プラットフォームに要求する保証を、形式検証にかけられる形で書く"
     },
     {
       "name": "verification",
       "source": "./plugins/structure/verification",
       "description": "満たす結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
-      "version": "3.0.0"
+      "version": "3.1.0"
     },
     {
       "name": "grill",

@@ -45,15 +45,15 @@ BDD は固定の `## BDD` の節に一件以上置き、ID は `BDD-<業務領�
 
 | 題材 | 分ける条件 | 見本 |
 |---|---|---|
-| 図書館の貸出 | 借り直した後も、以前の貸出がいつ終わったかを区別する | [貸出と返却の出来事](../../internal/knowledge/examples/write-persistence/event-history.md) |
-| 倉庫の出荷と集荷 | 明細確定後に送信前で停止しても、受領後に応答を失っても、未確認の明細と元の番号を保持する | [明細ごとの進捗](../../internal/knowledge/examples/write-persistence/batch-progress.md) |
-| 講座の予約 | 独立した申込が同じ開催回の残席を取り合う | [集合に対する競合](../../internal/knowledge/examples/write-persistence/concurrent-capacity.md) |
-| 講座の予約 | 同じ申込を再送するとき、保留などで結果が未確定ならその時点の事実で判定し、確定済みなら元の結果を返す | [確定結果と再送](../../internal/knowledge/examples/write-persistence/request-replay.md) |
-| 購買申請の承認 | いまの承認段階と期限で次の判定が決まる | [現在の状態](../../internal/knowledge/examples/write-persistence/current-approval-state.md) |
-| 購買申請の承認 | 受領と、そこから生じる回答期限を一緒に確定する | [事実と義務の確定](../../internal/knowledge/examples/write-persistence/procurement-receipt-obligation.md) |
-| 申込フォームの定義 | 新しいバージョンが成立しても、回答に使うバージョンの内容を保つ | [確定したバージョン](../../internal/knowledge/examples/write-persistence/fixed-version.md) |
-| 研究助成の選考 | 委員が選んだ採否と理由が揃って初めて結果を伝えられる | [採否と理由の同時確定](../../internal/knowledge/examples/write-persistence/atomic-decision.md) |
-| 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](../../internal/knowledge/examples/write-persistence/effective-and-recorded-time.md) |
+| 図書館の貸出 | 借り直した後も、以前の貸出がいつ終わったかを区別する | [貸出と返却の出来事](assets/examples/event-history.md) |
+| 倉庫の出荷と集荷 | 明細確定後に送信前で停止しても、受領後に応答を失っても、未確認の明細と元の番号を保持する | [明細ごとの進捗](assets/examples/batch-progress.md) |
+| 講座の予約 | 独立した申込が同じ開催回の残席を取り合う | [集合に対する競合](assets/examples/concurrent-capacity.md) |
+| 講座の予約 | 同じ申込を再送するとき、保留などで結果が未確定ならその時点の事実で判定し、確定済みなら元の結果を返す | [確定結果と再送](assets/examples/request-replay.md) |
+| 購買申請の承認 | いまの承認段階と期限で次の判定が決まる | [現在の状態](assets/examples/current-approval-state.md) |
+| 購買申請の承認 | 受領と、そこから生じる回答期限を一緒に確定する | [事実と義務の確定](assets/examples/procurement-receipt-obligation.md) |
+| 申込フォームの定義 | 新しいバージョンが成立しても、回答に使うバージョンの内容を保つ | [確定したバージョン](assets/examples/fixed-version.md) |
+| 研究助成の選考 | 委員が選んだ採否と理由が揃って初めて結果を伝えられる | [採否と理由の同時確定](assets/examples/atomic-decision.md) |
+| 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](assets/examples/effective-and-recorded-time.md) |
 
 ## 完了条件
 

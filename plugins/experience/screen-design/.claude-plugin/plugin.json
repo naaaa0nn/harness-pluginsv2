@@ -1,13 +1,14 @@
 {
   "name": "screen-design",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
-    "./skills/draft-screen-skeleton",
-    "./skills/draft-ux-story"
+    "./skills/settle-user-understanding",
+    "./skills/draft-ux-story",
+    "./skills/draft-screen-skeleton"
   ],
   "metadata": {
     "harness": {

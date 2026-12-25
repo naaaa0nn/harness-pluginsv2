@@ -238,7 +238,7 @@ class PackageContractTests(unittest.TestCase):
 
     def bdd_writer(self):
         """見本を内部 skill に置く配布物。見本の到達性は公開入口から確かめる。"""
-        name = "bdd-discovery-and-formulation"
+        name = "business-core"
         package = f"plugins/structure/{name}"
         skill = f"{package}/skills/write-test"
         self.write(f"{package}/LICENSE", "fixture license\n")

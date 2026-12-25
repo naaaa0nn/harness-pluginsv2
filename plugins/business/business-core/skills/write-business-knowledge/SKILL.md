@@ -40,20 +40,20 @@ description: 合意済みの業務の目的と責任、概念、事実、条件�
 
 | 分ける条件 | 題材 | 見本 |
 |---|---|---|
-| 構成要素どうしの関係で定義の成立可否が変わる | 申込フォームの定義 | [定義の整合性](../../internal/knowledge/examples/write-business-knowledge/definition.md) |
-| 値を変えても、その値で済んだ判断の結果は保たれる | 部署宛てのお知らせ | [単純な設定](../../internal/knowledge/examples/write-business-knowledge/simple-setting.md) |
-| 値を変えると、前の値を使った人への結果をやり直す | 倉庫の出荷と集荷 | [やり直しを伴う設定](../../internal/knowledge/examples/write-business-knowledge/setting-with-rework.md) |
-| 同じ申請の進行段階が期限ちょうどに移り、判断する役割と義務が変わる | 購買申請の承認 | [期限と義務](../../internal/knowledge/examples/write-business-knowledge/deadline-obligation.md) |
-| 対象の状態を変える行為がなく、値の等しさと成立範囲を定める | 倉庫の出荷と集荷 | [値の定義](../../internal/knowledge/examples/write-business-knowledge/value-type.md) |
-| 数量の境と丸めが計算の答えを変える | 倉庫の出荷と集荷 | [計算](../../internal/knowledge/examples/write-business-knowledge/calculation.md) |
-| 一括の実施が同じでも明細ごとに成立・拒否・未確認が分かれる | 倉庫の出荷と集荷 | [一括処理](../../internal/knowledge/examples/write-business-knowledge/batch-dispatch.md) |
-| 状態変更がなくても、誰がどの対象を取得できるかが変わる | 部署宛てのお知らせ | [読み取り中心](../../internal/knowledge/examples/write-business-knowledge/read-centered.md) |
-| 成立済みの件数が業務で決まる上限に達すると、次の要求を拒む | 講座の予約 | [定員の上限](../../internal/knowledge/examples/write-business-knowledge/capacity-limit.md) |
-| 操作で同じ貸出の進行段階が移り、できる操作や義務が変わる | 図書館の貸出 | [個体の成立・遷移・終了](../../internal/knowledge/examples/write-business-knowledge/entity-lifecycle.md) |
-| 同じ対象時点でも、訂正を知っているかで説明が変わる | 部署宛てのお知らせ | [訂正と後からの説明](../../internal/knowledge/examples/write-business-knowledge/retrospective-correction.md) |
-| 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | 研究助成の選考 | [裁量と複数の拒否理由](../../internal/knowledge/examples/write-business-knowledge/discretion-and-multiple-rejections.md) |
-| 先に導いた区分で、後の計算に使う値が変わる | 倉庫の出荷と集荷 | [導出の連鎖](../../internal/knowledge/examples/write-business-knowledge/chained-derivation.md) |
-| 決まりの内容を外部の定めが指定していて、困りごとからは導けない | シフト勤務の休憩 | [定めが理由の業務](../../internal/knowledge/examples/write-business-knowledge/statutory-requirement.md) |
+| 構成要素どうしの関係で定義の成立可否が変わる | 申込フォームの定義 | [定義の整合性](assets/examples/definition.md) |
+| 値を変えても、その値で済んだ判断の結果は保たれる | 部署宛てのお知らせ | [単純な設定](assets/examples/simple-setting.md) |
+| 値を変えると、前の値を使った人への結果をやり直す | 倉庫の出荷と集荷 | [やり直しを伴う設定](assets/examples/setting-with-rework.md) |
+| 同じ申請の進行段階が期限ちょうどに移り、判断する役割と義務が変わる | 購買申請の承認 | [期限と義務](assets/examples/deadline-obligation.md) |
+| 対象の状態を変える行為がなく、値の等しさと成立範囲を定める | 倉庫の出荷と集荷 | [値の定義](assets/examples/value-type.md) |
+| 数量の境と丸めが計算の答えを変える | 倉庫の出荷と集荷 | [計算](assets/examples/calculation.md) |
+| 一括の実施が同じでも明細ごとに成立・拒否・未確認が分かれる | 倉庫の出荷と集荷 | [一括処理](assets/examples/batch-dispatch.md) |
+| 状態変更がなくても、誰がどの対象を取得できるかが変わる | 部署宛てのお知らせ | [読み取り中心](assets/examples/read-centered.md) |
+| 成立済みの件数が業務で決まる上限に達すると、次の要求を拒む | 講座の予約 | [定員の上限](assets/examples/capacity-limit.md) |
+| 操作で同じ貸出の進行段階が移り、できる操作や義務が変わる | 図書館の貸出 | [個体の成立・遷移・終了](assets/examples/entity-lifecycle.md) |
+| 同じ対象時点でも、訂正を知っているかで説明が変わる | 部署宛てのお知らせ | [訂正と後からの説明](assets/examples/retrospective-correction.md) |
+| 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | 研究助成の選考 | [裁量と複数の拒否理由](assets/examples/discretion-and-multiple-rejections.md) |
+| 先に導いた区分で、後の計算に使う値が変わる | 倉庫の出荷と集荷 | [導出の連鎖](assets/examples/chained-derivation.md) |
+| 決まりの内容を外部の定めが指定していて、困りごとからは導けない | シフト勤務の休憩 | [定めが理由の業務](assets/examples/statutory-requirement.md) |
 
 ## 図で判断の根拠を示す
 
