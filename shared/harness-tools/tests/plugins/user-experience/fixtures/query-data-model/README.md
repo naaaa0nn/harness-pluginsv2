@@ -1,1 +1,0 @@
-業務領域ID: `ROOM-RESERVATION`

@@ -15,15 +15,13 @@ GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
 GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
 # 範囲の外の持ち主は、同じ配布物にあればリンク、別の配布物にあれば「名前」（持ち主の資料）で指す。
 # 配布物は version ごとのディレクトリに入るので、またいでリンクすると version を焼き付ける。
-# 別の配布物にある資料は「名前」（資料の見本〈題〉）で指す。リンクにすると version を焼き付けるため。
-OUTSIDE_NAME = re.compile(r"^「[^」]+」（[^）]+）$")
 OUTSIDE = re.compile(r"^範囲の外:\s*(?:\[[^\]]*\]\([^)\s]+\)|「[^」]+」（[^）]+）)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 DOMAIN = r"[A-Z]+(?:-[A-Z]+)*"
 BDD_ID = re.compile(rf"BDD-({DOMAIN})-([0-9]{{3,}})")
 # 資料の種類を表す略号は ID に入れないので、業務領域の語としても受けない。
-KIND_CODES = {"BK", "BC", "UJ", "CDM", "QDM"}
+KIND_CODES = {"BK", "BC", "UJ", "CDM"}
 DOMAIN_LINE = re.compile(rf"^業務領域ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
 STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
@@ -275,72 +273,3 @@ def check_given_snapshot(where, name, lines, given, problems):
         problems.append(Problem(f"{where}.所与.{name}", "BDD の所与の読み取り元が、所与の読み取り元の一覧に無い", "所与の読み取り元の一覧に、名前と読む事実と持ち主の資料を書く"))
     if example_table(lines) is None:
         problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
-
-
-def check_mapping(path, prose, own, problems, unverified, *, headers):
-    """対応の表があれば、欄の形と、指した BDD が実在するかを見る。"""
-    label = str(path)
-    words = {"対象外", "要照合", "未決", "未着手"}
-    tables = table_rows(prose, headers)
-    if not tables:
-        return
-    if len(tables) > 1:
-        problems.append(Problem(f"{label}.mapping", f"見出し行が『| {' | '.join(headers)} |』の対応の表が{len(tables)}個ある", "対応表は一つにまとめる"))
-        return
-    seen = set()
-    sources = {}
-    for number, row in tables[0]:
-        where = f"{label}.mapping.line[{number + 1}]"
-        source = LINK.fullmatch(row[0]) if len(row) == 2 else None
-        named = OUTSIDE_NAME.fullmatch(row[0]) if len(row) == 2 and not source else None
-        if not source and not named:
-            problems.append(Problem(where, "対応の行が、根拠への Markdown リンクか「名前」（資料の見本〈題〉）と、この資料のBDDの欄の2列になっていない", "同じ配布物の中はリンク、またぐときは名前で一行に一つ書く"))
-            continue
-        if named:
-            if row[0] in seen:
-                problems.append(Problem(where, f"根拠の {row[0]} が二行ある", "同じ根拠は一行にまとめる"))
-            seen.add(row[0])
-            unverified.append({"unverified": row[0], "detail": "根拠が別の配布物にあるので、BDD の実在を照合していない"})
-            if row[1] not in words:
-                own_targets = [x.strip() for x in row[1].split("、")]
-                own_keys = [bdd_key(x) for x in own_targets]
-                if None in own_keys:
-                    problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-<業務領域>-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
-                else:
-                    for x, k in zip(own_targets, own_keys):
-                        if k not in own:
-                            problems.append(Problem(where, f"この資料に {x} が無い", "この資料にある BDD の番号を書く"))
-            continue
-        identifier, link = source.groups()
-        target = local_reference(path, link)
-        key = bdd_key(identifier)
-        if identifier.startswith("BDD-") and (key is None or target is None):
-            problems.append(Problem(where, "BDD の根拠に資料と有効な ID が必要", "左欄を [BDD の ID](資料への相対パス) とする"))
-            continue
-        if key:
-            reference = (target, key)
-        elif target:
-            reference = (target, unquote(urlsplit(link).fragment))
-        else:
-            reference = link
-        if reference in seen:
-            problems.append(Problem(where, f"根拠の {identifier} が二行ある: {link}", "同じ根拠は一行にまとめる"))
-        elif key:
-            ids = document_bdd_counts(target, sources)
-            if ids is None:
-                unverified.append({"unverified": str(target), "detail": f"{identifier} を照合する根拠資料が読めない"})
-            elif key not in ids:
-                problems.append(Problem(where, f"参照した資料に {identifier} が無い", "リンク先の資料にある BDD の番号を書く"))
-            elif ids[key] > 1:
-                problems.append(Problem(where, f"参照した資料で {identifier} が重複している", "資料内の番号を一意にする"))
-        seen.add(reference)
-        if row[1] in words:
-            continue
-        targets = [target.strip() for target in row[1].split("、")]
-        keys = [bdd_key(target) for target in targets]
-        if None in keys:
-            problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-<業務領域>-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
-            continue
-        for target, key in zip(targets, keys):
-            if key not in own:
-                problems.append(Problem(where, f"この資料に {target} が無い", "この資料にある BDD の番号を書く"))
