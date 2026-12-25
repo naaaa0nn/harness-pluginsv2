@@ -192,7 +192,7 @@ class AuditRegressions(unittest.TestCase):
                 self.assertNotEqual(original, with_snapshot)
                 try:
                     path.write_text(with_snapshot)
-                    self.check(kind, path, status=1, detail="所与の読み取り元の表に無い")
+                    self.check(kind, path, status=1, detail="所与の読み取り元の一覧に無い")
 
                     valid = declaration + with_snapshot
                     path.write_text(valid)

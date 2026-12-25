@@ -122,7 +122,7 @@ flowchart TB
 
 各テンプレートの固定節を残すと、検討した観点を読み手がたどれる。当てはまらない節には `該当なし。<理由>` の一行を置く。
 
-BDD は、資料の集まり全体で一意な `BDD-<業務領域>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の表は、使う RDB の型名、NULL を許すか、取りうる値が限られる列の値をすべて示す。[BDD と採番](internal/knowledge/references/bdd-format.md)
+BDD は、資料の集まり全体で一意な `BDD-<業務領域>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の一覧は、使う RDB の型名、NULL を許すか、取りうる値が限られる列の値をすべて示す。[BDD と採番](internal/knowledge/references/bdd-format.md)
 
 ```bash
 python3 -I <package>/internal/knowledge/scripts/bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...
