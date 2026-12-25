@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""分け方の資料の「壊れ方」「単位」「受け渡し」の表と、シーケンス図を照合する。"""
+"""分け方の資料の「壊れ方」と「破れた後の備え」の場面、「単位」「受け渡し」の表とシーケンス図を照合する。"""
 
 import re
 import sys
@@ -50,6 +50,17 @@ def problems(text):
             yield number, f"{match[0]} が {failures[match[0]]} 行目と重複している"
         else:
             failures[match[0]] = number
+
+    responses = {}
+    for number, cells in tables.get("破れた後の備え", []):
+        for identifier in FAIL_ID.findall(cells[0]):
+            responses[identifier] = number
+    for identifier, number in failures.items():
+        if identifier not in responses:
+            yield number, f"{identifier} が「破れた後の備え」に無い"
+    for identifier, number in responses.items():
+        if identifier not in failures:
+            yield number, f"{identifier} が「壊れ方」に無い"
 
     pairs = {frozenset(cells[:2]) for _, cells in tables.get("受け渡し", []) if len(cells) > 1}
     known = {cells[0] for _, cells in tables.get("単位", [])}.union(*pairs)
