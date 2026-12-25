@@ -56,7 +56,7 @@
     {
       "name": "verification",
       "source": "./plugins/verification",
-      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す",
+      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した要件に照らして、要件ごとの証拠とその限界、受入の判定を示す",
       "version": "4.0.0"
     },
     {
