@@ -83,7 +83,7 @@ flowchart TD
         L["write-*<br/>永続化・クエリ"]
         X <-->|根拠と論点| C
     end
-    I["development-convention<br/>実装の進め方と層の判断"]
+    I["development-convention<br/>実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["screen-design<br/>画面の骨組みと動線"]
     F["react-convention<br/>表示と操作"]
@@ -97,7 +97,6 @@ flowchart TD
     P -.->|価値仮説と対象利用者| R
     P -.->|利用者が渡す価値仮説| BDD
     R -.->|利用者が渡す要求資料| BDD
-    B -->|業務の例と利用者が見る結果| E
     B -->|業務知識・利用者の場面| S
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
@@ -106,7 +105,7 @@ flowchart TD
     I -->|実装パターンと進め方| G
     E -->|合意した API 契約を写したシナリオ| G
     E -->|利用者が見る結果のシナリオ| F
-    B -->|合意した決まりと業務例| E
+    B -->|合意した決まりと業務例、利用者が見る結果| E
     L -->|仕様と保存の保証| E
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
