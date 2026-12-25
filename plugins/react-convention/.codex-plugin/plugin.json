@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "Reactの画面と操作の実装",
     "shortDescription": "Reactの画面を実装し、操作の対象と結果を配布形で確かめる",
-    "longDescription": "Reactの画面と操作を実装・修正します。サーバー側を持つ構成を中心に、外から受け取る値、サーバーとブラウザの境界、更新の受付と確定を扱います。",
+    "longDescription": "Reactの画面と操作を実装・修正する。サーバー側を持つ構成を中心に、外から受け取る値、サーバーとブラウザの境界、更新の受付と確定を扱う。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
