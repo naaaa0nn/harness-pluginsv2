@@ -30,7 +30,7 @@
 |---|---|---|---|---|
 | `entry_id` | uuid | 不可 | PK | 入室 |
 | `reservation_id` | uuid | 不可 | FK | 予約 |
-| `status` | text | 不可 |  | いまの状態 |
+| `status` | text | 不可 |  | 今の状態 |
 | `current_version` | bigint | 不可 |  | 反映済みの最後の version |
 
 ### `entry_base_events`（入室に起きたこと）
@@ -52,7 +52,7 @@ erDiagram
     entries {
         uuid entry_id PK "入室"
         uuid reservation_id FK "予約"
-        text status "いまの状態"
+        text status "今の状態"
         bigint current_version "反映済みの最後の version"
     }
     entry_base_events {

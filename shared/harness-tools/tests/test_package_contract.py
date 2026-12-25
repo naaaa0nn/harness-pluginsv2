@@ -272,7 +272,7 @@ class PackageContractTests(unittest.TestCase):
         self.append("## 完成した資料\n\n[参照資料][sample]\n\n[sample]: ../../internal/knowledge/examples/write-test/complete.md\n")
         self.validate()
         self.write(f"{skill}/.assets/unlinked.svg", "<svg/>\n")
-        self.validate("から辿れる参照が無い")
+        self.validate("からたどれる参照が無い")
 
     def test_bdd_writer_rejects_example_without_readable_link(self):
         skill = self.bdd_writer()
@@ -283,7 +283,7 @@ class PackageContractTests(unittest.TestCase):
             "```markdown\n[見本](../../internal/knowledge/examples/write-test/orphan.md)\n```\n"
             "\n[example]: ../../internal/knowledge/examples/write-test/orphan.md\n"
         )
-        self.validate("から辿れる参照が無い")
+        self.validate("からたどれる参照が無い")
 
 
 if __name__ == "__main__":

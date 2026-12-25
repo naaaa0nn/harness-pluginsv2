@@ -23,7 +23,7 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 工程、作業の種類、道具、題材の違いは、分ける理由にしない。名前は、その配布物が閉じる判断の対象を、利用者が仕事で口にする言葉で付ける。
 
-## marketplace と manifest の宣言を揃える
+## marketplace と manifest の宣言をそろえる
 
 [Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
 
@@ -49,7 +49,7 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 仕事で使うファイルは skill 自身のディレクトリか、同じ package の共有領域から読めるようにする。公開入口から同じ package の内部判断を使う場合は、内部入口へのローカルリンクを明示する。同梱された見本間の参照も同じ配布範囲に置く。
 
-各 plugin は、自分の入出力、書式、保証を定め、必要な資料を同じ package に置く。他の plugin の資料を相対パスで指さない。成果の受け渡しと書式や約束の調整は、組み合わせる利用側が担う。
+各 plugin は、自分の入出力、書式、保証を定め、必要な資料を同じ package に置く。ほかの plugin の資料を相対パスで指さない。成果の受け渡しと書式や約束の調整は、組み合わせる利用側が担う。
 
 ## 流れを一周させる入口は、段の順と戻り先を持つ
 

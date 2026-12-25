@@ -52,7 +52,7 @@ fresh; edit 's/\| \[担当者の確認\]\(journey\.md#担当者の確認\) \| �
 fresh; edit 's/\| \[予約の確認\]\(journey\.md#予約の確認\) \| BDD-ROOM-RESERVATION-002 \|/| [予約の確認](journey.md#予約の確認) | BDD-ROOM-RESERVATION-002、BDD-ROOM-RESERVATION-007 |/'; rejects "この資料に無い BDD を指す対応を拒否" "この資料に BDD-ROOM-RESERVATION-007 が無い" "$doc"
 fresh; edit 's/\[指定日の予約\]\(calculation\.md#指定日の予約\)/指定日の予約/'; rejects "リンクでない根拠を拒否" "根拠への Markdown リンク" "$doc"
 fresh; edit 's/\[予約の確認\]\(journey\.md#予約の確認\)/[別名](calculation.md#指定日の予約)/'; rejects "同じリンク先の重複を拒否" "が二行ある" "$doc"
-fresh; edit 's/^\| 読み取りの根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。取得仕様から直接例を導ける。\n/m'; accepts "表で対応づける根拠が無ければ該当なしの一行を通す" "$doc"
+fresh; edit 's/^\| 読み取りの根拠 [^\n]*\n(?:\|[^\n]*\n)*/該当なし。取得仕様から直接例を導ける。\n/m'; accepts "表で対応付ける根拠が無ければ該当なしの一行を通す" "$doc"
 fresh; edit 's/\| BDD-ROOM-RESERVATION-001 \|/| BDD-ROOM-RESERVATION-001、BDD-ROOM-RESERVATION-002 |/'; accepts "一つの計算から複数BDDへの対応" "$doc"
 fresh; edit 's/^\| \[指定日の予約\][^\n]*\n//m'; accepts "場面だけを根拠にする対応" "$doc"
 fresh; edit 's/^\| \[(?:予約の確認|担当者の確認)\][^\n]*\n//mg'; accepts "計算だけを根拠にする対応" "$doc"

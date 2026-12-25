@@ -17,4 +17,4 @@ skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/a
 
 変更後は `scripts/validate.sh` と `git diff --check` を実行し、[検証の規約](.agents/rules/deterministic-validation.md) に従って変更に必要なレビューと評価の根拠を確認する。検査入口はローカルと CI で共通である。
 
-リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の version を揃える。両 runtime で導入した version と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。
+リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の version をそろえる。両 runtime で導入した version と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。

@@ -44,7 +44,7 @@ class BusinessCollaborationTest(unittest.TestCase):
             path = Path(folder) / "連携.md"
             second = SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-004")
             path.write_text(
-                "# 集荷\n\n## 引渡しを確かめる\n\n" + SCENARIO + "\n"
+                "# 集荷\n\n## 引き渡しを確かめる\n\n" + SCENARIO + "\n"
                 + second.replace("依頼の受付が分かる", "受付済みと確認できる"),
                 encoding="utf-8",
             )

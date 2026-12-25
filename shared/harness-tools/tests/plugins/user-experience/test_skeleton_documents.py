@@ -197,7 +197,7 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.document.write_text(
             '# 一覧\n'
             '## 項目がある\n![一覧](' + self.screen.relative_to(self.root).as_posix() + ')\n\n① 一覧から選ぶ。\n'
-            '## 項目がない\n![空](' + self.empty_screen.relative_to(self.root).as_posix() + ')\n\n② 最初の項目を作る。\n',
+            '## 項目が無い\n![空](' + self.empty_screen.relative_to(self.root).as_posix() + ')\n\n② 最初の項目を作る。\n',
         )
         self.assertEqual(self.problems(), '')
         self.document.write_text(self.document.read_text().replace('② 最初の項目を作る。', '① 一覧から選ぶ。'))
@@ -206,7 +206,7 @@ class SkeletonDocumentTests(unittest.TestCase):
     def test_marker_cannot_leak_into_state_with_missing_figure(self):
         self.document.write_text(
             f'## 項目がある\n![一覧]({self.screen.relative_to(self.root)})\n① 一覧から選ぶ。\n'
-            '## 項目がない\n① 一覧から選ぶ。\n',
+            '## 項目が無い\n① 一覧から選ぶ。\n',
         )
         self.assertIn('本文の ① が、直前の図に無い', self.problems())
 

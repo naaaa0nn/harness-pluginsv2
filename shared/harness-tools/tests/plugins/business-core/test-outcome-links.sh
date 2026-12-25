@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# outcome_links.py（業務の目的の結果と決まりの辿りを両向きに判定する検査）を、正例・反例・境界例で確かめる。
+# outcome_links.py（業務の目的の結果と決まりのたどりを両向きに判定する検査）を、正例・反例・境界例で確かめる。
 # fixture は fixtures/outcome-links/ にあり、反例は一時ディレクトリへ写した fixture を一か所だけ変えて作る。
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。
 set -uo pipefail
@@ -38,7 +38,7 @@ exits() {
 edit() { perl -0pi -e "$2" "$1"; }
 
 # 正例
-fresh; accepts "辿りが両向きに閉じた正例" "$work/k"
+fresh; accepts "たどりが両向きに閉じた正例" "$work/k"
 fresh; accepts "目的と決まりを別々のディレクトリで渡した正例" "$work/k/目的" "$work/k/決まり"
 accepts "同梱見本の正例" \
   "$examples/formulate-business-purpose/assets/examples" \

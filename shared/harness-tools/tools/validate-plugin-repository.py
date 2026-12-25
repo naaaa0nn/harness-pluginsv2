@@ -6,7 +6,7 @@
 合格述語: marketplace の名前、配布元、version、登録集合が一致する。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
-  BDD の各 write-* 入口から、その入口に同梱された見本と添付資料に辿れる。
+  BDD の各 write-* 入口から、その入口に同梱された見本と添付資料にたどれる。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
 反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
@@ -439,7 +439,7 @@ def validate_example_links(
     for example in sorted(examples.rglob("*")):
         if example.is_file() and example not in visited:
             if example.suffix == ".md" or example not in embedded:
-                fail(f"見本に {entry} から辿れる参照が無い: {example}")
+                fail(f"見本に {entry} からたどれる参照が無い: {example}")
 
 
 def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: dict[Path, Path]) -> None:

@@ -33,7 +33,7 @@
 | `reservation_id` | uuid | 不可 | PK | 予約 |
 | `room_code` | text | 不可 |  | 会議室 |
 | `use_on` | date | 不可 |  | 業務が与えた値。利用日 |
-| `status` | text | 不可 |  | いまの状態 |
+| `status` | text | 不可 |  | 今の状態 |
 | `current_version` | bigint | 不可 |  | 反映済みの最後の version |
 
 ### `reservation_base_events`（予約に起きたこと）
@@ -97,7 +97,7 @@ erDiagram
         uuid reservation_id PK "予約"
         text room_code "会議室"
         date use_on "業務が与えた値。利用日"
-        text status "いまの状態"
+        text status "今の状態"
         bigint current_version "反映済みの最後の version"
     }
     reservation_base_events {
