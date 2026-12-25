@@ -28,14 +28,14 @@ open した `fact` は外せないので、検査ごとに付け外す前提は 
 ```alloy
 // 同じ通知が二度届かないなら、取消は戻らない。
 check staysUnderPremise { noDuplicate implies cancelledStays } for 3 but 1..8 steps expect 0
-// 前提を外すと、再配送で取消が戻る反例が出る。前提は実装か基盤が守る約束である。
+// 前提を外すと、再配送で取消が戻る反例が出る。前提は実装か基盤が保証する。
 check staysWithoutPremise { cancelledStays } for 3 but 1..8 steps expect 1
 // 前提の下で、確定のあと取消の場面に届く。
 run staysUnderPremisePremise { noDuplicate and reachesCancelAfterConfirm } for 3 but 1..8 steps expect 1
 ```
 
 - 初期状態に課す前提は初期条件に、すべての時点で成り立つ前提は `always` で書く。初期条件は実行の出発点を限定する。
-- 全期間の環境の約束を仮定するなら `(always A) implies (always P)`、各時点で条件が成り立ったときの義務なら `always (A implies P)` と書く。二つは除く反例が違う。
+- 全期間の環境の保証を仮定するなら `(always A) implies (always P)`、各時点で条件が成り立ったときの義務なら `always (A implies P)` と書く。二つは除く反例が違う。
 - この例では `staysUnderPremisePremise` の一つの run で、配送の前提と、確定後に取消へ届く場面を同時に満たす。
 
 ## 分割で生まれる空振り
