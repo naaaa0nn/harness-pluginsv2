@@ -8,4 +8,4 @@
 
 **条件から結果までを、つながりが読める一続きで書く。** 係り先が二通りに読める修飾は節に開き、文を短くするために因果や対比を切り離さない。
 
-この規範の考え方は、coji/natural-japanese（MIT License）に学んだ。
+この規範のうち文の組み立てに関する考え方は、coji/natural-japanese（MIT License）に学んだ。
