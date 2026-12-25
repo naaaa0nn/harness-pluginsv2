@@ -5,6 +5,7 @@
 | 対象 | 実装 |
 |---|---|
 | 両 marketplace と配布物の整合、リンクと実行先の実在、構文 | [共通の配布契約検査](tools/validate-plugin-repository.py) |
+| 資料のリンクが指す、同じリポジトリの中のファイルと見出しの実在 | [リンク先の検査](tools/check-links.py) |
 | workflow の外部 Action の固定 | [workflow の検査](tools/check-workflow-actions.py) |
 | plugin の導入・更新と確認 | [導入処理](tools/install-plugins.py) |
 | 指定した plugin の version の更新 | [リリース処理](tools/release.py) |

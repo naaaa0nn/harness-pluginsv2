@@ -70,36 +70,36 @@ sequenceDiagram
 
 #### 業務制約: 設問番号は version の中で一意
 
-満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立したversionではどの回答からも最後まで進める)
+満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立した-version-ではどの回答からも最後まで進める)
 
 原稿の中に同じ設問番号が複数あれば、保存を拒む。
-[状態不変条件1](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#状態不変条件1設問番号はversionの中で一意)を指す。
+[状態不変条件1](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#状態不変条件1設問番号は-version-の中で一意)を指す。
 
 #### 業務制約: 選択肢は選択式の設問ごとに二つ以上
 
-満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立したversionではどの回答からも最後まで進める)
+満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立した-version-ではどの回答からも最後まで進める)
 
 選択肢が二つに満たない選択式の設問があれば、保存を拒む。
 [扱う項目](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#扱う項目--何の値を置き換えるか)を指す。
 
 #### 業務制約: 分岐先は同じ version の設問である
 
-満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立したversionではどの回答からも最後まで進める)
+満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立した-version-ではどの回答からも最後まで進める)
 
 設問番号が一意なら、分岐先が原稿の中にあるかを判定する。
 別の version の設問では補えない。拒む場面は[BDD-APPLICATION-FORM-DEFINITION-003](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md)が示し、この資料は書かない。
-[状態不変条件2](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#状態不変条件2分岐先は同じversionの設問である)を指す。
+[状態不変条件2](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#状態不変条件2分岐先は同じ-version-の設問である)を指す。
 
 #### 業務制約: 分岐先は後ろの設問である
 
-満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立したversionではどの回答からも最後まで進める)
+満たす結果：[結果1　成立した version では、どの回答からも最後まで進める](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果1成立した-version-ではどの回答からも最後まで進める)
 
 原稿の中で分岐先を特定できたら、その設問が分岐元より後ろにあるかを判定する。拒む場面は[BDD-APPLICATION-FORM-DEFINITION-002](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md)が示し、この資料は書かない。
 [状態不変条件3](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#状態不変条件3分岐先は後ろの設問である)を指す。
 
 ### 操作が重なったとき
 
-満たす結果：[結果2　成立した version の設問と分岐は、後から変わらない](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果2成立したversionの設問と分岐は後から変わらない)
+満たす結果：[結果2　成立した version の設問と分岐は、後から変わらない](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果2成立した-version-の設問と分岐は後から変わらない)
 
 重なった保存の結果は、どれかの順に一つずつ確定した結果と同じにする。
 確定していない version は、ほかの保存の判定に使わない。
@@ -115,7 +115,7 @@ sequenceDiagram
 
 ### 所与の読み取り元
 
-満たす結果：[結果3　成立した version は、そのフォームに責任を持つ人が出した原稿から生まれる](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果3成立したversionはそのフォームに責任を持つ人が出した原稿から生まれる)
+満たす結果：[結果3　成立した version は、そのフォームに責任を持つ人が出した原稿から生まれる](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#結果3成立した-version-はそのフォームに責任を持つ人が出した原稿から生まれる)
 
 | 所与の読み取り元 | 読む事実 | 持ち主 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ sequenceDiagram
 ## 照合・決定待ち
 
 未決。
-新しい version の番号の付け方は、[フォーム定義の業務知識](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#新しいversionの番号)で決める。
+新しい version の番号の付け方は、[フォーム定義の業務知識](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#新しい-version-の番号)で決める。
 BDD-APPLICATION-FORM-DEFINITION-009 と BDD-APPLICATION-FORM-DEFINITION-012 は、割当ての結果として未使用の番号を与える。
 
 未決。

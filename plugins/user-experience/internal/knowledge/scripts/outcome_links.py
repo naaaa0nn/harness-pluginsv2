@@ -12,7 +12,6 @@ import argparse
 import json
 import re
 import sys
-import unicodedata
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -31,11 +30,13 @@ SKIPPED = {".git", "node_modules", "__pycache__"}
 
 
 def anchor(text):
-    """GitHub の見出しのアンカー。小文字にし、Unicode の約物と空白を落とす。"""
-    return "".join(
-        character for character in text.lower()
-        if not (unicodedata.category(character).startswith("P") or unicodedata.category(character) == "Zs")
-    )
+    """GitHub の見出しのアンカー。
+
+    小文字にし、文字・数字・下線・ハイフン・半角空白のほかを落とし、半角空白をハイフンにする。全角空白は落ちる。
+    見出しの中のリンクは、言葉だけを使う。
+    """
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
 
 
 def documents(roots):
