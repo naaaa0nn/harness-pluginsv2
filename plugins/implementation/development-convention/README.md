@@ -8,7 +8,7 @@
 
 - 「複数の記録が関わる更新で、どこが条件を判定し、どこで確定するか決めて」なら `apply-layer-convention`。
 - 「合意した公開契約から、受け入れテストを起点にこの場面を実装して」なら `develop-inside-out`。
-- 「この公開関数が今の要求に必要か確かめて」なら `apply-yagni`。
+- 「この公開関数が今の要求に必要か確かめて」「不要な公開面を外して」なら `write-readable-code`。
 - 「同じ不具合が別の呼び出し方でも起きる。再現して根本原因を直して」なら `fix-root-cause`。
 
 ## 何ができるか
@@ -17,9 +17,8 @@
 |---|---|---|
 | [`apply-layer-convention`](skills/apply-layer-convention/SKILL.md) | 対象処理の業務判断、設計、既存コード | 実装パターン、責務と依存方向、同時に確定する範囲と失敗を閉じ込める方針 |
 | [`develop-inside-out`](skills/develop-inside-out/SKILL.md) | 確定した業務・設計資料、対象場面、API の公開契約 | 先に失敗を確認した受け入れテスト、内側から各層で検証した実装 |
-| [`apply-yagni`](skills/apply-yagni/SKILL.md) | 現在の業務・モデル・利用場面の資料、それを写したテスト、公開シンボル | 公開面ごとの必要・不要・未決と根拠 |
 | [`fix-root-cause`](skills/fix-root-cause/SKILL.md) | 症状の報告、期待結果の根拠、実装と呼び出し経路 | 再現テスト、原因を共有する一か所の修正と検証結果 |
-| [`write-readable-code`](skills/write-readable-code/SKILL.md) | 対象コード、業務の語と根拠、テストの目的 | 業務の言葉で名前・コメントを整えたコード。テストの都合で実装の責務を変えずに扱う |
+| [`write-readable-code`](skills/write-readable-code/SKILL.md) | 対象コード、業務の語と根拠、テストの目的、公開シンボルと現在の契約 | 業務の言葉で名前・コメントを整えたコード。テストの都合で実装の責務を変えずに扱う。公開面ごとの必要・不要・未決と根拠 |
 
 内側から実装するときは、一つの利用場面と公開契約から受け入れテストを書き、意図した理由で失敗することを観測します。そのうえで、下の層が通ってから次の層へ進みます。
 

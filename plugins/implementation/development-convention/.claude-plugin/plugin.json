@@ -8,7 +8,6 @@
   "skills": [
     "./skills/apply-layer-convention",
     "./skills/develop-inside-out",
-    "./skills/apply-yagni",
     "./skills/fix-root-cause",
     "./skills/write-readable-code"
   ],
