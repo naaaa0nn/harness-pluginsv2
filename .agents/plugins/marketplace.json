@@ -8,7 +8,7 @@
       "name": "business-core",
       "source": {
         "source": "local",
-        "path": "./plugins/business/business-core"
+        "path": "./plugins/business-core"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -21,7 +21,7 @@
       "name": "user-experience",
       "source": {
         "source": "local",
-        "path": "./plugins/experience/user-experience"
+        "path": "./plugins/user-experience"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -34,7 +34,7 @@
       "name": "development-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implementation/development-convention"
+        "path": "./plugins/development-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -48,7 +48,7 @@
       "name": "go-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implementation/go-convention"
+        "path": "./plugins/go-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -61,7 +61,7 @@
       "name": "react-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/implementation/react-convention"
+        "path": "./plugins/react-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -74,7 +74,7 @@
       "name": "cloud-architecture",
       "source": {
         "source": "local",
-        "path": "./plugins/platform/cloud-architecture"
+        "path": "./plugins/cloud-architecture"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -87,7 +87,7 @@
       "name": "product-planning",
       "source": {
         "source": "local",
-        "path": "./plugins/product/product-planning"
+        "path": "./plugins/product-planning"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -100,7 +100,7 @@
       "name": "security-design",
       "source": {
         "source": "local",
-        "path": "./plugins/security/security-design"
+        "path": "./plugins/security-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -114,7 +114,7 @@
       "name": "software-architecture",
       "source": {
         "source": "local",
-        "path": "./plugins/structure/software-architecture"
+        "path": "./plugins/software-architecture"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -127,7 +127,7 @@
       "name": "verification",
       "source": {
         "source": "local",
-        "path": "./plugins/structure/verification"
+        "path": "./plugins/verification"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -141,7 +141,7 @@
       "name": "grill",
       "source": {
         "source": "local",
-        "path": "./plugins/work/grill"
+        "path": "./plugins/grill"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -154,7 +154,7 @@
       "name": "skill-authoring",
       "source": {
         "source": "local",
-        "path": "./plugins/work/skill-authoring"
+        "path": "./plugins/skill-authoring"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -167,7 +167,7 @@
       "name": "write-doc",
       "source": {
         "source": "local",
-        "path": "./plugins/work/write-doc"
+        "path": "./plugins/write-doc"
       },
       "policy": {
         "installation": "AVAILABLE",

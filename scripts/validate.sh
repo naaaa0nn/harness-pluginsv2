@@ -11,7 +11,7 @@ python3 "$TOOLS/check-workflow-actions.py" "$ROOT"
 python3 "$TOOLS/sync-common.py" "$ROOT" --check
 
 shopt -s nullglob
-for test in "$TESTS"/test* "$TESTS"/plugins/*/*/test*; do
+for test in "$TESTS"/test* "$TESTS"/plugins/*/test*; do
   case "$test" in
     *.py) python3 "$test" ;;
     *.sh) bash "$test" ;;

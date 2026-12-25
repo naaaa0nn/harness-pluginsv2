@@ -4,9 +4,9 @@
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。
 set -uo pipefail
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/business/business-core/skills/formulate-business-knowledge/scripts/business_knowledge.py"
+checker="$ROOT/plugins/business-core/skills/formulate-business-knowledge/scripts/business_knowledge.py"
 fixtures="$TEST_DIR/fixtures/business-knowledge"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
@@ -43,7 +43,7 @@ fresh; accepts "名前付きの行為と短い比較表を含む正例" check "$
 fresh; accepts "前提で持ち主を指す資料の正例" check "$user"
 fresh; accepts "前提のリンク先がある資料の組の正例" check-set "$owner" "$user"
 
-examples="$ROOT/plugins/business/business-core/skills/formulate-business-knowledge/assets/examples"
+examples="$ROOT/plugins/business-core/skills/formulate-business-knowledge/assets/examples"
 example_count=0
 while IFS= read -r -d '' example; do
   example_count=$((example_count + 1))

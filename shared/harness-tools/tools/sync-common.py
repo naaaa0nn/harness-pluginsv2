@@ -19,7 +19,7 @@ RUNTIMES = ("claude", "codex")
 def declarations(repository: Path) -> list[tuple[Path, str]]:
     """(配布物, 共有する内部 skill の名前) の一覧を manifest から読む。"""
     found: list[tuple[Path, str]] = []
-    for manifest in sorted(repository.glob("plugins/*/*/.claude-plugin/plugin.json")):
+    for manifest in sorted(repository.glob("plugins/*/.claude-plugin/plugin.json")):
         package = manifest.parent.parent
         harness = json.loads(manifest.read_text(encoding="utf-8")).get("metadata", {}).get("harness", {})
         for name in harness.get("sharedInternal", []):

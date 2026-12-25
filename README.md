@@ -18,7 +18,7 @@ Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設�
 
 ## 開発
 
-plugin の配布物は、関心に対応する分類の `plugins/<分類>/<plugin名>/` に置く。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+plugin の配布物は `plugins/<plugin名>/` に置く。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
 検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存が揃ったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 
@@ -45,24 +45,6 @@ git -C "$repo" diff --check
 対象の plugin を両 runtime に導入し、version と配布元を照合する。GitHub から導入する場合は、公開済みの version と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
 
 ## plugin の関係
-
-### まず、何に照らせば分かるかで引く
-
-**いま何が間違いうるかではなく、間違っていたとき何に照らせば分かるかで、分類を引く。** `plugins/` 直下の名前がそれで、新しい入口の置き場も、入口が一つも無い流れも、ここで決まる。
-
-| 分類 | 守るもの | 答え合わせの相手 |
-|---|---|---|
-| `product` | 作る価値があるか | 顧客が実際に困っているか、選ぶか |
-| `business` | 何が正しいかの定義そのもの | 業務を決める人の答え |
-| `experience` | ユーザー体験。何をすると何が起きるかが、利用者に分かること | 実際に使う人の操作と勘違い |
-| `structure` | どこまで許すかの水準と、分けてつないでも約束が守れること | 同時実行、部分障害、順序と、その水準が買えるか |
-| `implementation` | コードが決めたとおり動くこと | 実行結果と、本物の DB |
-| `platform` | 実物が、置いた前提を満たすこと | 本物のクラウドの挙動、上限、課金 |
-| `operation` | 破れたときに取り返せること | 本番で実際に起きたこと |
-| `security` | 許さない損失を、相手の手で出させないこと | 最大化してくる相手の最善手 |
-| `work` | — | 製品ではなく、この plugin 群と資料そのものが対象 |
-
-`platform` と `operation` の答え合わせの相手は、どちらも動いている本番である。分かれるのは**手がかりの取り方**で、`platform` は問えば答える（同じ設定なら同じ答えが返り、事故の前に確かめられる）が、`operation` は起きてからしか答えない（わざと起こさない限り、答えが来ない）。
 
 **なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。**決める入口は無い。** 新しい約束は、その資料を定式化する入口が、共通の判断原則に従って決めるか、結果を引き受ける人に返す。** 何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースとクエリはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
@@ -120,20 +102,20 @@ flowchart TD
 
 ### 配布物ごとに、受け持つ仕事を見る
 
-**どの問いに、どの資料と入口で答えるかは [要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md) が持つ。** 入口ごとの入出力と約束は、各配布物の README が持つ。ここが持つのは、どの分類にどの配布物があるかだけである。
+**どの問いに、どの資料と入口で答えるかは [要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md) が持つ。** 入口ごとの入出力と約束は、各配布物の README が持つ。ここが持つのは、どんな配布物があるかだけである。
 
 | 配布物 | 受け持つ仕事 |
 |---|---|
-| [`product-planning`](plugins/product/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
-| [`business-core`](plugins/business/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
-| [`user-experience`](plugins/experience/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
-| [`software-architecture`](plugins/structure/software-architecture/README.md) | どこまで許すかの水準を決め、どの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める |
-| [`verification`](plugins/structure/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象の version を約束に照らして判定する |
-| [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウドの中で、水準に適合する構成、障害時の振る舞い、費用見込みを決める |
-| [`security-design`](plugins/security/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
-| [`development-convention`](plugins/implementation/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |
-| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
-| [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作の実装・修正 |
-| [`grill`](plugins/work/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
-| [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
-| [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 |
+| [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
+| [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
+| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
+| [`software-architecture`](plugins/software-architecture/README.md) | どこまで許すかの水準を決め、どの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める |
+| [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象の version を約束に照らして判定する |
+| [`cloud-architecture`](plugins/cloud-architecture/README.md) | 指定したクラウドの中で、水準に適合する構成、障害時の振る舞い、費用見込みを決める |
+| [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
+| [`development-convention`](plugins/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |
+| [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
+| [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
+| [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
+| [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
+| [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 |

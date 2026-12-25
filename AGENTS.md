@@ -1,6 +1,6 @@
 # harness-pluginsv2
 
-このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<分類>/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
 
 ## 作業の前に読む資料
 
@@ -9,7 +9,7 @@
 - [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
 - [評価の規約](.agents/rules/evaluation-cases.md) は、初見の作業者に渡す資料、条件ごとの採点と記録を定める。
 
-skill 固有の設計判断は [`author-skill`](plugins/work/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
+skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
 
 図の標準は Markdown 本文の Mermaid とする。位置を固定することが意味を保つために必要な図には draw.io を使う。
 
