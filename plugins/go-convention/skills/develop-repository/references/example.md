@@ -1,6 +1,6 @@
 # 例：図書館の貸出の永続化
 
-図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルの見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブル、制約、読み取りの番号は対象の資料から取る。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
+図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルの見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブルと制約は対象の資料から取る。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
 
 ## 翻訳の対応と Find
 
@@ -31,7 +31,6 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	if err != nil {
 		return domain.Borrower{}, err
 	}
-	// 永続化の Read-001。
 	row, err := q.GetUserLoanStanding(ctx, user.Value())
 	if err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
