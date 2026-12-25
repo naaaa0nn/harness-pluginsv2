@@ -97,7 +97,7 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context) error {
 }
 
 // publishOne は、回収と記録をそれぞれのトランザクションで確定させ、送るのはその間の外で行う。
-// コマンドデータモデルに打ち切りの表が無いので、この手順は打ち切らない。
+// コマンドデータモデルに打ち切りのテーブルが無いので、この手順は打ち切らない。
 func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.ClaimCandidate) error {
 	var claim contract.Claim
 	if err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) error {
