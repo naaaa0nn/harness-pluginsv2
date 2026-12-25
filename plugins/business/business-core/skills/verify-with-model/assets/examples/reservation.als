@@ -29,9 +29,9 @@ pred stutter { status' = status }
 
 fact traces { init and always (stutter or some r: Reservation | confirm[r] or cancel[r]) }
 
-// 守る結果：同じ枠に確定済みの予約は一件まで
+// 満たす結果：同じ枠に確定済みの予約は一件まで
 assert OneConfirmedPerSlot { always all s: Slot | lone (status.Confirmed & slot.s) }
-// 守る結果：取消した予約は戻らない
+// 満たす結果：取消した予約は戻らない
 assert CancelledIsFinal { always all r: Reservation | r.status = Cancelled implies always r.status = Cancelled }
 
 // 空振りの確認：同じ枠に二件の予約があり、そのうち一件が確定まで進む

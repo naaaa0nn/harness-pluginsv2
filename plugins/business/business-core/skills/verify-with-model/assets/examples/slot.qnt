@@ -52,7 +52,7 @@ module slot {
   action step = stepWith(false)        // 版を照合しない実装
   action stepSafe = stepWith(true)     // 版を照合する実装
 
-  // 守る結果：一つの枠を確定するのは一人まで
+  // 満たす結果：一つの枠を確定するのは一人まで
   val atMostOneHolder = holders.size() <= 1
   // 空振りの確認：確定まで実際に届く
   val someoneHolds = holders.size() >= 1

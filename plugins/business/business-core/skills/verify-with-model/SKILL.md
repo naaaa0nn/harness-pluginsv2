@@ -5,10 +5,10 @@ description: 仕様や設計を形式モデルに写して反例を探し、ど�
 
 # モデルで反例を探し、決まりとの食い違いを示す
 
-守る性質、その根拠、設計が許す状態・操作、前提、モデルの置き場を受け取る。[証拠の四原則](../../internal/evidence-conditions/SKILL.md) を仕様の段階に当てる。
+満たす性質、その根拠、設計が許す状態・操作、前提、モデルの置き場を受け取る。[証拠の四原則](../../internal/evidence-conditions/SKILL.md) を仕様の段階に当てる。
 
 1. どんな観測が反例かを定め、[反例を生む条件で手法を選ぶ](references/choose-method.md)。手法の選択だけを頼まれた場合は、選択と理由を返す。
-2. 合意から守る性質を、設計から許す状態と操作を導き、それぞれ根拠の箇所を[モデルの側に注記する](../../internal/evidence-conditions/SKILL.md#検証から仕様を指す)。保存設計を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を調べる。
+2. 合意から満たす性質を、設計から許す状態と操作を導き、それぞれ根拠の箇所を[モデルの側に注記する](../../internal/evidence-conditions/SKILL.md#検証から仕様を指す)。保存設計を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を調べる。
 3. 関係の組み合わせは [Alloy](references/alloy.md)、主体ごとの状態や実行列は [Quint](references/quint.md) の資料を使う。時間が課題なら [同じ問いを保つ高速化](references/speed-up.md) を使う。
 4. 自分のモデルにも [検出力の点検](../../internal/detection-power/SKILL.md) を当てる。前件に届く例を出して、検査ごとの期待と結果を照合する。
 5. 探索で見つけた振る舞いを根拠と照合する。反例は[不一致の一件](../../internal/evidence-conditions/SKILL.md#期待との不一致を返す)として返し、違反の判定は[合意が定める結果](../../internal/evidence-conditions/SKILL.md#合意が定める結果)に従う。

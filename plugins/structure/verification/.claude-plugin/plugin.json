@@ -1,7 +1,7 @@
 {
   "name": "verification",
   "version": "3.0.0",
-  "description": "守る結果の違反をどこで観測するかを設計し、対象版の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す",
+  "description": "満たす結果の違反をどこで観測するかを設計し、対象版の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す",
   "skills": [
     "./skills/design-verification",
     "./skills/verify-implementation"
