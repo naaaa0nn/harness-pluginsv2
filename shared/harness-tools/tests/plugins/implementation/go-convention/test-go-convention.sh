@@ -256,10 +256,6 @@ elif key == "unowned-without-reason":
 elif key == "unowned-not-last":
     edit(domain, '"BDD-LENDING-003"', '"9e41b7"')
     domain.write_text(domain.read_text() + "\n// どのテストも担わない BDD:\n// BDD-LENDING-003 理由\n\nfunc TestLater(t *testing.T) {}\n")
-elif key == "legacy-id":
-    for path in (root / "docs/lending/業務知識.md", domain, usecase):
-        text = path.read_text().replace("## [BDD-LENDING-", "### [BDD-").replace("BDD-LENDING-", "BDD-")
-        path.write_text(text)
 elif key == "short-id":
     edit(usecase, '"BDD-LENDING-004"', '"BDD-LENDING-04"')
 elif key == "prefixed-id":
@@ -300,7 +296,6 @@ bdd_mutated "id と列挙の両方に現れる BDD" both-id-and-list reject "か
 bdd_mutated "理由の無い列挙" unowned-without-reason reject "理由が無い"
 bdd_mutated "最後に無い列挙" unowned-not-last reject "ファイルの最後に置く"
 bdd_mutated "別の英大文字の種別を付けた ID" prefixed-id accept
-bdd_mutated "従来の ID" legacy-id accept
 bdd_mutated "番号の桁が不足した ID" short-id reject "の形でない"
 bdd_mutated "どのテストも担わない BDD の列挙（境界例）" unowned-listed accept
 

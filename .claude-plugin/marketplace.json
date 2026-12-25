@@ -8,18 +8,19 @@
     {
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/business/bdd-discovery-and-formulation",
-      "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・クエリの確定した答えを資料と具体例にする",
+      "description": "業務連携・ユースケース・クエリの確定した答えを、資料と BDD にする。責任の間の引受けと期限、利用者が達成を確かめる観測、取得の条件と鮮度を扱う",
       "version": "19.0.0"
     },
     {
       "name": "business-core",
       "source": "./plugins/business/business-core",
-      "version": "1.1.0"
+      "version": "1.1.0",
+      "description": "業務を決める人の答え、起きた一件、規則と契約に照らして、何が正しいかの定義を確定させる。すでにある答えを見つけ、少数の原則で導き、業務知識と永続化の資料にし、仕様の照合と形式モデルで反例を探す"
     },
     {
       "name": "service-objectives",
       "source": "./plugins/business/service-objectives",
-      "description": "守る業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
+      "description": "満たす業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
       "version": "1.0.0"
     },
     {
@@ -67,7 +68,8 @@
     {
       "name": "software-architecture",
       "source": "./plugins/structure/software-architecture",
-      "version": "1.0.0"
+      "version": "1.0.0",
+      "description": "システムをどの単位に分け、単位の間で何をどう渡すかを決める。分けたせいで壊れる場面と、プラットフォームに要求する保証を、形式検証にかけられる形で書く"
     },
     {
       "name": "verification",

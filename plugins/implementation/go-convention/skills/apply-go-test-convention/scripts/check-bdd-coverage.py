@@ -22,7 +22,7 @@ from dataclasses import dataclass
 sys.dont_write_bytecode = True
 from go_test_cases import read_test_files, test_files
 
-BDD_ID = r"BDD-(?:[A-Z]+-)*[0-9]{3,}"
+BDD_ID = r"BDD-(?:[A-Z]+-)+[0-9]{3,}"
 ATX_HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*)$")
 BDD_HEADING_CANDIDATE_RE = re.compile(r"^\[BDD(?=[^A-Za-z]|[A-Z]+-[0-9]|$)")
 BDD_HEADING_RE = re.compile(rf"^\[({BDD_ID})\][ \t]+(\S.*)$")

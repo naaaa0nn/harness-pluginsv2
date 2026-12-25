@@ -7,7 +7,7 @@
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
 | [`discover-requirements`](skills/discover-requirements/SKILL.md) | 依頼、当事者の目的と成否の根拠、範囲、保存先 | 受益者、満たす結果、範囲と未決を示す要件資料 |
-| [`define-non-functional-requirements`](skills/define-non-functional-requirements/SKILL.md) | 対象範囲、守る業務の結果、利用規模、制約、保存先 | 品質を守る条件と水準、優先順位、未決を示す非機能要件資料 |
+| [`define-non-functional-requirements`](skills/define-non-functional-requirements/SKILL.md) | 対象範囲、満たす業務の結果、利用規模、制約、保存先 | 品質を守る条件と水準、優先順位、未決を示す非機能要件資料 |
 
 水準だけの改訂も、その目的と対象が確認できれば依頼できます。
 
