@@ -25,4 +25,11 @@
 | `reservation_id` | uuid | 不可 | FK | 予約 |
 | `note` | text | 不可 |  | メモ |
 
+```mermaid
+erDiagram
+    reservations {
+        uuid reservation_id PK "予約"
+    }
+```
+
 ## BDD

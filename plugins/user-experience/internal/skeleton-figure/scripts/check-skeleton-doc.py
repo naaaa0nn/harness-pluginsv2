@@ -7,6 +7,7 @@
 番号の照合は、直前の図の編集用定義を読み取れる場合に行う。
 skeleton 属性で取り込む画像は、編集可能な画面図の現在のバイト列と一致する必要がある。
 画面資料では、状態図の状態と「状態ごとの区画と操作」の見出し、操作の表と矢印の言葉も照合する。
+状態図が要るかは判定しない。状態が複数あるのに、図も「## 状態の移り」の「該当なし。<理由>」も無いときだけ、書き忘れとして知らせる。
 違反があれば理由を出力して終了コード 1。
 """
 import argparse
@@ -57,6 +58,8 @@ def marker_problems(prose, current, location):
 
 
 STATES = '状態ごとの区画と操作'
+MOVES = '状態の移り'
+WAIVED = re.compile(r'^該当なし。\s*[^\s<]')
 STATE = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\w+)$')
 CHOICE = re.compile(r'^state\s+(\w+)\s+<<\w+>>$')
 MOVE = re.compile(r'^(\[\*\]|\w+)\s*-->\s*(\[\*\]|\w+)\s*(?::\s*(.+))?$')
@@ -68,10 +71,12 @@ def state_problems(document, text):
     diagrams = [body for body in re.findall(r'^```mermaid\s*\n(.*?)^```', text, re.DOTALL | re.MULTILINE)
                 if body.lstrip().startswith('stateDiagram')]
     prose = re.sub(r'^```.*?^```', '', text, flags=re.DOTALL | re.MULTILINE)
-    headings, operations, section, table = set(), set(), None, False
+    headings, operations, section, table, waived = set(), set(), None, False, False
     for line in map(str.strip, prose.splitlines()):
         if line.startswith('## '):
             section = line[3:].strip()
+        if section == MOVES and WAIVED.match(line):
+            waived = True
         if section != STATES:
             continue
         if line.startswith('### '):
@@ -84,8 +89,8 @@ def state_problems(document, text):
         elif table and cells[0] and set(cells[0]) - set(':-'):
             operations.add(cells[0])
     if not diagrams:
-        if len(headings) > 1:
-            yield f'{document}: 状態が {len(headings)} つあるのに、移りを示す状態図が無い'
+        if len(headings) > 1 and not waived:
+            yield f'{document}: 状態が複数あるのに、状態図も、「## {MOVES}」の「該当なし。<理由>」も無い'
         return
     names, known, labels = {}, {'[*]'}, []
     for line in (line.strip() for body in diagrams for line in body.splitlines()):

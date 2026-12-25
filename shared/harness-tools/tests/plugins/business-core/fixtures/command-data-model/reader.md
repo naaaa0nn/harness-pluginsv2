@@ -45,6 +45,29 @@
 | `version` | bigint | 不可 |  | 入室の中の順序 |
 | `occurred_at` | timestamptz | 不可 |  | 起きた時点 |
 
+```mermaid
+erDiagram
+    entries ||--|{ entry_base_events : "起きたこと"
+    reservations ||--o{ entries : "予約した部屋へ入る"
+    entries {
+        uuid entry_id PK "入室"
+        uuid reservation_id FK "予約"
+        text status "いまの状態"
+        bigint current_version "反映済みの最後の version"
+    }
+    entry_base_events {
+        uuid event_id PK "イベント"
+        uuid entry_id FK "対象の入室"
+        text event_type "種類"
+        bigint version "入室の中の順序"
+        timestamptz occurred_at "起きた時点"
+    }
+    reservations {
+        text reservation_id "reservation_id"
+        text status "status"
+    }
+```
+
 ## BDD
 
 ### [BDD-ROOM-RESERVATION-005] 入室の出来事を足す

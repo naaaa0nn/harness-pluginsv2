@@ -6,7 +6,9 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/business-core/skills/formulate-persistence/scripts/immutable_model.py"
+real="$ROOT/plugins/business-core/skills/formulate-persistence/scripts/immutable_model.py"
+# 表を変えるテストは、変えた表から ER 図を描き直してから検査する。er.md と ER 図の有無のテストは描き直さない。
+checker="$TEST_DIR/check-with-er.py"
 fixtures="$TEST_DIR/fixtures/command-data-model"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
@@ -62,6 +64,15 @@ fresh; edit 's/\| `reason` \| text \| 不可 \|  \|/| `reason` | text | 不可 |
 fresh; edit 's/(\| `reservation_base_events` \| `reservation_cancelled_events` [^\n]*)/$1\n| `reservations` | `rooms` | 多対1 | 予約した会議室 |/'; rejects "分類にも参照にも無いテーブルを結ぶ関係を拒否" "関係の表のテーブルが分類表にも参照の表にも無い" "$work/m/valid.md"
 fresh; printf '\n```mermaid\nflowchart TD\n  A --> B\n```\n' >> "$work/m/valid.md"; accepts "保存する事実を示す Mermaid 図を置ける" "$work/m/valid.md"
 rm "$work/m/valid.assets/model.drawio.svg"; rejects "実在しない図の参照を拒否" "図の参照先のファイルが無い" "$work/m/valid.md"
+# ER 図の有無: テーブルや関係の数に関係なく要る
+for name in valid technical-only conditional-null; do
+  fresh; python3 "$real" check "$work/m/$name.md" >/dev/null 2>&1 && pass "描き直さない $name.md を通す" || fail "描き直さない $name.md"
+done
+fresh; perl -0pi -e 's/```mermaid\nerDiagram\n.*?\n```\n//s' "$work/m/conditional-null.md" "$work/m/er.md"
+for name in conditional-null er; do
+  output=$(python3 "$real" check "$work/m/$name.md" 2>&1); status=$?
+  [ "$status" -eq 1 ] && rg -F '"ER 図が無い"' <<< "$output" >/dev/null && pass "ER 図の無い $name.md を拒否" || fail "ER 図の無い $name.md（exit ${status}）"
+done
 # ER 図: 列と関係を省略しない
 edit_er() { perl -0pi -e "$1" "$work/m/er.md"; }
 fresh; accepts "列と関係を省略しない ER 図を通す" "$work/m/er.md"

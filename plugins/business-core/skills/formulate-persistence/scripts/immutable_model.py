@@ -33,7 +33,8 @@
   列の表の各行は、backtick の列名、RDB の型名（英字で始まる語を空白でつないだもの。末尾の [] は許す。長さや精度の指定は付けない）、
   NULL の欄の 可 か 不可、キー、意味の5列で、主キーに含む列の NULL は 不可 である。意味の欄に「値：」があれば、その後ろは
   「`<値>`（<業務の言葉>）」を「、」で並べた形で、括弧は省いてよい。
-  ER 図を置いた場合、列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の表と同じ型とキーで載せる。
+  テーブルや関係の数に関係なく、ER 図がある。載せられるテーブルが「未定」の参照のほかに無い資料だけは、無くてよい。
+  ER 図は列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の表と同じ型とキーで載せる。
   分類したテーブルの属性の説明は、列の表の NULL が 可 の列だけ「NULL可」で始まる。
   ER 図の実体は分類か参照にあるテーブルで、関係の表の各行は ER 図の関係にあり、ER 図の関係は関係の表にある（向きは問わない）。
   読む列が「未定」の参照は ER 図に載せない。erDiagram の行を含む mermaid のコードブロックは、前置きを読めなければ違反とし、黙って飛ばさない。
@@ -57,7 +58,7 @@
   occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、version の無い基底イベント、
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の表、列の表の無いテーブル、
   定義の見出しの外の列の表、分類の表が無いか二つある資料、持ち主の列の表に無い読む列、残りの引数の資料も同じテーブルを分類する組、
-  実在しない図の参照、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の表、
+  実在しない図の参照、ER 図の無い資料、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の表、
   論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、読めない取りうる値の並び、
   NULL を許さない列の「―」、並べた値に無い BDD の値、BDD の節で型の形で読めない見出し、BDD の無い資料、BDD の節が無いか二つある資料、
   front matter の後で列を省いた ER 図、閉じていない front matter、表に無い実体を class で描く ER 図、閉じていない accDescr、
@@ -370,6 +371,11 @@ def read_er(label: str, fences, problems: list[Problem]):
     return entities, relations, styled
 
 
+def drawable(model: Model) -> set[str]:
+    """ER 図に載せるテーブル。読む列が「未定」の参照は、持ち主の資料ができるまで載せない。"""
+    return set(model.classification) | {n for n, (read, _) in model.references.items() if read != [PENDING]}
+
+
 def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
     """ER 図が、列の表、参照の表、関係の表を省かずに写しているかを見る。"""
     entities, relations, styled = er
@@ -380,7 +386,7 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
             problems.append(Problem(f"{label}.er.{name}", f"読む列が「{PENDING}」の参照を ER 図に載せている", "持ち主の資料ができるまで、そのテーブルは図に載せない"))
         elif name not in model.classification and name not in model.references:
             problems.append(Problem(f"{label}.er.{name}", "ER 図の実体が分類表にも参照の表にも無い", "ER 図には、分類か参照に載せたテーブルだけを書く"))
-    for name in sorted((set(model.classification) | set(model.references)) - pending):
+    for name in sorted(drawable(model)):
         if name not in entities:
             problems.append(Problem(f"{label}.er.{name}", "ER 図にテーブルの属性が無い", "分類したテーブルは全列を、参照したテーブルは読む列を、属性として載せる"))
             continue
@@ -688,6 +694,8 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     er = read_er(label, fences, problems)
     if er is not None:
         check_er(label, model, er, problems)
+    elif drawable(model) and not any(line.strip() == "erDiagram" for _, language, body in fences if language == "mermaid" for line in body):
+        problems.append(Problem(f"{label}.er", "ER 図が無い", "テーブルや関係の数に関係なく、論理テーブルの節に Mermaid の erDiagram を置く"))
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
     check_figures(label, subject, texts[subject].splitlines(), problems)

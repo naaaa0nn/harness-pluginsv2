@@ -30,6 +30,17 @@
 | `version` | integer | 不可 | PK | version 番号 |
 | `definition` | jsonb | 不可 |  | 設問と分岐を持つ確定した原稿 |
 
+成立した version 一つを、一つのテーブルの一行で持つ。
+
+```mermaid
+erDiagram
+    form_versions {
+        text form_id PK "フォーム番号"
+        integer version PK "version 番号"
+        jsonb definition "設問と分岐を持つ確定した原稿"
+    }
+```
+
 ## 保存の保証
 
 保存の要求は、管理者の割当てと原稿で、次の制約を判定する。

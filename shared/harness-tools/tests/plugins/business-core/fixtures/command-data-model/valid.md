@@ -89,6 +89,47 @@
 | `claim_id` | uuid | 不可 | FK | 終えた回収 |
 | `occurred_at` | timestamptz | 不可 |  | 終えた時点 |
 
+```mermaid
+erDiagram
+    reservations ||--|{ reservation_base_events : "起きたこと"
+    reservation_base_events ||--o| reservation_cancelled_events : "取消の事実"
+    reservations {
+        uuid reservation_id PK "予約"
+        text room_code "会議室"
+        date use_on "業務が与えた値。利用日"
+        text status "いまの状態"
+        bigint current_version "反映済みの最後の version"
+    }
+    reservation_base_events {
+        uuid event_id PK "イベント"
+        uuid reservation_id FK "対象予約"
+        text event_type "種類"
+        bigint version "予約の中の順序"
+        timestamptz occurred_at "起きた時点"
+    }
+    reservation_cancelled_events {
+        uuid event_id FK, PK "基底イベント"
+        text reason "取消の理由"
+    }
+    cancel_notice_requested_events {
+        uuid request_id PK "要求"
+        uuid source_event_id FK "起因の基底イベント"
+        timestamptz occurred_at "要求した時点"
+    }
+    cancel_notice_claimed_events {
+        uuid claim_id PK "回収"
+        uuid request_id FK "要求"
+        bigint version "要求の中の回収の順序"
+        text worker_id "引き受けた担い手"
+        timestamptz occurred_at "回収した時点"
+    }
+    cancel_notice_succeeded_events {
+        uuid request_id FK, PK "要求"
+        uuid claim_id FK "終えた回収"
+        timestamptz occurred_at "終えた時点"
+    }
+```
+
 ## BDD
 
 ### [BDD-ROOM-RESERVATION-003] 取消を知らせる要求を確定する

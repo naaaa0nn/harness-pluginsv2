@@ -24,6 +24,19 @@
 | `request_id` | uuid | 不可 | PK、FK | 完了した要求 |
 | `occurred_at` | timestamptz | 不可 |  | 完了した時点 |
 
+```mermaid
+erDiagram
+    delivery_requested_events {
+        uuid request_id PK "要求"
+        uuid source_id FK "起因する変更"
+        timestamptz occurred_at "要求した時点"
+    }
+    delivery_completed_events {
+        uuid request_id FK, PK "完了した要求"
+        timestamptz occurred_at "完了した時点"
+    }
+```
+
 ## BDD
 
 ### [BDD-ROOM-RESERVATION-001] 変更と要求を同時に確定する
