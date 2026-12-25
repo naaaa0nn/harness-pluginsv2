@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 ROOT = Path(__file__).resolve().parents[6]
-SCRIPTS = ROOT / 'plugins/experience/screen-design/internal/skeleton-figure/scripts'
+SCRIPTS = ROOT / 'plugins/experience/user-experience/internal/skeleton-figure/scripts'
 sys.path.insert(0, str(SCRIPTS))
 
 
@@ -54,7 +54,7 @@ def svg(definition):
 
 class SkeletonDocumentTests(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix='screen-design-doc-')
+        temporary = tempfile.TemporaryDirectory(prefix='user-experience-doc-')
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
         (self.root / '画面/.assets').mkdir(parents=True)

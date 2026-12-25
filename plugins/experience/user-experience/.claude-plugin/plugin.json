@@ -1,15 +1,15 @@
 {
-  "name": "screen-design",
-  "version": "8.0.0",
-  "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
+  "name": "user-experience",
+  "version": "1.0.0",
+  "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と返す結果を、それぞれ資料にする",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
-    "./skills/settle-user-understanding",
+    "./skills/settle-user-experience",
+    "./skills/formulate-use-case",
     "./skills/draft-ux-story",
     "./skills/draft-screen-skeleton",
-    "./skills/formulate-use-case",
     "./skills/formulate-query-model"
   ],
   "metadata": {

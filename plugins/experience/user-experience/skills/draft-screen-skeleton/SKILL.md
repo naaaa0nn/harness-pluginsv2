@@ -23,6 +23,6 @@ description: 一つの画面の役目と、状態ごとの区画、表示、操�
 
 画面の役目や状態、主な操作、行き先を変える条件が未確定なら、判断が分かれる例、選択肢、推奨と理由を返し、その条件に依存する状態の確定を止める。余白や例示値だけの不足は仮置きを明記して進める。
 
-[テンプレート](assets/templates/screen-skeleton.md)と[見本](assets/examples/notice-list.example.md)で資料を組み立てる。一周の段と戻り先は [`settle-user-understanding`](../settle-user-understanding/SKILL.md) が持つ。
+[テンプレート](assets/templates/screen-skeleton.md)と[見本](assets/examples/notice-list.example.md)で資料を組み立てる。一周の段と戻り先は [`settle-user-experience`](../settle-user-experience/SKILL.md) が持つ。
 
 保存した資料と図の絶対パス、同期した図、仮置きと未決、検査結果を返す。

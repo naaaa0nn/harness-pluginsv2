@@ -17,7 +17,7 @@ def examples_of(category, package, skill):
 SCRIPTS = {
     "BK": ("business", "business-core", "formulate-business-knowledge", "business_knowledge.py"),
     "CDM": ("business", "business-core", "formulate-persistence", "immutable_model.py"),
-    "QDM": ("experience", "screen-design", "formulate-query-model", "query_model.py"),
+    "QDM": ("experience", "user-experience", "formulate-query-model", "query_model.py"),
 }
 
 
