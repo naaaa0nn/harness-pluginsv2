@@ -21,8 +21,8 @@
 | [`handle-errors`](skills/handle-errors/SKILL.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と分類、外部エラーの翻訳、応答や続行の扱い |
 | [`write-logs`](skills/write-logs/SKILL.md) | 対象処理と境界、エラーの分類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
 | [`apply-go-test-convention`](skills/apply-go-test-convention/SKILL.md) | 対象の Go の振る舞い、資料の具体例や不変条件、既存テスト | 公開 API で観測する Go テスト。必要に応じて実 DB や生成した操作列を使う検査 |
-| [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、採用した責務の置き場、確定済みなら保存契約 | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
-| [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル、対象の保存単位。あれば技術設計の資料 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
+| [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、採用した責務の置き場、確定済みなら保存契約（永続化の資料が決めた、残す値と確定のしかた） | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
+| [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
 | [`develop-query-service`](skills/develop-query-service/SKILL.md) | API のスキーマ、画面の骨組みとユースケース、業務知識、永続化と DB のスキーマ、クエリの窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
 | [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装。設計が定めていれば、非機能要件と業務制約を満たす仕組みの持ち主と、呼んではいけない相手 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
 | [`develop-handler`](skills/develop-handler/SKILL.md) | API の約束、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
