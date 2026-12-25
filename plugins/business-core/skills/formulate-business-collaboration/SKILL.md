@@ -5,7 +5,7 @@ description: 複数の業務責任の間で、何を前提に誰が何を引き�
 
 # 複数の責任が頼り合う取り決めを書く
 
-確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って受け取る。責任の境界、引き受けのきっかけ、期限や途中の結果で変わる保証は[六つの資料の境界から業務連携の知識](../../internal/knowledge/SKILL.md#六つの資料の境界)をたどって照合する。
+確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って受け取る。責任の境界、引き受けのきっかけ、期限や途中の結果で変わる保証は[資料の境界から業務連携の知識](../../internal/knowledge/SKILL.md#資料の境界)をたどって照合する。
 
 [テンプレート](assets/templates/business-collaboration.md)に沿って書く。
 

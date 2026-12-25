@@ -112,7 +112,7 @@ flowchart TB
 
 一つの段だけ頼むこともできる。「今後は当日中の返答が必要」という当事者の要求を確かめるなら `discover-business` を使う。当日中と翌営業日のどちらで取り決めるかで結果が変わるなら、その資料を定式化する入口で当事者に問う。確定すれば `formulate-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探す。
 
-資料の違いは[六つの資料の境界](internal/knowledge/SKILL.md#六つの資料の境界)、依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できる。
+資料の違いは[資料の境界](internal/knowledge/SKILL.md#資料の境界)、依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できる。
 
 ## 返すものと、返さないもの
 
@@ -120,7 +120,7 @@ flowchart TB
 
 書く入口も同じで、資料の結論が変わる不足や食い違いは、結果が分かれる一件と根拠を添えて持ち主に返す。[共通の記録](internal/knowledge/references/recording.md#書く側は根拠を引き継ぐ)
 
-ユースケースとクエリは、この流れの外にある。利用者が達成を確かめる観測と、取得の条件・順位・鮮度は、実際に使う人に当てないと反例が出ないので、ユーザー体験の持ち主が決める。[資料が決める業務上の結果](internal/knowledge/SKILL.md#資料が決める業務上の結果)
+ユースケースは、この流れの外にある。利用者が達成を確かめる観測と、次の行動を選ぶのに知る必要のある事実と鮮度は、実際に使う人に当てないと反例が出ないので、ユーザー体験の持ち主が決める。[資料が決める業務上の結果](internal/knowledge/SKILL.md#資料が決める業務上の結果)
 
 ## 資料の書式と検査
 

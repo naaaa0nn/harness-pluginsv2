@@ -46,7 +46,7 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 決める入口は無い。新しい決まりは、その資料を定式化する入口が、共通の判断原則に従って決めるか、結果を引き受ける人に返す。何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースとクエリはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 決める入口は無い。新しい決まりは、その資料を定式化する入口が、共通の判断原則に従って決めるか、結果を引き受ける人に返す。何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
 ### 上流で確かめた要件を、設計と実装へ渡す
 
@@ -69,7 +69,7 @@ flowchart TD
     TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用"]
     I["development-convention<br/>API と DB のスキーマ、実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
-    S["user-experience<br/>達成の観測、動線、画面、返す結果"]
+    S["user-experience<br/>達成の観測、動線、画面"]
     F["react-convention<br/>表示と操作"]
     E["verification<br/>観測の設計、対象の version の受入、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
@@ -83,7 +83,7 @@ flowchart TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
-    B -->|永続化・クエリ| G
+    B -->|永続化| G
     TD -->|コンポーネント分割と、<br/>非機能要件を満たす仕組み| I
     E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
@@ -105,7 +105,7 @@ flowchart TD
 |---|---|
 | [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
-| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
+| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面の骨組みを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、買えるまで往復して決める |
 | [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を要件に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
