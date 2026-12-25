@@ -1,10 +1,10 @@
 # go-convention
 
-**合意済みの業務・設計資料から、Go の業務処理、保存・取得、外部の入口を、層ごとの実装とテストにする plugin です。エラー、ログ、トランザクションなど複数の層で共有する約束も扱います。**
+**合意済みの業務・設計資料から、Go の業務処理、保存・取得、外部の入口を、層ごとの実装とテストにする plugin。エラー、ログ、トランザクションなど複数の層で共有する約束も扱う。**
 
 ## どういう時に使うか
 
-対象の層と、コードを通して確かめたい場面を指定して頼みます。複数の層が必要なときも、依頼で選んだ一つの実装単位から進められます。
+対象の層と、コードを通して確かめたい場面を指定して頼む。複数の層が必要なときも、依頼で選んだ一つの実装単位から進められる。
 
 - 「この集約の状態遷移と拒否を Go で実装し、テストを書いて」なら `develop-domain-model`。
 - 「保存した結果とロールバックを PostgreSQL で確かめて」なら `develop-repository`。
@@ -27,21 +27,21 @@
 | [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装。設計が定めていれば、水準を負う仕組みの持ち主と、呼んではいけない相手 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
 | [`develop-handler`](skills/develop-handler/SKILL.md) | API の約束、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
-層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装します。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合します。
+層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装する。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合する。
 
 ## 対象の技術構成と入力
 
-対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成です。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使います。
+対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成とする。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使う。
 
-業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果を採用済みの設計から受け取り、Go の型、依存、トランザクション、テストに写します。
+業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果を採用済みの設計から受け取り、Go の型、依存、トランザクション、テストに写す。
 
 ## 導入
 
-[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定します。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入します。
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定する。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
 bash "$repo/install-plugins.sh" --local --plugin go-convention
 ```
 
-片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加します。
+片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加する。
