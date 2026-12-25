@@ -1,9 +1,10 @@
 {
   "name": "software-architecture",
-  "version": "1.1.0",
-  "description": "システムをどの単位に分け、単位の間で何をどう渡すかを決める。分けたせいで壊れる場面と、プラットフォームに要求する保証を、形式検証にかけられる形で書く",
+  "version": "2.0.0",
+  "description": "満たす水準を測れる形で決め、システムをどの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める。分けたせいで壊れる場面とプラットフォームに要求する保証を、形式検証にかけられる形で書く",
   "skills": [
     "./skills/settle-architecture",
+    "./skills/define-non-functional-requirements",
     "./skills/design-software-architecture"
   ],
   "interface": {
