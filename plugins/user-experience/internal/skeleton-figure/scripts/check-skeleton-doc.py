@@ -143,7 +143,7 @@ def check(document, *, ux=False):
             if not alt.strip():
                 problems.append(f'{target}: 代替テキストが空')
             if not target.name.endswith('.drawio.svg'):
-                current = None  # 既存画像には照合できる編集用定義がない。
+                current = None  # 既存画像には照合できる編集用定義が無い。
                 continue
             figures += 1
             try:
