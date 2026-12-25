@@ -23,3 +23,14 @@
 ## 何をしないか
 
 価値仮説を試す実験の実行、開発要件や品質要求の決定、業務規則の定式化は扱わない。
+
+## 導入
+
+[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従い、この plugin の名前を指定する。次の例は、リポジトリ内で実行すると、現在の checkout から Claude Code と Codex に導入する。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+bash "$repo/install-plugins.sh" --local --plugin product-planning
+```
+
+片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加する。
