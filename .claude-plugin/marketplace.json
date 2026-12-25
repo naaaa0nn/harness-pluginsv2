@@ -14,7 +14,7 @@
     {
       "name": "business-core",
       "source": "./plugins/business/business-core",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "service-objectives",
@@ -63,6 +63,11 @@
       "source": "./plugins/security/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
       "version": "6.0.0"
+    },
+    {
+      "name": "software-architecture",
+      "source": "./plugins/structure/software-architecture",
+      "version": "1.0.0"
     },
     {
       "name": "verification",

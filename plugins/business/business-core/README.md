@@ -8,6 +8,7 @@
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
+| [`settle-business-core`](skills/settle-business-core/SKILL.md) | 業務の目的か依頼の断片 | 一周の進行。各段で確かめたこと、確定した資料、反例、決める人へ返した問い、止まっている段 |
 | [`discover`](skills/discover/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`decide`](skills/decide/SKILL.md) | 守る結果、合意した原則、確かめた根拠、これから決めたいこと | 導いた結論と根拠、成立例と反例、原則や結果を左右する問いと推奨 |
 | [`write-business-knowledge`](skills/write-business-knowledge/SKILL.md) | 合意した業務の目的・責任・定義・決まり | 業務知識。決まりと判断が切り替わる具体例 |
@@ -15,7 +16,9 @@
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない約束 |
 | [`verify-with-model`](skills/verify-with-model/SKILL.md) | 守る性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記したモデル |
 
-「今後は当日中の返答が必要」という当事者の要求を確かめるのは `discover` です。当日中と翌営業日のどちらを約束するかで結果が変わるなら、`decide` で当事者に問います。確定すれば `write-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探します。
+**一周まるごと頼むなら `settle-business-core`** です。どこから始めてどこで止めるか、反例が出たらどこへ戻るかを持ちます。人にしか決められない問いは `grill` plugin の対話で確かめます。
+
+一つの段だけ頼むこともできます。「今後は当日中の返答が必要」という当事者の要求を確かめるのは `discover` です。当日中と翌営業日のどちらを約束するかで結果が変わるなら、`decide` で当事者に問います。確定すれば `write-*` で資料にし、`verify-spec` と `verify-with-model` で反例を探します。
 
 資料の違いは[五つの資料の境界](internal/knowledge/SKILL.md#五つの資料の境界)、依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できます。
 

@@ -240,6 +240,10 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
     # 同じ package の内部入口と、内部 skill が持つ配布見本への参照。
     if target_parts[0] == "internal" and target_parts[2:] == ("SKILL.md",):
         return
+    # 同じ package の公開入口どうし。playbook が段の順に並べるために要る。
+    # 入口の中身ではなく SKILL.md だけを指せる。
+    if source_parts[0] == target_parts[0] == "skills" and target_parts[2:] == ("SKILL.md",):
+        return
     if target_parts[0] == "internal" and target_parts[2:3] in {("examples",), ("references",)}:
         return
     if source_parts[2:4] == target_parts[2:4] == ("assets", "examples"):
