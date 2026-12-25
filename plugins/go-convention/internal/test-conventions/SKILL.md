@@ -57,7 +57,7 @@ BDD が決まりを見分けるとは、その決まりだけを取り違える�
 
 DB を使うテストは、dockertest で起動した PostgreSQL の実物を使い、Docker が無くても `t.Skip` せず、build tag で分けない。コンテナの起動、起動待ち、migration、全テーブルを空にする処理は横断的関心事の `dockertest` に、`testing.TB` を扱う基盤は `integrationtest` に置き、DB を使う package は `main_test.go` の `TestMain` で一度だけ起動する。
 
-起動待ちは、各試行に全体より短い期限を付ける。全体の期限しか無いと、止まった一回の試行が残りの時間を全部使い、間に合わなかったのか止まったのかを分けられなくなる。スキーマは本番と同じ migration の履歴から作り、PostgreSQL の version は本番と同じ tag に固定する。各サブテストの初めに、カタログから取った全テーブルを `TRUNCATE ... RESTART IDENTITY CASCADE` で空にし、DB を使うテストは直列で走らせる。基盤は読み取り専用の接続も用意する。
+起動待ちは、各試行に全体より短い期限を付ける。全体の期限しか無いと、止まった一回の試行が残りの時間を全部使い、間に合わなかったのか止まったのかを分けられなくなる。スキーマは本番と同じ migration の履歴から作り、PostgreSQL の version は本番と同じ tag に固定する。各サブテストのはじめに、カタログから取った全テーブルを `TRUNCATE ... RESTART IDENTITY CASCADE` で空にし、DB を使うテストは直列で走らせる。基盤は読み取り専用の接続も用意する。
 
 ```go
 err = dockerPool.Retry(ctx, 30*time.Second, func() error {
