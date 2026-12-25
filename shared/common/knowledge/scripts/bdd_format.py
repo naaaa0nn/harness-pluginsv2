@@ -257,7 +257,7 @@ def check_given_sources(label, prose, problems):
     given: set[str] = set()
     tables = table_rows(prose, GIVEN_HEADERS)
     if len(tables) > 1:
-        problems.append(Problem(f"{label}.given_sources", f"所与の読み取り元の表が{len(tables)}個ある", "所与の読み取り元の表は資料に一つだけ置く"))
+        problems.append(Problem(f"{label}.given_sources", f"所与の読み取り元の一覧が{len(tables)}個ある", "所与の読み取り元の一覧は資料に一つだけ置く"))
     for number, row in (tables[0] if tables else []):
         where = f"{label}.given_sources.line[{number + 1}]"
         if len(row) != 3 or not row[0].strip("`") or not row[1] or not OUTSIDE.fullmatch(row[2]):
@@ -272,7 +272,7 @@ def check_given_sources(label, prose, problems):
 
 def check_given_snapshot(where, name, lines, given, problems):
     if name not in given:
-        problems.append(Problem(f"{where}.所与.{name}", "BDD の所与の読み取り元が、所与の読み取り元の表に無い", "所与の読み取り元の表に、名前と読む事実と持ち主の資料を書く"))
+        problems.append(Problem(f"{where}.所与.{name}", "BDD の所与の読み取り元が、所与の読み取り元の一覧に無い", "所与の読み取り元の一覧に、名前と読む事実と持ち主の資料を書く"))
     if example_table(lines) is None:
         problems.append(Problem(f"{where}.{name}", "Before の表を読み取れない", "見出し行、区切り行、列数の合う値の行を置く"))
 
