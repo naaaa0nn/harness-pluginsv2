@@ -22,7 +22,7 @@
   参照したテーブルは定義の見出しを持たない。関係の一覧のテーブルは、分類か、読む列が「未定」でない参照にある。性質・保存表現が許可値で、根拠が空でない。
   性質は 業務 か 技術。保存表現は 現在状態、有効期間履歴、記録期間履歴、イベント列、派生 のどれか。
   資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、保存表現がイベント列のテーブルの名前が _events で終わることと、次の基底イベント規約を検査する。
-  業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは version の列を持ち、関係の一覧で
+  業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは、対象ごとの確定順の通し番号を表す `version` 列を持ち、関係の一覧で
   イベント列以外で保存する業務のテーブルと結ばれる。業務の各詳細イベントは、関係の一覧で対応する基底イベントと結ばれる。
   参照したテーブルは、持ち主の資料があれば、持ち主がそのテーブルを分類し、読む列が持ち主の列の一覧に含まれる。
   持ち主の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。持ち主の資料の欄が「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」の参照は、
@@ -55,7 +55,7 @@
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の business-core の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
 反例: scripts/test-immutable-model.sh の、旧列名、性質が派生のテーブル、未分類のテーブル、_events で終わらないイベントのテーブル、
-  occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、version の無い基底イベント、
+  occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、`version` 列の無い基底イベント、
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の一覧、列の一覧の無いテーブル、
   定義の見出しの外の列の一覧、分類の一覧が無いか二つある資料、持ち主の列の一覧に無い読む列、残りの引数の資料も同じテーブルを分類する組、
   実在しない図の参照、ER 図の無い資料、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の一覧、
@@ -69,7 +69,7 @@
   BDD の中の第4レベルの見出し、front matter や %% の指示を前に置いた ER 図、accTitle・accDescr・direction・classDef・class・style の行、
   山括弧で囲んだリンク先、パーセント符号化したリンク先、保存表現の記録期間履歴は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
-  status と current_version が必要か、持つなら本当に状態と version を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
+  status と current_version が必要か、持つなら本当に状態と、反映済みの最後の通し番号を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
   型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
 """
@@ -477,7 +477,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         is_business_base = row["性質"] == "業務" and name.endswith("_base_events")
         if is_business_base:
             if "version" not in column_names:
-                problems.append(Problem(f"{prefix}.version", "基底イベントに適用後の version を表す列が無い", "基底イベントに、そのイベントを適用した後の version を列 `version` として置く"))
+                problems.append(Problem(f"{prefix}.version", "基底イベントに、確定順の通し番号を表す `version` 列が無い", "基底イベントに、対象ごとの確定順の通し番号を列 `version` として置く"))
             resources = sorted(r for r in related.get(name, set()) if r in classification and classification[r]["保存表現"] != "イベント列" and classification.get(r, {}).get("性質") == "業務")
             if not resources:
                 problems.append(Problem(f"{prefix}.resource", "基底イベントが関係の行でイベント列以外で保存する業務のテーブルと結ばれていない", "関係の一覧に、関係元をリソース、関係先を <対象>_base_events とする行を置く"))

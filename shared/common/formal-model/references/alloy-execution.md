@@ -2,7 +2,7 @@
 
 ## CLI で対象の検査を走らせる
 
-Alloy 6 は JDK 17 以上で動く一つの jar である。CLI は 6.2 から使え、`java -jar org.alloytools.alloy.dist.jar exec -f -t none <model.als>` で全 command を走らせ、各 command の SAT と UNSAT を一行ずつ出す。6.2.0 では、結果が `expect` と違うと 0 以外で終わる。使える引数は version で変わるので、`java -jar org.alloytools.alloy.dist.jar help` で確かめる。jar を直接走らせるときは、`-o <作業場所のディレクトリ>` で出力先を作業場所に指定する。省くと、実行したディレクトリに形式モデル名のディレクトリと `receipt.json` ができ、対象の repository に検証の出力が混ざるからである。反例を業務の担当者と図で見ながら話すときは、`gui` で開いて可視化する。
+Alloy 6 は JDK 17 以上で動く一つの jar である。CLI は 6.2 から使え、`java -jar org.alloytools.alloy.dist.jar exec -f -t none <model.als>` で全 command を走らせ、各 command の SAT と UNSAT を一行ずつ出す。6.2.0 では、結果が `expect` と違うと 0 以外で終わる。使える引数は Alloy の version で変わるので、`java -jar org.alloytools.alloy.dist.jar help` で確かめる。jar を直接走らせるときは、`-o <作業場所のディレクトリ>` で出力先を作業場所に指定する。省くと、実行したディレクトリに形式モデル名のディレクトリと `receipt.json` ができ、対象の repository に検証の出力が混ざるからである。反例を業務の担当者と図で見ながら話すときは、`gui` で開いて可視化する。
 
 ## 範囲と実行器の制約を確かめる
 

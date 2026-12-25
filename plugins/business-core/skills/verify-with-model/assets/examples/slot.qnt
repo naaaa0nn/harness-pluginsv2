@@ -1,5 +1,5 @@
 // 同じ枠への同時予約。空きの読み取りと書き込みを別の一歩に分ける。
-// version を照合しない step では atMostOneHolder が破れ、照合する stepSafe では破れない。
+// 楽観ロックの照合列 version を照合しない step では atMostOneHolder が破れ、照合する stepSafe では破れない。
 //   quint run slot.qnt --invariant=atMostOneHolder                      （違反を見つける）
 //   quint run slot.qnt --step=stepSafe --invariant=atMostOneHolder      （この標本では違反なし）
 //   quint run slot.qnt --step=stepSafe --observation=someoneHolds       （確定まで届く）
@@ -8,9 +8,9 @@ module slot {
   type Client = str
   pure val CLIENTS: Set[Client] = Set("A", "B")
 
-  var version: int                 // 枠の version。書き込むたびに進む
+  var version: int                 // 枠の楽観ロックの照合列。書き込むたびに進む
   var holders: Set[Client]         // 枠を確定した利用者
-  var seen: Client -> int          // 利用者が読んだ version（-1 は未読）
+  var seen: Client -> int          // 利用者が読んだ照合列 version の値（-1 は未読）
   var seenFree: Client -> bool     // 利用者が読んだ時点で空いていたか
 
   action init = all {

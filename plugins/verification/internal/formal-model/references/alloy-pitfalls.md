@@ -79,4 +79,4 @@ check statusChangesOnlyByActions {
 } for 3 but 1..6 steps expect 0
 ```
 
-確定の効果を `r.status' = Confirmed` とだけ書いた version では、この check が反例（ほかの予約の状態も同じ一歩で変わる列）を出す。
+確定の効果を `r.status' = Confirmed` とだけ書いたモデルでは、この check が反例（ほかの予約の状態も同じ一歩で変わる列）を出す。

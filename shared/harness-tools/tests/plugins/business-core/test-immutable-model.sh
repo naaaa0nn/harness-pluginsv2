@@ -49,7 +49,7 @@ fresh; edit 's/(\| `reason` \| text \| 不可 \|  \| 取消の理由 \|)/$1\n| `
 fresh; edit 's/(\| `reason` \| text \| 不可 \|  \| 取消の理由 \|)/$1\n| `cancelled_at` | timestamptz | 不可 |  | 取り消した時点 |/'; accepts "名前が _at で終わるだけの詳細イベントの列は拒まない" "$work/m/valid.md"
 fresh; edit 's/(\| `occurred_at` \| timestamptz \| 不可 \|  \| 起きた時点 \|)/$1\n| `recorded_at` | timestamptz | 不可 |  | 記録した時点 |/'; accepts "名前が _at で終わるだけの基底イベントの列は拒まない" "$work/m/valid.md"
 fresh; edit 's/reservation_base_events/reservation_header/g'; rejects "_events で終わらないイベントのテーブルを拒否" "_events で終わらない" "$work/m/valid.md"
-fresh; edit 's/\n\| `version` \| bigint \| 不可 \|  \| 予約の中の順序 \|//'; rejects "version の無い基底イベントを拒否" "基底イベントに適用後の version を表す列が無い" "$work/m/valid.md"
+fresh; edit 's/\n\| `version` \| bigint \| 不可 \|  \| 予約の中の順序 \|//'; rejects "通し番号の列の無い基底イベントを拒否" "基底イベントに、確定順の通し番号を表す" "$work/m/valid.md"
 fresh; edit 's/\n\| `current_version` [^\n]*//'; accepts "導出した現在の version を論理リソースに要求しない" "$work/m/valid.md"
 fresh; edit 's/\n\| `status` \| text \| 不可 \|  \| 今の状態 \|//'; accepts "導出した現在状態を論理リソースに要求しない" "$work/m/valid.md"
 fresh; edit 's/\n\| `reservations` \| `reservation_base_events` [^\n]*//'; rejects "リソースと結ばれていない基底イベントを拒否" "イベント列以外で保存する業務のテーブルと結ばれていない" "$work/m/valid.md"
