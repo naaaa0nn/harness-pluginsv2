@@ -45,6 +45,9 @@
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
   「（行なし）」の行と、「〜」を含む範囲のセルは見ない。
+  重なりの表（判定に使った事実 | 確定するまでに変わったとき | BDD）の BDD の ID は、この資料の BDD の見出しにある。
+  sequenceDiagram の矢印と Note が使う名前は actor か participant で宣言済みで、宣言した名前はやりとりに出る。
+  図の BDD の ID はこの資料の見出しにあり、図は ID か「未決」を一つ以上持つ。
   いずれも宣言（表の値、テーブルと列の名前）から一意に決まることだけを見る。列の名前の語尾（_at など）から、
   その列が時点かどうかは判定しない。型名がどの製品にあるかは判定しない。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"}、警告は {"warning", "detail", "howto"} で出し、最後に
@@ -67,7 +70,7 @@
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
   status と current_version が必要か、持つなら本当に状態と version を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
   型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
-  技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、ER 図以外の図の中身、資料間の意味の整合。
+  技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
 """
 
 from __future__ import annotations
@@ -81,6 +84,7 @@ from urllib.parse import unquote, urlsplit
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     BDD_HEADING_START,
     CLASSIFICATION_HEADERS,
@@ -89,6 +93,7 @@ from bdd_format import (
     OUTSIDE,
     TABLE_LABEL,
     Problem,
+    bdd_key,
     cells,
     check_given_snapshot,
     check_given_sources,
@@ -101,6 +106,7 @@ from bdd_format import (
     split_fences,
     table_rows,
 )
+from sequence_diagram import BDD_ID, owned_bdds, sequence_problems
 
 
 REFERENCE_HEADERS = ["参照するテーブル", "読む列", "持ち主の資料"]
@@ -120,6 +126,7 @@ PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*(?
 ENUM_MARK = "値："
 ENUM_LIST = re.compile(r"^`[^`]+`(?:（[^（）]+）)?(?:、`[^`]+`(?:（[^（）]+）)?)*$")
 RELATION_HEADERS = ["関係元", "関係先", "多重度", "意味"]
+OVERLAP_HEADERS = ["判定に使った事実", "確定するまでに変わったとき", "BDD"]
 # CommonMark の画像のリンク先。山括弧で囲んだ先（空白を含めてよい）か、空白を含まない先に、題を続けてよい。
 IMAGE = re.compile(
     r"!\[(?:[^\]\\]|\\.)*\]\(\s*"
@@ -608,6 +615,18 @@ def check_bdds(label, prose, fences, model, given, domains, problems):
     return numbers
 
 
+def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
+    """重なりの表とシーケンス図が指す BDD が、この資料にあるかを見る。"""
+    owned = owned_bdds(prose)
+    for table in table_rows(prose, OVERLAP_HEADERS):
+        for number, row in table:
+            for identifier in BDD_ID.findall(row[-1]):
+                if bdd_key(identifier) not in owned:
+                    problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。結果が決まっていなければ「未決」と書く"))
+    for line, issue in sequence_problems(prose, fences):
+        problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID をこの資料の見出しと揃える。結果が決まっていなければ「未決」と書く"))
+
+
 def find_copies(model: Model) -> list[dict]:
     """リソースとその詳細イベントの両方にある、キーでない同じ名前の列を警告として返す。"""
     classification = model.classification
@@ -665,6 +684,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     given = check_given_sources(label, prose, problems)
     check_bdd_section(label, prose, problems)
     check_bdds(label, prose, fences, model, given, declared_domains(subject, texts[subject]), problems)
+    check_overlaps(label, prose, fences, problems)
     er = read_er(label, fences, problems)
     if er is not None:
         check_er(label, model, er, problems)

@@ -14,6 +14,28 @@
 
 ### 回答中に使う version
 
+**回答の途中で新しい version が成立したとき、再開した回答はどの分岐へ進むか？**
+
+```mermaid
+sequenceDiagram
+    actor L as 林
+    participant E as 申込の業務
+    participant F as フォーム定義の業務
+    L->>E: 10時にANS-7の回答を始める
+    F-->>E: F-1の version 2 の設問と分岐
+    L->>E: 設問1に答えて中断する
+    Note over F: 12時に version 3 が成立する
+    L->>E: 13時にANS-7を再開し、設問2で「はい」と答える
+    E-->>L: version 2 の設問3
+    Note over L,E: 開始時の version を使う（BDD-APPLICATION-FORM-DEFINITION-004）
+    opt 別の回答を新しい version で始める
+        F-->>E: F-1の version 3 の設問と分岐
+        L->>E: 設問2で「はい」と答える
+        E-->>L: version 3 の設問4
+        Note over L,E: BDD-APPLICATION-FORM-DEFINITION-005
+    end
+```
+
 申込の業務は、回答開始時に選んだ version の設問と分岐を、以後の回答にも用いる。フォーム定義の業務は開始時に渡した version の内容を保つ。申込の業務は中断後も同じ回答の開始時の version と続きの設問を確認できる場合、その version と設問を使う。回答を開始した version の分岐先と、別の version で同じ番号の設問は区別する。
 
 ## [BDD-APPLICATION-FORM-DEFINITION-004] 更新前から回答していれば、更新前の分岐を使う

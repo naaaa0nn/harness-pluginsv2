@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務知識の資料内の番号、Gherkin、資料への明示的な参照を照合する。"""
+"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義を照合する。"""
 
 from __future__ import annotations
 
@@ -26,6 +26,11 @@ from bdd_format import (
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(2)
 INVARIANT_ID = re.compile(r"^#{1,6}\s+状態不変条件([0-9]+)(?=\s|$)")
+STATE_SECTION = re.compile(r"^##\s+状態\s*$")
+STATE_NAME = re.compile(r"^###\s+(.+?)\s*$")
+STATE_ALIAS = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\S+)$')
+STATE_FORK = re.compile(r"^state\s+(\S+)\s+<<\w+>>$")
+TRANSITION = re.compile(r"^(\[\*\]|[^\s:]+)\s*-->\s*(\[\*\]|[^\s:]+)\s*(?::\s*(.*))?$")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
 
@@ -76,6 +81,51 @@ def check_invariant_numbers(path, prose, problems):
             numbers[key] = number + 1
 
 
+def defined_states(prose):
+    """「## 状態」の下の「### <状態名>」。末尾に括弧で添えた名前は除く。"""
+    names, inside = set(), False
+    for _, line in prose:
+        if re.match(r"^#{1,2}\s", line):
+            inside = bool(STATE_SECTION.match(line))
+        elif inside and (match := STATE_NAME.match(line)):
+            names.add(re.sub(r"（[^（）]*）$", "", match[1]))
+    return names
+
+
+def check_state_diagrams(path, prose, fences, problems, warnings):
+    """状態遷移図の状態が定義にあり、状態の間の移りにきっかけがあるかを見る。
+
+    定義だけにある状態は警告にする。図の [*] が表す「まだ無い」状態か、移りの書き漏れかは名前から決まらない。
+    """
+    defined = defined_states(prose)
+    drawn, first = set(), None
+    for number, language, body in fences:
+        lines = [(number + offset, line.strip()) for offset, line in enumerate(body, 2)]
+        if language != "mermaid" or not any(line.startswith("stateDiagram") for _, line in lines):
+            continue
+        first = first or number + 1
+        labels = {match[2]: match[1] for _, line in lines if (match := STATE_ALIAS.match(line))}
+        forks = {match[1] for _, line in lines if (match := STATE_FORK.match(line))}
+        used = set()
+        for line_number, line in lines:
+            if not (match := TRANSITION.match(line)):
+                continue
+            ends = {end for end in match.groups()[:2] if end != "[*]"}
+            used |= ends - forks
+            if "[*]" not in match.groups()[:2] and match[1] not in forks and not match[3]:
+                problems.append(Problem(f"{path}.line[{line_number}]", "状態の移りにきっかけが無い",
+                                        "矢印に、移るきっかけの行為か出来事を書く"))
+        names = {labels.get(alias, alias) for alias in used} | {labels[alias] for alias in labels.keys() - used}
+        drawn |= names
+        for name in sorted(names - defined):
+            problems.append(Problem(f"{path}.line[{number + 1}]", f"状態遷移図の「{name}」が「## 状態」に定義されていない",
+                                    "「## 状態」の下に「### <状態名>」で定義し、図と同じ名前にする"))
+    if first:
+        for name in sorted(defined - drawn):
+            warnings.append({"warning": f"{path}.line[{first}]", "detail": f"「## 状態」の「{name}」が状態遷移図に無い",
+                             "howto": "図の [*] が表す状態ならそのままにする。移りの書き漏れなら図に描き、この対象の状態でなければ定義から外す"})
+
+
 def check_links(path, prose, problems, unverified, sources):
     seen_missing = set()
     for number, line in prose:
@@ -103,12 +153,13 @@ def check_links(path, prose, problems, unverified, sources):
                 problems.append(Problem(where, f"参照した資料で {label} が重複している", "資料内の番号を一意にする"))
 
 
-def check_document(path, text, problems, unverified, sources):
+def check_document(path, text, problems, unverified, warnings, sources):
     domains = declared_domains(path, text)
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
     check_scenarios(path, prose, fences, domains, problems)
     check_invariant_numbers(path, prose, problems)
+    check_state_diagrams(path, prose, fences, problems, warnings)
     check_links(path, prose, problems, unverified, sources)
 
 
@@ -134,12 +185,13 @@ def main() -> int:
         return 2
     problems: list[Problem] = []
     unverified: list[dict] = []
+    warnings: list[dict] = []
     sources = {}
     for path, text in texts.items():
-        check_document(path, text, problems, unverified, sources)
+        check_document(path, text, problems, unverified, warnings, sources)
     for problem in problems:
         print(problem.emit())
-    for item in unverified:
+    for item in unverified + warnings:
         print(json.dumps(item, ensure_ascii=False))
     status = "ng" if problems else "ok"
     if command == "check":

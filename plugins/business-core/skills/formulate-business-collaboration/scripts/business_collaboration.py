@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務連携の BDD を番号で特定でき、シナリオとして読めるかを確かめる。"""
+"""業務連携の BDD を番号で特定でき、シナリオとして読め、シーケンス図と食い違わないかを確かめる。"""
 
 import argparse
 import re
@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     bdd_key,
     declared_domains,
@@ -18,6 +19,7 @@ from bdd_format import (
     scenarios,
     split_fences,
 )
+from sequence_diagram import sequence_problems
 
 
 SCENARIO_HEADING = heading_pattern(2)
@@ -77,7 +79,7 @@ def main():
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
     domains = declared_domains(path, source)
-    issues = sorted([*check_scenarios(prose, fences, domains), *check_references(path, prose)])
+    issues = sorted([*check_scenarios(prose, fences, domains), *check_references(path, prose), *sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

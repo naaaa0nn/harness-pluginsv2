@@ -47,9 +47,26 @@
 
 **破れる順序**
 
+二つの保存が同じ番号を根拠に確定すると、一つの番号が違う内容を指す。
+
+```mermaid
+sequenceDiagram
+    participant A as 佐藤の保存
+    participant B as 山田の保存
+    participant F as フォームF-1の version
+    Note over F: version 2 まで成立している
+    F-->>A: version 3 は使われていない
+    F-->>B: version 3 は使われていない
+    A->>F: 佐藤の原稿を version 3 として確定する
+    B->>F: 山田の原稿を version 3 として確定する
+    Note over F: 内容の違う version 3 が二つ残る
+    Note over A,F: 条件を満たすときの結果は BDD-APPLICATION-FORM-DEFINITION-012
+```
+
+重ならなくても、次の順序で破れる。
+
 - 原稿を判定した後、確定する前に分岐先の設問が消える。判定は通っているのに、分岐先の無い version が成立する。
 - 確定した version の設問を書き換える。その version で回答している人が、途中で最後まで進めなくなる。
-- 二つの保存が、どちらも「version 2 は使われていない」と読む。同じ番号で、内容の違う二つの version が残る。
 
 #### 業務制約: 設問番号は version の中で一意
 
