@@ -53,6 +53,7 @@ description: 合意済みの業務の目的と責任、概念、事実、条件�
 | 同じ対象時点でも、訂正を知っているかで説明が変わる | 部署宛てのお知らせ | [訂正と後からの説明](../../internal/knowledge/examples/write-business-knowledge/retrospective-correction.md) |
 | 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | 研究助成の選考 | [裁量と複数の拒否理由](../../internal/knowledge/examples/write-business-knowledge/discretion-and-multiple-rejections.md) |
 | 先に導いた区分で、後の計算に使う値が変わる | 倉庫の出荷と集荷 | [導出の連鎖](../../internal/knowledge/examples/write-business-knowledge/chained-derivation.md) |
+| 決まりの内容を外部の定めが指定していて、困りごとからは導けない | シフト勤務の休憩 | [定めが理由の業務](../../internal/knowledge/examples/write-business-knowledge/statutory-requirement.md) |
 
 ## 図で判断の根拠を示す
 
