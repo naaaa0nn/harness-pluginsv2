@@ -58,7 +58,8 @@ erDiagram
 
 **破れる順序**
 
-二つの保存が同じ番号を根拠に確定すると、一つの番号が違う内容を指す。
+二つの保存が同じ番号を根拠に確定すると、後の保存が先の原稿を上書きする。
+先に返した番号が、違う内容を指すようになる。
 
 ```mermaid
 sequenceDiagram
@@ -70,7 +71,7 @@ sequenceDiagram
     F-->>B: version 3 は使われていない
     A->>F: 佐藤の原稿を version 3 として確定する
     B->>F: 山田の原稿を version 3 として確定する
-    Note over F: 内容の違う version 3 が二つ残る
+    Note over F: 佐藤の原稿が失われ、version 3 は山田の原稿を指す
     Note over A,F: 条件を満たすときの結果は BDD-APPLICATION-FORM-DEFINITION-012
 ```
 
