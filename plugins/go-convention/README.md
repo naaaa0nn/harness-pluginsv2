@@ -24,7 +24,7 @@
 | [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、採用した責務の置き場、確定済みなら保存契約 | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル、対象の保存単位 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
 | [`develop-query-service`](skills/develop-query-service/SKILL.md) | クエリデータモデル、クエリの窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
-| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
+| [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装。設計が定めていれば、水準を負う仕組みの持ち主と、呼んではいけない相手 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
 | [`develop-handler`](skills/develop-handler/SKILL.md) | API の約束、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
 層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装します。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合します。
