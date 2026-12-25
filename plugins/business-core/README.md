@@ -95,6 +95,7 @@ flowchart TB
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
 | [`playbook`](skills/playbook/SKILL.md) | 業務の目的か依頼の断片 | 一周の進行。各段で確かめたこと、確定した資料、反例、決める人へ返した問い、止まっている段 |
+| [`discover-purpose`](skills/discover-purpose/SKILL.md) | 理由を確かめたい業務か、依頼の断片。あれば、その業務を始めた人ややめる判断ができる人の答えと、定めの記録 | 困りごと・定め・許さない損失の候補と出どころ、受益者の一覧、残る問い |
 | [`discover-business`](skills/discover-business/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`formulate-business-purpose`](skills/formulate-business-purpose/SKILL.md) | 誰のどんな困りごとか、どの定めの要求か、合意した責任の範囲 | 業務の目的。満たす結果、同時には満たせない二つのどちらを先に満たし何を譲るか、決めることと委ねること |
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的が定めた満たす結果 | 業務知識。決まりと判断が切り替わる具体例 |
