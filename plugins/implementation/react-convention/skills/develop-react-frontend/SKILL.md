@@ -30,7 +30,7 @@ description: React の画面と操作を実装・修正し、利用者が配布�
 
 Server Components を使う構成では、`'use client'` から依存する module までがクライアント側の境界に入る。サーバー専用の処理と値を、その依存とブラウザへ渡す値の外に置く。`'use server'` で公開する Server Function は、呼び出しごとに関数の中で引数を検証し、サーバーで確かめた主体を使って対象操作を認可する。SSR ではサーバーの HTML とクライアントの最初の描画を一致させる。
 
-API やサーバー連携が対象環境で使えるかを判断するときは、[導入済みの版と公式の差分](references/react-versions.md) を確認する。
+API やサーバー連携が対象環境で使えるかを判断するときは、[導入済みの version と公式の差分](references/react-versions.md) を確認する。
 
 ## 一つの利用者の意思を一度だけ受け付け、成否を確かめてから結果を確定する
 

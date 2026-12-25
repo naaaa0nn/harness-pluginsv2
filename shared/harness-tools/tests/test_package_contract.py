@@ -81,7 +81,7 @@ class PackageContractTests(unittest.TestCase):
             with self.subTest(marketplace=path):
                 original = (self.root / path).read_text()
                 self.edit_json(path, lambda data: data["plugins"].pop())
-                self.validate("marketplace の名前・版・配布元が一致しない")
+                self.validate("marketplace の名前・version・配布元が一致しない")
                 self.write(path, original)
 
     def test_deleted_package_still_registered_in_both_catalogs(self):

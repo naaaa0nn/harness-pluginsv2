@@ -1,6 +1,6 @@
 # harness-pluginsv2
 
-このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と版の単位は `plugins/<分類>/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<分類>/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
 
 ## 作業の前に読む資料
 
@@ -17,4 +17,4 @@ skill 固有の設計判断は [`author-skill`](plugins/work/skill-authoring/ski
 
 変更後は `scripts/validate.sh` と `git diff --check` を実行し、[検証の規約](.agents/rules/deterministic-validation.md) に従って変更に必要なレビューと評価の根拠を確認する。検査入口はローカルと CI で共通である。
 
-リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の版を揃える。両 runtime で導入した版と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。
+リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の version を揃える。両 runtime で導入した version と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。

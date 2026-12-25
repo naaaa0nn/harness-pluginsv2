@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""対象 plugin の版を両 marketplace と両 manifest で上げる。"""
+"""対象 plugin の version を両 marketplace と両 manifest で上げる。"""
 import argparse
 from contextlib import contextmanager
 import fcntl
@@ -42,10 +42,10 @@ def release_files(root, plugin, version):
         _, current_version, source = identity
         reference = catalog["name"], identity
         if expected is not None and reference != expected:
-            raise ValueError(f"{plugin} の名前・版・配布元が両 marketplace で一致しない")
+            raise ValueError(f"{plugin} の名前・version・配布元が両 marketplace で一致しない")
         expected = reference
         if version_order(version) <= version_order(current_version):
-            raise ValueError(f"{plugin} の新しい版は現在の版 {current_version} より上げる")
+            raise ValueError(f"{plugin} の新しい version は現在の version {current_version} より上げる")
         catalog_path = root / MARKETPLACES[runtime]
         manifest_path = root / source / f".{runtime}-plugin/plugin.json"
         for path in (catalog_path, manifest_path):
@@ -53,7 +53,7 @@ def release_files(root, plugin, version):
                 raise ValueError(f"release の参照先に symlink がある: {path}")
         manifest = load_object(manifest_path, f"{runtime} manifest")
         if (manifest.get("name"), manifest.get("version")) != (plugin, current_version):
-            raise ValueError(f"{runtime} manifest の名前か版が marketplace と違う: {manifest_path}")
+            raise ValueError(f"{runtime} manifest の名前か version が marketplace と違う: {manifest_path}")
         item["version"] = version
         manifest["version"] = version
         changed[catalog_path] = catalog
@@ -102,7 +102,7 @@ def main():
     parser.add_argument("--repo", type=Path, default=ROOT, help="repository の絶対パス")
     parser.add_argument("--plugin", required=True)
     parser.add_argument("--version", required=True)
-    parser.add_argument("--apply", action="store_true", help="版の変更を計画だけでなく適用する")
+    parser.add_argument("--apply", action="store_true", help="version の変更を計画だけでなく適用する")
     args = parser.parse_args()
     if not args.repo.is_absolute() or not args.repo.is_dir():
         parser.error("repository に実在する絶対パスを指定する")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""片方の plugin をリリースするときに、ほかの版と配布物を保つ。"""
+"""片方の plugin をリリースするときに、ほかの version と配布物を保つ。"""
 import json
 from pathlib import Path
 import subprocess

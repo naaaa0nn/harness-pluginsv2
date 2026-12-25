@@ -3,13 +3,13 @@
 
 基準資料: plugin-package-contract.md、両 marketplace と両 runtime manifest、明示されたローカル参照。
 入力: repository の絶対パス。frontmatter は mikefarah/yq v4 で解析する。
-合格述語: marketplace の名前、配布元、版、登録集合が一致する。公開・内部入口、hook
+合格述語: marketplace の名前、配布元、version、登録集合が一致する。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
   BDD の各 write-* 入口から、その入口に同梱された見本と添付資料に辿れる。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
-反例: 片方の版のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
+反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
 意味評価として残す範囲: 説明の質、例や判断の正しさ、参照先の内容が仕事に適するか。
 """
 

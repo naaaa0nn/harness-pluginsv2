@@ -35,7 +35,7 @@
 すべての command に `expect 1`（解がある）か `expect 0`（解が無い）を書き、何を探すかを注記する。解は、`run` では例、`check` では反例である。[検出力の点検](../../../internal/detection-power/SKILL.md) が求める証拠は、Alloy では次の command で持つ。
 
 - 前件や対象となる操作に届く例は、対応する `check` と同じ範囲・手数・ビット幅の `run ... expect 1` で探す。
-- 変異：決まりやガードを一つ外した版で、対応する `check` が反例を出すことを確かめ、本来のモデルに戻して再検証する。
+- 変異：決まりやガードを一つ外した version で、対応する `check` が反例を出すことを確かめ、本来のモデルに戻して再検証する。
 
 結果が `expect` と違ったら、その値を書き換えて通さず、[期待との不一致の扱い](../../../internal/evidence-conditions/SKILL.md#期待との不一致を返す) に従う。
 
@@ -45,7 +45,7 @@
 
 ## 実行する
 
-[Alloy の実行方法](alloy-execution.md#cli-で対象の検査を走らせる) を読み、版と実行した command を確かめる。所要時間が課題なら [高速化](speed-up.md) を読む。
+[Alloy の実行方法](alloy-execution.md#cli-で対象の検査を走らせる) を読み、version と実行した command を確かめる。所要時間が課題なら [高速化](speed-up.md) を読む。
 
 小さく動く見本は、この判断を使う入口が自分の `assets/examples/` に持つ。見本では、行いの三つの条件、場面の存在を確かめる run、expect の置き方を読む。
 

@@ -94,5 +94,5 @@ def catalog_entries(repository: Path, runtime: str) -> tuple[dict, list[tuple[tu
 def matching_catalogs(repository: Path) -> tuple[str, list[tuple[str, str, str]]]:
     name, entries = catalog(repository, "codex")
     if catalog(repository, "claude") != (name, entries):
-        fail("Codex と Claude の marketplace の名前・版・配布元が一致しない")
+        fail("Codex と Claude の marketplace の名前・version・配布元が一致しない")
     return name, entries

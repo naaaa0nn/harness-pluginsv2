@@ -1,6 +1,6 @@
 # 例：図書館の貸出の永続化
 
-図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルの見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブル、制約、読み取りの番号は対象の資料から取る。リソース中心の資料にイベント履歴の表や版を足す根拠にはしない。
+図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルの見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブル、制約、読み取りの番号は対象の資料から取る。リソース中心の資料にイベント履歴の表や version を足す根拠にはしない。
 
 ## 翻訳の対応と Find
 
@@ -8,7 +8,7 @@
 // ErrStoredLoanCorrupted は、保存された貸出を値オブジェクトへ戻せないことを表す。運用者がデータを直すまで解決しない。
 var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
 
-// ErrLoanVersionConflict は、同じ貸出の同じ版が先に記録されたことを表す。
+// ErrLoanVersionConflict は、同じ貸出の同じ version が先に記録されたことを表す。
 var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に更新された")
 
 // loanConstraints は、永続化の制約の名前から、永続化が決めた業務の結果の具体エラーへの対応である。
@@ -74,7 +74,7 @@ func ReturnedToInsertLoanBaseEventParams(evt domain.Returned, st Stamps) sqlcgen
 	}
 }
 
-// ReturnedToUpdateLoanStateParams は、読んだ版（イベントの版の一つ前）を条件に、状態と版を進める引数を作る。
+// ReturnedToUpdateLoanStateParams は、読んだ version（イベントの version の一つ前）を条件に、状態と version を進める引数を作る。
 func ReturnedToUpdateLoanStateParams(evt domain.Returned) sqlcgen.UpdateLoanStateParams {
 	return sqlcgen.UpdateLoanStateParams{
 		LoanID:         rdb.UUIDColumn(evt.LoanID().Value()),
@@ -105,7 +105,7 @@ func (r *LoanRepository) ApplyReturned(ctx context.Context, evt domain.Returned)
 	if err != nil {
 		return rdb.Translate(ctx, err, loanConstraints)
 	}
-	if updated == 0 { // 先に別の操作が版を進めた
+	if updated == 0 { // 先に別の操作が version を進めた
 		return ErrLoanVersionConflict
 	}
 	return nil

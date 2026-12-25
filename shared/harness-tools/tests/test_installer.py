@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""導入失敗や要求と違う版を成功と判定しないことを確かめる。"""
+"""導入失敗や要求と違う version を成功と判定しないことを確かめる。"""
 import json
 import os
 from pathlib import Path
@@ -86,7 +86,7 @@ class InstallerTests(unittest.TestCase):
             with self.subTest(fault=fault):
                 result = self.install("--plugin", "one", fault=fault)
                 self.assertEqual(result.returncode, 1)
-                self.assertEqual(result.stderr.count("要求した版は 1.2.3"), 2)
+                self.assertEqual(result.stderr.count("要求した version は 1.2.3"), 2)
                 self.assertNotIn("を確認", result.stdout)
 
     def test_unreadable_initial_state_does_not_change_registry(self):
@@ -101,7 +101,7 @@ class InstallerTests(unittest.TestCase):
         self.write_catalogs(remote, version="9.9.9")
         result = self.install("--plugin", "one", local=False, marketplace=remote)
         self.assertEqual(result.returncode, 1)
-        self.assertEqual(result.stderr.count("指定した版が無い"), 2)
+        self.assertEqual(result.stderr.count("指定した version が無い"), 2)
         self.assertEqual(self.installed("claude"), [])
         self.assertEqual(self.installed("codex"), [])
 

@@ -1,5 +1,5 @@
 // 同じ枠への同時予約。空きの読み取りと書き込みを別の一歩に分ける。
-// 版を照合しない step では atMostOneHolder が破れ、照合する stepSafe では破れない。
+// version を照合しない step では atMostOneHolder が破れ、照合する stepSafe では破れない。
 //   quint run slot.qnt --invariant=atMostOneHolder                      （違反を見つける）
 //   quint run slot.qnt --step=stepSafe --invariant=atMostOneHolder      （この標本では違反なし）
 //   quint run slot.qnt --step=stepSafe --observation=someoneHolds       （確定まで届く）
@@ -8,9 +8,9 @@ module slot {
   type Client = str
   pure val CLIENTS: Set[Client] = Set("A", "B")
 
-  var version: int                 // 枠の版。書き込むたびに進む
+  var version: int                 // 枠の version。書き込むたびに進む
   var holders: Set[Client]         // 枠を確定した利用者
-  var seen: Client -> int          // 利用者が読んだ版（-1 は未読）
+  var seen: Client -> int          // 利用者が読んだ version（-1 は未読）
   var seenFree: Client -> bool     // 利用者が読んだ時点で空いていたか
 
   action init = all {
@@ -29,7 +29,7 @@ module slot {
     holders' = holders,
   }
 
-  // 二歩目：読んだ結果で書く。checkVersion が false なら版を照合しない
+  // 二歩目：読んだ結果で書く。checkVersion が false なら version を照合しない
   action write(c: Client, checkVersion: bool): bool = all {
     seen.get(c) >= 0,
     seenFree.get(c),
@@ -49,15 +49,15 @@ module slot {
     nondet c = CLIENTS.oneOf()
     any { read(c), write(c, checkVersion), stutter }
   }
-  action step = stepWith(false)        // 版を照合しない実装
-  action stepSafe = stepWith(true)     // 版を照合する実装
+  action step = stepWith(false)        // version を照合しない実装
+  action stepSafe = stepWith(true)     // version を照合する実装
 
   // 満たす結果：一つの枠を確定するのは一人まで
   val atMostOneHolder = holders.size() <= 1
   // 空振りの確認：確定まで実際に届く
   val someoneHolds = holders.size() >= 1
 
-  // 二人が空きを読んだ後、先に書いた一人だけが確定し、後の一人の書き込みは版の照合で拒まれる
+  // 二人が空きを読んだ後、先に書いた一人だけが確定し、後の一人の書き込みは version の照合で拒まれる
   run bothReadThenWriteTest =
     init.then(read("A")).then(read("B")).then(write("A", true)).then(write("B", true).fail())
 }

@@ -4,7 +4,7 @@ Claude Code と Codex で使うハーネスの plugin を、一つのリポジ�
 
 ## 導入と更新
 
-リポジトリ直下の `install-plugins.sh` は、両 marketplace にある宣言から導入する plugin と版を読む。`--local` で現在の checkout を配布元にする。GitHub を配布元にする場合は、`naaaa0nn/harness-pluginsv2` の公開と対象版の反映が前提になる。
+リポジトリ直下の `install-plugins.sh` は、両 marketplace にある宣言から導入する plugin と version を読む。`--local` で現在の checkout を配布元にする。GitHub を配布元にする場合は、`naaaa0nn/harness-pluginsv2` の公開と対象の version の反映が前提になる。
 
 リポジトリ内で次のコマンドを実行する。`--plugin` を省略すると全件、`--runtime` を省略すると両 runtime が対象になる。
 
@@ -14,13 +14,13 @@ bash "$repo/install-plugins.sh" --local --plugin grill
 bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 
-Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使う。導入処理は有効な版と配布元を照合する。Claude Code の対話セッションに反映するときは再起動する。
+Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使う。導入処理は有効な version と配布元を照合する。Claude Code の対話セッションに反映するときは再起動する。
 
 ## 開発
 
 plugin の配布物は、関心に対応する分類の `plugins/<分類>/<plugin名>/` に置く。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
-検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah 版 `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存が揃ったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
+検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存が揃ったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
@@ -32,7 +32,7 @@ git -C "$repo" diff --check
 
 ## リリースの手順
 
-対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) し、配布に必要な条件の根拠を確認する。そのうえで `release.py` に plugin 名と新しい版を渡す。`--apply` を付けると、その plugin の版だけを両 marketplace と両 manifest で更新する。
+対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) し、配布に必要な条件の根拠を確認する。そのうえで `release.py` に plugin 名と新しい version を渡す。`--apply` を付けると、その plugin の version だけを両 marketplace と両 manifest で更新する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
@@ -42,7 +42,7 @@ bash "$repo/scripts/validate.sh"
 git -C "$repo" diff --check
 ```
 
-対象の plugin を両 runtime に導入し、版と配布元を照合する。GitHub から導入する場合は、公開済みの版と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
+対象の plugin を両 runtime に導入し、version と配布元を照合する。GitHub から導入する場合は、公開済みの version と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
 
 ## plugin の関係
 
@@ -90,7 +90,7 @@ flowchart TD
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面、返す結果"]
     F["react-convention<br/>表示と操作"]
-    E["verification<br/>観測の設計、仕様と対象版、検査の効き目"]
+    E["verification<br/>観測の設計、仕様と対象の version、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|なぜやるのかの問い| W
@@ -128,7 +128,7 @@ flowchart TD
 | [`business-core`](plugins/business/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/experience/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
 | [`software-architecture`](plugins/structure/software-architecture/README.md) | どこまで許すかの水準を決め、どの単位に分けて何をどう渡すか、どの単位がどの水準を何で負うかを決める |
-| [`verification`](plugins/structure/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象版を約束に照らして判定する |
+| [`verification`](plugins/structure/verification/README.md) | 違反をどこで観測するかを設計し、仕様・形式モデル・対象の version を約束に照らして判定する |
 | [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウドの中で、水準に適合する構成、障害時の振る舞い、費用見込みを決める |
 | [`security-design`](plugins/security/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`development-convention`](plugins/implementation/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |

@@ -34,7 +34,7 @@
 | `room_code` | text | 不可 |  | 会議室 |
 | `use_on` | date | 不可 |  | 業務が与えた値。利用日 |
 | `status` | text | 不可 |  | いまの状態 |
-| `current_version` | bigint | 不可 |  | 反映済みの最後のバージョン |
+| `current_version` | bigint | 不可 |  | 反映済みの最後の version |
 
 ### `reservation_base_events`（予約に起きたこと）
 

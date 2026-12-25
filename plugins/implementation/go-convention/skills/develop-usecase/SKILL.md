@@ -22,7 +22,7 @@ description: usecase 層の一つの単位（command、単純なパターンの�
 var borrowTxOptions = tx.Options{Isolation: tx.Serializable, RetryOn: tx.SerializationFailure, MaxRetries: 3}
 ```
 
-複数の集約を同時に成立させる場合は、必要な事実を一つの `Run` で取得し、責務設計で usecase が担う照合と各集約のコマンドを呼び、保存をまとめて確定する。判断に使った事実は、採用済みの版照合やロックなどで確定まで守る。usecase 同士を呼び合わせて確定の境界を分けない。
+複数の集約を同時に成立させる場合は、必要な事実を一つの `Run` で取得し、責務設計で usecase が担う照合と各集約のコマンドを呼び、保存をまとめて確定する。判断に使った事実は、採用済みの version 照合やロックなどで確定まで守る。usecase 同士を呼び合わせて確定の境界を分けない。
 
 ## 手順の形（単純なパターン）
 

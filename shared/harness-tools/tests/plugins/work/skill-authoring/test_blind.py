@@ -27,7 +27,7 @@ class BlindTest(unittest.TestCase):
         self.source.mkdir()
         (self.source / "none-1.md").write_text("対象なしの答え", encoding="utf-8")
         (self.source / "new-1").mkdir()
-        (self.source / "new-1" / "report.md").write_text("直した版の答え", encoding="utf-8")
+        (self.source / "new-1" / "report.md").write_text("直した version の答え", encoding="utf-8")
 
     def run_blind(self, target: Path, mapping: Path) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -43,7 +43,7 @@ class BlindTest(unittest.TestCase):
         self.assertEqual(sorted(names.values()), ["new-1", "none-1.md"])
         for label, name in names.items():
             if name == "new-1":
-                self.assertEqual((target / label / "report.md").read_text(encoding="utf-8"), "直した版の答え")
+                self.assertEqual((target / label / "report.md").read_text(encoding="utf-8"), "直した version の答え")
             else:
                 self.assertEqual((target / f"{label}.md").read_text(encoding="utf-8"), "対象なしの答え")
         shown = " ".join(str(path.relative_to(target)) for path in target.rglob("*"))

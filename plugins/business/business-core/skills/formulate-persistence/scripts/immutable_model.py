@@ -65,7 +65,7 @@
   BDD の中の第4レベルの見出し、front matter や %% の指示を前に置いた ER 図、accTitle・accDescr・direction・classDef・class・style の行、
   山括弧で囲んだリンク先、パーセント符号化したリンク先、保存表現の記録期間履歴は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
-  status と current_version が必要か、持つなら本当に状態とバージョンを表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
+  status と current_version が必要か、持つなら本当に状態と version を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
   型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、ER 図以外の図の中身、資料間の意味の整合。
 """
@@ -464,7 +464,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         is_business_base = row["性質"] == "業務" and name.endswith("_base_events")
         if is_business_base:
             if "version" not in column_names:
-                problems.append(Problem(f"{prefix}.version", "基底イベントに適用後のバージョン version が無い", "基底イベントに、そのイベントを適用した後のバージョンを version として置く"))
+                problems.append(Problem(f"{prefix}.version", "基底イベントに適用後の version を表す列が無い", "基底イベントに、そのイベントを適用した後の version を列 `version` として置く"))
             resources = sorted(r for r in related.get(name, set()) if r in classification and classification[r]["保存表現"] != "イベント列" and classification.get(r, {}).get("性質") == "業務")
             if not resources:
                 problems.append(Problem(f"{prefix}.resource", "基底イベントが関係の行でイベント列以外で保存する業務のテーブルと結ばれていない", "関係の表に、関係元をリソース、関係先を <対象>_base_events とする行を置く"))
