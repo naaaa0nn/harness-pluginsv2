@@ -22,6 +22,16 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 同じ判断を複数の入口で使う場合は `internal/<名前>/` に置き、`metadata.harness.internalPlugins` に名前とパスを宣言する。内部 skill と公開入口は、それぞれの `SKILL.md` にディレクトリ名と同じ `name` と、入口の役割を示す `description` を持つ。hook を担う内部部品は、両 manifest と実在する hook 定義を持つ。配布物の symlink は使わない。
 
+## 流れをまたぐ判断は、持ち主を一つ置いて複製する
+
+複数の流れが同じ判断を使うことがある。配布物は導入先で版ごとのディレクトリに置かれるため、ほかの配布物を相対パスで指すと相手の版を焼き付けることになり、相手が版を上げても古い版を読み続ける。壊れずに古くなるので、参照では解けない。
+
+持ち主を `shared/common/<名前>/` に一つ置き、使う配布物が `metadata.harness.sharedInternal` に名前を並べる。名前は `internalPlugins` にも持ち、`internal/<名前>/` へ複製してリポジトリに commit する。runtime は配布元の commit からディレクトリをそのまま取るため、導入時の生成では間に合わない。
+
+複製は `shared/harness-tools/tools/sync-common.py` が作る。人が直すのは持ち主だけで、複製側を直すと [検査入口](../../scripts/validate.sh) が持ち主との不一致で落ちる。持ち主を直したら、複製を持つすべての配布物の版を上げる。
+
+内部 skill の `examples/` と `references/` は、同じ package の公開入口から直接指してよい。作例が互いを引用し合う場合は、作例の集まりごと内部 skill に置く。入口ごとに分けると、分割したときに引用が切れるからである。
+
 ## 配布元を離れても資料と実行先に届くようにする
 
 仕事で使うファイルは skill 自身のディレクトリか、同じ package の共有領域から読めるようにする。公開入口から同じ package の内部判断を使う場合は、内部入口へのローカルリンクを明示する。同梱された見本間の参照も同じ配布範囲に置く。

@@ -237,6 +237,7 @@ class PackageContractTests(unittest.TestCase):
         self.validate()
 
     def bdd_writer(self):
+        """見本を内部 skill に置く配布物。見本の到達性は公開入口から確かめる。"""
         name = "bdd-discovery-and-formulation"
         package = f"plugins/structure/{name}"
         skill = f"{package}/skills/write-test"
@@ -247,7 +248,8 @@ class PackageContractTests(unittest.TestCase):
                 "name": name,
                 "version": "1.0.0",
                 "skills": ["./skills/write-test"],
-                "metadata": {"harness": {"marketplace": "fixture"}},
+                "metadata": {"harness": {"marketplace": "fixture",
+                                         "internalPlugins": {"knowledge": "./internal/knowledge"}}},
                 "interface": {"capabilities": ["Skills"]},
             }
             self.write_json(f"{package}/.{runtime}-plugin/plugin.json", manifest)
@@ -256,29 +258,31 @@ class PackageContractTests(unittest.TestCase):
             self.edit_json(catalog, lambda data: data["plugins"].append({
                 "name": name, "version": "1.0.0", "source": source,
             }))
+        self.write(f"{package}/internal/knowledge/SKILL.md",
+                   "---\nname: knowledge\ndescription: 共通の判断\n---\n")
         self.entry = f"{skill}/SKILL.md"
         self.write(self.entry, "---\nname: write-test\ndescription: Skill\n---\n")
-        return skill
+        return f"{package}/internal/knowledge/examples/write-test"
 
     def test_bdd_writer_reaches_example_inputs_and_images(self):
         skill = self.bdd_writer()
-        self.write(f"{skill}/assets/examples/complete.md",
+        self.write(f"{skill}/complete.md",
                    "[根拠](agreement.md)\n![図][image]\n\n[image]: .assets/diagram.svg\n")
-        self.write(f"{skill}/assets/examples/agreement.md", "# 根拠\n")
-        self.write(f"{skill}/assets/examples/.assets/diagram.svg", "<svg/>\n")
-        self.append("## 完成した資料\n\n[参照資料][sample]\n\n[sample]: assets/examples/complete.md\n")
+        self.write(f"{skill}/agreement.md", "# 根拠\n")
+        self.write(f"{skill}/.assets/diagram.svg", "<svg/>\n")
+        self.append("## 完成した資料\n\n[参照資料][sample]\n\n[sample]: ../../internal/knowledge/examples/write-test/complete.md\n")
         self.validate()
-        self.write(f"{skill}/assets/examples/.assets/unlinked.svg", "<svg/>\n")
+        self.write(f"{skill}/.assets/unlinked.svg", "<svg/>\n")
         self.validate("から辿れる参照が無い")
 
     def test_bdd_writer_rejects_example_without_readable_link(self):
         skill = self.bdd_writer()
-        self.write(f"{skill}/assets/examples/orphan.md", "# 見本\n")
+        self.write(f"{skill}/orphan.md", "# 見本\n")
         self.append(
-            "[ディレクトリ](assets/examples/)\n"
-            "<!-- [見本](assets/examples/orphan.md) -->\n"
-            "```markdown\n[見本](assets/examples/orphan.md)\n```\n"
-            "\n[example]: assets/examples/orphan.md\n"
+            "[ディレクトリ](../../internal/knowledge/examples/write-test/)\n"
+            "<!-- [見本](../../internal/knowledge/examples/write-test/orphan.md) -->\n"
+            "```markdown\n[見本](../../internal/knowledge/examples/write-test/orphan.md)\n```\n"
+            "\n[example]: ../../internal/knowledge/examples/write-test/orphan.md\n"
         )
         self.validate("から辿れる参照が無い")
 

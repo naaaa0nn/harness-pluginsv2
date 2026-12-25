@@ -15,20 +15,46 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "18.0.0"
+      "version": "19.0.0"
     },
     {
-      "name": "cloud-architecture",
+      "name": "business-core",
       "source": {
         "source": "local",
-        "path": "./plugins/platform/cloud-architecture"
+        "path": "./plugins/business/business-core"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "1.0.0"
+    },
+    {
+      "name": "service-objectives",
+      "source": {
+        "source": "local",
+        "path": "./plugins/business/service-objectives"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "2.1.0"
+      "version": "1.0.0"
+    },
+    {
+      "name": "screen-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/experience/screen-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "3.0.0"
     },
     {
       "name": "development-convention",
@@ -58,32 +84,6 @@
       "version": "8.0.0"
     },
     {
-      "name": "grill",
-      "source": {
-        "source": "local",
-        "path": "./plugins/work/grill"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity",
-      "version": "6.0.0"
-    },
-    {
-      "name": "product-planning",
-      "source": {
-        "source": "local",
-        "path": "./plugins/product/product-planning"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Productivity",
-      "version": "7.1.1"
-    },
-    {
       "name": "react-convention",
       "source": {
         "source": "local",
@@ -97,17 +97,30 @@
       "version": "4.0.0"
     },
     {
-      "name": "screen-design",
+      "name": "cloud-architecture",
       "source": {
         "source": "local",
-        "path": "./plugins/experience/screen-design"
+        "path": "./plugins/platform/cloud-architecture"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "2.1.0"
+    },
+    {
+      "name": "product-planning",
+      "source": {
+        "source": "local",
+        "path": "./plugins/product/product-planning"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "3.0.0"
+      "version": "7.1.1"
     },
     {
       "name": "security-design",
@@ -124,17 +137,31 @@
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する"
     },
     {
-      "name": "service-objectives",
+      "name": "verification",
       "source": {
         "source": "local",
-        "path": "./plugins/business/service-objectives"
+        "path": "./plugins/structure/verification"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "1.0.0"
+      "version": "3.0.0",
+      "description": "守る結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す"
+    },
+    {
+      "name": "grill",
+      "source": {
+        "source": "local",
+        "path": "./plugins/work/grill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "6.0.0"
     },
     {
       "name": "skill-authoring",
@@ -148,20 +175,6 @@
       },
       "category": "Developer Tools",
       "version": "3.1.1"
-    },
-    {
-      "name": "verification",
-      "source": {
-        "source": "local",
-        "path": "./plugins/structure/verification"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools",
-      "version": "2.0.0",
-      "description": "守る結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す"
     },
     {
       "name": "write-doc",

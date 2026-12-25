@@ -136,6 +136,17 @@ def validate_package(
     if subdirectories(package / "internal") != set(internal):
         fail(f"{name} の internal/ 直下が internalPlugins と一致しない: {sorted(subdirectories(package / 'internal') ^ set(internal))}")
 
+    shared_internal = harness.get("sharedInternal", [])
+    if not isinstance(shared_internal, list) or not all(isinstance(v, str) for v in shared_internal):
+        fail(f"{name} の sharedInternal は名前の list でなければならない")
+    if len(set(shared_internal)) != len(shared_internal):
+        fail(f"{name} の sharedInternal に重複がある")
+    for shared_name in shared_internal:
+        if shared_name not in internal:
+            fail(f"sharedInternal.{shared_name} が internalPlugins に無い: {package}")
+        if not (repository / "shared" / "common" / shared_name).is_dir():
+            fail(f"sharedInternal.{shared_name} の持ち主が shared/common/ に無い: {package}")
+
     allowed = {package / "skills" / e / "SKILL.md" for e in public} | {package / "internal" / i / "SKILL.md" for i in internal}
     for path in package.rglob("SKILL.md"):
         if path not in allowed:
@@ -143,10 +154,15 @@ def validate_package(
     for path in list(package.rglob(".codex-plugin")) + list(package.rglob(".claude-plugin")):
         if path.parent != package and path.parent not in sidecars:
             fail(f".claude-plugin / .codex-plugin は package 直下と hook の部品の直下にだけ置く: {path}")
-    example_entries = {
-        package / "skills" / entry / "SKILL.md" for entry in public
-        if name == "bdd-discovery-and-formulation" and entry.startswith("write-")
-    }
+    example_entries = {}
+    for internal_name in internal:
+        for examples in sorted((package / "internal" / internal_name / "examples").glob("*")):
+            if not examples.is_dir():
+                continue
+            # 共有する内部 skill は、この配布物が持たない入口の見本も運ぶ。
+            # 作例どうしが引用し合うので、持ち主の配布物が到達性を確かめる。
+            if examples.name in public:
+                example_entries[package / "skills" / examples.name / "SKILL.md"] = examples
     validate_payload(
         package, {entry: package / location / "SKILL.md" for entry, location in internal.items()}, example_entries,
     )
@@ -221,8 +237,10 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
         return
     if source_parts[:2] == target_parts[:2]:
         return
-    # 同じ package の内部入口と、配布見本どうしの明示的な参照。
+    # 同じ package の内部入口と、内部 skill が持つ配布見本への参照。
     if target_parts[0] == "internal" and target_parts[2:] == ("SKILL.md",):
+        return
+    if target_parts[0] == "internal" and target_parts[2:3] in {("examples",), ("references",)}:
         return
     if source_parts[2:4] == target_parts[2:4] == ("assets", "examples"):
         return
@@ -399,7 +417,7 @@ def validate_markdown(
 
 
 def validate_example_links(
-    entry: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
+    entry: Path, examples: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
 ) -> None:
     visited = set()
     embedded = set()
@@ -414,13 +432,13 @@ def validate_example_links(
             pending.extend(links - visited)
             embedded.update(images)
 
-    for example in sorted((entry.parent / "assets/examples").rglob("*")):
+    for example in sorted(examples.rglob("*")):
         if example.is_file() and example not in visited:
             if example.suffix == ".md" or example not in embedded:
                 fail(f"見本に {entry} から辿れる参照が無い: {example}")
 
 
-def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: set[Path]) -> None:
+def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: dict[Path, Path]) -> None:
     markdown_links = {}
     for path in sorted(package.rglob("*")):
         if not path.is_file():
@@ -433,8 +451,8 @@ def validate_payload(package: Path, internal_entries: dict[str, Path], example_e
             result = subprocess.run(["bash", "-n", str(path)], text=True, capture_output=True)
             if result.returncode:
                 fail(f"shell の構文が不正: {result.stderr.strip()}")
-    for entry in sorted(example_entries):
-        validate_example_links(entry, markdown_links)
+    for entry, examples in sorted(example_entries.items()):
+        validate_example_links(entry, examples, markdown_links)
 
 
 def reject_manifests(directory: Path) -> None:

@@ -1,0 +1,34 @@
+{
+  "name": "business-core",
+  "version": "1.0.0",
+  "description": "業務を決める人の答え、起きた一件、規則と契約に照らして、何が正しいかの定義を確定させる。すでにある答えを見つけ、少数の原則で導き、業務知識と永続化の資料にし、仕様の照合と形式モデルで反例を探す",
+  "skills": [
+    "./skills/discover",
+    "./skills/decide",
+    "./skills/write-business-knowledge",
+    "./skills/write-persistence",
+    "./skills/verify-spec",
+    "./skills/verify-with-model"
+  ],
+  "interface": {
+    "displayName": "業務コア",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "knowledge": "./internal/knowledge",
+        "evidence-conditions": "./internal/evidence-conditions",
+        "detection-power": "./internal/detection-power"
+      },
+      "sharedInternal": [
+        "knowledge",
+        "evidence-conditions",
+        "detection-power"
+      ]
+    }
+  }
+}

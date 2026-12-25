@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 
 
-PACKAGE = Path(__file__).resolve().parents[6] / "plugins/business/bdd-discovery-and-formulation"
-COMMAND = PACKAGE / "internal/knowledge/scripts/bdd_ids.py"
+KNOWLEDGE = Path(__file__).resolve().parents[6] / "shared/common/knowledge"
+COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 
 
 def run(*args):
@@ -54,7 +54,7 @@ class BddIdsTest(unittest.TestCase):
         self.assertNotIn("名乗", result.stdout)
 
     def test_bundled_examples_have_unique_ids(self):
-        result = run(*sorted((PACKAGE / "skills").glob("*/assets/examples")))
+        result = run(*sorted(d for d in (KNOWLEDGE / "examples").glob("*") if d.is_dir()))
         self.assertIn("重複 0 / 宣言の重なり 0 / 形が違う見出し 0", result.stdout, result.stderr)
 
     def test_missing_input(self):

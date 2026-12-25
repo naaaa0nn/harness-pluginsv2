@@ -8,6 +8,7 @@ export PYTHONDONTWRITEBYTECODE=1
 
 python3 "$TOOLS/validate-plugin-repository.py" "$ROOT"
 python3 "$TOOLS/check-workflow-actions.py" "$ROOT"
+python3 "$TOOLS/sync-common.py" "$ROOT" --check
 
 shopt -s nullglob
 for test in "$TESTS"/test* "$TESTS"/plugins/*/*/test*; do

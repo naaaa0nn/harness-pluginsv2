@@ -1,11 +1,9 @@
 {
   "name": "verification",
-  "version": "2.0.0",
-  "description": "守る結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
+  "version": "3.0.0",
+  "description": "守る結果の違反をどこで観測するかを設計し、対象版の振る舞いを合意した約束に照らして、約束ごとの証拠とその限界、受入の判定を示す",
   "skills": [
     "./skills/design-verification",
-    "./skills/verify-spec",
-    "./skills/verify-with-model",
     "./skills/verify-implementation"
   ],
   "interface": {
@@ -21,7 +19,11 @@
         "evidence-conditions": "./internal/evidence-conditions",
         "detection-power": "./internal/detection-power",
         "observation-placement": "./internal/observation-placement"
-      }
+      },
+      "sharedInternal": [
+        "evidence-conditions",
+        "detection-power"
+      ]
     }
   }
 }

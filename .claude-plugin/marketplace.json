@@ -9,13 +9,24 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/business/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・クエリの確定した答えを資料と具体例にする",
-      "version": "18.0.0"
+      "version": "19.0.0"
     },
     {
-      "name": "cloud-architecture",
-      "source": "./plugins/platform/cloud-architecture",
-      "description": "指定されたクラウドの中で、要件と守る水準に適合する構成を根拠付きで決め、構成図、障害時の振る舞い、費用見込みと選定理由を残す",
-      "version": "2.1.0"
+      "name": "business-core",
+      "source": "./plugins/business/business-core",
+      "version": "1.0.0"
+    },
+    {
+      "name": "service-objectives",
+      "source": "./plugins/business/service-objectives",
+      "description": "守る業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
+      "version": "1.0.0"
+    },
+    {
+      "name": "screen-design",
+      "source": "./plugins/experience/screen-design",
+      "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
+      "version": "3.0.0"
     },
     {
       "name": "development-convention",
@@ -30,10 +41,16 @@
       "version": "8.0.0"
     },
     {
-      "name": "grill",
-      "source": "./plugins/work/grill",
-      "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
-      "version": "6.0.0"
+      "name": "react-convention",
+      "source": "./plugins/implementation/react-convention",
+      "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
+      "version": "4.0.0"
+    },
+    {
+      "name": "cloud-architecture",
+      "source": "./plugins/platform/cloud-architecture",
+      "description": "指定されたクラウドの中で、要件と守る水準に適合する構成を根拠付きで決め、構成図、障害時の振る舞い、費用見込みと選定理由を残す",
+      "version": "2.1.0"
     },
     {
       "name": "product-planning",
@@ -42,40 +59,28 @@
       "version": "7.1.1"
     },
     {
-      "name": "react-convention",
-      "source": "./plugins/implementation/react-convention",
-      "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
-      "version": "4.0.0"
-    },
-    {
-      "name": "screen-design",
-      "source": "./plugins/experience/screen-design",
-      "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
-      "version": "3.0.0"
-    },
-    {
       "name": "security-design",
       "source": "./plugins/security/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
       "version": "6.0.0"
     },
     {
-      "name": "service-objectives",
-      "source": "./plugins/business/service-objectives",
-      "description": "守る業務の結果と対象範囲、品質を守る条件と測れる水準を、別々の入口で一資料ずつ決める",
-      "version": "1.0.0"
+      "name": "verification",
+      "source": "./plugins/structure/verification",
+      "description": "守る結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
+      "version": "3.0.0"
+    },
+    {
+      "name": "grill",
+      "source": "./plugins/work/grill",
+      "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
+      "version": "6.0.0"
     },
     {
       "name": "skill-authoring",
       "source": "./plugins/work/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
       "version": "3.1.1"
-    },
-    {
-      "name": "verification",
-      "source": "./plugins/structure/verification",
-      "description": "守る結果の違反をどこで観測するかを設計し、仕様・形式モデル・対象版の振る舞いを合意した約束に照らして、どの決まりとどの一件が食い違うか、約束ごとの証拠とその限界を示す",
-      "version": "2.0.0"
     },
     {
       "name": "write-doc",

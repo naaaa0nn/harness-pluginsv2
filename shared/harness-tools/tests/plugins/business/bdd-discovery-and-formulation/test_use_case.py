@@ -9,6 +9,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[6] / "plugins/business/bdd-discovery-and-formulation"
 SKILL = PACKAGE / "skills/write-use-case"
+EXAMPLES = PACKAGE / "internal/knowledge/examples/write-use-case"
 CHECKER = SKILL / "scripts/use_case.py"
 
 
@@ -35,7 +36,7 @@ def check(path):
 
 class UseCaseTest(unittest.TestCase):
     def test_all_bundled_examples(self):
-        examples = sorted((SKILL / "assets/examples").rglob("*.md"))
+        examples = sorted(EXAMPLES.rglob("*.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):

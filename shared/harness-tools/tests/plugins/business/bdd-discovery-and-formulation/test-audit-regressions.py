@@ -10,11 +10,12 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PLUGIN = HERE.parents[5] / "plugins" / "business" / "bdd-discovery-and-formulation"
+ROOT = HERE.parents[5]
+EXAMPLES = ROOT / "shared" / "common" / "knowledge" / "examples"
 SCRIPTS = {
-    "BK": ("write-business-knowledge", "business_knowledge.py"),
-    "CDM": ("write-persistence", "immutable_model.py"),
-    "QDM": ("write-query-model", "query_model.py"),
+    "BK": ("business-core", "write-business-knowledge", "business_knowledge.py"),
+    "CDM": ("business-core", "write-persistence", "immutable_model.py"),
+    "QDM": ("bdd-discovery-and-formulation", "write-query-model", "query_model.py"),
 }
 
 
@@ -30,9 +31,10 @@ class AuditRegressions(unittest.TestCase):
         self.delivery = self.root / "fixtures/command-data-model/technical-only.md"
 
     def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
-        skill, script = SCRIPTS[kind]
+        package, skill, script = SCRIPTS[kind]
         result = subprocess.run(
-            [sys.executable, PLUGIN / "skills" / skill / "scripts" / script, mode, *paths],
+            [sys.executable, ROOT / "plugins" / "business" / package / "skills" / skill / "scripts" / script,
+             mode, *paths],
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, status, result.stdout + result.stderr)
@@ -54,8 +56,8 @@ class AuditRegressions(unittest.TestCase):
 
     def test_bundled_examples_pass(self):
         for kind in ("CDM", "QDM"):
-            skill, _ = SCRIPTS[kind]
-            examples = sorted((PLUGIN / "skills" / skill / "assets/examples").rglob("*.md"))
+            _, skill, _ = SCRIPTS[kind]
+            examples = sorted((EXAMPLES / skill).rglob("*.md"))
             self.assertTrue(examples, skill)
             for example in examples:
                 with self.subTest(example=example):

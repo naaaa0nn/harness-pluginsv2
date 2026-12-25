@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 SKILL = ROOT / "plugins/business/bdd-discovery-and-formulation/skills/write-business-collaboration"
+EXAMPLES = ROOT / "plugins/business/bdd-discovery-and-formulation/internal/knowledge/examples/write-business-collaboration"
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """業務領域ID: `ROOM-RESERVATION`
 
@@ -31,7 +32,7 @@ def check(path):
 
 class BusinessCollaborationTest(unittest.TestCase):
     def test_all_bundled_examples(self):
-        examples = sorted((SKILL / "assets/examples").rglob("*.md"))
+        examples = sorted(EXAMPLES.rglob("*.md"))
         self.assertTrue(examples, "同梱見本が見つからない")
         for example in examples:
             with self.subTest(example=example):
