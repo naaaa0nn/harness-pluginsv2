@@ -20,7 +20,7 @@
     {
       "name": "development-convention",
       "source": "./plugins/development-convention",
-      "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
+      "description": "責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
       "version": "10.0.0"
     },
     {

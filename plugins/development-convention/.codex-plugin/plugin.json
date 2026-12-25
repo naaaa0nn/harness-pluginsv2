@@ -1,20 +1,23 @@
 {
   "name": "development-convention",
   "version": "10.0.0",
-  "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
+  "description": "責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/apply-layer-convention",
+    "./skills/define-api-schema",
+    "./skills/define-db-schema",
     "./skills/develop-inside-out",
     "./skills/fix-root-cause",
+    "./skills/playbook",
     "./skills/write-readable-code"
   ],
   "interface": {
     "displayName": "Development Convention",
-    "shortDescription": "言語非依存の層の規約・開発プロセス・YAGNI・名前とコメント・根本原因修正・資料が決めていない答えの列挙",
-    "longDescription": "ドメイン・集約リポジトリ・ユースケース・外部境界の論理責務と依存方向、CommandとQueryの分離、複数集約をまたぐ整合性の置き場、BDD 資料のテストをゲートにして内側から外へ進める ATDD の開発プロセス、資料に無いものを作らない YAGNI、名前を業務の言葉で付けコメントを自分の責務だけで書きテストのために実装を曲げない規律、不具合の症状を業務の資料と突き合わせて再現テストを赤にし全呼び出し経路が経由する最も内側の一か所を最小の変更で直す根本原因修正を適用する。",
+    "shortDescription": "言語非依存の層の規約・API と DB のスキーマ・開発プロセス・YAGNI・名前とコメント・根本原因修正・資料が決めていない答えの列挙",
+    "longDescription": "ドメイン・集約リポジトリ・ユースケース・外部境界の論理責務と依存方向、CommandとQueryの分離、複数集約をまたぐ整合性の置き場、呼び手に照らす API のスキーマ、既存の行に照らす DB のスキーマと移行、BDD 資料のテストをゲートにして内側から外へ進める ATDD の開発プロセス、資料に無いものを作らない YAGNI、名前を業務の言葉で付けコメントを自分の責務だけで書きテストのために実装を曲げない規律、不具合の症状を業務の資料と突き合わせて再現テストを赤にし全呼び出し経路が経由する最も内側の一か所を最小の変更で直す根本原因修正を適用する。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
