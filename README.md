@@ -85,12 +85,11 @@ flowchart TD
     end
     D["domain-modeling<br/>責務と整合性の境界"]
     DB["rdb-design<br/>制約・インデックス・トランザクション"]
-    V["test-design<br/>観測の持ち場とシナリオ"]
     I["development-convention<br/>実装の進め方と層の判断"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["screen-design<br/>画面の骨組みと動線"]
     F["react-convention<br/>表示と操作"]
-    E["verification<br/>仕様と対象版、検査の効き目"]
+    E["verification<br/>観測の設計、仕様と対象版、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|確かめたい問い| X
@@ -102,22 +101,21 @@ flowchart TD
     R -.->|利用者が渡す要求資料| BDD
     B -->|業務知識と BDD| D
     L -->|保存の保証と読み取り要求| DB
-    B -->|業務の例と利用者が見る結果| V
+    B -->|業務の例と利用者が見る結果| E
     B -->|業務知識・利用者の場面| S
     S -->|画面の骨組みと動線| F
-    S -->|利用者が見る区画と操作| V
+    S -->|利用者が見る区画と操作| E
     D -->|ドメインモデル| G
     L -->|永続化・クエリ| G
     DB -->|物理設計| G
-    V -->|受入条件と観測する場面| I
+    E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
-    V -->|合意した API 契約を写したシナリオ| G
-    V -->|利用者が見る結果のシナリオ| F
+    E -->|合意した API 契約を写したシナリオ| G
+    E -->|利用者が見る結果のシナリオ| F
     B -->|合意した決まりと業務例| E
     L -->|仕様と保存の保証| E
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
-    V -->|検証方針と期待結果| E
     E -->|決まりと食い違う一件と根拠| BDD
     CA -->|満たせない性質と、その根拠| R
     B -->|許さない損失の識別子と一文| SE
@@ -138,9 +136,8 @@ flowchart TD
 | [`domain-modeling`](plugins/structure/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
 | [`rdb-design`](plugins/implementation/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・クエリの契約。あれば `domain-modeling` の設計、`cloud-architecture` の構成 |
 | [`security-design`](plugins/security/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、入口の保護 `protect-entry-points`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
-| [`test-design`](plugins/structure/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
-| [`verification`](plugins/structure/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、対象版と実行条件 |
-| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存とクエリの設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design`、`development-convention` |
+| [`verification`](plugins/structure/verification/README.md) | 観測の設計 `design-verification`、仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入と検査の効き目 `verify-implementation` | 守る結果と合意した約束・業務例、仕様・設計、公開契約、対象版の検査と記録 | 観測の持ち場と実行時点、シナリオと探索計画、決まりと食い違う一件・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、設計資料、対象版と実行条件 |
+| [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存とクエリの設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`verification`、`development-convention` |
 | [`react-convention`](plugins/implementation/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
 | [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新 `author-skill`、題材での効き目の比較 `evaluate-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | 採用した棚卸しの提案や現場で判断が分かれた例 |
 | [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 `write-doc` | 素材、読み手とその問い。指定があれば保存先や書式 | 説明資料・PR 本文・報告・返信文などの完成文 | `grill` の決定、案件の既存資料 |
