@@ -18,11 +18,13 @@
       "internalPlugins": {
         "evidence-conditions": "./internal/evidence-conditions",
         "detection-power": "./internal/detection-power",
-        "observation-placement": "./internal/observation-placement"
+        "observation-placement": "./internal/observation-placement",
+        "formal-model": "./internal/formal-model"
       },
       "sharedInternal": [
         "evidence-conditions",
-        "detection-power"
+        "detection-power",
+        "formal-model"
       ]
     }
   }

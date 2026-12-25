@@ -23,12 +23,14 @@
       "internalPlugins": {
         "knowledge": "./internal/knowledge",
         "evidence-conditions": "./internal/evidence-conditions",
-        "detection-power": "./internal/detection-power"
+        "detection-power": "./internal/detection-power",
+        "formal-model": "./internal/formal-model"
       },
       "sharedInternal": [
         "knowledge",
         "evidence-conditions",
-        "detection-power"
+        "detection-power",
+        "formal-model"
       ]
     }
   }

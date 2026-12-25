@@ -28,7 +28,7 @@
 
 `for n` は「n 個以下」、`exactly n` は「ちょうど n 個」である。`exactly` と `util/ordering` は小さな構成を探索から外す。必要な実行列が入る手数を見積もり、同じ範囲でその例を `run` で確かめる。手数に上限を置かない検査を使う場合は実行器の条件を照合する。
 
-順序の付け方、個数の境界、決まりが単独で働くか、変わる事実ごとの check の詳しい落とし穴と、それを見つける command は、範囲や決まりの数で迷ったときに [Alloy のモデルの落とし穴](../../../internal/detection-power/references/alloy-pitfalls.md) を読む。
+順序の付け方、個数の境界、決まりが単独で働くか、変わる事実ごとの check の詳しい落とし穴と、それを見つける command は、範囲や決まりの数で迷ったときに [Alloy のモデルの落とし穴](alloy-pitfalls.md) を読む。
 
 ## command に期待を書き、空振りを command で確かめる
 
@@ -47,7 +47,7 @@
 
 [Alloy の実行方法](alloy-execution.md#cli-で対象の検査を走らせる) を読み、版と実行した command を確かめる。所要時間が課題なら [高速化](speed-up.md) を読む。
 
-小さく動く見本として、予約の一生（同じ枠に確定は一件まで、取消は戻らない）を [reservation.als](../assets/examples/reservation.als) に置く。行いの三つの条件、場面の存在を確かめる run、expect の置き方を読む。
+小さく動く見本は、この判断を使う入口が自分の `assets/examples/` に持つ。見本では、行いの三つの条件、場面の存在を確かめる run、expect の置き方を読む。
 
 ## 止まる基準
 
