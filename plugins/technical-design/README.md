@@ -78,7 +78,7 @@ flowchart LR
     C -.->|"買えない、費用が合わない"| S
 ```
 
-どちらへ戻すかと、次へ進む条件は [`settle-technical-design`](skills/settle-technical-design/SKILL.md) が持ちます。
+どちらへ戻すかと、次へ進む条件は、一周の入口 [`playbook`](skills/playbook/SKILL.md) が持ちます。
 
 ## どこへ連れて行くか
 
@@ -88,11 +88,11 @@ flowchart LR
 
 ## 何を頼めるか
 
-**一周まるごと頼むなら [`settle-technical-design`](skills/settle-technical-design/SKILL.md)** です。水準、分け方、負う単位、構成と費用を決め、買えなければ戻る往復を持ちます。候補の選択で満たす結果が変わるときは、`grill` plugin の対話で持ち主に確かめます。
+**一周まるごと頼むなら [`playbook`](skills/playbook/SKILL.md)** です。水準、分け方、負う単位、構成と費用を決め、買えなければ戻る往復を持ちます。候補の選択で満たす結果が変わるときは、`grill` plugin の対話で持ち主に確かめます。
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
-| [`settle-technical-design`](skills/settle-technical-design/SKILL.md) | 満たす結果、API の約束、いま動いているもの | 一周の進行。調べた今の分かれ方、確定した水準、比べた候補と選んだ理由、どの単位が何を負うか、反例、買えなかった要求、止まっている段 |
+| [`playbook`](skills/playbook/SKILL.md) | 満たす結果、API の約束、いま動いているもの | 一周の進行。調べた今の分かれ方、確定した水準、比べた候補と選んだ理由、どの単位が何を負うか、反例、買えなかった要求、止まっている段 |
 | [`define-non-functional-requirements`](skills/define-non-functional-requirements/SKILL.md) | 対象範囲、満たす業務の結果、利用規模と根拠、合意した制約、保存先 | 識別子の付いた水準と測定条件、衝突したときの優先、買えなかった要求と受け入れた損失、未決 |
 | [`design-software-architecture`](skills/design-software-architecture/SKILL.md) | 満たす結果と根拠、API の約束、水準とその識別子、業務の責任の分かれ方、クラウドと運用の制約 | 単位と責任、知っている向き、一緒に確定できない間と起きうる並び、壊れ方と残るもの、破れた後の備え、どの単位がどの水準を何で負うか、プラットフォームに要求する保証、未決 |
 | [`design-cloud-architecture`](skills/design-cloud-architecture/SKILL.md) | 指定した AWS または Google Cloud、満たす結果と水準、分け方と要求する保証、運用・予算の制約、保存先 | 編集できる構成図、要求する保証ごとの答え、選定理由、障害時の振る舞い、費用見込み、見直し条件を示す構成資料 |
