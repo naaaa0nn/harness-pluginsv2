@@ -35,14 +35,11 @@ class InstallerTests(unittest.TestCase):
         self.write_catalogs(self.repo)
 
     def write_catalogs(self, root, version="1.2.3"):
-        contract = root / ".agents/rules/plugin-categories.json"
-        contract.parent.mkdir(parents=True, exist_ok=True)
-        contract.write_text(json.dumps({"categories": ["structure"]}))
         for path in CATALOGS:
             runtime = "codex" if path.startswith(".agents") else "claude"
             entries = []
             for name in ("one", "two"):
-                source = f"./plugins/structure/{name}"
+                source = f"./plugins/{name}"
                 manifest = root / source / f".{runtime}-plugin/plugin.json"
                 manifest.parent.mkdir(parents=True, exist_ok=True)
                 manifest.write_text(json.dumps({"name": name, "version": version}))

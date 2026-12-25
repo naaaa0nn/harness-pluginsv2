@@ -10,14 +10,14 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[5]
+ROOT = HERE.parents[4]
 # 見本は入口ごとの assets/examples が持つ。
-def examples_of(category, package, skill):
-    return ROOT / "plugins" / category / package / "skills" / skill / "assets" / "examples"
+def examples_of(package, skill):
+    return ROOT / "plugins" / package / "skills" / skill / "assets" / "examples"
 SCRIPTS = {
-    "BK": ("business", "business-core", "formulate-business-knowledge", "business_knowledge.py"),
-    "CDM": ("business", "business-core", "formulate-persistence", "immutable_model.py"),
-    "QDM": ("experience", "user-experience", "formulate-query-model", "query_model.py"),
+    "BK": ("business-core", "formulate-business-knowledge", "business_knowledge.py"),
+    "CDM": ("business-core", "formulate-persistence", "immutable_model.py"),
+    "QDM": ("user-experience", "formulate-query-model", "query_model.py"),
 }
 
 
@@ -33,9 +33,9 @@ class AuditRegressions(unittest.TestCase):
         self.delivery = self.root / "fixtures/command-data-model/technical-only.md"
 
     def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
-        category, package, skill, script = SCRIPTS[kind]
+        package, skill, script = SCRIPTS[kind]
         result = subprocess.run(
-            [sys.executable, ROOT / "plugins" / category / package / "skills" / skill / "scripts" / script,
+            [sys.executable, ROOT / "plugins" / package / "skills" / skill / "scripts" / script,
              mode, *paths],
             capture_output=True, text=True,
         )
@@ -58,8 +58,8 @@ class AuditRegressions(unittest.TestCase):
 
     def test_bundled_examples_pass(self):
         for kind in ("CDM", "QDM"):
-            category, package, skill, _ = SCRIPTS[kind]
-            examples = sorted(x for x in examples_of(category, package, skill).rglob("*.md") if x.name != "README.md")
+            package, skill, _ = SCRIPTS[kind]
+            examples = sorted(x for x in examples_of(package, skill).rglob("*.md") if x.name != "README.md")
             self.assertTrue(examples, skill)
             for example in examples:
                 with self.subTest(example=example):

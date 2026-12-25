@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[6]
+ROOT = Path(__file__).resolve().parents[5]
 KNOWLEDGE = ROOT / "shared/common/knowledge"
 # 見本は入口ごとの assets/examples が持つ。ID は六つの資料を通して一意なので、まとめて渡す。
-EXAMPLE_DIRS = sorted(ROOT.glob("plugins/business/*/skills/formulate-*/assets/examples"))
+EXAMPLE_DIRS = sorted(ROOT.glob("plugins/*/skills/formulate-*/assets/examples"))
 COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 
 

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 
-PACKAGE = Path(__file__).resolve().parents[6] / "plugins/experience/user-experience"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = PACKAGE / "skills/formulate-use-case/assets/examples"
 CHECKER = SKILL / "scripts/use_case.py"

@@ -1,18 +1,14 @@
 # plugin の配布契約
 
-Claude Code と Codex は、ルートの marketplace に登録された `plugins/<分類>/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧は `shared/` に置く。
+Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧は `shared/` に置く。
 
-## 答え合わせの相手で分類し、その直下に配布ディレクトリを置く
+## `plugins/` の直下に配布ディレクトリを置く
 
-`plugins/` 直下の分類名は [配布契約の分類一覧](plugin-categories.json) で定める。**分類は、その plugin の出力が誤っていたとき、何に照らせば分かるかで切る。** 工程、作業の種類、使う道具、技術では切らない。これらは、同じものを守る入口を別の分類へ割り、どの流れに入口が無いかを見えなくする。
-
-分類は配布にも参照にも version にも効かない。`plugin.json` に分類名は現れず、runtime も入口を選ぶ側も読まない。効くのは保守する側の地図としてだけなので、**新しい plugin の置き場が一意に決まること**と、**plugin が一つも無い分類が、その流れに入口が無いことを示すこと**の二つだけを求める。
-
-配布ディレクトリは分類の直下に置き、分類のディレクトリには manifest を置かない。
+配布ディレクトリの置き場は plugin 名だけで決まる。`plugins/` 直下のディレクトリはすべて配布ディレクトリであり、`plugins/` には manifest を置かない。
 
 ## marketplace と manifest の宣言を揃える
 
-[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<分類>/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<分類>/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
+[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
 
 配布ディレクトリ直下の `.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` は、同じ名前・version・公開入口・`metadata.harness` を持つ。名前と version は marketplace の項目に合わせる。`metadata.harness.marketplace` は marketplace の名前に合わせる。
 
