@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 KNOWLEDGE = ROOT / "shared/common/knowledge"
-# 見本は入口ごとの assets/examples が持つ。ID は五つの資料を通して一意なので、まとめて渡す。
+# 見本は入口ごとの assets/examples が持つ。ID は六つの資料を通して一意なので、まとめて渡す。
 EXAMPLE_DIRS = sorted(ROOT.glob("plugins/business/*/skills/write-*/assets/examples"))
 COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 

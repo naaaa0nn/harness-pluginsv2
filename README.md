@@ -79,7 +79,7 @@ flowchart TD
     subgraph BDD["business-core"]
         X["discover<br/>すでにある答えを確かめる"]
         C["decide<br/>原則から答えを導く"]
-        B["write-*<br/>業務知識・業務連携・ユースケース・永続化・クエリ"]
+        B["write-*<br/>業務の目的・業務知識・業務連携<br/>ユースケース・永続化・クエリ"]
         V["verify-spec / verify-with-model<br/>仕様の照合と形式モデルの反例"]
         X <-->|根拠と論点| C
         B -->|確かめる約束| V
@@ -125,7 +125,7 @@ flowchart TD
 | [`grill`](plugins/work/grill/README.md) | 成果を変える未決を利用者と一問ずつ詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
 | [`service-objectives`](plugins/business/service-objectives/README.md) | 満たす結果と範囲 `discover-requirements`、許す損失と測れる水準 `define-non-functional-requirements` | 依頼と根拠資料、当事者の目的、利用規模、制約 | 受益者と満たす結果、品質を守る条件と水準、優先順位、未決 | `product-planning` の価値仮説 |
 | [`cloud-architecture`](plugins/platform/cloud-architecture/README.md) | 指定したクラウド内の構成 `design-cloud-architecture` | 指定した AWS または Google Cloud、満たす結果と水準、分け方とつなぎ方、運用・予算の制約 | 編集できる構成図、選定理由、障害時の振る舞い、費用見込み、見直し条件 | `service-objectives` の水準、`business-core` の業務用語 |
-| [`business-core`](plugins/business/business-core/README.md) | 一周を回す `settle-business-core`、見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model`、確かめる `verify-spec`・`verify-with-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、持ち主への問い、五つの資料と BDD、決まりと食い違う一件、形式モデルと反例 | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
+| [`business-core`](plugins/business/business-core/README.md) | 一周を回す `settle-business-core`、見つける `discover`、決める `decide`、書く `write-business-purpose`・`write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model`、確かめる `verify-spec`・`verify-with-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、持ち主への問い、六つの資料と BDD、決まりと食い違う一件、形式モデルと反例 | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
 | [`security-design`](plugins/security/security-design/README.md) | 満たす結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計と今の実装の監査 `design-security`、入口の保護 `protect-entry-points` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 満たす結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
 | [`verification`](plugins/structure/verification/README.md) | 観測の設計 `design-verification`、対象版の受入と検査の効き目 `verify-implementation` | 満たす結果と合意した約束・業務例、公開契約、対象版の検査と記録 | 観測の持ち場と実行時点、シナリオと探索計画、約束ごとの証拠と範囲、対象版の判定 | 業務知識、永続化資料、設計資料、対象版と実行条件 |
 | [`go-convention`](plugins/implementation/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、保存とクエリの設計、責務の置き場、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `business-core`、`verification`、`development-convention` |
