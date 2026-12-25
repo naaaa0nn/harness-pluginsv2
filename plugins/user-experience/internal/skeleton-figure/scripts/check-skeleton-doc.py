@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""ローカル画像の実在と、編集できる図の定義・丸数字・同期を検査する。
+"""ローカル画像の実在、編集できる図の定義・丸数字・同期、状態図と本文の一致を検査する。
 
 使い方: check-skeleton-doc.py <資料の絶対パス> [--ux]
 画面資料には編集可能な図が必要。UX 資料は既存画像も使えるため、--ux では図の種類で必須にしない。
 本文の①〜㊿は同じ節の直前の図を指す。図には丸数字か、丸い図形の 1〜50 の数を置く。
 番号の照合は、直前の図の編集用定義を読み取れる場合に行う。
 skeleton 属性で取り込む画像は、編集可能な画面図の現在のバイト列と一致する必要がある。
+画面資料では、状態図の状態と「状態ごとの区画と操作」の見出し、操作の表と矢印の言葉も照合する。
 違反があれば理由を出力して終了コード 1。
 """
 import argparse
 from pathlib import Path
+import re
 import sys
 import unicodedata
 
@@ -54,6 +56,59 @@ def marker_problems(prose, current, location):
                 yield f'{location}: 本文の {char} は未対応の丸数字（①〜㊿を使う）'
 
 
+STATES = '状態ごとの区画と操作'
+STATE = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\w+)$')
+CHOICE = re.compile(r'^state\s+(\w+)\s+<<\w+>>$')
+MOVE = re.compile(r'^(\[\*\]|\w+)\s*-->\s*(\[\*\]|\w+)\s*(?::\s*(.+))?$')
+
+
+def state_problems(document, text):
+    """状態の見出し・操作の表と、状態図の状態・矢印を照合する。"""
+    text = re.sub(r'<!--.*?(?:-->|\Z)', '', text, flags=re.DOTALL)
+    diagrams = [body for body in re.findall(r'^```mermaid\s*\n(.*?)^```', text, re.DOTALL | re.MULTILINE)
+                if body.lstrip().startswith('stateDiagram')]
+    prose = re.sub(r'^```.*?^```', '', text, flags=re.DOTALL | re.MULTILINE)
+    headings, operations, section, table = set(), set(), None, False
+    for line in map(str.strip, prose.splitlines()):
+        if line.startswith('## '):
+            section = line[3:].strip()
+        if section != STATES:
+            continue
+        if line.startswith('### '):
+            headings.add(line[4:].strip())
+        cells = [cell.strip() for cell in line.strip('|').split('|')] if line.startswith('|') else []
+        if not cells:
+            table = False
+        elif cells[0] == '操作':
+            table = True
+        elif table and cells[0] and set(cells[0]) - set(':-'):
+            operations.add(cells[0])
+    if not diagrams:
+        if len(headings) > 1:
+            yield f'{document}: 状態が {len(headings)} つあるのに、移りを示す状態図が無い'
+        return
+    names, known, labels = {}, {'[*]'}, []
+    for line in (line.strip() for body in diagrams for line in body.splitlines()):
+        if match := STATE.match(line):
+            names[match[2]] = match[1]
+        elif match := CHOICE.match(line):
+            known.add(match[1])
+        elif match := MOVE.match(line):
+            labels.append(match)
+    known |= names.keys()
+    for name in sorted(headings - set(names.values())):
+        yield f'{document}: 状態「{name}」が状態図に無い'
+    for name in sorted(set(names.values()) - headings):
+        yield f'{document}: 状態図の「{name}」に対応する見出しが「{STATES}」に無い'
+    for name in sorted({end for match in labels for end in (match[1], match[2])} - known):
+        yield f'{document}: 状態図の {name} が宣言されていない'
+    for name in sorted(names.keys() - {match[2] for match in labels if match[1] != match[2]}):
+        yield f'{document}: 状態「{names[name]}」へ入る矢印が無い'
+    for operation in sorted(operations):
+        if not any((match[3] or '').startswith(operation) for match in labels):
+            yield f'{document}: 操作「{operation}」が状態図の矢印に無い'
+
+
 def check(document, *, ux=False):
     problems = []
     text = document.read_text(encoding='utf-8')
@@ -94,6 +149,8 @@ def check(document, *, ux=False):
             current = markers(mxfile)
             problems.extend(stale(target, mxfile))
         problems.extend(marker_problems(line[end:], current, location))
+    if not ux:
+        problems.extend(state_problems(document, text))
     if figures == 0 and not ux:
         problems.append(f'{document}: .drawio.svg の図を一つも指していない')
     return problems

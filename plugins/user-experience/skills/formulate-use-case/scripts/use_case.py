@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ユースケースの BDD の番号、Gherkin、リンクで指定した BDD を照合する。"""
+"""ユースケースの BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。"""
 
 import argparse
 import re
@@ -22,6 +22,9 @@ from bdd_format import (
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(3)
+BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
+PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
+MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
 
@@ -60,6 +63,33 @@ def reference_problems(path, prose):
                 yield number + 1, f"{identifier} が参照先に一件だけ必要: {target}（{counts[key]}件）"
 
 
+def sequence_problems(prose, fences):
+    """宣言の無い名前は、描画では黙って別の人として増えるので、図と本文を照合する。"""
+    owned = {bdd_key(match[1]) for _, line in prose if (match := SCENARIO_HEADING.match(line))}
+    for number, language, body in fences:
+        lines = [(number + offset, line.strip()) for offset, line in enumerate(body, 2)]
+        if language != "mermaid" or not any(line == "sequenceDiagram" for _, line in lines):
+            continue
+        declared, used, pointed = {}, set(), False
+        for line_number, line in lines:
+            if match := PARTICIPANT.match(line):
+                declared[match[1]] = line_number
+            elif match := MESSAGE.match(line):
+                for name in match.groups():
+                    used.add(name)
+                    if name not in declared:
+                        yield line_number, f"シーケンス図の {name} が actor にも participant にも宣言されていない"
+            for identifier in BDD_ID.findall(line):
+                pointed = True
+                if bdd_key(identifier) not in owned:
+                    yield line_number, f"シーケンス図の {identifier} がこの資料の場面に無い"
+        for name, line_number in declared.items():
+            if name not in used:
+                yield line_number, f"シーケンス図の {name} が誰ともやりとりしていない"
+        if not pointed:
+            yield number + 1, "シーケンス図に、結果が分かる場面の BDD の ID が無い"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["check"])
@@ -73,7 +103,7 @@ def main():
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
     domains = declared_domains(path, text)
-    problems = [*scenario_problems(prose, fences, domains), *reference_problems(path, prose)]
+    problems = [*scenario_problems(prose, fences, domains), *reference_problems(path, prose), *sequence_problems(prose, fences)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

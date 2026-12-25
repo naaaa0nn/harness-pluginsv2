@@ -6,6 +6,28 @@
 
 申込者は、途中で手を止めても、回答を始めた version の設問に沿って最後まで答える。フォームと、回答中の version、次に答える設問が確認できれば続きを始められる。同じ回答の続きとして、開始時の version の最後の設問に答えて終了を確かめたときに目的を果たす。
 
+## やりとり
+
+中断の間に新しい version が成立しても、申込者には、答え始めた version の設問が続けて示される。
+
+```mermaid
+sequenceDiagram
+    actor H as 申込者
+    participant F as 申込フォームF-1
+    H->>F: version 2の設問1に答える
+    F-->>H: 次は設問2
+    Note over H,F: 申込者が中断している間に、version 3が成立する
+    H->>F: 回答ANS-7を再開する
+    F-->>H: version 2の設問2
+    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-006
+    H->>F: 設問2に「はい」と答える
+    F-->>H: version 2の設問3
+    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-008
+    H->>F: 最後の設問3に答える
+    F-->>H: version 2で最後まで回答した
+    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-007
+```
+
 ## 場面
 
 回答中の version と次の設問を確認できる場面では、フォーム定義が更新されても同じ回答を続けられる。「BDD-APPLICATION-FORM-DEFINITION-004」（業務連携の見本〈回答中に使う version〉）

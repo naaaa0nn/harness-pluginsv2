@@ -80,6 +80,34 @@ class UseCaseTest(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertIn(diagnostic, result.stderr)
 
+    def test_sequence_diagram(self):
+        figure = """
+```mermaid
+sequenceDiagram
+    actor K as 木村
+    participant S as 案内
+    K->>S: 選んだ回の案内を確認する
+    S--xK: 集合場所
+    S-->>K: 集合場所
+    Note over K,S: BDD-ROOM-RESERVATION-001
+```
+"""
+        cases = {
+            "場面とそろう": (figure, None),
+            "宣言の無い相手": (figure.replace("S--xK", "T--xK"), "宣言されていない"),
+            "この資料に無い場面": (figure.replace("RESERVATION-001", "RESERVATION-002"), "場面に無い"),
+            "場面を指さない": (figure.replace("BDD-ROOM-RESERVATION-001", "完了"), "ID が無い"),
+            "やりとりしない人": (figure.replace("    K->>S", "    actor X as 係員\n    K->>S"), "やりとりしていない"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "use-case.md"
+            for name, (body, diagnostic) in cases.items():
+                with self.subTest(name=name):
+                    path.write_text(CASE + body, encoding="utf-8")
+                    result = check(path)
+                    self.assertEqual(result.returncode, 1 if diagnostic else 0, result.stderr)
+                    self.assertIn(diagnostic or "", result.stderr)
+
     def test_bdd_reference(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "use-case.md"

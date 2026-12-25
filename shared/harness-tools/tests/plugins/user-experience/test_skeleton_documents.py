@@ -345,6 +345,39 @@ class SkeletonDocumentTests(unittest.TestCase):
         self.assertNotIn(f'資料: {self.root / "コード例.md"}', actual)
         self.assertNotIn(f'資料: {self.root / "コメント.md"}', actual)
 
+    def test_state_diagram_matches_sections_and_operations(self):
+        base = self.document.read_text()
+        diagram = """
+```mermaid
+stateDiagram-v2
+    state "項目がある" as some
+    state "項目が無い" as none
+    state found <<choice>>
+    [*] --> found: 開く
+    found --> some: 一件以上
+    found --> none: 0件
+    none --> some: 項目を作る
+```
+"""
+        sections = ('\n## 状態ごとの区画と操作\n\n### 項目がある\n\n### 項目が無い\n\n'
+                    '| 操作 | 誰ができるか | 変わること |\n|---|---|---|\n| 項目を作る | 本人 | 一件増える |\n')
+        cases = {
+            'そろう': (diagram + sections, None),
+            '状態が一つなら図は要らない': (sections.split('### 項目が無い')[0], None),
+            '状態が複数で図が無い': (sections, '状態図が無い'),
+            '見出しだけの状態': (diagram + sections + '\n### 読み込めない\n', '状態図に無い'),
+            '図だけの状態': (diagram + sections.replace('### 項目が無い\n', ''), '見出しが'),
+            '図に無い操作': (diagram + sections.replace('| 項目を作る', '| 項目を消す'), '矢印に無い'),
+            '宣言の無い状態': (diagram.replace('none --> some', 'nome --> some') + sections, '宣言されていない'),
+            '入れない状態': (diagram.replace('    found --> none: 0件\n', '') + sections, '入る矢印が無い'),
+        }
+        for name, (body, diagnostic) in cases.items():
+            with self.subTest(name=name):
+                self.document.write_text(base + body)
+                problems = self.problems()
+                self.assertEqual(problems == '', diagnostic is None, problems)
+                self.assertIn(diagnostic or '', problems)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
