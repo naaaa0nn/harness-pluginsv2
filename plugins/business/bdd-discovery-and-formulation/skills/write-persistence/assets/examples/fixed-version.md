@@ -90,7 +90,7 @@ BDD-APPLICATION-FORM-DEFINITION-009 と BDD-APPLICATION-FORM-DEFINITION-012 は�
 回答番号と、開始したバージョン・次の設問の関係を確定する経路は、[申込の業務連携](../../../write-business-collaboration/assets/examples/retain-started-version.md#照合決定待ち)に従う。
 フォーム定義の保存だけでは、`ANS-7` の再開位置は分からない。
 
-## 物理設計への申し送り
+## 実装への申し送り
 
 - 確定したバージョンの内容が変わらないこと
 - [操作が重なったとき](#操作が重なったとき)の表のとおりの結果になること

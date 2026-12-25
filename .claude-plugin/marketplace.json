@@ -9,7 +9,7 @@
       "name": "bdd-discovery-and-formulation",
       "source": "./plugins/business/bdd-discovery-and-formulation",
       "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・クエリの確定した答えを資料と具体例にする",
-      "version": "17.4.0"
+      "version": "18.0.0"
     },
     {
       "name": "cloud-architecture",
@@ -33,7 +33,7 @@
       "name": "go-convention",
       "source": "./plugins/implementation/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
-      "version": "7.7.0"
+      "version": "8.0.0"
     },
     {
       "name": "grill",
@@ -46,12 +46,6 @@
       "source": "./plugins/product/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
       "version": "7.1.1"
-    },
-    {
-      "name": "rdb-design",
-      "source": "./plugins/implementation/rdb-design",
-      "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
-      "version": "6.0.0"
     },
     {
       "name": "react-convention",

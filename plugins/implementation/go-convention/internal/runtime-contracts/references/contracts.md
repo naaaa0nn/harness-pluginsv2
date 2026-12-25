@@ -12,7 +12,7 @@ type Manager interface {
 	Run(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
 }
 
-// Options は、物理設計の資料が操作ごとに決めた指定である。ゼロ値は「指定が無い」を表す。
+// Options は、コマンドデータモデルの「実装への申し送り」が操作ごとに決めた指定である。ゼロ値は「指定が無い」を表す。
 type Options struct {
 	Isolation  Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）
 	RetryOn    Retry     // やり直す失敗。SerializationFailure など（封じた型）。ゼロ値はやり直さない

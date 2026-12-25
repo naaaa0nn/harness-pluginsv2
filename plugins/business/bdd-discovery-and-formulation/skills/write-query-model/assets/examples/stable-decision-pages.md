@@ -46,7 +46,7 @@ grant_applications の round で募集回を絞り、application_id で grant_de
 
 未決。このクエリの結果から、申請者本人に届いたかは分からない。不達時に本人がどこで確かめ直せるかは[業務連携](../../../write-business-collaboration/assets/examples/transfer-of-authority.md#照合決定待ち)で決める。
 
-## 物理設計への申し送り
+## 実装への申し送り
 
 点検のすべての取得で同じ開始時点までの確定結果を参照できるようにする。
 

@@ -1,6 +1,6 @@
 # 例：図書館の貸出の永続化
 
-図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルと物理設計の見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブル、制約、読み取りの番号は対象の資料から取る。リソース中心の資料にイベント履歴の表や版を足す根拠にはしない。
+図書館の貸出でイミュータブルデータモデルを選んだコマンドデータモデルの見本の資料を写した、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブル、制約、読み取りの番号は対象の資料から取る。リソース中心の資料にイベント履歴の表や版を足す根拠にはしない。
 
 ## 翻訳の対応と Find
 
@@ -11,7 +11,7 @@ var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された�
 // ErrLoanVersionConflict は、同じ貸出の同じ版が先に記録されたことを表す。
 var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に更新された")
 
-// loanConstraints は、物理設計の制約の名前から、物理設計が決めた業務の結果の具体エラーへの対応である。
+// loanConstraints は、永続化の制約の名前から、永続化が決めた業務の結果の具体エラーへの対応である。
 var loanConstraints = rdb.Constraints{
 	"loans_book_active_key":             domain.ErrBookOnLoan,
 	"loan_base_events_loan_version_key": ErrLoanVersionConflict,
@@ -31,7 +31,7 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	if err != nil {
 		return domain.Borrower{}, err
 	}
-	// 物理設計の Read-001。
+	// 永続化の Read-001。
 	row, err := q.GetUserLoanStanding(ctx, user.Value())
 	if err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
