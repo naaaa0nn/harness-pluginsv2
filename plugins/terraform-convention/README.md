@@ -10,13 +10,13 @@
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
-| [`develop-terraform`](skills/develop-terraform/SKILL.md) | 依頼、対象の環境、既存の Terraform のコード。あれば、クラウド構成の資料 | Terraform のコード、`REQ-<番号>` ごとの満たす設定、消えるものと戻せるか、状態の置き場、未確認と許可を待つ操作 |
+| [`develop-terraform`](skills/develop-terraform/SKILL.md) | 依頼、対象の環境、既存の Terraform のコード。あれば、クラウド構成の資料 | Terraform のコード、`REQ-<番号>` ごとの満たす設定、消えるものと戻せるか、`state` の置き場、未確認と許可を待つ操作 |
 
 ## ここで決めないこと
 
 | 決めること | 持つのは | 受け渡し |
 |---|---|---|
-| どの製品をどう置くか、費用、要求した保証が買えるか | `technical-design` plugin の `design-cloud-architecture` | 受け取る。設定で満たせない保証は、その一件を返す |
+| どの製品をどう置くか、費用、要求した保証を予算内で満たせるか | `technical-design` plugin の `design-cloud-architecture` | 受け取る。設定で満たせない保証は、その一件を返す |
 | 適用してよいか、失うものを受け入れるか | 利用者 | 消えるものと、戻せるかを示して返す |
 
 ## 導入

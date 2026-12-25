@@ -11,7 +11,7 @@
   "interface": {
     "displayName": "Terraform によるクラウド構成の実装",
     "shortDescription": "クラウド構成を Terraform にし、消えるものを適用前に示す",
-    "longDescription": "決まったクラウド構成を Terraform のコードにする。要求した保証と設定の対応、適用すると消えるものの見分け、状態の持ち方を扱い、実環境に触れる操作は許可を得てから行う。",
+    "longDescription": "決まったクラウド構成を Terraform のコードにする。要求した保証と設定の対応、適用すると消えるものの見分け、state の持ち方を扱い、実環境に触れる操作は許可を得てから行う。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
