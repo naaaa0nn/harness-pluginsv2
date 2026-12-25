@@ -13,7 +13,11 @@ CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根�
 COLUMN_HEADERS = ["列", "型", "NULL", "キー", "意味"]
 GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
 GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")
-OUTSIDE = re.compile(r"^範囲の外:\s*\[[^\]]*\]\(([^)\s]+)\)$")
+# 範囲の外の持ち主は、同じ配布物にあればリンク、別の配布物にあれば「名前」（持ち主の資料）で指す。
+# 配布物は版ごとのディレクトリに入るので、またいでリンクすると版を焼き付ける。
+# 別の配布物にある資料は「名前」（資料の見本〈題〉）で指す。リンクにすると版を焼き付けるため。
+OUTSIDE_NAME = re.compile(r"^「[^」]+」（[^）]+）$")
+OUTSIDE = re.compile(r"^範囲の外:\s*(?:\[[^\]]*\]\([^)\s]+\)|「[^」]+」（[^）]+）)$")
 TABLE_LABEL = re.compile(r"^\*\*`([^`|]+)`\*\*$")
 LINK = re.compile(r"^\[([^\]]+)\]\(([^)\s]+)\)$")
 DOMAIN = r"[A-Z]+(?:-[A-Z]+)*"
@@ -288,8 +292,24 @@ def check_mapping(path, prose, own, problems, unverified, *, headers):
     for number, row in tables[0]:
         where = f"{label}.mapping.line[{number + 1}]"
         source = LINK.fullmatch(row[0]) if len(row) == 2 else None
-        if not source:
-            problems.append(Problem(where, "対応の行が、根拠への Markdown リンクと、この資料のBDDの欄の2列になっていない", "判断や事実を特定できるリンクを一行に一つ書く"))
+        named = OUTSIDE_NAME.fullmatch(row[0]) if len(row) == 2 and not source else None
+        if not source and not named:
+            problems.append(Problem(where, "対応の行が、根拠への Markdown リンクか「名前」（資料の見本〈題〉）と、この資料のBDDの欄の2列になっていない", "同じ配布物の中はリンク、またぐときは名前で一行に一つ書く"))
+            continue
+        if named:
+            if row[0] in seen:
+                problems.append(Problem(where, f"根拠の {row[0]} が二行ある", "同じ根拠は一行にまとめる"))
+            seen.add(row[0])
+            unverified.append({"unverified": row[0], "detail": "根拠が別の配布物にあるので、BDD の実在を照合していない"})
+            if row[1] not in words:
+                own_targets = [x.strip() for x in row[1].split("、")]
+                own_keys = [bdd_key(x) for x in own_targets]
+                if None in own_keys:
+                    problems.append(Problem(where, f"この資料のBDDの欄が許された形ではない: {row[1]}", f"BDD-<業務領域>-<番号> を「、」で区切ったものか、{'・'.join(sorted(words))} のどれかにする。理由は表の後の本文に書く"))
+                else:
+                    for x, k in zip(own_targets, own_keys):
+                        if k not in own:
+                            problems.append(Problem(where, f"この資料に {x} が無い", "この資料にある BDD の番号を書く"))
             continue
         identifier, link = source.groups()
         target = local_reference(path, link)

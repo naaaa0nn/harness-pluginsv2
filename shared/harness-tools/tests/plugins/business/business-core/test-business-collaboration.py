@@ -9,8 +9,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[6]
-SKILL = ROOT / "plugins/business/business-core/skills/write-business-collaboration"
-EXAMPLES = ROOT / "plugins/business/business-core/skills/write-business-collaboration/assets/examples"
+SKILL = ROOT / "plugins/business/business-core/skills/formulate-business-collaboration"
+EXAMPLES = ROOT / "plugins/business/business-core/skills/formulate-business-collaboration/assets/examples"
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """業務領域ID: `ROOM-RESERVATION`
 

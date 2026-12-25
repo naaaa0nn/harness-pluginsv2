@@ -12,12 +12,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 # 見本は入口ごとの assets/examples が持つ。
-def examples_of(package, skill):
-    return ROOT / "plugins" / "business" / package / "skills" / skill / "assets" / "examples"
+def examples_of(category, package, skill):
+    return ROOT / "plugins" / category / package / "skills" / skill / "assets" / "examples"
 SCRIPTS = {
-    "BK": ("business-core", "write-business-knowledge", "business_knowledge.py"),
-    "CDM": ("business-core", "write-persistence", "immutable_model.py"),
-    "QDM": ("business-core", "write-query-model", "query_model.py"),
+    "BK": ("business", "business-core", "formulate-business-knowledge", "business_knowledge.py"),
+    "CDM": ("business", "business-core", "formulate-persistence", "immutable_model.py"),
+    "QDM": ("experience", "screen-design", "formulate-query-model", "query_model.py"),
 }
 
 
@@ -33,9 +33,9 @@ class AuditRegressions(unittest.TestCase):
         self.delivery = self.root / "fixtures/command-data-model/technical-only.md"
 
     def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
-        package, skill, script = SCRIPTS[kind]
+        category, package, skill, script = SCRIPTS[kind]
         result = subprocess.run(
-            [sys.executable, ROOT / "plugins" / "business" / package / "skills" / skill / "scripts" / script,
+            [sys.executable, ROOT / "plugins" / category / package / "skills" / skill / "scripts" / script,
              mode, *paths],
             capture_output=True, text=True,
         )
@@ -58,13 +58,19 @@ class AuditRegressions(unittest.TestCase):
 
     def test_bundled_examples_pass(self):
         for kind in ("CDM", "QDM"):
-            package, skill, _ = SCRIPTS[kind]
-            examples = sorted(examples_of(package, skill).rglob("*.md"))
+            category, package, skill, _ = SCRIPTS[kind]
+            examples = sorted(examples_of(category, package, skill).rglob("*.md"))
             self.assertTrue(examples, skill)
             for example in examples:
                 with self.subTest(example=example):
                     records = self.check(kind, example)
-                    self.assertEqual(records[-1]["unverified"], 0, records)
+                    self.assertEqual(records[-1]["problems"], 0, records)
+                    # 別の配布物にある持ち主は名前で指すので照合できない。それ以外の未確認は、
+                    # 同じ配布物の中のリンク切れなので落とす。
+                    for record in records:
+                        if "unverified" not in record or not isinstance(record["unverified"], str):
+                            continue
+                        self.assertIn("別の配布物", record.get("detail", ""), records)
 
     def test_step_contract(self):
         for kind, path in (("BK", self.bk), ("CDM", self.delivery), ("QDM", self.qdm)):

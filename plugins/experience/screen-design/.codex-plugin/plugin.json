@@ -1,6 +1,6 @@
 {
   "name": "screen-design",
-  "version": "4.0.0",
+  "version": "6.0.0",
   "description": "状態ごとの画面の骨組みと、目的への動線を、それぞれ資料にする",
   "author": {
     "name": "NaoyaNakamori"
@@ -8,7 +8,9 @@
   "skills": [
     "./skills/settle-user-understanding",
     "./skills/draft-ux-story",
-    "./skills/draft-screen-skeleton"
+    "./skills/draft-screen-skeleton",
+    "./skills/formulate-use-case",
+    "./skills/formulate-query-model"
   ],
   "interface": {
     "displayName": "Screen Design",
@@ -20,8 +22,12 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "skeleton-figure": "./internal/skeleton-figure"
-      }
+        "skeleton-figure": "./internal/skeleton-figure",
+        "knowledge": "./internal/knowledge"
+      },
+      "sharedInternal": [
+        "knowledge"
+      ]
     }
   }
 }
