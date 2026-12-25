@@ -10,7 +10,7 @@
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
-| [`develop-react-frontend`](skills/develop-react-frontend/SKILL.md) | 直す画面や操作、既存の実行環境とコード、表示・操作に関わる要件 | React の実装、観測した結果、未確認の結果と未決事項 |
+| [`develop-react-frontend`](skills/develop-react-frontend/SKILL.md) | 直す画面や操作、既存の実行環境とコード、API の約束、表示・操作に関わる要件。あれば、画面の骨組みと動線、API テストシナリオ、E2E テストの経路 | React の実装、観測した結果、未確認の結果と未決事項 |
 
 ## 導入
 
