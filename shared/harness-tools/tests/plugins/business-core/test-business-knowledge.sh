@@ -59,7 +59,7 @@ done < <(find "$examples" -type f -name '*.md' ! -name 'README.md' -print0)
 
 # 資料を読んで判断する内容は検査の合否を変えない。
 fresh; edit "$owner" 's/ — 誰のために何を守るか？//m'; accepts "章見出しの補足を省いた資料を通す" check "$owner"
-fresh; edit "$owner" 's/^# 行為と反応[^\n]*\n\n/$&| 契機 | 結果 |\n|---|---|\n| 予約を申し出る | 利用日が確定する |\n\n/m'; accepts "行為の説明に使う二列の一覧を通す" check "$owner"
+fresh; edit "$owner" 's/^# 行為と反応[^\n]*\n\n/$&| 契機 | 結果 |\n|---|---|\n| 予約を申し出る | 利用日が確定する |\n\n/m'; accepts "行為の説明に使う二列の表を通す" check "$owner"
 fresh; edit "$user" 's/^\| 無い \| どれでも \| 予約の無い人 \|/| 無い | 予約をした利用者 | 予約の無い人 |/m'; accepts "入力値の全組み合わせを宣言していない比較表を通す" check "$user"
 fresh; edit "$user" 's/^## 入室する日$/## 予約している/m; s/入室する日/予約している/g'; accepts "別資料の項目と同じ名前でも通す" check-set "$owner" "$user"
 fresh; edit "$user" 's/\[会議室の予約の業務知識\]/[BDD-ROOM-RESERVATION-999]/'; rejects "リンク先に無い BDD ID を拒否" "参照した資料に BDD-ROOM-RESERVATION-999 が無い" check-set "$owner" "$user"

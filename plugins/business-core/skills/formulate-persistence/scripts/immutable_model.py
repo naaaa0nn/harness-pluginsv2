@@ -171,7 +171,7 @@ def parse_classification(label: str, prose: list[tuple[int, str]], problems: lis
     rows: dict[str, dict[str, str]] = {}
     for line_number, cells in tables[0]:
         if len(cells) != len(CLASSIFICATION_HEADERS):
-            problems.append(Problem(f"{label}.classification.line[{line_number + 1}]", "列数が分類の一覧headerと一致しない", "各行を4列にする"))
+            problems.append(Problem(f"{label}.classification.line[{line_number + 1}]", "列数が分類の一覧の見出しと一致しない", "各行を4列にする"))
             continue
         row = dict(zip(CLASSIFICATION_HEADERS, cells))
         match = TABLE_CELL.fullmatch(row["論理テーブル"])
