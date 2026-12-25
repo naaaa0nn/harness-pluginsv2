@@ -9,7 +9,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 確定した保存の保証を変更前後で確かめる
 
-コマンドが確定済みの何を読み、何を一緒に確定し、要求した人にどの最小の結果を返すかを[永続化の知識](../../internal/knowledge/SKILL.md#六つの資料の境界)に照らして書く。確定した論理表、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
+コマンドが確定済みの何を読み、何を一緒に確定し、要求した人にどの最小の結果を返すかを[永続化の知識](../../internal/knowledge/SKILL.md#六つの資料の境界)に照らして書く。確定した論理テーブル、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
 
 重なり（分離性・競合）は、保存の保証の中の「操作が重なったとき」にまとめ、ほかの節に散らさない。書き方は[操作が重なったときを書く](references/operation-overlap.md)に従う。
 
@@ -34,7 +34,7 @@ SQL の書き方、型の長さや精度、製品ごとの記法は、スキー�
 
 許す状態や期間の境界で制約の有効範囲が変わるときは [制約の境界](references/constraint-boundaries.md)、複数の書き手が判断の根拠を変えるときは [破れる順序](references/breaking-orders.md)、過去に何を知っていたかで答えが分かれるときは [保存と復元](references/physical-mapping.md) を読む。
 
-## 論理表と BDD の書式
+## 論理テーブルと BDD の書式
 
 [テンプレート](assets/templates/command-data-model.md)を使う。保存表現は[保存表現を選ぶ](references/storage-representations.md)に従い、業務の有効期間とシステムの記録期間を取り違えない。列の型は使う RDB の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
@@ -50,6 +50,6 @@ BDD は固定の `## BDD` の節に一件以上置き、ID は `BDD-<業務領�
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、列の型・NULL・取りうる値、ER 図と表の一致、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照の持ち主を検査する。決まりと結果のたどりは[たどりは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#たどりは両向きに閉じる)の検査で確かめる。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照の持ち主を検査する。決まりと結果のたどりは[たどりは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#たどりは両向きに閉じる)の検査で確かめる。
 
 [同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。資料が[検証を指さない](../../internal/knowledge/SKILL.md#資料から検証を指さない)ことを確かめ、改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

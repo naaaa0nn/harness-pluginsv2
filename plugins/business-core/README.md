@@ -100,7 +100,7 @@ flowchart TB
 | [`formulate-business-purpose`](skills/formulate-business-purpose/SKILL.md) | 誰のどんな困りごとか、どの定めの要求か、合意した責任の範囲 | 業務の目的。満たす結果、同時には満たせない二つのどちらを先に満たし何を譲るか、決めることと委ねること |
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的が定めた満たす結果 | 業務知識。決まりと判断が切り替わる具体例 |
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各責任の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、不達のときの担い手 |
-| [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定した表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
+| [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定したテーブル、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない要件 |
 | [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |
 
