@@ -5,7 +5,7 @@ description: 入口の一つの単位（Connect-RPC の RPC、受信境界、ワ
 
 # develop-handler
 
-外部の入力を入口で検証して値に変換し、採用された操作と保護の契約を本番の組み立てで通す。業務判断は設計で定めた持ち主に任せ、外部へ返す結果は境界で翻訳する。
+外部の入力を入口で検証して値に変換し、採用された API の約束と保護契約を本番の組み立てで通す。業務判断は設計で定めた持ち主に任せ、外部へ返す結果は境界で翻訳する。
 
 進め方は呼び手から受け取り、Go での赤の観測とテストの共通の形は [テストの共通規約](../../internal/test-conventions/SKILL.md) に、表を引く関数の契約は [横断契約](../../internal/runtime-contracts/SKILL.md) に、応答の表は handle-errors、記録は write-logs に従う。前提は `connectrpc.com/connect` v1 である。例は [例：本を借りる RPC](references/example.md) にある。
 
