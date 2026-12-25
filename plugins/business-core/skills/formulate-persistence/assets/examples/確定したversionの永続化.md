@@ -43,7 +43,7 @@ erDiagram
 
 ## 保存の保証
 
-保存の要求は、管理者の割当てと原稿で、次の制約を判定する。
+保存の要求は、管理者の割り当てと原稿で、次の制約を判定する。
 違反があれば、判定できた違反をまとめて理由として返し、行を保つ。
 成立すれば、version 番号と原稿の全内容を一緒に確定し、フォーム番号と version 番号を返す（BDD-APPLICATION-FORM-DEFINITION-009）。
 
@@ -131,16 +131,16 @@ sequenceDiagram
 
 | 所与の読み取り元 | 読む事実 | 持ち主 |
 | --- | --- | --- |
-| フォーム管理者の割当て | 原稿を提出した人が保存要求時点に当該フォームの管理者か | 範囲の外: [他の業務に委ねること](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#他の業務に委ねること) |
+| フォーム管理者の割り当て | 原稿を提出した人が保存要求時点に当該フォームの管理者か | 範囲の外: [ほかの業務に委ねること](../../../formulate-business-purpose/assets/examples/定義の整合性の業務の目的.md#ほかの業務に委ねること) |
 
-確定には、その要求の時点に効力があった割当てを確かめられる必要がある。
+確定には、その要求の時点に効力があった割り当てを確かめられる必要がある。
 確かめられなければ、保存を拒む。
 
 ## 照合・決定待ち
 
 未決。
 新しい version の番号の付け方は、[フォーム定義の業務知識](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#新しい-version-の番号)で決める。
-BDD-APPLICATION-FORM-DEFINITION-009 と BDD-APPLICATION-FORM-DEFINITION-012 は、割当ての結果として未使用の番号を与える。
+BDD-APPLICATION-FORM-DEFINITION-009 と BDD-APPLICATION-FORM-DEFINITION-012 は、割り当ての結果として未使用の番号を与える。
 
 未決。
 回答番号と、開始した version・次の設問の関係を確定する経路は、[申込の業務連携](../../../formulate-business-collaboration/assets/examples/回答中に使うversionの業務連携.md#照合決定待ち)に従う。
@@ -167,7 +167,7 @@ And: version 2 の内容は保たれる
 
 **Before**
 
-**所与: フォーム管理者の割当て**
+**所与: フォーム管理者の割り当て**
 
 | フォーム番号 | 管理者 | 照合時点 |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ And: version 2 と3の内容は保たれる
 
 **Before**
 
-**所与: フォーム管理者の割当て**
+**所与: フォーム管理者の割り当て**
 
 | フォーム番号 | 管理者 | 照合時点 |
 | --- | --- | --- |

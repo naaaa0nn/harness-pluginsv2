@@ -50,6 +50,6 @@ BDD は固定の `## BDD` の節に一件以上置き、ID は `BDD-<業務領�
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、列の型・NULL・取りうる値、ER 図と表の一致、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照の持ち主を検査する。決まりと結果のたどりは[辿りは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#辿りは両向きに閉じる)の検査で確かめる。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、論理表、列の型・NULL・取りうる値、ER 図と表の一致、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照の持ち主を検査する。決まりと結果のたどりは[たどりは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#たどりは両向きに閉じる)の検査で確かめる。
 
 [同じ一件で保証と次の判断の前提を照合する](../../internal/knowledge/SKILL.md#同じ一件で保証と次の判断の前提を照合する)。資料が[検証を指さない](../../internal/knowledge/SKILL.md#資料から検証を指さない)ことを確かめ、改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

@@ -54,7 +54,7 @@ description: 合意済みの概念、事実、条件と結果を業務知識と�
 
 ## 完了条件
 
-保存先の絶対パスを `scripts/business_knowledge.py check` に渡し、番号、Gherkin の構造、資料への参照、状態遷移図と状態の定義の一致を検査する。決まりと結果のたどりは[辿りは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#辿りは両向きに閉じる)の検査で確かめる。
+保存先の絶対パスを `scripts/business_knowledge.py check` に渡し、番号、Gherkin の構造、資料への参照、状態遷移図と状態の定義の一致を検査する。決まりと結果のたどりは[たどりは両向きに閉じる](../../internal/knowledge/references/business-purpose.md#たどりは両向きに閉じる)の検査で確かめる。
 
 本文から業務シナリオの結果を導けること、定義と参照および図表の名前と結果が対応することを確かめる。行為や導出を場合分けしたときは、業務で起こりうる条件と照らして、結論が定まらない場面を探す。
 

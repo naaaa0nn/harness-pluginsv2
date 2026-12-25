@@ -65,7 +65,7 @@
 | なぜこの業務があるか。誰のどんな困りごとか、どの定めのどの箇所が何を要求し、誰なら動かせるか | 業務の目的 |
 | 何が成り立ち続けるか。崩れると誰が何を判断できなくなるか | 業務の目的 |
 | 結果を満たす手段や値のうち、何を固定せず誰が決めるか | 業務の目的 |
-| どの判断がどの結果に要り、どれを他の業務に委ねるか | 業務の目的 |
+| どの判断がどの結果に要り、どれをほかの業務に委ねるか | 業務の目的 |
 | この責任が単独で果たせる判断と保証は何か。どの状態でも成り立つ決まりは何か | 業務知識 |
 | どの確定済みの事実で判定し、どれを一緒に確定するか。競合・再送・中断でも何を守るか | 永続化 |
 | 委ねた相手が何をいつまでに引き受け、不達のときに誰が続けるか | 業務連携 |
@@ -99,7 +99,7 @@ flowchart TB
 | [`discover-business`](skills/discover-business/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`formulate-business-purpose`](skills/formulate-business-purpose/SKILL.md) | 誰のどんな困りごとか、どの定めの要求か、合意した責任の範囲 | 業務の目的。満たす結果、同時には満たせない二つのどちらを先に満たし何を譲るか、決めることと委ねること |
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的が定めた満たす結果 | 業務知識。決まりと判断が切り替わる具体例 |
-| [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各責任の業務知識が定める判断と保証 | 業務連携。前提、引受け、義務と期限、不達のときの担い手 |
+| [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各責任の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、不達のときの担い手 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定した表、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない約束 |
 | [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |

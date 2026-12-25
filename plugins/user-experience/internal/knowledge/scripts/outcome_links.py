@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務の目的の結果と、それを指す決まりの辿りが両向きに閉じているかを判定する。
+"""業務の目的の結果と、それを指す決まりのたどりが両向きに閉じているかを判定する。
 
 使い方: python3 -I outcome_links.py <資料のディレクトリ>...
 渡したディレクトリの下（下の階層を含む）の *.md を読み、次の二つを判定する。
@@ -157,7 +157,7 @@ def main():
     for (path, key), (place, title) in sorted(defined.items(), key=lambda item: item[1][0]):
         if (path, key) not in pointed:
             problems.append(Problem(place, f"「{title}」を指す決まりが無い",
-                                    f"この結果を満たす決まりに {FIELD} を書くか、結果を業務の責任の「他の業務に委ねること」へ移す"))
+                                    f"この結果を満たす決まりに {FIELD} を書くか、結果を業務の責任の「ほかの業務に委ねること」へ移す"))
     for problem in problems:
         print(problem.emit())
     for item in unverified:

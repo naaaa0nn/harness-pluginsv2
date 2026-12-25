@@ -12,7 +12,7 @@ check_<問い>.als     assert、前提の pred、command。core と events を o
 
 - 検査のファイルは問いごとに一つにする。どの検査のファイルも同じ core と events を open していれば、同じ列を調べる。core が二つの経路で open されても、`sig` は一つとして扱われる。
 - 行いを条件に含めず変わらない関係だけを問う検査は、core だけを open する。traces の `fact` を読み込まないので、どの形がありうるかを行いと切り離して調べられる。`var` の関係を問う検査は、core だけを open しない。時相の演算子の無い `fact` と式は最初の時点しか縛らず、後の時点の違反を一つも調べないまま緑になる。
-- 別の対象にまたがる問いは、既にある core を open して `sig` を足す。同じ `sig` を別の core に書き直さない。
+- 別の対象にまたがる問いは、すでにある core を open して `sig` を足す。同じ `sig` を別の core に書き直さない。
 - `var` の無い検査のファイルには、手数の範囲（`steps`）を書けない（`You cannot set a scope on "steps" in static models` で止まる）。
 
 ## open のパスの解決
