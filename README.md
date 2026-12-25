@@ -66,7 +66,7 @@ flowchart TD
         B -->|確かめる要件| V
         V -->|不一致の一件| B
     end
-    TD["technical-design<br/>満たす水準、分け方、水準の負い手<br/>クラウドの構成と費用"]
+    TD["technical-design<br/>非機能要件の目標値<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用"]
     I["development-convention<br/>実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面、返す結果"]
@@ -84,7 +84,7 @@ flowchart TD
     S -->|画面の骨組みと動線| F
     S -->|利用者が見る区画と操作| E
     B -->|永続化・クエリ| G
-    TD -->|分け方と水準の負い手| I
+    TD -->|コンポーネント分割と、<br/>目標値を満たす仕組み| I
     E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
     E -->|合意した API の約束を写したシナリオ| G
@@ -106,7 +106,7 @@ flowchart TD
 | [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、動線、画面の骨組み、返す結果を決め、実際に使う人に当てて止まる箇所を取る |
-| [`technical-design`](plugins/technical-design/README.md) | どこまで許すかの水準、分け方とつなぎ方、どの単位がどの水準を何で負うか、クラウドの構成と費用を、買えるまで往復して決める |
+| [`technical-design`](plugins/technical-design/README.md) | 非機能要件の目標値、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの目標値を満たすか、クラウドの構成と費用を、買えるまで往復して決める |
 | [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を要件に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`development-convention`](plugins/development-convention/README.md) | 責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護 |
