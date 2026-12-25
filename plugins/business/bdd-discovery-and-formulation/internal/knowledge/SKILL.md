@@ -73,6 +73,6 @@ description: 見つける・決める・書く入口が使う内部知識。条�
 
 ## 同梱書式の共通規約
 
-書く資料の固定節は[該当なしの記録](references/recording.md#書く側は根拠を引き継ぐ)に従う。どの場面を BDD にするか、どの資料に置くかは[場面の選び方](references/bdd-format.md#どの場面を-bdd-にするか)、BDD のステップを書くとき、資料に番号を付けて参照するとき、根拠を対応表に置くときは [BDD と採番](references/bdd-format.md)、関係や変化を図にするときは[図の規約](references/figures.md)を参照する。見本を作るときと選ぶときは、[見本の題材](references/example-worlds.md)を参照する。
+書く資料の固定節は[該当なしの記録](references/recording.md#書く側は根拠を引き継ぐ)に従う。BDD のステップを書くときは [Gherkin の書き方](references/gherkin-format.md)、どの場面を BDD にするか、どの資料に置くか、資料に番号を付けて参照するか、根拠を対応表に置くかは[場面の選び方と採番](references/bdd-format.md)、関係や変化を図にするときは[図の規約](references/figures.md)を参照する。見本を作るときと選ぶときは、[見本の題材](references/example-worlds.md)を参照する。
 
 BDD の ID は `BDD-<業務領域>-<番号>` で、資料の集まり全体で一意にする。ID の重複と、テストが名乗る ID との食い違いは `python3 -I scripts/bdd_ids.py docs/業務領域 examples/docs --tests src --tests examples/src`（資料もテストも複数渡せる） で一覧にする（[使い方](references/bdd-format.md#id-の重複とテストの名乗りはコマンドで一覧にする)）。
