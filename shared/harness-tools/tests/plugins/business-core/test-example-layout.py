@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
-WORLD, CUT, SCOPE = "世界.md", "切れ目.md", "形式検証の範囲.md"
+PRODUCT, PREMISE, DIVISION, SCOPE = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "形式検証の範囲.md"
 FORMAL = "形式検証"
 BEFORE = "_直す前"
 
@@ -44,29 +44,36 @@ def problems(root):
         if not business.is_dir():
             yield f"{business}: 事業のディレクトリの外にある"
             continue
-        cut = business / CUT
-        for name in (WORLD, CUT):
+        division = business / DIVISION
+        for name in (PRODUCT, PREMISE, DIVISION):
             if not (business / name).is_file():
                 yield f"{business}: {name} が無い"
         for path in sorted(business.iterdir()):
-            if path.name not in {"業務領域", "業務連携", WORLD, CUT}:
+            if path.name not in {"業務領域", "業務連携", PRODUCT, PREMISE, DIVISION}:
                 yield f"{path}: ここに置かない"
-        listed = cut.read_text(encoding="utf-8") if cut.is_file() else ""
+        listed = division.read_text(encoding="utf-8") if division.is_file() else ""
         domains = business / "業務領域"
         if not domains.is_dir() or not any(domains.iterdir()):
             yield f"{business}: 業務領域が無い"
             continue
+        numbers = sorted(int(m[1]) for path in domains.iterdir() if (m := re.match(r"([1-9][0-9]*)_", path.name)))
+        if numbers != list(range(1, len(numbers) + 1)):
+            yield f"{domains}: 番号が 1 からの連番でない: {numbers}"
         for domain in sorted(domains.iterdir()):
             if not domain.is_dir():
                 yield f"{domain}: 業務領域のディレクトリの外にある"
                 continue
+            number, _, title = domain.name.partition("_")
+            if not re.fullmatch(r"[1-9][0-9]*", number) or not title:
+                yield f"{domain}: 名前が「<番号>_<業務領域>」でない"
+                continue
             readme = domain / "README.md"
             text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
             name = re.search(r"^業務領域ID: `([A-Z-]+)`$", text, re.MULTILINE)
-            if domain.name.isascii() or not text.startswith(f"# {domain.name}\n") or not name:
+            if title.isascii() or not text.startswith(f"# {title}\n") or not name:
                 yield f"{domain}: 日本語の名前と同じ題と、業務領域ID を持つ README.md が無い"
-            elif not re.search(rf"^\| \[{re.escape(domain.name)}\]\([^)]*\) \| `{name[1]}` \|", listed, re.MULTILINE):
-                yield f"{domain}: 切れ目の一覧に、名前と業務領域ID の対応が無い"
+            elif not re.search(rf"^\| \[{re.escape(title)}\]\([^)]*\) \| `{name[1]}` \|", listed, re.MULTILINE):
+                yield f"{domain}: 業務領域の一覧に、名前と業務領域ID の対応が無い"
             for kind, most in (("の業務の目的.md", 1), ("の業務知識.md", None), ("の永続化.md", None)):
                 count = len(list(domain.glob(f"*{kind}")))
                 if not count or most and count > most:
@@ -109,9 +116,9 @@ class ExampleLayoutTest(unittest.TestCase):
         self.assertEqual(list(problems(self.root)), [])
 
     def test_misplaced_file_is_reported(self):
-        domain = self.business / "業務領域/入場と退場"
+        domain = self.business / "業務領域/4_入場と退場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
-                      "業務領域/ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
+                      "業務領域/6_ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
                       f"{domain.relative_to(self.root)}/入れ方と残り.qnt",
                       "電子チケット/業務連携/入場の業務知識.md"):
             with self.subTest(place):
@@ -125,11 +132,11 @@ class ExampleLayoutTest(unittest.TestCase):
                     parent.rmdir()
         self.assertEqual(list(problems(self.root)), [])
 
-    def test_name_and_id_must_match_the_cut(self):
+    def test_name_and_id_must_match_the_division(self):
         for path, old, new in (
-            (self.business / CUT, "`GATE-ADMISSION`", "`GATE-ENTRY`"),
-            (self.business / "業務領域/入場と退場/README.md", "# 入場と退場", "# 入場"),
-            (self.business / "業務領域/入場と退場/README.md", "業務領域ID: ", ""),
+            (self.business / DIVISION, "`GATE-ADMISSION`", "`GATE-ENTRY`"),
+            (self.business / "業務領域/4_入場と退場/README.md", "# 入場と退場", "# 入場"),
+            (self.business / "業務領域/4_入場と退場/README.md", "業務領域ID: ", ""),
         ):
             with self.subTest(new):
                 text = path.read_text(encoding="utf-8")
@@ -137,9 +144,13 @@ class ExampleLayoutTest(unittest.TestCase):
                 path.write_text(text.replace(old, new), encoding="utf-8")
                 self.assertTrue(list(problems(self.root)))
                 path.write_text(text, encoding="utf-8")
-        english = self.business / "業務領域/入場と退場"
-        english.rename(english.with_name("GATE-ADMISSION"))
-        self.assertTrue(list(problems(self.root)))
+        domain = self.business / "業務領域/4_入場と退場"
+        for name in ("4_GATE-ADMISSION", "入場と退場", "3_入場と退場", "6_入場と退場", "04_入場と退場"):
+            with self.subTest(name):
+                moved = domain.rename(domain.with_name(name))
+                self.assertTrue(list(problems(self.root)))
+                moved.rename(domain)
+        self.assertEqual(list(problems(self.root)), [])
 
 
 if __name__ == "__main__":
