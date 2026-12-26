@@ -5,5 +5,5 @@
 | 分ける条件 | 見本 |
 |---|---|
 | AWS。二つの AZ に置く。クラウドでは答えられない要求が、入口の端末に残る | [電子チケット](../../../../internal/worked-examples/examples/電子チケット/クラウドの構成.md) |
-| Google Cloud。小さい費用で動かし、止まったことに二つの方法で気づく | [産地直送の通販](../../../../internal/worked-examples/examples/産地直送の通販/クラウドの構成.md) |
-| AWS。最小の構成から始め、止まっている間は人が補う | [ホテル予約](../../../../internal/worked-examples/examples/ホテル予約/クラウドの構成.md) |
+| Google Cloud。サーバーの保守に人を割かない。過去の時点へ戻すと消える操作は、データベースの外の控えで補う | [経費精算](../../../../internal/worked-examples/examples/経費精算/クラウドの構成.md) |
+| AWS。約束はデータベースの一台で足りる。残る危険は、カード会社、銀行、予定表の約束に頼る所にある | [レンタルスペース](../../../../internal/worked-examples/examples/レンタルスペース/クラウドの構成.md) |

@@ -30,7 +30,7 @@ KINDS = {
     "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "1_券の種類と入場方法/券の種類の業務知識.md"),
     "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", WORKED / "電子チケット/業務連携/オフライン入場の記録の業務連携.md"),
     "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", DOMAINS / "3_譲渡と発券/譲渡と発券の永続化.md"),
-    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", EXPERIENCE / "産地直送の通販/ユースケース/届かない品をほかの店で買うのユースケース.md"),
+    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", EXPERIENCE / "経費精算/ユースケース/立て替えたお金を返してもらうのユースケース.md"),
 }
 REASON = "該当なし。この題材では起きない。"
 

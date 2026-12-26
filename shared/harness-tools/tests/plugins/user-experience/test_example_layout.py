@@ -15,6 +15,9 @@ FIGURE = PLUGINS / "user-experience/internal/wireframe-figure/scripts/check-wire
 INTRODUCTION = "題材の説明.md"
 KINDS = {"ユースケース": "のユースケース.md", "動線": "の動線.md", "画面": "の画面.md"}
 LINK = re.compile(r"\]\(([^()#\s]+)")
+# 題材の説明の一覧の行。動線の欄は、動線へのリンクか「無い。<理由>」である。
+CASE_ROW = re.compile(r"^\| \[[^\]]+\]\(ユースケース/([^()#\s]+)のユースケース\.md\) \|[^|\n]*\| ([^|\n]*) \| ([^|\n]*) \|$", re.MULTILINE)
+NO_FLOW = re.compile(r"無い。[^\s<]")
 
 
 def layout_problems(business):
@@ -31,15 +34,27 @@ def layout_problems(business):
         for path in sorted(place.iterdir()):
             if not (path.is_file() and path.name.endswith(suffix) or path.is_dir() and path.name == "図" and kind != "ユースケース"):
                 yield f"{path}: ここに置かない"
+    introduction = business / INTRODUCTION
+    rows = {name: (flow, screens) for name, flow, screens in CASE_ROW.findall(introduction.read_text(encoding="utf-8") if introduction.is_file() else "")}
     cases = {path.name.removesuffix(KINDS["ユースケース"]) for path in business.glob("ユースケース/*.md")}
     linked = set()
     for path in sorted(business.glob("動線/*.md")):
         if path.name.removesuffix(KINDS["動線"]) not in cases:
             yield f"{path}: 同じ名前のユースケースが無い"
         linked.update((path.parent / target).resolve() for target in LINK.findall(path.read_text(encoding="utf-8")))
+    for name in sorted(cases):
+        flow, screens = rows.get(name, ("", ""))
+        flows = [target for target in LINK.findall(flow) if target.startswith("動線/") and (business / target).is_file()]
+        if (business / "動線" / f"{name}{KINDS['動線']}").is_file():
+            if f"動線/{name}{KINDS['動線']}" not in flows:
+                yield f"{introduction}: ユースケース「{name}」の行が、同じ名前の動線を指していない"
+        elif NO_FLOW.match(flow):
+            linked.update((business / target).resolve() for target in LINK.findall(screens))
+        elif not flows:
+            yield f"{introduction}: ユースケース「{name}」に動線が無く、「無い。<理由>」も無い"
     for path in sorted(business.glob("画面/*.md")):
         if path.resolve() not in linked:
-            yield f"{path}: どの動線からも使われていない"
+            yield f"{path}: どの動線からも、動線の要らないユースケースからも使われていない"
     texts = [path.read_text(encoding="utf-8") for path in business.rglob("*.md")]
     for path in sorted(business.rglob("図/*.svg")):
         if not any(f"図/{path.name}" in text for text in texts):
@@ -80,6 +95,25 @@ class ExampleLayoutTest(unittest.TestCase):
                 path.write_text("", encoding="utf-8")
                 self.assertTrue(list(problems(self.root)))
                 path.unlink()
+        self.assertEqual(list(problems(self.root)), [])
+
+    def test_use_case_without_flow_needs_a_reason(self):
+        self.business = self.root / "レンタルスペース"
+        path = self.business / INTRODUCTION
+        text = path.read_text(encoding="utf-8")
+        reason, screen = "無い。一つの画面を読めば終わる", "[支払明細](画面/支払明細の画面.md)"
+        for old, new, message in (
+            (reason, "無い。", "「無い。<理由>」も無い"),
+            (reason, "", "「無い。<理由>」も無い"),
+            (reason, "[動線](動線/存在しない動線の動線.md)", "「無い。<理由>」も無い"),
+            (screen, "該当なし", "支払明細の画面.md: どの動線からも"),
+            ("[動線](動線/壊していないと思う請求に答えるの動線.md)", reason, "同じ名前の動線を指していない"),
+        ):
+            with self.subTest(new=new, old=old):
+                self.assertEqual(text.count(old), 1)
+                path.write_text(text.replace(old, new), encoding="utf-8")
+                self.assertTrue(any(message in problem for problem in problems(self.root)))
+        path.write_text(text, encoding="utf-8")
         self.assertEqual(list(problems(self.root)), [])
 
     def test_unknown_business_rule_is_reported(self):
