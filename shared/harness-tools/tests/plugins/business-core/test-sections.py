@@ -26,7 +26,7 @@ DOMAINS = WORKED / "電子チケット/業務領域"
 KINDS = {
     "業務の目的": (CORE / "formulate-business-purpose/scripts/business_purpose.py", "business-purpose.md", DOMAINS / "譲渡と発券/譲渡と発券の業務の目的.md"),
     "業務知識": (KNOWLEDGE / "scripts/business_knowledge.py", "business-knowledge.md", DOMAINS / "譲渡と発券/譲渡と発券の業務知識.md"),
-    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "イベントの決めごと/券の種類の業務知識.md"),
+    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "券の種類と入り方/券の種類の業務知識.md"),
     "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", WORKED / "電子チケット/業務連携/離れた入口の記録の業務連携.md"),
     "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", DOMAINS / "譲渡と発券/譲渡と発券の永続化.md"),
     "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", USE_CASE / "assets/examples/期限をまたいで結果を待つのユースケース.md"),

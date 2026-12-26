@@ -1,3 +1,3 @@
-# 注文の約束
+# 受注
 
 業務領域ID: `PRODUCE-ORDER`

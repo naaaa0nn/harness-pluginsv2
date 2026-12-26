@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""形式モデルの置き場に、検証の範囲が書かれているかを判定する。
+"""形式モデルの置き場に、形式検証の範囲が書かれているかを判定する。
 
 使い方: python3 -I verification_scope.py check <資料のディレクトリ>
-渡したディレクトリの下にある *.als と *.qnt、検証の範囲.md を探し、次を判定する。
-  形式モデルと同じディレクトリに 検証の範囲.md がある。
+渡したディレクトリの下にある *.als と *.qnt、形式検証の範囲.md を探し、次を判定する。
+  形式モデルと同じディレクトリに 形式検証の範囲.md がある。
   資料（*.md）の無いディレクトリは、形式モデルを分けた層とみなし、上の資料のあるディレクトリで探す。
   「調べること」と「調べないと決めたこと」の節がある。
   「調べること」の表に、すべての欄を書いた行が一つ以上ある。
@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import cells, split_fences
 
-SCOPE = "検証の範囲.md"
+SCOPE = "形式検証の範囲.md"
 MODELS = {".als", ".qnt"}
 INCLUDED, EXCLUDED = "調べること", "調べないと決めたこと"
 TARGET = ("崩れてはいけない結果", "重大とする根拠", "動かす行いと出来事", "件数と手数")

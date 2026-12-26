@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""形式モデルの置き場に、検証の範囲が書かれているかの検査を確かめる。"""
+"""形式モデルの置き場に、形式検証の範囲が書かれているかの検査を確かめる。"""
 
 import subprocess
 import sys
@@ -27,8 +27,8 @@ class VerificationScopeTest(unittest.TestCase):
         self.assertEqual(template.count(UNCHECKED), 1)
         self.scope = template.replace(EMPTY, ROW).replace(UNCHECKED, CHECKED)
         self.write("業務領域/予約/README.md", "業務領域ID: `RESERVATION`\n")
-        self.write("業務領域/予約/定員.als", "")
-        self.write("業務領域/予約/検証の範囲.md", self.scope)
+        self.write("業務領域/予約/形式検証/定員.als", "")
+        self.write("業務領域/予約/形式検証/形式検証の範囲.md", self.scope)
 
     def write(self, name, text):
         path = self.root / name
@@ -43,29 +43,29 @@ class VerificationScopeTest(unittest.TestCase):
 
     def expect_scope(self, text, status, message=""):
         self.assertNotEqual(text, self.scope)
-        self.write("業務領域/予約/検証の範囲.md", text)
+        self.write("業務領域/予約/形式検証/形式検証の範囲.md", text)
         self.expect(status, message)
 
     def test_declared_scope_is_accepted(self):
         self.expect(0)
 
     def test_bundled_examples_are_accepted(self):
-        self.assertTrue(list(EXAMPLES.rglob("検証の範囲.md")))
+        self.assertTrue(list(EXAMPLES.rglob("形式検証の範囲.md")))
         self.expect(0, root=EXAMPLES)
 
     def test_model_without_scope_is_rejected(self):
-        for name in ("業務領域/返金/返金.als", "業務連携/すれ違い.qnt"):
+        for name in ("業務領域/返金/形式検証/返金.als", "業務連携/形式検証/すれ違い.qnt"):
             with self.subTest(name):
                 model = self.write(name, "")
                 self.write(str(Path(name).parent / "資料.md"), "")
-                self.expect(1, f"{model.parent}: 形式モデルがあるのに 検証の範囲.md が無い")
-                self.write(str(Path(name).parent / "検証の範囲.md"), self.scope)
+                self.expect(1, f"{model.parent}: 形式モデルがあるのに 形式検証の範囲.md が無い")
+                self.write(str(Path(name).parent / "形式検証の範囲.md"), self.scope)
                 self.expect(0)
 
     def test_layered_model_uses_the_scope_of_its_document_directory(self):
-        self.write("業務領域/予約/定員/core.als", "")
+        self.write("業務領域/予約/形式検証/定員/core.als", "")
         self.expect(0)
-        (self.root / "業務領域/予約/検証の範囲.md").unlink()
+        (self.root / "業務領域/予約/形式検証/形式検証の範囲.md").unlink()
         self.expect(1, "業務領域/予約: 形式モデルがあるのに")
 
     def test_missing_section_is_rejected(self):
@@ -108,7 +108,7 @@ class VerificationScopeTest(unittest.TestCase):
     def test_nothing_to_check_is_not_accepted(self):
         empty = self.root / "空"
         empty.mkdir()
-        self.expect(1, "形式モデルも 検証の範囲.md も無い", empty)
+        self.expect(1, "形式モデルも 形式検証の範囲.md も無い", empty)
         self.expect(2, "ディレクトリが無い", self.root / "無い")
 
 

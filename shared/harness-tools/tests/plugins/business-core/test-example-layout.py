@@ -8,12 +8,17 @@ import unittest
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
-WORLD, CUT, SCOPE = "世界.md", "切れ目.md", "検証の範囲.md"
+WORLD, CUT, SCOPE = "世界.md", "切れ目.md", "形式検証の範囲.md"
+FORMAL = "形式検証"
 BEFORE = "_直す前"
 
 
-def model_problems(place):
-    """形式モデルが、反例の出る形と直した形の組でそろい、範囲があるか。"""
+def model_problems(owner):
+    """形式検証/ に、反例の出る形と直した形の組と、範囲だけがあるか。"""
+    place = owner / FORMAL
+    if not place.is_dir():
+        yield f"{owner}: {FORMAL}/ が無い"
+        return
     models = {(path.stem, path.suffix) for path in place.iterdir() if path.suffix in (".als", ".qnt")}
     if not models:
         yield f"{place}: 形式モデルが無い"
@@ -23,12 +28,14 @@ def model_problems(place):
             yield f"{place}: {stem}{suffix} と組になる {pair}{suffix} が無い"
     if not (place / SCOPE).is_file():
         yield f"{place}: {SCOPE} が無い"
+    for path in sorted(place.iterdir()):
+        if not (path.is_file() and (path.name == SCOPE or path.suffix in (".als", ".qnt"))):
+            yield f"{path}: ここに置かない"
 
 
 def extra_problems(place, names, suffixes):
     for path in sorted(place.iterdir()):
-        model = path.is_file() and path.suffix in (".als", ".qnt")
-        if not (model or path.name in names or path.is_file() and path.name.endswith(suffixes)):
+        if not (path.name == FORMAL and path.is_dir() or path.name in names or path.is_file() and path.name.endswith(suffixes)):
             yield f"{path}: ここに置かない"
 
 
@@ -65,13 +72,13 @@ def problems(root):
                 if not count or most and count > most:
                     yield f"{domain}: 「{kind}」の数が {count} である"
             yield from model_problems(domain)
-            yield from extra_problems(domain, {"README.md", SCOPE}, ("の業務の目的.md", "の業務知識.md", "の永続化.md"))
+            yield from extra_problems(domain, {"README.md"}, ("の業務の目的.md", "の業務知識.md", "の永続化.md"))
         seam = business / "業務連携"
         if seam.is_dir():
             if not list(seam.glob("*の業務連携.md")):
                 yield f"{seam}: 業務連携が無い"
             yield from model_problems(seam)
-            yield from extra_problems(seam, {SCOPE}, ("の業務連携.md",))
+            yield from extra_problems(seam, set(), ("の業務連携.md",))
 
 
 class ExampleLayoutTest(unittest.TestCase):
@@ -104,7 +111,8 @@ class ExampleLayoutTest(unittest.TestCase):
     def test_misplaced_file_is_reported(self):
         domain = self.business / "業務領域/入場と退場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
-                      "業務領域/ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/_apalache-out/run.log",
+                      "業務領域/ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
+                      f"{domain.relative_to(self.root)}/入れ方と残り.qnt",
                       "電子チケット/業務連携/入場の業務知識.md"):
             with self.subTest(place):
                 path = self.root / place
