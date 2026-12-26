@@ -1,0 +1,3 @@
+# 入場の精算
+
+業務領域ID: `ADMISSION-SETTLEMENT`

@@ -9,8 +9,6 @@ from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
 WORLD, CUT, SCOPE = "世界.md", "切れ目.md", "検証の範囲.md"
-# 世界と切れ目を一つの README.md に持つ、まだ分けていない事業。分けたら、ここから消さないと落ちる。
-UNSPLIT = {"旅館の宿泊予約"}
 BEFORE = "_直す前"
 
 
@@ -39,17 +37,12 @@ def problems(root):
         if not business.is_dir():
             yield f"{business}: 事業のディレクトリの外にある"
             continue
-        split = {name for name in (WORLD, CUT) if (business / name).is_file()}
-        if business.name in UNSPLIT:
-            cut = business / "README.md"
-            if split:
-                yield f"{business}: 世界と切れ目を分けたのに、まだ分けていない事業に挙げている"
-        else:
-            cut = business / CUT
-            for name in sorted({WORLD, CUT} - split):
+        cut = business / CUT
+        for name in (WORLD, CUT):
+            if not (business / name).is_file():
                 yield f"{business}: {name} が無い"
         for path in sorted(business.iterdir()):
-            if path.name not in {"業務領域", "業務連携", *({"README.md"} if business.name in UNSPLIT else {WORLD, CUT})}:
+            if path.name not in {"業務領域", "業務連携", WORLD, CUT}:
                 yield f"{path}: ここに置かない"
         listed = cut.read_text(encoding="utf-8") if cut.is_file() else ""
         domains = business / "業務領域"
@@ -98,8 +91,6 @@ class ExampleLayoutTest(unittest.TestCase):
         files = sorted(path for path in self.business.rglob("*") if path.is_file())
         for path in files:
             # 業務知識は一つの業務領域に複数ありうるので、残りがあれば落ちない。
-            if path.name == "券の種類の業務知識.md":
-                continue
             others = [other for other in path.parent.glob("*の業務知識.md") if other != path]
             if path.name.endswith("の業務知識.md") and others:
                 continue
@@ -111,7 +102,7 @@ class ExampleLayoutTest(unittest.TestCase):
         self.assertEqual(list(problems(self.root)), [])
 
     def test_misplaced_file_is_reported(self):
-        domain = self.business / "業務領域/入口の入場"
+        domain = self.business / "業務領域/入場と退場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
                       "業務領域/ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/_apalache-out/run.log",
                       "電子チケット/業務連携/入場の業務知識.md"):
@@ -129,8 +120,8 @@ class ExampleLayoutTest(unittest.TestCase):
     def test_name_and_id_must_match_the_cut(self):
         for path, old, new in (
             (self.business / CUT, "`GATE-ADMISSION`", "`GATE-ENTRY`"),
-            (self.business / "業務領域/入口の入場/README.md", "# 入口の入場", "# 入場"),
-            (self.business / "業務領域/入口の入場/README.md", "業務領域ID: ", ""),
+            (self.business / "業務領域/入場と退場/README.md", "# 入場と退場", "# 入場"),
+            (self.business / "業務領域/入場と退場/README.md", "業務領域ID: ", ""),
         ):
             with self.subTest(new):
                 text = path.read_text(encoding="utf-8")
@@ -138,14 +129,9 @@ class ExampleLayoutTest(unittest.TestCase):
                 path.write_text(text.replace(old, new), encoding="utf-8")
                 self.assertTrue(list(problems(self.root)))
                 path.write_text(text, encoding="utf-8")
-        english = self.business / "業務領域/入口の入場"
+        english = self.business / "業務領域/入場と退場"
         english.rename(english.with_name("GATE-ADMISSION"))
         self.assertTrue(list(problems(self.root)))
-
-    def test_split_business_must_leave_the_unsplit_list(self):
-        for name in UNSPLIT:
-            (self.root / name / WORLD).write_text("# 世界\n", encoding="utf-8")
-            self.assertTrue(any("まだ分けていない" in problem for problem in problems(self.root)))
 
 
 if __name__ == "__main__":
