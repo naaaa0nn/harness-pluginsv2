@@ -16,3 +16,4 @@
 | 研究助成の選考 | 委員が選んだ採否と理由がそろって初めて結果を伝えられる | [採否と理由の同時確定](../../../../internal/worked-examples/examples/業務領域/RESEARCH-GRANT-SELECTION/採否と理由の同時確定の永続化.md) |
 | 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](../../../../internal/worked-examples/examples/業務領域/DEPARTMENT-TRANSFER/発効と確定の二つの時点の永続化.md) |
 | 運送の運賃と請求 | 締めた記録を変えられないとき、後から届いた額をどこに残すかで、差が消えるかどうかが決まる | [請求の計上](../../../../internal/worked-examples/examples/業務領域/BILLING/請求の計上の永続化.md) |
+| 宿の予約 | 一件が複数の集合の残りを同時に取り、全部そろうか一つも取らないかになる | [宿泊の予約](../../../../internal/worked-examples/examples/業務領域/INN-RESERVATION/宿泊の予約の永続化.md) |

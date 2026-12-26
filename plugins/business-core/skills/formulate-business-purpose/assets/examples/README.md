@@ -32,3 +32,4 @@
 | 上限の値ではなく「上限以下であること」が結果になる | 講座の予約 | [定員の上限](../../../../internal/worked-examples/examples/業務領域/COURSE-RESERVATION/定員の上限の業務の目的.md) |
 | 成立させる前に満たすこと、成立後に変えないこと、誰の原稿から生まれるかが別々の結果になる | 申込フォームの定義 | [定義の整合性](../../../../internal/worked-examples/examples/業務領域/APPLICATION-FORM-DEFINITION/定義の整合性の業務の目的.md) |
 | 二つの結果がぶつかる日があり、どちらを先に満たすかで差額の扱いが決まる | 請求の計上 | [請求の計上](../../../../internal/worked-examples/examples/業務領域/BILLING/請求の計上の業務の目的.md) |
+| 受けすぎることと断りすぎることが別の客を困らせ、二つの結果に分かれる | 宿の予約 | [宿泊の予約](../../../../internal/worked-examples/examples/業務領域/INN-RESERVATION/宿泊の予約の業務の目的.md) |
