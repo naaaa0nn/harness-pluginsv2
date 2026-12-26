@@ -1,12 +1,12 @@
 // 明細の取り寄せが、途中で止まるか、定刻と手動で重なっても、受け取っていない明細を「届いた」と示さないか。
 // 性質と、もとになる決まり：
 //   shownDaysAreComplete  NFR-2。「何日の分まで届いた」と示した日までの明細が、すべて残っている
-//   nothingSkipped        支払いの確認の結果2。続きの印より前の明細に、残していないものが無い
+//   nothingSkipped        支払いの確認の結果2。カーソルより前の明細に、残していないものが無い
 //   eachRowKeptOnce       支払いの確認の業務知識「知らせ」の同一性。一件の明細は、一件だけ残る
 //   twinsJudgedTogether   支払いの確認の業務知識「判定時点」。同時に載った二件は、そろった状態で判定する
 //
 // 捨てたもの：行き先の判定、金額、番号のある明細。明細は三件、一ページに一件。日付は、11日から13日で表した。
-// 前提：カード会社は、同じ続きの印に、いつも同じ順で明細を返す。載せた明細は消えない。
+// 前提：カード会社は、同じカーソルに、いつも同じ順で明細を返す。載せた明細は消えない。
 //
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=step --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce twinsJudgedTogether → 違反なし。設計のとおり
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepPages --invariants twinsJudgedTogether
@@ -14,23 +14,23 @@
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepPagesDayAny --invariants shownDaysAreComplete
 //     → 違反。どのページでも日付を進めると、次のページの明細を、無いものとして扱う。
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepMarkFirst --invariants shownDaysAreComplete
-//     → 違反。REQ-2 を外し、印と日付を先に確定すると、止まった時に、残していない明細を「届いた」と示す。
+//     → 違反。REQ-2 を外し、カーソルと日付を先に確定すると、止まった時に、残していない明細を「届いた」と示す。
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepMarkFirst --invariants nothingSkipped
 //     → 違反。同じく、次の取り寄せが、その明細を飛ばす。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepRowsFirst --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。明細を先に確定するなら、番号を印から決めている限り、重ならない
+//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepRowsFirst --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。明細を先に確定するなら、番号をカーソルから決めている限り、重ならない
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepRowsFirstNewNumber --invariants eachRowKeptOnce
 //     → 違反。明細を先に確定し、受け渡しの番号を頼むたびに付けると、やり直した明細が二件になる。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepNoMarkCheck --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。印の確認だけを外しても、番号を印から決めていれば、重ならない
+//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepNoMarkCheck --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。カーソルの確認だけを外しても、番号をカーソルから決めていれば、重ならない
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepNewNumberNoCheck --invariants eachRowKeptOnce
-//     → 違反。印の確認と、番号の決め方の両方を外すと、定刻と手動の取り寄せで二件になる。
+//     → 違反。カーソルの確認と、番号の決め方の両方を外すと、定刻と手動の取り寄せで二件になる。
 //   quint test "明細の取り寄せの中断.qnt" → 最後まで受け取る例、確定の前に止まる例、重なった取り寄せを拒む例
 module statement_pull {
   type Design = {
     batch: str,          // 一度に確定する明細。whole（最後のページまで読んだ全部）、page（一ページずつ）
-    together: str,       // 確定の仕方。all（明細、続きの印、「何日の分まで」を一度に）、markFirst（続きの印と日を先に）、rowsFirst（明細を先に）
+    together: str,       // 確定の仕方。all（明細、カーソル、「何日の分まで」を一度に）、markFirst（カーソルと日を先に）、rowsFirst（明細を先に）
     dayWhen: str,        // 「何日の分まで」を進める時。last（最後のページまで残した時）、any（どのページでも）
-    checksMark: bool,    // 確定する時に、続きの印が、頼んだ時と同じかを確かめる
-    numberFrom: str,     // 受け渡しの番号の付け方。mark（始めの続きの印から）、request（頼むたびに新しく）
+    checksMark: bool,    // 確定する時に、カーソルが、頼んだ時と同じかを確かめる
+    numberFrom: str,     // 受け渡しの番号の付け方。mark（始めのカーソルから）、request（頼むたびに新しく）
   }
   pure val DESIGN: Design = { batch: "whole", together: "all", dayWhen: "last", checksMark: true, numberFrom: "mark" }
 
@@ -45,7 +45,7 @@ module statement_pull {
 
   var listed: int                  // カード会社が載せた件数
   var copies: int -> int           // 経費アプリに残した件数。2は、二件以上
-  var mark: int                    // 続きの印。ここまで受け取った
+  var mark: int                    // カーソル。ここまで受け取った
   var shownDay: int                // 「何日の分まで届いた」と示し、立替への答えに使う日
   var work: str -> Reply           // 受け取ったが、まだ確定していない明細
   var half: str -> Reply           // 二回に分けて確定する設計で、まだ書いていない残り
@@ -87,7 +87,7 @@ module statement_pull {
       else all { copies' = copies, mark' = r.end, shownDay' = dayAfter(d, r) },
     }
   }
-  // 途中で止まる。確定していないものは失われる。続きの印がずれて確定できない明細も、ここで捨てる。
+  // 途中で止まる。確定していないものは失われる。カーソルがずれて確定できない明細も、ここで捨てる。
   action stop(w: str): bool = all {
     work.get(w).on or half.get(w).on,
     work' = work.set(w, NONE), half' = half.set(w, NONE), listed' = listed, copies' = copies, mark' = mark, shownDay' = shownDay,

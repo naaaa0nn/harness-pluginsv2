@@ -5,9 +5,9 @@
 //       使い終えた1回には、通した一人がちょうど対応する。例外は、係がまだ通していない、いま確かめている一人の入場だけである
 //   入場と退場の業務の目的 結果2「入場できる回数が残っている券の持ち主は入れる」            neverTurnedAwayWithUsesLeft
 //
-// 業務の決まりに無く、設計にあるもの：操作の識別子、途中にある尋ねと応答、残した初回の答え、操作を始めた順、尋ね直し、別の入口や電話への切り替え。
+// 業務の決まりに無く、設計にあるもの：冪等キー、途中にある尋ねと応答、残した初回の答え、操作を始めた順、尋ね直し、別の入口や電話への切り替え。
 // 尋ねる、本部が確定する、応答を受け取る、人を通すことを、別の一歩にした。尋ねは、本人が入って出た後にも届く。
-// 捨てたもの：ほかの権利、外側のエリア、時刻。操作を始めた時刻の前後は、識別子の大小で表した。本人は一人で、発行した回数は1回か2回、操作の識別子は3つまでである。
+// 捨てたもの：ほかの権利、外側のエリア、時刻。操作を始めた時刻の前後は、冪等キーの大小で表した。本人は一人で、発行した回数は1回か2回、冪等キーは3つまでである。
 // 顔の照合があるので、中にいる本人の券で別の人が尋ねる場合は除いた。電話の応答が聞こえないことも、応答が失われることに含む。
 //
 //   quint verify "オンライン入場の応答の喪失.qnt" --backend=tlc --invariants neverMoreThanIssued everyUseIsOneEntry neverTurnedAwayWithUsesLeft → 違反なし
@@ -17,8 +17,8 @@ module lost_answer {
     entersByRecord: bool,  // 「まだ中にいます」と答えられても、その入場でまだ入っていないと係が見て分かれば、その記録で通す
     dropsOlder: bool,      // 後から始めた操作に答えた後は、それより前に始めた操作の尋ねが届いても、入場にしない
     savedTogether: bool,   // 初回の答えと入場の記録を、一緒に確定する
-    keepsRefusal: bool,    // 拒んだ答えも初回の答えとして残し、同じ識別子には同じ答えを返す
-    matchesId: bool,       // 届いた応答の識別子が、いま尋ねている識別子と同じときだけ使う
+    keepsRefusal: bool,    // 拒んだ答えも初回の答えとして残し、同じ冪等キーには同じ答えを返す
+    matchesId: bool,       // 届いた応答の冪等キーが、いま尋ねている冪等キーと同じときだけ使う
     passesOnce: bool,      // 一つの「入れます」で通すのは、一人だけにする
   }
   pure val DESIGN: Rules = { entersByRecord: true, dropsOlder: true, savedTogether: true, keepsRefusal: true, matchesId: true, passesOnce: true }
@@ -27,18 +27,18 @@ module lost_answer {
 
   // 本部
   var issued: int              // 発行した回数
-  var records: int -> int      // 識別子ごとの、使い終えたと数えた入場の記録の数
-  var firstAnswer: int -> str  // 識別子ごとに残した、初回の答え。"" はまだ無い
+  var records: int -> int      // 冪等キーごとの、使い終えたと数えた入場の記録の数
+  var firstAnswer: int -> str  // 冪等キーごとに残した、初回の答え。"" はまだ無い
   var recordedInside: bool     // 記録では、本人が湯屋の中にいる
   // 途中にあるもの
   var asking: Set[int]         // 本部へ向かう尋ね。遅れても、二度届いても、失われてもよい
   var answers: Set[Answer]     // 端末へ向かう応答
   // 湯屋の入口
-  var current: int             // 入れるかがまだ決まらない操作の識別子。0 は無い
+  var current: int             // 入れるかがまだ決まらない冪等キー。0 は無い
   var nextId: int
   var told: str                // 係が受け取った答え
   var inside: bool             // 本人が、実際に中にいる
-  var passed: int -> int       // その識別子の答えで、実際に通した人数
+  var passed: int -> int       // その冪等キーの答えで、実際に通した人数
 
   action init = { nondet n = Set(1, 2).oneOf() initWith(n) }
   action initWith(n: int): bool = all {
@@ -52,7 +52,7 @@ module lost_answer {
   def uses: int = IDS.fold(0, (sum, i) => sum + records.get(i))
   def entered: int = IDS.fold(0, (sum, i) => sum + passed.get(i))
 
-  // 外に立つ本人の券を読み、識別子を決めて尋ねる。
+  // 外に立つ本人の券を読み、冪等キーを決めて尋ねる。
   action newId: bool = all { nextId <= 3, current' = nextId, nextId' = nextId + 1, asking' = asking.union(Set(nextId)), told' = "" }
   action begin = all { not(inside), current == 0, newId, answers' = answers, inside' = inside, passed' = passed, keepHq }
   action askWith(same: bool): bool = all {
@@ -60,15 +60,15 @@ module lost_answer {
     if (same) all { current' = current, nextId' = nextId, asking' = asking.union(Set(current)), told' = "" } else newId,
     answers' = answers, inside' = inside, passed' = passed, keepHq,
   }
-  // 応答が無いか、端末が止まったので、同じ端末で尋ね直す。初めに決めて端末に残した、同じ識別子を使う。
+  // 応答が無いか、端末が止まったので、同じ端末で尋ね直す。初めに決めて端末に残した、同じ冪等キーを使う。
   action retry: bool = askWith(true)
-  // 応答が無いので、もう一つの入口、電話、QR に替えて尋ねる。前の操作の識別子は引き継げないので、新しく決める。
+  // 応答が無いので、もう一つの入口、電話、QR に替えて尋ねる。前の冪等キーは引き継げないので、新しく決める。
   action switchWay: bool = askWith(false)
 
   // 本部が、一件の尋ねに答える。stays なら、同じ尋ねがもう一度届く。
   action handle(rules: Rules, i: int, stays: bool): bool = {
     val before = firstAnswer.get(i)
-    val older = IDS.exists(j => j > i and firstAnswer.get(j) != "")   // 識別子の順は、操作を始めた順である
+    val older = IDS.exists(j => j > i and firstAnswer.get(j) != "")   // 冪等キーの順は、操作を始めた順である
     val fresh = if (rules.dropsOlder and older) "old" else if (recordedInside) "inside" else if (uses >= issued) "none" else "yes"
     val says = if (before != "") before else fresh
     val admits = before == "" and fresh == "yes"
@@ -142,7 +142,7 @@ module lost_answer {
   // 前件に届く例
   action answered(i: int): bool = handle(DESIGN, i, false).then(receive(DESIGN))
   run twoVisitsTest = initWith(2).then(begin).then(answered(1)).then(pass(DESIGN)).then(leave(true)).then(begin).then(answered(2)).then(pass(DESIGN)).expect(entered == 2 and uses == 2)
-  // FAIL-10 の図。記録は確定したが、応答だけが失われる。同じ識別子で尋ね直して入る。
+  // FAIL-10 の図。記録は確定したが、応答だけが失われる。同じ冪等キーで尋ね直して入る。
   run lostAnswerTest =
     initWith(1).then(begin).then(handle(DESIGN, 1, false)).then(lose).expect(uses == 1 and entered == 0 and answers == Set())
       .then(retry).then(answered(1)).then(pass(DESIGN)).expect(uses == 1 and entered == 1)

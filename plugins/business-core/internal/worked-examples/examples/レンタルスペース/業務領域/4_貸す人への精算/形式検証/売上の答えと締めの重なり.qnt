@@ -2,8 +2,8 @@
 // 確かめる決まりと、性質の名前：
 //   貸す人への精算の業務知識 状態不変条件1「載せた売上は、争っていない売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow
 //   貸す人への精算の業務知識「この締めの行の売上」の二行目                                                    noTakeBackUndecided
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-017「外さずに計算し直す」                                          excludedOnlyWhenMissing
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「支払明細は一枚になる」                                        onePerMonth
+//   貸す人への精算の永続化 BDD-HOST-PAYOUT-017「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
+//   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「同じ月の締めが二つ動いても、支払明細は一枚になる」                                        onePerMonth
 //
 // 締めは、読む一歩と確定する一歩に分けた。締める処理は二つまで重なる。答えは、決まる一歩と届く一歩に分けたので、遅れも順の入れ替わりも起きる。
 // 一覧は、締める日の0時を過ぎる時に、それまでに決まった最後の答えを記す。

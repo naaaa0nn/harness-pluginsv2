@@ -85,7 +85,7 @@ module matching_patterns {
   var made: str -> int            // その明細から、新しい支払いを作った回数
   var covered: bool               // トナーを払った日の2日後の分までの明細を、受け取った
   var shown: bool                 // その日の分まで届いたと、立替への答えに使っている
-  var told: str                   // 立替への、いちばん後の答え。ask（確認待ち）、own（相良のお金）、business（事業のお金）
+  var told: str                   // 立替への、いちばん後の答え。ask（払い元が未定）、own（相良のお金）、business（事業のお金）
   var job: { on: bool, parcel: str, view: View }   // 読み終えて、まだ確定していない取り込みか判定
   var screen: { on: bool, view: View }             // 槙野がパソコンで開いたままの画面
   var moved: bool                 // 槙野が答えていないのに、結び付いた知らせが動いた

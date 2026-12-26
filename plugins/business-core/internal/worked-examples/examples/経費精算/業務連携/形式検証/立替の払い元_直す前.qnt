@@ -12,10 +12,10 @@
 //   quint verify "立替の払い元_直す前.qnt" --backend=tlc --step=stepPayUnchecked --invariants paidWithGrounds
 //     → 違反。明細を確かめずに返す。11月30日のトナーと同じである。
 //   quint verify "立替の払い元_直す前.qnt" --backend=tlc --step=stepWaitOnlyBeforePaying --temporal settles
-//     → 違反。30日の決まりが返す前だけだと、返した後に確認待ちに戻った立替が、片付かない。
+//     → 違反。30日の決まりが返す前だけだと、返した後に払い元が未定に戻った立替が、片付かない。
 module advance_payer_before {
   type Notice = (int, str)   // 何度目の答えかと、誰のお金か
-  pure val PAYERS: Set[str] = Set("own", "card", "unclear")   // 相良のお金、事業のカード、確認待ち（明細が届いていない間を含む）
+  pure val PAYERS: Set[str] = Set("own", "card", "unclear")   // 相良のお金、事業のカード、払い元が未定（明細が届いていない間を含む）
   pure val LAST = 4                                             // 探索のための上限。業務の上限ではない
 
   // 支払いの確認の側
@@ -59,7 +59,7 @@ module advance_payer_before {
     seen' = if (m._1 > seen) m._1 else seen,
     claim' = if (m._1 > seen) claimFor(m._2, net) else claim,
   }
-  // 30日待っても答えが出なければ、相良の申し出どおりにする。
+  // 30日待っても答えが出なければ、相良の申し出の額で認めたことにする。仕事に必要かは、もう決まっているとした。
   action thirtyDaysPass = all {
     claim == "checking", claim' = if (net == 1) "repaid" else "approved",
     keepMatching, keepMoney, known' = known, seen' = seen,

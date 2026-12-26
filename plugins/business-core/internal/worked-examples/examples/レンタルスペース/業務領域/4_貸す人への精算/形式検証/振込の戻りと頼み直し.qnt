@@ -4,7 +4,7 @@
 //   貸す人への精算の業務知識「振込を頼む」のきっかけと拒否条件                                  neverStuck、waitingEnds
 //   貸す人への精算の業務知識 遷移制約「結果を待っているから、もう一度結果を待っているには移らない」 oneLive
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-022「頼み直しが重なっても、振込は一件だけ増える」     oneLive、paidAtMostOnce
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-024「戻ったという知らせが二度届く」                   paidAtMostOnce
+//   貸す人への精算の永続化 BDD-HOST-PAYOUT-024「1回目が戻ったという知らせが二度届いても、2回目の振込は変わらない」                   paidAtMostOnce
 //
 //   paidAtMostOnce  口座に残っている入金は、高々一件である
 //   oneLive         戻ったとも、受け付けられなかったとも分かっていない振込は、高々一件である

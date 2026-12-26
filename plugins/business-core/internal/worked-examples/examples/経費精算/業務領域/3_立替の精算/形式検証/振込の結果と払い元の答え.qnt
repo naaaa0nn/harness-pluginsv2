@@ -3,27 +3,30 @@
 //   従業員の立替の業務知識 状態不変条件1「一つの立替に、結果を待っている振込は一件以下である」   oneWaiting
 //   従業員の立替の業務知識「振込を手配する」、立替の精算の永続化 BDD-ADVANCE-SETTLEMENT-025、026   neverOverpayByOrder
 //   立替の払い元の業務連携「返してよいのは、明細を確かめて、相良のお金だと決まってから」             neverOrderEarly
-//   立替の払い元の業務連携「返した後に、また確認待ちに戻った場合」、従業員の立替の業務知識「返しすぎた金額」  neverAskUndecided
+//   立替の払い元の業務連携「返した後に、また払い元が未定に戻った場合」、従業員の立替の業務知識「返しすぎた金額」  neverAskUndecided
 //   従業員の立替の業務知識「振込の結果を確かめる」                                                 booksMatchBank
 //   従業員の立替の業務知識「立替の状態」、「将来の義務」                                           someoneCanAct
+//   従業員の立替の業務知識「30日たったら、認めたことにする」                                       approvedAfterThirty、neverApproveUnneeded
 //
 // 振込を手配する処理は、立替の事実を読む一歩と、確定する一歩に分けた。間に、別の手配も、払い元の答えも確定できる。
 // 銀行の側で振込がどうなったか（bank）と、槙野が確かめた結果（known）を、別の状態にした。二つは遅れて一致する。
 //
 //   neverOverpayByOrder   手配した時に、銀行の側でこれから出るもの、出たものを合わせても、返すべき金額を超えない
 //   neverOrderEarly       払い元が「相良のお金」と決まるか、30日たつまで、手配しない
-//   neverAskUndecided     確認待ちの間は、振り込んだ金額があっても、返しすぎと示さない
+//   neverAskUndecided     返すべき金額が決まらない間は、振り込んだ金額があっても、返しすぎと示さない
 //   booksMatchBank        結果を確かめた振込は、銀行の側の事実と同じである
 //   someoneCanAct         返す残りがあるなら、時がたつか、誰かが行える次の操作がある
+//   approvedAfterThirty   申請から30日たった後に返すべき金額が決まっていれば、その金額を認めてある
+//   neverApproveUnneeded  仕事に必要だと槙野が決めるまで、認めたことにしない
 //
 // 明細が届いたかは、「支払いの確認」が答えに含めるので、ここでは別に見ない。30日は、返す前なら申請から、返した後なら
-// 確認待ちに戻った時から数える。槙野が、待たずに銀行で振り込むことも、起こるとした。
+// 未定に戻った時から数える。槙野が、待たずに銀行で振り込むことも、起こるとした。
 //
 // 捨てたもの：人の名、日付、返しすぎを伝えること、槙野が引き受けること（「引き受けた後の入金.qnt」で調べる）、ほかの立替。
 // 金額は1か2とし、立替は一つ、振込は三回まで、払い元の答えが変わるのは三回まで、金額が変わるのは一回までとした。
 // 相良が振り込んで返す金額は、返しすぎた金額より多いことも、払い元の答えより先に届くこともある。
 //
-//   quint verify "振込の結果と払い元の答え.qnt" --backend=tlc --invariants oneWaiting neverOverpayByOrder neverOrderEarly neverAskUndecided booksMatchBank someoneCanAct → 違反なし
+//   quint verify "振込の結果と払い元の答え.qnt" --backend=tlc --invariants oneWaiting neverOverpayByOrder neverOrderEarly neverAskUndecided booksMatchBank someoneCanAct approvedAfterThirty neverApproveUnneeded → 違反なし
 //   quint test "振込の結果と払い元の答え.qnt" → 重なりが起きる例
 module transfer_and_payer {
   type Order = { amount: int, bank: str, known: str }
@@ -35,9 +38,11 @@ module transfer_and_payer {
   pure val NONE: Order = { amount: 0, bank: "none", known: "none" }
   pure val IDLE: Reading = { busy: false, due: 0, remains: 0, waiting: false, ready: false }
 
-  var payer: str                 // 支払いの確認の答え。own（相良のお金）| business（事業のお金）| unknown（確認待ち）
+  var payer: str                 // 支払いの確認の答え。own（相良のお金）| business（事業のお金）| unknown（払い元が未定）
   var share: int                 // 相良のお金で払ったときに、返すべき金額
-  var thirty: bool               // 30日たった。返した後に確認待ちへ戻ると、数え直す
+  var needed: bool               // 仕事に必要だと、槙野が決めた
+  var thirty: bool               // 払い元を待つ30日がたった。返した後に未定へ戻ると、数え直す
+  var aged: bool                 // 申請から30日たった。数え直さない
   var approved: int              // 認めた金額。0 は、まだ認めていない
   var orders: int -> Order
   var returned: int              // 相良から入った金額
@@ -47,8 +52,9 @@ module transfer_and_payer {
   var overOrdered: bool          // 返しすぎる振込を手配した（検査のためだけに持つ）
   var early: bool                // 待つべきものを待たずに手配した（検査のためだけに持つ）
 
-  // 確認待ちのまま30日たっていなければ、返すべき金額は決まらない。30日たてば、相良の申し出どおりに扱う。
-  val undecided = payer == "unknown" and not(thirty)
+  // 仕事に必要かが決まらないか、払い元が未定のまま30日たっていなければ、返すべき金額は決まらない。
+  pure def openFor(p: str, n: bool, th: bool): bool = not(n) or (p == "unknown" and not(th))
+  val undecided = openFor(payer, needed, thirty)
   val due = if (payer == "business") 0 else share
   def sumOf(p: Order => bool): int = SLOTS.fold(0, (s, i) => if (p(orders.get(i))) s + orders.get(i).amount else s)
   val paidKnown = sumOf(o => o.known == "sent") - returned
@@ -59,26 +65,40 @@ module transfer_and_payer {
   val ready = not(undecided) and (approved == due or due == 0)
   val free = SLOTS.filter(i => orders.get(i) == NONE)
 
-  action init = { nondet s = Set(1, 2).oneOf() initWith(s) }
-  action initWith(s: int): bool = all {
-    payer' = "unknown", share' = s, thirty' = false, approved' = 0,
+  action init = { nondet s = Set(1, 2).oneOf() nondet n = Set(true, false).oneOf() initWith(s, n) }
+  action initWith(s: int, n: bool): bool = all {
+    payer' = "unknown", share' = s, needed' = n, thirty' = false, aged' = false, approved' = 0,
     orders' = SLOTS.mapBy(i => NONE), returned' = 0, readings' = HANDS.mapBy(h => IDLE),
     answers' = 0, corrected' = false, overOrdered' = false, early' = false,
   }
-  action keepFacts = all { payer' = payer, share' = share, answers' = answers, corrected' = corrected }
-  action keepTime = thirty' = thirty
+  action keepFacts = all { payer' = payer, share' = share, needed' = needed, answers' = answers, corrected' = corrected }
+  action keepTime = all { thirty' = thirty, aged' = aged }
   action keepMoney = all { orders' = orders, returned' = returned, overOrdered' = overOrdered, early' = early }
 
-  action answer(p: str): bool = all {
-    p != payer, answers < 3, payer' = p, answers' = answers + 1, share' = share, corrected' = corrected,
-    thirty' = (if (p == "unknown" and paidKnown > 0) false else thirty), keepMoney, approved' = approved, readings' = readings,
+  // 申請から30日たった後は、返すべき金額が決まるか変わるたびに、その金額を認めたことにする。
+  def approvedWith(p: str, s: int, n: bool, th: bool, ag: bool): int =
+    if (ag and p != "business" and not(openFor(p, n, th))) s else approved
+  action answer(p: str): bool = {
+    val th = if (p == "unknown" and paidKnown > 0) false else thirty
+    all {
+      p != payer, answers < 3, payer' = p, answers' = answers + 1, share' = share, needed' = needed, corrected' = corrected,
+      thirty' = th, aged' = aged, keepMoney, approved' = approvedWith(p, share, needed, th, aged), readings' = readings,
+    }
+  }
+  // 槙野が、仕事に必要だと決める。
+  action decideNeeded = all {
+    not(needed), needed' = true, payer' = payer, share' = share, answers' = answers, corrected' = corrected,
+    keepTime, keepMoney, approved' = approvedWith(payer, share, true, thirty, aged), readings' = readings,
   }
   // 店の返金や、金額の書き誤りの訂正で、返すべき金額が変わる。
   action correct = all {
-    not(corrected), corrected' = true, share' = 3 - share, payer' = payer, answers' = answers,
-    keepTime, keepMoney, approved' = approved, readings' = readings,
+    not(corrected), corrected' = true, share' = 3 - share, payer' = payer, needed' = needed, answers' = answers,
+    keepTime, keepMoney, approved' = approvedWith(payer, 3 - share, needed, thirty, aged), readings' = readings,
   }
-  action thirtyDaysPass = all { not(thirty), thirty' = true, keepFacts, keepMoney, approved' = approved, readings' = readings }
+  action thirtyDaysPass = all {
+    not(thirty), thirty' = true, aged' = true, keepFacts, keepMoney,
+    approved' = approvedWith(payer, share, needed, true, true), readings' = readings,
+  }
   action approve = all { not(undecided), due > 0, approved != due, approved' = due, keepFacts, keepTime, keepMoney, readings' = readings }
 
   action readOrder(h: int, zeroCloses: bool, waitsAnswer: bool): bool = all {
@@ -147,7 +167,7 @@ module transfer_and_payer {
 
   action happens = any {
     { nondet p = Set("own", "business", "unknown").oneOf() answer(p) },
-    correct, paysWithoutWaiting, approve, stutter,
+    correct, decideNeeded, paysWithoutWaiting, approve, stutter,
     { nondet n = Set(1, 2).oneOf() returns(n) },
     { nondet i = SLOTS.oneOf() bankMoves(i) },
   }
@@ -161,6 +181,8 @@ module transfer_and_payer {
   val neverOverpayByOrder = not(overOrdered)
   val neverOrderEarly = not(early)
   val neverAskUndecided = undecided implies remains == 0
+  val approvedAfterThirty = (aged and not(undecided) and due > 0) implies approved == due
+  val neverApproveUnneeded = not(needed) implies approved == 0
   val booksMatchBank = SLOTS.forall(i => {
     val o = orders.get(i)
     and { o.known == "failed" implies o.bank == "dead", o.known == "sent" implies o.bank == "out" or o.bank == "back", o.known == "back" implies o.bank == "back" }
@@ -173,41 +195,46 @@ module transfer_and_payer {
   }
 
   // 正常な流れ：相良のお金だと決まり、認めて、振込が口座から出る（6月18日の試し刷り）。
-  run paidTest = initWith(1).then(answer("own")).then(approve)
+  run paidTest = initWith(1, true).then(answer("own")).then(approve)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .expect(remains == 0 and orders.get(1).known == "sent")
   // 二つの手配がどちらも読み終え、先の一件が確定した後に、もう一件が確定しようとする。
-  run twoOrdersTest = initWith(1).then(answer("own")).then(approve)
+  run twoOrdersTest = initWith(1, true).then(answer("own")).then(approve)
     .then(readOrder(1, false, true)).then(readOrder(2, false, true)).then(commitOrder(1, true, true, true)).then(commitOrder(2, true, true, true))
     .expect(SLOTS.filter(i => orders.get(i).known == "waiting").size() == 1)
   // 手配を読んだ後に、事業のカードで払ったと決まる。何も手配しない。
-  run answerInBetweenTest = initWith(1).then(answer("own")).then(approve)
+  run answerInBetweenTest = initWith(1, true).then(answer("own")).then(approve)
     .then(readOrder(1, false, true)).then(answer("business")).then(commitOrder(1, true, true, true))
     .expect(not(waiting))
   // 振込先に入らず戻ってきたので、もう一度返す。
-  run bouncedTest = initWith(1).then(answer("own")).then(approve)
+  run bouncedTest = initWith(1, true).then(answer("own")).then(approve)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(bankMovesTo(1, "back")).then(learn(1, true)).expect(remains == 1)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(2, "out")).then(learn(2, true))
     .expect(remains == 0)
   // 30日たっても決まらず、申し出どおりに返した後に、事業のカードで払ったと決まる。
-  run declaredTest = initWith(1).then(thirtyDaysPass).then(approve)
+  run declaredTest = initWith(1, true).then(thirtyDaysPass).expect(approved == 1)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(answer("business")).expect(remains == -1)
   // 相良が、返しすぎた1より多い2を振り込んだ。多い1を、槙野が返す。
-  run returnedTooMuchTest = initWith(1).then(thirtyDaysPass).then(approve)
+  run returnedTooMuchTest = initWith(1, true).then(thirtyDaysPass).expect(approved == 1)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(answer("business")).then(returns(2)).expect(due == 0 and remains == 1)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).expect(waiting)
   // 待つべきものがある間は、手配を始められない。
-  run mustWaitTest = initWith(1).then(readOrder(1, false, true)).fail()
-  // 待たずに振り込んだ後に、確認待ちが続いても、返しすぎとは示さない。事業のお金と決まると、返しすぎになる。
-  run paidBeforeAnswerTest = initWith(1).then(paysWithoutWaiting).expect(remains == 0)
+  run mustWaitTest = initWith(1, true).then(readOrder(1, false, true)).fail()
+  // 待たずに振り込んだ後に、未定が続いても、返しすぎとは示さない。事業のお金と決まると、返しすぎになる。
+  run paidBeforeAnswerTest = initWith(1, true).then(paysWithoutWaiting).expect(remains == 0)
     .then(answer("business")).expect(remains == -1)
-  // 返した後に確認待ちへ戻る。30日を数え直し、たっても決まらなければ、返したままにする。
-  run backToUnknownTest = initWith(1).then(thirtyDaysPass).then(approve)
+  // 返した後に払い元が未定へ戻る。30日を数え直し、たっても決まらなければ、返したままにする。
+  run backToUnknownTest = initWith(1, true).then(thirtyDaysPass).expect(approved == 1)
     .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(answer("own")).then(answer("unknown")).expect(undecided and remains == 0)
     .then(thirtyDaysPass).expect(not(undecided) and remains == 0)
+  // 仕事に必要かを決めていなければ、30日たっても認めたことにしない。後で決めれば、その時に認めたことにする。
+  run neededLaterTest = initWith(1, false).then(thirtyDaysPass).expect(approved == 0 and undecided)
+    .then(decideNeeded).expect(approved == 1 and remains == 1)
+  // 30日たった後に、店の返金で金額が変わる。変わった金額を認めたことにする。
+  run changedAfterThirtyTest = initWith(2, true).then(thirtyDaysPass).expect(approved == 2).then(correct).expect(approved == 1 and ready)
   action bankMovesTo(i: int, b: str): bool = setOrder(i, { ...orders.get(i), bank: b })
 }

@@ -6,7 +6,7 @@ module overlap {
   //   payerFresh     立替への答えを、確定する時点の事実で決める
   //   coverTogether  明細と、何日の分まで届いたかを、一緒に確定する
   //   onePerNotice   同じ知らせを、確定する時点で一件だけにする
-  //   waitsForCover  明細が届くまで「確認待ち」と答える
+  //   waitsForCover  明細が届くまで「払い元が未定」と答える
   type Rule = { linksFresh: bool, answersFresh: bool, payerFresh: bool, coverTogether: bool, onePerNotice: bool, waitsForCover: bool }
   pure val ALL: Rule = { linksFresh: true, answersFresh: true, payerFresh: true, coverTogether: true, onePerNotice: true, waitsForCover: true }
   // 1 相良の領収書、2 番号1の明細、3 番号2の明細、4 槙野の領収書
@@ -47,7 +47,7 @@ module overlap {
   pure def payer(own: bool, f: Facts, r: Rule): str = {
     val p = f.place.get(1)
     if (not(own) or inside(f, p).exists(isCard)) "事業のお金"
-    else if ((r.waitsForCover and not(f.covered)) or NOTICES.exists(n => isCard(n) and f.place.get(n) == WAITING and candidates(f, n).contains(p))) "確認待ち"
+    else if ((r.waitsForCover and not(f.covered)) or NOTICES.exists(n => isCard(n) and f.place.get(n) == WAITING and candidates(f, n).contains(p))) "払い元が未定"
     else "相良のお金"
   }
   // 事実が変わったら、変わった答えだけを一つ足す。

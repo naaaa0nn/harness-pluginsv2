@@ -1,12 +1,20 @@
 // データベースを過去の時点へ戻した後、何を確かめれば、同じ立替に二度振り込まず、答えた操作を失わずに再開できるか。
 // 性質と、もとになる決まり：
-//   neverPaidTwice   立替の精算の結果2と、業務制約「一つの立替に、同じお金を二度振り込まない」
-//   repliedIsKnown   NFR-8。「記録した」と答えた操作は、再開した後、記録にあるか、もう一度尋ねる一覧にある
+//   neverPaidTwice      立替の精算の結果2と、業務制約「一つの立替に、同じお金を二度振り込まない」
+//   repliedIsKnown      NFR-8。「記録した」と答えた操作は、再開した後、記録にあるか、本人が確かめ直す一覧にある
+//   refusedStaysRefused 同じ業務制約。拒んだ手配が、復元の後に、結果を待っている振込として戻らない
 //
-// 捨てたもの：金額、ほかの立替、写真、操作の番号による再送。立替は一件、手配は二件まで、ほかの操作は一件、復元は二回まで。
-// 前提：操作の控えは、復元しても残る（REQ-8）。槙野は、「記録した」と示された振込だけを銀行に手配する。
+// 捨てたもの：金額、ほかの立替、写真、同じ冪等キーでの送り直し。立替は一件、手配は二件まで、ほかの操作は一件、復元は二回まで。
+// 前提：操作の控えは、復元しても残る（REQ-8）。槙野は、「記録した」と示された振込だけを銀行に手配し、手配したかを事実のとおりに答える。
 //
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=step --invariants neverPaidTwice repliedIsKnown → 違反なし。設計のとおり
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=step --invariants neverPaidTwice repliedIsKnown refusedStaysRefused → 違反なし。設計のとおり
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepAfterPoint --invariants neverPaidTwice
+//     → 違反。戻した時点より後の控えだけを調べると、控えを残した後、確定する前の時点へ戻した時に、消えた手配を見落とす。
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepAfterPoint --invariants repliedIsKnown
+//     → 違反。同じく、答えた操作が、記録にも一覧にも無い。
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBackAsWaiting --invariants neverPaidTwice repliedIsKnown → 違反なし。控えの手配を自動で戻しても、二度は振り込まない
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBackAsWaiting --invariants refusedStaysRefused
+//     → 違反。しかし、拒んだ手配まで、結果を待っている振込になる。
 //   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepStatementOnly --invariants neverPaidTwice
 //     → 違反。口座に出た振込の明細がそろったら再開すると、手配したがまだ口座から出ていない振込を知らず、もう一度手配する。
 //   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepStatementOnly --invariants repliedIsKnown
@@ -17,117 +25,146 @@
 //     → 違反。控えを、答えた後に残すと、控えの無い手配が復元で消える。
 //   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLogAfterReply --invariants repliedIsKnown
 //     → 違反。同じく、失われた操作が一覧に載らない。
-//   quint test "復元の後の再開.qnt" → 控えから戻して再開する例と、早すぎる再開、二度めの手配を拒む例
+//   quint test "復元の後の再開.qnt" → 境目で消えた手配を確かめ直す例、拒んだ手配が戻らない例、控えだけが残った例、早すぎる再開を拒む例
 module restore_and_reopen {
   type Design = {
-    logWhen: str,     // 操作の控えを残す時。beforeReply（受け付けたと答える前）、afterReply（答えた後）
-    gate: str,        // 再開の条件。compare（控えと突き合わせ終える）、statement（口座に出た振込の明細がそろう）、none（条件なし）
+    logWhen: str,     // 操作の控えを残す時。beforeCommit（判定と確定の前）、afterReply（答えた後）
+    compares: str,    // 復元の後に調べる控え。all（残っている控えのすべて）、afterPoint（控えの時刻が、戻した時点より後のもの）
+    lostTransfer: str,// 控えにだけある振込の手配。ask（槙野に確かめる一覧に載せる）、waiting（結果を待っている振込として戻す）
+    gate: str,        // 再開の条件。compare（調べた控えが、すべて記録か一覧にある）、statement（口座に出た振込の明細がそろう）、none（条件なし）
   }
-  pure val DESIGN: Design = { logWhen: "beforeReply", gate: "compare" }
+  pure val DESIGN: Design = { logWhen: "beforeCommit", compares: "all", lostTransfer: "ask", gate: "compare" }
 
   // 操作：T1とT2は、本3,960円の立替への、振込の手配の記録。Aは、貸しスタジオの明細に「別の支払い」と答えた記録。
   pure val TRANSFERS: Set[str] = Set("T1", "T2")
   pure val OPS: Set[str] = TRANSFERS.union(Set("A"))
-  type Row = { op: str, kind: str }    // kind は、done（操作の記録）、sent（口座から出た）、notSent（出なかったと確かめた）
+  // 起きた順に並べる。復元は、この並びの途中へ戻す。
+  //   logged は、控えを残した時点の目印である。控えそのものは log にあり、復元しても消えない。
+  //   ほかはデータベースの行。done（操作の記録）、refused（拒んだ記録）、asked（もう一度確かめる一覧）、sent（口座から出た）、notSent（出なかったと確かめた）
+  type Row = { op: str, kind: str }
 
-  var rows: List[Row]          // 記録DBに確定した行。確定した順
+  var rows: List[Row]
   var log: Set[str]            // データベースの外に残した、操作の控え
-  var asked: Set[str]          // 復元の後に、もう一度答えてもらう一覧に載せた操作
+  var begun: Set[str]          // 控えを残したが、まだ確定していない操作
+  var pending: Set[str]        // 確定したが、まだ答えていない操作
   var replied: Set[str]        // 槙野に「記録した」と答えた操作
-  var pending: Set[str]        // 記録DBに確定したが、まだ答えていない操作
+  var refused: Set[str]        // 拒んだ操作。実際に起きたこととして残し、復元で消さない
   var ordered: Set[str]        // 槙野が、銀行に実際に手配した振込
   var paid: Set[str]           // 口座から出た振込。取り消せない
-  var gaveUp: Set[str]         // 槙野が、銀行に手配されていないと確かめ、もう手配しない振込
+  var gaveUp: Set[str]         // 槙野が、銀行に手配していないと確かめ、もう手配しない振込
   var open: bool               // 経費アプリが操作を受け付けている
   var restores: int
 
   def has(o: str, k: str): bool = rows.indices().exists(i => rows[i] == { op: o, kind: k })
   def waiting: Set[str] = TRANSFERS.filter(t => has(t, "done") and not(has(t, "sent")) and not(has(t, "notSent")))
-  def lost: Set[str] = log.filter(o => not(has(o, "done")) and not(asked.contains(o)))
+  def unanswered: Set[str] = TRANSFERS.filter(t => has(t, "asked") and not(has(t, "done")) and not(has(t, "sent")) and not(has(t, "notSent")))
+  def missing(d: Design): Set[str] = log.filter(o => not(has(o, "done")) and not(has(o, "refused")) and not(has(o, "asked"))
+    and (d.compares == "afterPoint" implies not(has(o, "logged"))))
+  // 手配を受けてよいか。結果を待っている振込、確かめ終えていない手配、口座から出た振込が、どれも無い。
+  def acceptable(o: str): bool = TRANSFERS.contains(o) implies
+    waiting == Set() and unanswered == Set() and TRANSFERS.forall(t => not(has(t, "sent")))
 
   action init = all {
-    rows' = [], log' = Set(), asked' = Set(), replied' = Set(), pending' = Set(), ordered' = Set(), paid' = Set(), gaveUp' = Set(), open' = true, restores' = 0,
+    rows' = [], log' = Set(), begun' = Set(), pending' = Set(), replied' = Set(), refused' = Set(),
+    ordered' = Set(), paid' = Set(), gaveUp' = Set(), open' = true, restores' = 0,
   }
-  action keepWorld = all { gaveUp' = gaveUp, ordered' = ordered, paid' = paid, restores' = restores }
-  // 記録する。手配は、結果を待っている振込が無く、まだ返していない時だけ受ける。控えは、確定の前に残す。
-  action record(d: Design, o: str): bool = all {
-    open, not(has(o, "done")), not(pending.contains(o)), not(replied.contains(o)),
-    TRANSFERS.contains(o) implies waiting == Set() and TRANSFERS.forall(t => not(has(t, "sent"))),
-    rows' = rows.append({ op: o, kind: "done" }), log' = if (d.logWhen == "beforeReply") log.union(Set(o)) else log,
-    pending' = pending.union(Set(o)), replied' = replied, asked' = asked, open' = open, keepWorld,
+  action keepWorld = all { ordered' = ordered, paid' = paid, gaveUp' = gaveUp, restores' = restores }
+  action keepOps = all { begun' = begun, pending' = pending, replied' = replied, refused' = refused, log' = log }
+
+  // 操作を受け取り、判定の前に控えを残す。同じ立替への二つの手配が、別の端末から続けて届いてもよい。
+  action begin(d: Design, o: str): bool = all {
+    open, not(begun.contains(o)), not(log.contains(o)), not(replied.contains(o)), not(refused.contains(o)), not(has(o, "done")),
+    begun' = begun.union(Set(o)),
+    if (d.logWhen == "beforeCommit") all { log' = log.union(Set(o)), rows' = rows.append({ op: o, kind: "logged" }) } else all { log' = log, rows' = rows },
+    pending' = pending, replied' = replied, refused' = refused, open' = open, keepWorld,
+  }
+  // ロックの後に判定し、確定する。拒んだことも、冪等キーと一緒に残す。
+  action commit(o: str): bool = all {
+    open, begun.contains(o), begun' = begun.exclude(Set(o)), log' = log, replied' = replied, open' = open, keepWorld,
+    if (acceptable(o)) all { rows' = rows.append({ op: o, kind: "done" }), pending' = pending.union(Set(o)), refused' = refused }
+    else all { rows' = rows.append({ op: o, kind: "refused" }), pending' = pending, refused' = refused.union(Set(o)) },
   }
   // 控えを残した後、確定する前に止まる。控えだけが残る。
-  action stopAfterLog(d: Design, o: str): bool = all {
-    open, d.logWhen == "beforeReply", not(has(o, "done")), not(replied.contains(o)), not(log.contains(o)),
-    log' = log.union(Set(o)), rows' = rows, pending' = pending, replied' = replied, asked' = asked, open' = open, keepWorld,
+  action stop(o: str): bool = all {
+    begun.contains(o), begun' = begun.exclude(Set(o)), rows' = rows, log' = log, pending' = pending, replied' = replied, refused' = refused, open' = open, keepWorld,
   }
   action reply(o: str): bool = all {
     open, pending.contains(o), pending' = pending.exclude(Set(o)), replied' = replied.union(Set(o)),
-    rows' = rows, log' = log, asked' = asked, open' = open, keepWorld,
+    rows' = rows, log' = log, begun' = begun, refused' = refused, open' = open, keepWorld,
   }
   action logLater(d: Design, o: str): bool = all {
     d.logWhen == "afterReply", replied.contains(o), not(log.contains(o)), log' = log.union(Set(o)),
-    rows' = rows, pending' = pending, replied' = replied, asked' = asked, open' = open, keepWorld,
+    rows' = rows, begun' = begun, pending' = pending, replied' = replied, refused' = refused, open' = open, keepWorld,
   }
   // 槙野は、「記録した」と示された後に、銀行に手配する。経費アプリが止まっていても手配できる。口座から出るのは、次の営業日のこともある。
   action order(t: str): bool = all {
-    replied.contains(t), not(ordered.contains(t)), not(gaveUp.contains(t)), gaveUp' = gaveUp, ordered' = ordered.union(Set(t)), paid' = paid, restores' = restores,
-    rows' = rows, log' = log, pending' = pending, replied' = replied, asked' = asked, open' = open,
+    replied.contains(t), not(ordered.contains(t)), not(gaveUp.contains(t)), ordered' = ordered.union(Set(t)),
+    paid' = paid, gaveUp' = gaveUp, restores' = restores, rows' = rows, open' = open, keepOps,
   }
   action leave(t: str): bool = all {
-    ordered.contains(t), not(paid.contains(t)), paid' = paid.union(Set(t)), gaveUp' = gaveUp, ordered' = ordered, restores' = restores,
-    rows' = rows, log' = log, pending' = pending, replied' = replied, asked' = asked, open' = open,
+    ordered.contains(t), not(paid.contains(t)), paid' = paid.union(Set(t)),
+    ordered' = ordered, gaveUp' = gaveUp, restores' = restores, rows' = rows, open' = open, keepOps,
   }
   // 口座の明細が届き、口座から出たと分かる。手配の記録が無くても、立替を返した振込として残す。隔離している間も受け取る。
   action statement(t: str): bool = all {
-    paid.contains(t), not(has(t, "sent")), rows' = rows.append({ op: t, kind: "sent" }),
-    log' = log, pending' = pending, replied' = replied, asked' = asked, open' = open, keepWorld,
+    paid.contains(t), not(has(t, "sent")), rows' = rows.append({ op: t, kind: "sent" }), open' = open, keepOps, keepWorld,
   }
-  // 槙野が、銀行の取引の記録で、手配されていないと確かめる。
-  action confirmNotSent(t: str): bool = all {
-    open, waiting.contains(t), not(ordered.contains(t)), not(pending.contains(t)), rows' = rows.append({ op: t, kind: "notSent" }),
-    log' = log, pending' = pending, replied' = replied, asked' = asked, open' = open, gaveUp' = gaveUp.union(Set(t)), ordered' = ordered, paid' = paid, restores' = restores,
+  // 槙野が、銀行の取引の記録で確かめて答える。手配していれば、結果を待っている振込になる。していなければ、もう手配しない。
+  action answer(t: str): bool = all {
+    open, unanswered.contains(t) or (waiting.contains(t) and not(ordered.contains(t)) and not(pending.contains(t))),
+    rows' = rows.append({ op: t, kind: if (ordered.contains(t)) "done" else "notSent" }),
+    gaveUp' = if (ordered.contains(t)) gaveUp else gaveUp.union(Set(t)),
+    ordered' = ordered, paid' = paid, restores' = restores, open' = open, keepOps,
   }
-  // 過去の時点へ戻して隔離する。それより後に確定した行が、すべて消える。
+  // 過去の時点へ戻して隔離する。それより後のデータベースの行が、すべて消える。
   action restore = all {
-    restores < 2, rows.length() > 0, restores' = restores + 1, open' = false, pending' = Set(), gaveUp' = gaveUp, ordered' = ordered, paid' = paid,
+    restores < 2, rows.length() > 0, restores' = restores + 1, open' = false, begun' = Set(), pending' = Set(),
     nondet n = 0.to(rows.length() - 1).oneOf()
     rows' = rows.slice(0, n),
-    log' = log, replied' = replied, asked' = asked,
+    log' = log, replied' = replied, refused' = refused, ordered' = ordered, paid' = paid, gaveUp' = gaveUp,
   }
-  // 控えにあって記録DBに無い操作を、一件ずつ戻す。手配は「結果を待っている」として戻し、答えは、もう一度答えてもらう一覧に載せる。
-  action bringBack(o: str): bool = all {
-    not(open), lost.contains(o),
-    rows' = if (TRANSFERS.contains(o)) rows.append({ op: o, kind: "done" }) else rows,
-    asked' = if (TRANSFERS.contains(o)) asked else asked.union(Set(o)),
-    log' = log, pending' = pending, replied' = replied, open' = open, keepWorld,
+  // 控えにだけある操作を、一件ずつ一覧に載せる。
+  action bringBack(d: Design, o: str): bool = all {
+    not(open), missing(d).contains(o),
+    rows' = rows.append({ op: o, kind: if (d.lostTransfer == "waiting" and TRANSFERS.contains(o)) "done" else "asked" }),
+    open' = open, keepOps, keepWorld,
   }
   action reopen(d: Design): bool = all {
-    not(open), d.gate == "compare" implies lost == Set(), d.gate == "statement" implies paid.forall(t => has(t, "sent")),
-    open' = true, rows' = rows, log' = log, pending' = pending, replied' = replied, asked' = asked, keepWorld,
+    not(open), d.gate == "compare" implies missing(d) == Set(), d.gate == "statement" implies paid.forall(t => has(t, "sent")),
+    open' = true, rows' = rows, keepOps, keepWorld,
   }
   action stepOf(d: Design): bool = {
     nondet o = OPS.oneOf()
     nondet t = TRANSFERS.oneOf()
-    any { record(d, o), stopAfterLog(d, o), reply(o), logLater(d, o), order(t), leave(t), statement(t), confirmNotSent(t), restore, bringBack(o), reopen(d) }
+    any { begin(d, o), commit(o), stop(o), reply(o), logLater(d, o), order(t), leave(t), statement(t), answer(t), restore, bringBack(d, o), reopen(d) }
   }
   action step = stepOf(DESIGN)
+  action stepAfterPoint = stepOf({ ...DESIGN, compares: "afterPoint" })
+  action stepBackAsWaiting = stepOf({ ...DESIGN, lostTransfer: "waiting" })
   action stepStatementOnly = stepOf({ ...DESIGN, gate: "statement" })
   action stepReopenAtOnce = stepOf({ ...DESIGN, gate: "none" })
   action stepLogAfterReply = stepOf({ ...DESIGN, logWhen: "afterReply" })
 
   val neverPaidTwice = paid.size() <= 1
-  val repliedIsKnown = open implies replied.forall(o => has(o, "done") or asked.contains(o))
+  val repliedIsKnown = open implies replied.forall(o => has(o, "done") or has(o, "asked"))
+  val refusedStaysRefused = refused.forall(o => not(has(o, "done")))
 
-  // 12月25日（金）の夜に手配した振込の記録が、復元で消える。控えから戻すので、28日（月）に口座から出るまで、手配し直せない。
-  run restoredTransferTest = init.then(record(DESIGN, "T1")).then(reply("T1")).then(order("T1")).then(restore)
-    .expect(not(has("T1", "done"))).then(bringBack("T1")).then(reopen(DESIGN)).expect(waiting == Set("T1"))
-    .then(leave("T1")).then(statement("T1")).expect(waiting == Set() and paid == Set("T1"))
-  run secondTransferRefusedTest = init.then(record(DESIGN, "T1")).then(reply("T1")).then(order("T1")).then(restore)
-    .then(bringBack("T1")).then(reopen(DESIGN)).then(record(DESIGN, "T2")).fail()
-  // 控えだけが残り、手配されていなかった振込は、槙野が銀行で確かめれば、手配し直せる。
-  run onlyLoggedTest = init.then(record(DESIGN, "A")).then(stopAfterLog(DESIGN, "T1")).then(restore)
-    .then(bringBack("T1")).then(bringBack("A")).then(reopen(DESIGN)).expect(asked == Set("A") and waiting == Set("T1"))
-    .then(confirmNotSent("T1")).then(record(DESIGN, "T2")).expect(waiting == Set("T2"))
-  run reopenTooEarlyTest = init.then(record(DESIGN, "A")).then(reply("A")).then(restore).then(reopen(DESIGN)).fail()
+  // 手配の控えは20時16分59秒、確定は20時17分1秒。20時17分へ戻すと、控えの目印は残り、手配の記録だけが消える。
+  run boundaryTest = init.then(begin(DESIGN, "T1")).then(commit("T1")).then(reply("T1")).then(order("T1"))
+    .then(all { rows' = rows.slice(0, 1), restores' = 1, open' = false, begun' = Set(), pending' = Set(), log' = log, replied' = replied, refused' = refused, ordered' = ordered, paid' = paid, gaveUp' = gaveUp })
+    .expect(has("T1", "logged") and not(has("T1", "done")) and missing({ ...DESIGN, compares: "afterPoint" }) == Set() and missing(DESIGN) == Set("T1"))
+    .then(bringBack(DESIGN, "T1")).then(reopen(DESIGN)).expect(unanswered == Set("T1"))
+    .then(begin(DESIGN, "T2")).then(commit("T2")).expect(has("T2", "refused"))
+    .then(answer("T1")).expect(waiting == Set("T1")).then(leave("T1")).then(statement("T1")).expect(waiting == Set() and paid == Set("T1"))
+  // 別の端末からの二つめの手配は拒まれる。復元の後も、手配していないと槙野が答えるまで、次の手配を受けない。
+  run refusedTest = init.then(begin(DESIGN, "T1")).then(begin(DESIGN, "T2")).then(commit("T1")).then(commit("T2"))
+    .expect(waiting == Set("T1") and refused == Set("T2")).then(reply("T1")).then(order("T1"))
+    .then(all { rows' = [], restores' = 1, open' = false, begun' = Set(), pending' = Set(), log' = log, replied' = replied, refused' = refused, ordered' = ordered, paid' = paid, gaveUp' = gaveUp })
+    .then(bringBack(DESIGN, "T1")).then(bringBack(DESIGN, "T2")).then(reopen(DESIGN)).then(answer("T1")).then(answer("T2"))
+    .expect(waiting == Set("T1") and has("T2", "notSent"))
+  // 控えだけが残り、手配されていなかった振込は、槙野が確かめれば、手配し直せる。
+  run onlyLoggedTest = init.then(begin(DESIGN, "T1")).then(stop("T1"))
+    .then(all { rows' = [], restores' = 1, open' = false, begun' = Set(), pending' = Set(), log' = log, replied' = replied, refused' = refused, ordered' = ordered, paid' = paid, gaveUp' = gaveUp })
+    .then(bringBack(DESIGN, "T1")).then(reopen(DESIGN)).then(answer("T1")).then(begin(DESIGN, "T2")).then(commit("T2")).expect(waiting == Set("T2"))
+  run reopenTooEarlyTest = init.then(begin(DESIGN, "A")).then(commit("A")).then(reply("A")).then(restore).then(reopen(DESIGN)).fail()
 }

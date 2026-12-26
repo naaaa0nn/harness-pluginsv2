@@ -1,18 +1,18 @@
-// 貸す人の予定表から、前に取り込んだ所からの差分を取り込む。途中で止まる、二つの取り込みが重なる、目印が無効になって全件を取り直す、のどれが起きても、予定を取りこぼさないか。
+// 貸す人の予定表から、前に取り込んだ所からの差分を取り込む。途中で止まる、二つの取り込みが重なる、カーソルが無効になって全件を取り直す、のどれが起きても、予定を取りこぼさないか。
 // 性質と、もとになる業務の決まり：
-//   caughtUp   貸し出せる時間の業務知識「外の予定」。目印の時点の予定表と、運営が持つ予定が同じである。予定があるのに無いと記録すると、その時間で新しい約束を成立させる
+//   caughtUp   貸し出せる時間の業務知識「外の予定」。カーソルの時点の予定表と、運営が持つ予定が同じである。予定があるのに無いと記録すると、その時間で新しい約束を成立させる
 //
 // 場面：一人の貸す人の予定表に、予定が一つある。貸す人は、書く、直す、消す、もう一度書く、を合わせて四回まで行う。
-// 予定表は、書き換えるたびに番号を一つ進める。目印は、その番号までを取り込んだことを表す。
-// 失敗：取り込みの答えが遅れて届く、二つの取り込みが重なる、保存の途中で止まる、目印が無効になる。
+// 予定表は、書き換えるたびに番号を一つ進める。カーソルは、その番号までを取り込んだことを表す。
+// 失敗：取り込みの答えが遅れて届く、二つの取り込みが重なる、保存の途中で止まる、カーソルが無効になる。
 // 全件の取り直しで返るのは、いまある予定だけである。消えた予定は、答えに無いことでしか分からない。
 // 捨てたもの：変わったという知らせ（届かないことがあるので、取り込みを始めるきっかけにしか使わない）、複数の予定、予定の時間。
 //
 //   quint verify "予定表の取り込み.qnt" --backend=tlc --step=step --invariants caughtUp → 違反なし。選んだ手順
 //   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepMarkFirst --invariants caughtUp
-//     → 違反。目印を先に残し、予定を残す前に止まると、その予定は二度と届かない。
+//     → 違反。カーソルを先に残し、予定を残す前に止まると、その予定は二度と届かない。
 //   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepAnyOrder --invariants caughtUp
-//     → 違反。先に始めた取り込みの答えが後から届くと、目印が古い所へ戻る。全件の答えなら、新しい予定を消えたとみなす（olderAnswerLosesTest）。
+//     → 違反。先に始めた取り込みの答えが後から届くと、カーソルが古い所へ戻る。全件の答えなら、新しい予定を消えたとみなす（olderAnswerLosesTest）。
 //   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepAddOnly --invariants caughtUp
 //     → 違反。全件の取り直しで、答えに無い予定を終わらせないと、消えた予定が時間を塞ぎ続ける。
 //   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepLargeNumber --invariants caughtUp
@@ -26,11 +26,11 @@ module calendar_import {
 
   var there: int -> bool       // 書き換えの番号ごとに、その時点で予定があるか
   var last: int                // 予定表の、いちばん後の番号
-  var stale: bool              // 目印が無効になった
+  var stale: bool              // カーソルが無効になった
   var answers: Set[Answer]     // 予定表が返し、まだ保存していない答え
   var mark: int                // どこまで取り込んだか
   var kept: { no: int, on: bool } // 運営が持つ、いちばん新しい書き換え
-  var half: Set[{ no: int, on: bool }] // 目印だけを残し、これから残す書き換え。止まると忘れる
+  var half: Set[{ no: int, on: bool }] // カーソルだけを残し、これから残す書き換え。止まると忘れる
 
   action init = all { there' = 0.to(WRITES).mapBy(_ => false), last' = 0, stale' = false, answers' = Set(), mark' = 0, kept' = { no: 0, on: false }, half' = Set() }
   action hostWrites(on: bool): bool = all {
@@ -46,7 +46,7 @@ module calendar_import {
   pure def result(p: Plan, k: { no: int, on: bool }, a: Answer, on: bool): { no: int, on: bool } =
     if (a.full and not(on)) (if (p.removes and k.on) { no: if (p.next) k.no + 1 else 99, on: false } else k)
     else if (a.upTo > k.no and a.upTo > a.from or (a.full and a.upTo > k.no)) { no: a.upTo, on: on } else k
-  // 答えを保存する。頼んだ時の目印が、いまの目印と違えば捨てる。
+  // 答えを保存する。頼んだ時のカーソルが、いまのカーソルと違えば捨てる。
   action save(p: Plan, a: Answer): bool = {
     val r = result(p, kept, a, there.get(a.upTo))
     val ok = not(p.checksMark) or a.from == mark
@@ -72,7 +72,7 @@ module calendar_import {
   val caughtUp = half != Set() or kept.on == there.get(mark)
 
   run deltaTest = init.then(hostWrites(true)).then(ask).then(save(CHOSEN, { from: 0, upTo: 1, full: false })).expect(kept == { no: 1, on: true } and mark == 1)
-  // 消した後に目印が無効になり、全件の取り直しで消えたと分かる。もう一度書いた予定も届く。
+  // 消した後にカーソルが無効になり、全件の取り直しで消えたと分かる。もう一度書いた予定も届く。
   run removedThenBackTest =
     init.then(hostWrites(true)).then(ask).then(save(CHOSEN, { from: 0, upTo: 1, full: false })).then(hostWrites(false)).then(markExpires).then(ask)
       .then(save(CHOSEN, { from: 1, upTo: 2, full: true })).expect(not(kept.on)).then(hostWrites(true)).then(ask)
@@ -81,7 +81,7 @@ module calendar_import {
   run olderAnswerDroppedTest =
     init.then(markExpires).then(ask).then(hostWrites(true)).then(ask).then(save(CHOSEN, { from: 0, upTo: 1, full: true }))
       .then(save(CHOSEN, { from: 0, upTo: 0, full: true })).expect(kept.on and mark == 1)
-  // 目印を比べないと、古い全件の答えが新しい予定を消したとみなし、取り直しても、その予定は戻らない。
+  // カーソルを比べないと、古い全件の答えが新しい予定を消したとみなし、取り直しても、その予定は戻らない。
   pure val ANY_ORDER: Plan = { ...CHOSEN, checksMark: false }
   run olderAnswerLosesTest =
     init.then(markExpires).then(ask).then(hostWrites(true)).then(ask).then(save(ANY_ORDER, { from: 0, upTo: 1, full: true }))

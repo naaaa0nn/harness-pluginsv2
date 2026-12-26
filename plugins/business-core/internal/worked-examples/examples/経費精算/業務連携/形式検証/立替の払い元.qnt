@@ -18,7 +18,7 @@
 //   quint test "立替の払い元.qnt"                                                   → 前件に届く例
 module advance_payer {
   type Notice = (int, str)   // 何度目の答えかと、誰のお金か
-  pure val PAYERS: Set[str] = Set("own", "card", "unclear")   // 相良のお金、事業のカード、確認待ち（明細が届いていない間を含む）
+  pure val PAYERS: Set[str] = Set("own", "card", "unclear")   // 相良のお金、事業のカード、払い元が未定（明細が届いていない間を含む）
   pure val LAST = 4                                             // 探索のための上限。業務の上限ではない
 
   // 支払いの確認の側
@@ -62,7 +62,7 @@ module advance_payer {
     seen' = if (m._1 > seen) m._1 else seen,
     claim' = if (m._1 > seen) claimFor(m._2, net) else claim,
   }
-  // 30日待っても答えが出なければ、相良の申し出どおりにする。
+  // 30日待っても答えが出なければ、相良の申し出の額で認めたことにする。仕事に必要かは、もう決まっているとした。
   action thirtyDaysPass = all {
     claim == "checking", claim' = if (net == 1) "repaid" else "approved",
     keepMatching, keepMoney, known' = known, seen' = seen,
@@ -134,7 +134,7 @@ module advance_payer {
   // settles が空でないことを確かめるための、誤った主張である。
   temporal neverOwing = (noticesArrive and waitingEnds and approvedIsPaid and overpaidIsAsked and overpaidIsClosed) implies always(claim != "owing")
 
-  // 6月18日の試し刷り：確認待ちの後、相良のお金だと分かり、返す。
+  // 6月18日の試し刷り：未定の後、相良のお金だと分かり、返す。
   run ownMoneyTest = init.then(judge("own")).then(receive((1, "own"))).expect(claim == "approved").then(pay).expect(settled and net == 1)
   // 11月12日のトナー：カードの明細が先に分かれば、返さない。
   run cardKnownFirstTest = init.then(judge("card")).then(receive((1, "card"))).expect(claim == "refused" and settled).then(pay).fail()
@@ -147,7 +147,7 @@ module advance_payer {
   // 11月30日：確かめ終わる前に振り込み、12月4日にカードで払ったと分かる。
   run transferredEarlyTest =
     init.then(transferEarly).then(judge("card")).then(receive((1, "card"))).expect(claim == "owing").then(ask).then(giveBack).expect(settled and net == 0)
-  // 返した後に確認待ちへ戻り、30日たっても決まらない。返したままにする。
+  // 返した後に払い元が未定へ戻り、30日たっても決まらない。返したままにする。
   run unclearAgainTest =
     init.then(judge("own")).then(receive((1, "own"))).then(pay).then(judge("unclear")).then(receive((2, "unclear"))).expect(claim == "checking")
       .then(thirtyDaysPass).expect(settled and claim == "repaid" and net == 1)

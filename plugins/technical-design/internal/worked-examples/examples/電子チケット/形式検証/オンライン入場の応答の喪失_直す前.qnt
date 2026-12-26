@@ -12,7 +12,7 @@
 //   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepRefusalNotKept --invariants everyUseIsOneEntry
 //     → 違反。拒んだ答えを残さないと、遅れて二度目に届いた尋ねが、本人が出た後に1回を使う。
 //   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepAnyAnswer --invariants everyUseIsOneEntry
-//     → 違反。応答の識別子を確かめないと、前の操作の「入れます」で、いまの一人を通す。
+//     → 違反。応答の冪等キーを確かめないと、前の操作の「入れます」で、いまの一人を通す。
 //   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepPassTwice --invariants neverMoreThanIssued
 //     → 違反。同じ「入れます」で二度通すと、発行した回数より多く入る。
 module lost_answer_before {
@@ -20,8 +20,8 @@ module lost_answer_before {
     entersByRecord: bool,  // 「まだ中にいます」と答えられても、その入場でまだ入っていないと係が見て分かれば、その記録で通す
     dropsOlder: bool,      // 後から始めた操作に答えた後は、それより前に始めた操作の尋ねが届いても、入場にしない
     savedTogether: bool,   // 初回の答えと入場の記録を、一緒に確定する
-    keepsRefusal: bool,    // 拒んだ答えも初回の答えとして残し、同じ識別子には同じ答えを返す
-    matchesId: bool,       // 届いた応答の識別子が、いま尋ねている識別子と同じときだけ使う
+    keepsRefusal: bool,    // 拒んだ答えも初回の答えとして残し、同じ冪等キーには同じ答えを返す
+    matchesId: bool,       // 届いた応答の冪等キーが、いま尋ねている冪等キーと同じときだけ使う
     passesOnce: bool,      // 一つの「入れます」で通すのは、一人だけにする
   }
   pure val DESIGN: Rules = { entersByRecord: true, dropsOlder: true, savedTogether: true, keepsRefusal: true, matchesId: true, passesOnce: true }
@@ -30,18 +30,18 @@ module lost_answer_before {
 
   // 本部
   var issued: int              // 発行した回数
-  var records: int -> int      // 識別子ごとの、使い終えたと数えた入場の記録の数
-  var firstAnswer: int -> str  // 識別子ごとに残した、初回の答え。"" はまだ無い
+  var records: int -> int      // 冪等キーごとの、使い終えたと数えた入場の記録の数
+  var firstAnswer: int -> str  // 冪等キーごとに残した、初回の答え。"" はまだ無い
   var recordedInside: bool     // 記録では、本人が湯屋の中にいる
   // 途中にあるもの
   var asking: Set[int]         // 本部へ向かう尋ね。遅れても、二度届いても、失われてもよい
   var answers: Set[Answer]     // 端末へ向かう応答
   // 湯屋の入口
-  var current: int             // 入れるかがまだ決まらない操作の識別子。0 は無い
+  var current: int             // 入れるかがまだ決まらない冪等キー。0 は無い
   var nextId: int
   var told: str                // 係が受け取った答え
   var inside: bool             // 本人が、実際に中にいる
-  var passed: int -> int       // その識別子の答えで、実際に通した人数
+  var passed: int -> int       // その冪等キーの答えで、実際に通した人数
 
   action init = { nondet n = Set(1, 2).oneOf() initWith(n) }
   action initWith(n: int): bool = all {
@@ -55,7 +55,7 @@ module lost_answer_before {
   def uses: int = IDS.fold(0, (sum, i) => sum + records.get(i))
   def entered: int = IDS.fold(0, (sum, i) => sum + passed.get(i))
 
-  // 外に立つ本人の券を読み、識別子を決めて尋ねる。
+  // 外に立つ本人の券を読み、冪等キーを決めて尋ねる。
   action newId: bool = all { nextId <= 3, current' = nextId, nextId' = nextId + 1, asking' = asking.union(Set(nextId)), told' = "" }
   action begin = all { not(inside), current == 0, newId, answers' = answers, inside' = inside, passed' = passed, keepHq }
   action askWith(same: bool): bool = all {
@@ -63,15 +63,15 @@ module lost_answer_before {
     if (same) all { current' = current, nextId' = nextId, asking' = asking.union(Set(current)), told' = "" } else newId,
     answers' = answers, inside' = inside, passed' = passed, keepHq,
   }
-  // 応答が無いか、端末が止まったので、同じ端末で尋ね直す。初めに決めて端末に残した、同じ識別子を使う。
+  // 応答が無いか、端末が止まったので、同じ端末で尋ね直す。初めに決めて端末に残した、同じ冪等キーを使う。
   action retry: bool = askWith(true)
-  // 応答が無いので、もう一つの入口、電話、QR に替えて尋ねる。前の操作の識別子は引き継げないので、新しく決める。
+  // 応答が無いので、もう一つの入口、電話、QR に替えて尋ねる。前の冪等キーは引き継げないので、新しく決める。
   action switchWay: bool = askWith(false)
 
   // 本部が、一件の尋ねに答える。stays なら、同じ尋ねがもう一度届く。
   action handle(rules: Rules, i: int, stays: bool): bool = {
     val before = firstAnswer.get(i)
-    val older = IDS.exists(j => j > i and firstAnswer.get(j) != "")   // 識別子の順は、操作を始めた順である
+    val older = IDS.exists(j => j > i and firstAnswer.get(j) != "")   // 冪等キーの順は、操作を始めた順である
     val fresh = if (rules.dropsOlder and older) "old" else if (recordedInside) "inside" else if (uses >= issued) "none" else "yes"
     val says = if (before != "") before else fresh
     val admits = before == "" and fresh == "yes"
