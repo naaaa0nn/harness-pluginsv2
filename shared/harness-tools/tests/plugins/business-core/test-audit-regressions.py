@@ -11,9 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-# 見本は入口ごとの assets/examples が持つ。
-def examples_of(package, skill):
-    return ROOT / "plugins" / package / "skills" / skill / "assets" / "examples"
+EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples/業務領域"
 SCRIPTS = {
     "BK": ("business-core", "formulate-business-knowledge", "business_knowledge.py"),
     "CDM": ("business-core", "formulate-persistence", "immutable_model.py"),
@@ -55,20 +53,18 @@ class AuditRegressions(unittest.TestCase):
         self.addCleanup(path.write_text, before)
 
     def test_bundled_examples_pass(self):
-        for kind in ("CDM",):
-            package, skill, _ = SCRIPTS[kind]
-            examples = sorted(x for x in examples_of(package, skill).rglob("*.md") if x.name != "README.md")
-            self.assertTrue(examples, skill)
-            for example in examples:
-                with self.subTest(example=example):
-                    records = self.check(kind, example)
-                    self.assertEqual(records[-1]["problems"], 0, records)
-                    # 別の配布物にある持ち主は名前で指すので照合できない。それ以外の未確認は、
-                    # 同じ配布物の中のリンク切れなので落とす。
-                    for record in records:
-                        if "unverified" not in record or not isinstance(record["unverified"], str):
-                            continue
-                        self.assertIn("別の配布物", record.get("detail", ""), records)
+        examples = sorted(EXAMPLES.rglob("*の永続化.md"))
+        self.assertTrue(examples, EXAMPLES)
+        for example in examples:
+            with self.subTest(example=example):
+                records = self.check("CDM", example)
+                self.assertEqual(records[-1]["problems"], 0, records)
+                # 別の配布物にある持ち主は名前で指すので照合できない。それ以外の未確認は、
+                # 同じ配布物の中のリンク切れなので落とす。
+                for record in records:
+                    if "unverified" not in record or not isinstance(record["unverified"], str):
+                        continue
+                    self.assertIn("別の配布物", record.get("detail", ""), records)
 
     def test_step_contract(self):
         for kind, path in (("BK", self.bk), ("CDM", self.delivery)):

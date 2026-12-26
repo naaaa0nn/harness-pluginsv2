@@ -1,0 +1,3 @@
+# 申込フォームの定義
+
+業務領域ID: `APPLICATION-FORM-DEFINITION`

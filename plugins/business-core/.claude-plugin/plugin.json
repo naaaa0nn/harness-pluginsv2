@@ -20,7 +20,8 @@
         "knowledge": "./internal/knowledge",
         "evidence-conditions": "./internal/evidence-conditions",
         "detection-power": "./internal/detection-power",
-        "formal-model": "./internal/formal-model"
+        "formal-model": "./internal/formal-model",
+        "worked-examples": "./internal/worked-examples"
       },
       "sharedInternal": [
         "knowledge",

@@ -8,7 +8,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 checker="$ROOT/plugins/business-core/internal/knowledge/scripts/outcome_links.py"
 fixtures="$TEST_DIR/fixtures/outcome-links"
-examples="$ROOT/plugins/business-core/skills"
+examples="$ROOT/plugins/business-core/internal/worked-examples/examples/業務領域"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
 fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }
@@ -40,10 +40,7 @@ edit() { perl -0pi -e "$2" "$1"; }
 # 正例
 fresh; accepts "たどりが両向きに閉じた正例" "$work/k"
 fresh; accepts "目的と決まりを別々のディレクトリで渡した正例" "$work/k/目的" "$work/k/決まり"
-accepts "同梱見本の正例" \
-  "$examples/formulate-business-purpose/assets/examples" \
-  "$examples/formulate-business-knowledge/assets/examples" \
-  "$examples/formulate-persistence/assets/examples"
+accepts "同梱見本の正例" "$examples"
 
 # 資料を読んで判断する内容は検査の合否を変えない。
 fresh; edit "$knowledge" 's/受付担当者が、申出ごとに入室を認めるかを決める。/会議室の管理者が、申出ごとに入室を認めるかを決める。/'; accepts "決まりの本文を変えても通す" "$work/k"

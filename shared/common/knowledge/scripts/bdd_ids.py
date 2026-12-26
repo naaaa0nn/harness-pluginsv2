@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bdd_format import OWN_NAMES, bdd_key, domain_lines, own_names, readme_declaration, split_fences
+from bdd_format import OWN_NAMES, bdd_key, own_names, readme_declaration, split_fences
 
 HEADING = re.compile(r"^#{1,6}\s+\[(BDD-[^\]]*)\]")
 MENTION = re.compile(r"(?<![A-Za-z0-9-])BDD-(?:[A-Z]+-)*[0-9]{3,}(?![0-9])")
@@ -42,9 +42,6 @@ def definitions(roots):
         readme, words = readme_declaration(path)
         for word in words:
             declared.setdefault(word, set()).add(readme)
-        if path.name != "README.md":
-            for word in domain_lines(text):
-                declared.setdefault(word, set()).add(path.resolve())
         for kind in OWN_NAMES:
             for word in own_names(text, kind):
                 declared.setdefault(word, set()).add(path.resolve())
@@ -60,16 +57,11 @@ def definitions(roots):
     return found, declared, named, malformed
 
 
-def name_overlaps(declared, named):
-    """二つ以上の業務領域、ユースケース、業務連携が使う語を、宣言の場所と返す。
-
-    業務領域の資料の本文に書いた宣言は単独の資料のためのものなので、業務領域どうしは README.md だけを見る。
-    """
-    own = set().union(*named.values())
+def name_overlaps(declared):
+    """二つ以上の業務領域、ユースケース、業務連携が使う語を、宣言の場所と返す。"""
     for word, places in sorted(declared.items()):
-        shown = sorted(places if word in own else (place for place in places if place.name == "README.md"))
-        if len(shown) > 1:
-            yield word, shown
+        if len(places) > 1:
+            yield word, sorted(places)
 
 
 def check_names(parser, roots, kind):
@@ -83,7 +75,7 @@ def check_names(parser, roots, kind):
         parser.exit(2, f"読めない: {error}\n")
     if not named[kind]:
         parser.exit(2, f"{kind}ID を宣言した資料が無い: {' '.join(map(str, roots))}\n")
-    overlaps = [(word, places) for word, places in name_overlaps(declared, named) if word in named[kind]]
+    overlaps = [(word, places) for word, places in name_overlaps(declared) if word in named[kind]]
     for word, places in overlaps:
         print(f"{kind}の名前 {word} が重なっている: {' '.join(map(str, places))}", file=sys.stderr)
     return 1 if overlaps else 0
@@ -121,7 +113,7 @@ def main():
         parser.exit(2, f"BDD の見出しを持つ資料が無い: {' '.join(map(str, args.documents))}\n")
 
     claimed = {bdd_key(identifier) for identifier, _ in claims}
-    overlaps = [f"{word} {' '.join(map(str, places))}" for word, places in name_overlaps(declared, named)]
+    overlaps = [f"{word} {' '.join(map(str, places))}" for word, places in name_overlaps(declared)]
     lines, duplicated_count, uncovered_count = [], 0, 0
     for domain in sorted({domain for domain, _ in found} | set(declared)):
         ids = sorted((int(number), places) for (word, number), places in found.items() if word == domain)

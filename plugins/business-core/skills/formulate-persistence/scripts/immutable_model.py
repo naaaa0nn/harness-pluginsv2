@@ -46,7 +46,7 @@
   所与の読み取り元の一覧は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
   資料は BDD の節を一つだけ持ち、節の第3レベルの見出しはすべて「[BDD-」で始まり、BDD が一件以上ある。型で読めない見出しを黙って飛ばさない。
-  この資料の BDD は「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の見出しを持ち、<業務領域> は資料か親の README.md が宣言する業務領域ID と一致し、ID が重複しない。
+  この資料の BDD は「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の見出しを持ち、<業務領域> は業務領域のディレクトリの README.md が宣言する業務領域ID と一致し、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
   「（行なし）」の行と、「〜」を含む範囲のセルは見ない。
@@ -102,10 +102,11 @@ from bdd_format import (
     cells,
     check_given_snapshot,
     check_given_sources,
-    declared_domains,
+    domain_problem,
     example_table,
     heading_pattern,
     number_problem,
+    readme_declaration,
     scenario_step_problem,
     scenarios,
     split_fences,
@@ -631,7 +632,7 @@ def check_bdds(label, prose, fences, model, given, domains, problems):
         if not heading:
             problems.append(Problem(where, "BDD の見出しが「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の形ではない", "BDD-<業務領域>- に続けて3桁以上の番号を置く"))
             continue
-        if issue := number_problem(heading[1], numbers, number + 1, domains=domains):
+        if issue := number_problem(heading[1], numbers, number + 1, names=domains):
             problems.append(Problem(where, issue, "宣言した業務領域ID を使い、番号は1以上、3桁以上で、領域の中で一意にする"))
         if issue := scenario_step_problem(blocks):
             problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
@@ -712,10 +713,12 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     models: dict[Path, Model | None] = {}
     model = read_model(label, texts[subject], problems)
     models[subject] = model
+    if issue := domain_problem(subject, texts[subject]):
+        problems.append(Problem(label, issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
     check_bdd_section(label, prose, problems)
-    check_bdds(label, prose, fences, model, given, declared_domains(subject, texts[subject]), problems)
+    check_bdds(label, prose, fences, model, given, readme_declaration(subject)[1], problems)
     check_overlaps(label, prose, fences, problems)
     er = read_er(label, fences, problems)
     if er is not None:

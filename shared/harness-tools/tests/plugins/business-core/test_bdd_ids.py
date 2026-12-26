@@ -9,8 +9,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 KNOWLEDGE = ROOT / "shared/common/knowledge"
-# 見本は入口ごとの assets/examples が持つ。ID は資料を通して一意なので、まとめて渡す。
-EXAMPLE_DIRS = sorted(ROOT.glob("plugins/*/skills/formulate-*/assets/examples"))
+# ID は資料を通して一意なので、業務領域、業務連携、ユースケースの見本をまとめて渡す。
+EXAMPLE_DIRS = [
+    ROOT / "plugins/business-core/internal/worked-examples/examples",
+    ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples",
+]
 COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 
 
@@ -59,14 +62,14 @@ class BddIdsTest(unittest.TestCase):
         self.assertIn("重複 0 / 宣言の重なり 2", run(self.root / "docs").stdout)
 
     def test_without_tests_reports_only_documents(self):
-        self.write("docs/a.md", "業務領域ID: `SHOP`\n## [BDD-SHOP-001] 一\n")
+        self.write("docs/README.md", "業務領域ID: `SHOP`\n")
+        self.write("docs/a.md", "## [BDD-SHOP-001] 一\n")
         result = run(self.root / "docs", self.root / "docs")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("重複 0", result.stdout)
         self.assertNotIn("名乗", result.stdout)
 
     def test_bundled_examples_have_unique_ids(self):
-        self.assertTrue(EXAMPLE_DIRS, "見本の置き場が見つからない")
         result = run(*EXAMPLE_DIRS)
         self.assertIn("重複 0 / 宣言の重なり 0 / 形が違う見出し 0", result.stdout, result.stderr)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義、業務の目的との業務領域ID を照合する。"""
+"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義、置き場と業務領域ID を照合する。"""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     bdd_key,
-    declared_domains,
+    domain_problem,
     document_bdd_counts,
     heading_pattern,
     local_reference,
     number_problem,
+    readme_declaration,
     scenario_step_problem,
     scenarios,
     split_fences,
@@ -55,7 +56,7 @@ def check_scenarios(path, prose, fences, domains, problems):
         if not match:
             problems.append(Problem(where, "業務シナリオの見出しが BDD-<業務領域>-<番号> の ID を持っていない",
                                     "## [BDD-<業務領域>-<3桁以上の番号>] <業務結果> と書く"))
-        elif issue := number_problem(match[1], numbers, number + 1, "業務シナリオ", domains=domains):
+        elif issue := number_problem(match[1], numbers, number + 1, "業務シナリオ", names=domains):
             problems.append(Problem(where, issue, "宣言した業務領域ID を使い、番号は1以上、3桁以上で、領域の中で一意にする"))
         if issue := scenario_step_problem(blocks):
             problems.append(Problem(f"{where}.Gherkin", issue, "Given、When、Then をこの順に書き、Given と Then の二つ目からの事実は And で一行に一つずつ書く"))
@@ -155,23 +156,25 @@ def check_links(path, prose, problems, unverified, sources):
 
 
 def check_purpose_domain(path, prose, domains, problems):
-    """「満たす結果」が指す業務の目的が、この資料と同じ業務領域ID を名乗っているかを見る。"""
+    """「満たす結果」が指す業務の目的が、この資料と同じ業務領域のディレクトリにあるかを見る。"""
     seen = set()
     for number, _, link in field_links(prose):
         target = local_reference(path, link)
         if target is None or target in seen or not target.is_file():
             continue
         seen.add(target)
-        purpose = declared_domains(target, target.read_text(encoding="utf-8"))
+        purpose = readme_declaration(target)[1]
         if len(purpose) != 1 or purpose != domains:
             names = ["、".join(sorted(found)) or "宣言が無い" for found in (domains, purpose)]
             problems.append(Problem(f"{path}.line[{number}]",
                                     f"業務の目的と業務領域ID が一致しない（この資料: {names[0]}、{target.name}: {names[1]}）",
-                                    "業務知識と、それが指す業務の目的に、同じ業務領域ID を一つ宣言する"))
+                                    "業務知識と、それが指す業務の目的を、同じ業務領域のディレクトリに置く"))
 
 
 def check_document(path, text, problems, unverified, warnings, sources):
-    domains = declared_domains(path, text)
+    domains = readme_declaration(path)[1]
+    if issue := domain_problem(path, text):
+        problems.append(Problem(str(path), issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
     check_scenarios(path, prose, fences, domains, problems)

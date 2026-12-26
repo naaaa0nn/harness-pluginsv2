@@ -12,7 +12,7 @@ PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = PACKAGE / "skills/formulate-use-case/assets/examples"
 CHECKER = SKILL / "scripts/use_case.py"
-EXAMPLE_DIRS = sorted(PACKAGE.parent.glob("*/skills/formulate-*/assets/examples"))
+EXAMPLE_DIRS = [EXAMPLES, PACKAGE.parent / "business-core/internal/worked-examples/examples"]
 NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
 
 
@@ -72,6 +72,18 @@ class UseCaseTest(unittest.TestCase):
                         result = check(path)
                         self.assertEqual(result.returncode, 1)
                         self.assertIn("宣言", result.stderr)
+
+    def test_example_inside_a_domain_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("業務領域ID: `ROOM-RESERVATION`\n", encoding="utf-8")
+            for example in sorted(EXAMPLES.glob("*のユースケース.md")):
+                with self.subTest(example=example.name):
+                    path = root / example.name
+                    path.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
+                    result = check(path)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn("ユースケースが業務領域のディレクトリの中にある", result.stderr)
 
     def test_bundled_names_are_unique(self):
         result = check_names(*EXAMPLE_DIRS)

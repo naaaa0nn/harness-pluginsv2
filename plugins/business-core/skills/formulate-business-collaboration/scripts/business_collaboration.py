@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務連携の名前、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""業務連携の名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I business_collaboration.py check <保存した資料のパス>
@@ -47,7 +47,7 @@ def check_scenarios(prose, fences, names):
         match = SCENARIO_HEADING.match(heading)
         if not match:
             yield line, "業務連携の BDD の見出しは ## [BDD-<業務連携>-<番号>] <取り決めの結果> と書く"
-        elif len(names) == 1 and (issue := number_problem(match[1], numbers, line, domains=names, owner="業務連携")):
+        elif issue := number_problem(match[1], numbers, line, names=names, owner="業務連携"):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
@@ -93,7 +93,7 @@ def main():
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
     names = own_names(source, "業務連携")
-    issues = sorted([*own_name_problems(source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
+    issues = sorted([*own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

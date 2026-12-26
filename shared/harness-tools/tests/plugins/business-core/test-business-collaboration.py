@@ -2,6 +2,7 @@
 """業務連携の検査を、同梱見本全件と読み取りを壊す入力で確かめる。"""
 
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,8 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
-EXAMPLES = ROOT / "plugins/business-core/skills/formulate-business-collaboration/assets/examples"
-EXAMPLE_DIRS = sorted(ROOT.glob("plugins/*/skills/formulate-*/assets/examples"))
+WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
+EXAMPLES = WORKED / "業務連携"
+EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples"]
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """業務連携ID: `ROOM-RESERVATION`
@@ -68,6 +70,20 @@ class BusinessCollaborationTest(unittest.TestCase):
                         result = check(path)
                         self.assertEqual(1, result.returncode, result.stderr)
                         self.assertIn("宣言", result.stderr)
+
+    def test_example_inside_a_domain_directory_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copytree(WORKED, root / "examples")
+            for example in sorted((root / "examples/業務連携").glob("*の業務連携.md")):
+                with self.subTest(example=example.name):
+                    self.assertEqual(0, check(example).returncode)
+                    moved = root / "examples/業務領域/COURSE-RESERVATION" / example.name
+                    example.rename(moved)
+                    result = check(moved)
+                    moved.rename(example)
+                    self.assertEqual(1, result.returncode)
+                    self.assertIn("業務連携が業務領域のディレクトリの中にある", result.stderr)
 
     def test_names(self):
         result = check_names(*EXAMPLE_DIRS)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ユースケースの名前、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""ユースケースの名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I use_case.py check <保存した資料のパス>
@@ -48,7 +48,7 @@ def scenario_problems(prose, fences, names):
         match = SCENARIO_HEADING.match(heading)
         if not match:
             yield line, "場面の見出しを ### [BDD-<ユースケース>-<番号>] <場面名> と書く"
-        elif len(names) == 1 and (issue := number_problem(match[1], numbers, line, domains=names, owner="ユースケース")):
+        elif issue := number_problem(match[1], numbers, line, names=names, owner="ユースケース"):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
@@ -117,7 +117,7 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    problems = [*own_name_problems(text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
+    problems = [*own_name_problems(path, text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

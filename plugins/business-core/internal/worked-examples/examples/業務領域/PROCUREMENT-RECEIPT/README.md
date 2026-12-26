@@ -1,0 +1,3 @@
+# 調達の受領
+
+業務領域ID: `PROCUREMENT-RECEIPT`
