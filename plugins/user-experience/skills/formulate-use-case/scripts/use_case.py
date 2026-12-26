@@ -4,8 +4,8 @@
 使い方:
   python3 -I use_case.py check <保存した資料のパス>
   python3 -I use_case.py check-names <資料のディレクトリ>...
-check-names は、ユースケースの名前を、ほかのユースケースか業務領域も使っていないかを判定する。
-業務領域の資料とユースケースの資料のディレクトリをすべて渡す。
+check-names は、ユースケースの名前を、ほかのユースケース、業務連携、業務領域も使っていないかを判定する。
+業務領域、業務連携、ユースケースの資料のディレクトリをすべて渡す。
 違反があれば終了コード 1、資料かディレクトリを読めなければ 2。
 """
 
@@ -19,16 +19,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge
 from bdd_format import (
     bdd_key,
     document_bdd_counts,
-    domain_lines,
     heading_pattern,
     local_reference,
     number_problem,
+    own_name_problems,
+    own_names,
     scenario_step_problem,
     scenarios,
     split_fences,
-    use_case_lines,
 )
-from bdd_ids import definitions, name_overlaps
+from bdd_ids import check_names
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -37,15 +37,6 @@ BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
 PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
 MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
-
-
-def name_problems(text):
-    """ユースケースは業務領域に属さないので、自分の名前だけを宣言する。"""
-    names = use_case_lines(text)
-    if len(names) != 1:
-        yield 1, "ユースケースID の宣言が一つ必要（表題の下に「ユースケースID: `<語>`」の行を置く）"
-    if domain_lines(text):
-        yield 1, "ユースケースに業務領域ID を宣言している（自分の名前を ユースケースID で宣言する）"
 
 
 def scenario_problems(prose, fences, names):
@@ -110,22 +101,6 @@ def sequence_problems(prose, fences):
             yield number + 1, "シーケンス図に、結果が分かる場面の BDD の ID が無い"
 
 
-def check_names(parser, roots):
-    for root in roots:
-        if not root.is_dir():
-            parser.exit(2, f"ディレクトリが無い: {root}\n")
-    try:
-        _, declared, cases, _ = definitions(roots)
-    except (OSError, UnicodeError) as error:
-        parser.exit(2, f"読めない: {error}\n")
-    if not cases:
-        parser.exit(2, f"ユースケースID を宣言した資料が無い: {' '.join(map(str, roots))}\n")
-    overlaps = [(word, places) for word, places in name_overlaps(declared, cases) if word in cases]
-    for word, places in overlaps:
-        print(f"ユースケースの名前 {word} が重なっている: {' '.join(map(str, places))}", file=sys.stderr)
-    return 1 if overlaps else 0
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -133,7 +108,7 @@ def main():
     commands.add_parser("check-names").add_argument("directories", type=Path, nargs="+")
     args = parser.parse_args()
     if args.command == "check-names":
-        return check_names(parser, args.directories)
+        return check_names(parser, args.directories, "ユースケース")
     path = args.document.resolve()
     try:
         text = path.read_text(encoding="utf-8")
@@ -142,7 +117,7 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    problems = [*name_problems(text), *scenario_problems(prose, fences, use_case_lines(text)), *reference_problems(path, prose), *sequence_problems(prose, fences)]
+    problems = [*own_name_problems(text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

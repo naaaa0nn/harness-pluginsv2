@@ -36,7 +36,7 @@ sequenceDiagram
 
 ## 場面
 
-回答中の version と次の設問を確認できる場面では、フォーム定義が更新されても同じ回答を続けられる。「BDD-APPLICATION-FORM-DEFINITION-004」（業務連携の見本〈回答中に使う version〉）
+回答中の version と次の設問を確認できる場面では、フォーム定義が更新されても同じ回答を続けられる。「BDD-FORM-VERSION-IN-USE-001」（業務連携の見本〈回答中に使う version〉）
 
 ### [BDD-FORM-RESUMPTION-001] 新しい version が成立しても開始時の version の次の設問から続ける
 

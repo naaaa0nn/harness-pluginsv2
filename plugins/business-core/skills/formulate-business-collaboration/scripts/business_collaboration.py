@@ -1,24 +1,35 @@
 #!/usr/bin/env python3
-"""業務連携の BDD を番号で特定でき、シナリオとして読め、シーケンス図と食い違わないかを確かめる。"""
+"""業務連携の名前、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+
+使い方:
+  python3 -I business_collaboration.py check <保存した資料のパス>
+  python3 -I business_collaboration.py check-names <資料のディレクトリ>...
+check-names は、業務連携の名前を、ほかの業務連携、ユースケース、業務領域も使っていないかを判定する。
+業務領域、業務連携、ユースケースの資料のディレクトリをすべて渡す。
+違反があれば終了コード 1、資料かディレクトリを読めなければ 2。
+"""
 
 import argparse
 import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     bdd_key,
-    declared_domains,
     document_bdd_counts,
     heading_pattern,
     local_reference,
     number_problem,
+    own_name_problems,
+    own_names,
     scenario_step_problem,
     scenarios,
     split_fences,
 )
+from bdd_ids import check_names
 from sequence_diagram import sequence_problems
 
 
@@ -27,7 +38,7 @@ HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
 
-def check_scenarios(prose, fences, domains):
+def check_scenarios(prose, fences, names):
     numbers = {}
     owned_blocks = set()
     for number, heading, _, blocks in scenarios(prose, fences):
@@ -35,8 +46,8 @@ def check_scenarios(prose, fences, domains):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "業務連携の BDD の見出しは ## [BDD-<業務領域>-<番号>] <取り決めの結果> と書く"
-        elif issue := number_problem(match[1], numbers, line, domains=domains):
+            yield line, "業務連携の BDD の見出しは ## [BDD-<業務連携>-<番号>] <取り決めの結果> と書く"
+        elif len(names) == 1 and (issue := number_problem(match[1], numbers, line, domains=names, owner="業務連携")):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
@@ -65,10 +76,13 @@ def check_references(path, prose):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["check"])
-    parser.add_argument("document", type=Path)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check").add_argument("document", type=Path)
+    commands.add_parser("check-names").add_argument("directories", type=Path, nargs="+")
     args = parser.parse_args()
+    if args.command == "check-names":
+        return check_names(parser, args.directories, "業務連携")
     path = args.document.resolve()
     try:
         source = path.read_text(encoding="utf-8")
@@ -78,8 +92,8 @@ def main():
 
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
-    domains = declared_domains(path, source)
-    issues = sorted([*check_scenarios(prose, fences, domains), *check_references(path, prose), *sequence_problems(prose, fences)])
+    names = own_names(source, "業務連携")
+    issues = sorted([*own_name_problems(source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

@@ -71,7 +71,7 @@
 | どの判断がどの結果に要り、どれをほかの業務に委ねるか | 業務の目的 |
 | この責任が単独で果たせる判断と保証は何か。どの状態でも成り立つ決まりは何か | 業務知識 |
 | どの確定済みの事実で判定し、どれを一緒に確定するか。競合・再送・中断でも何を守るか | 永続化 |
-| 委ねた相手が何をいつまでに引き受け、不達のときに誰が続けるか | 業務連携 |
+| ほかの業務領域が何をいつまでに引き受け、不達のときに誰が続けるか。並べると食い違うとき、どう収めるか | 業務連携 |
 | 利用者が何を観測すれば達成・未達・回復を確かめられるか | ユーザー体験の持ち主 |
 | 何をどの条件・時点・順位・鮮度で返すか | ユーザー体験の持ち主 |
 | 重なっても中断しても守ることを、DB の中で何が保証するか | 技術設計の持ち主 |
@@ -105,7 +105,7 @@ flowchart TB
 | [`discover-business`](skills/discover-business/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`formulate-business-purpose`](skills/formulate-business-purpose/SKILL.md) | 誰のどんな困りごとか、どの定めの要求か、合意した責任の範囲 | 業務の目的。満たす結果、同時には満たせない二つのどちらを先に満たし何を譲るか、決めることと委ねること |
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的が定めた満たす結果 | 業務知識。決まりと判断が切り替わる具体例 |
-| [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各責任の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、不達のときの担い手 |
+| [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各業務領域の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、狭間の収め方、またいで満たす不変条件 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定したテーブル、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない要件 |
 | [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |
@@ -128,7 +128,7 @@ flowchart TB
 
 各テンプレートの固定節を残すと、検討した観点を読み手がたどれる。当てはまらない節には `該当なし。<理由>` の一行を置く。
 
-BDD は、資料の集まり全体で一意な `BDD-<業務領域>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の一覧は、使う RDB の型名、NULL を許すか、取りうる値が限られる列の値をすべて示す。[BDD と採番](internal/knowledge/references/bdd-format.md)
+BDD は、資料の集まり全体で一意な `BDD-<語>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の一覧は、使う RDB の型名、NULL を許すか、取りうる値が限られる列の値をすべて示す。[BDD と採番](internal/knowledge/references/bdd-format.md)
 
 ```bash
 python3 -I <package>/internal/knowledge/scripts/bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...

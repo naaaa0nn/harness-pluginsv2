@@ -23,7 +23,9 @@ BDD_ID = re.compile(rf"BDD-({DOMAIN})-([0-9]{{3,}})")
 # 資料の種類を表す略号は ID に入れないので、業務領域の語としても受けない。
 KIND_CODES = {"BK", "BC", "UJ", "CDM"}
 DOMAIN_LINE = re.compile(rf"^業務領域ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
-USE_CASE_LINE = re.compile(rf"^ユースケースID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
+# 業務領域に属さず、自分の名前で番号を付ける資料。
+OWN_NAMES = ("ユースケース", "業務連携")
+OWN_NAME_LINES = {kind: re.compile(rf"^{kind}ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE) for kind in OWN_NAMES}
 STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 SEPARATOR = re.compile(r":?-+:?")
@@ -62,9 +64,17 @@ def domain_lines(text, pattern=DOMAIN_LINE):
     return set(pattern.findall("\n".join(line for _, line in prose)))
 
 
-def use_case_lines(text):
-    """コードブロックとコメントの外にあるユースケースID の宣言。"""
-    return domain_lines(text, USE_CASE_LINE)
+def own_names(text, kind):
+    """コードブロックとコメントの外にある、ユースケースID か業務連携ID の宣言。"""
+    return domain_lines(text, OWN_NAME_LINES[kind])
+
+
+def own_name_problems(text, kind):
+    """業務領域に属さない資料は、自分の名前だけを宣言する。"""
+    if len(own_names(text, kind)) != 1:
+        yield 1, f"{kind}ID の宣言が一つ必要（表題の下に「{kind}ID: `<語>`」の行を置く）"
+    if domain_lines(text):
+        yield 1, f"{kind}に業務領域ID を宣言している（自分の名前を {kind}ID で宣言する）"
 
 
 def readme_declaration(path):

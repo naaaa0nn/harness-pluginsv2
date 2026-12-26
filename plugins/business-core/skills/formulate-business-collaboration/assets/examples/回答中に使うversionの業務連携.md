@@ -1,12 +1,14 @@
 # フォーム定義が更新されても開始時の version で回答を続ける取り決め
 
-業務領域ID: `APPLICATION-FORM-DEFINITION`
+業務連携ID: `FORM-VERSION-IN-USE`
 
 ## 満たす結果
 
 申込者は、回答を始めたときに提示された設問の並びと分岐で最後まで回答できる。途中で新しい version に切り替えると、すでに選んだ答えの分岐先が変わりうる。
 
-## 責任の境界
+## またぐ業務領域
+
+フォーム定義と、申込の間の取り決めである。
 
 フォーム定義の業務は、管理者が保存した原稿から version を成立させ、成立済みの version の内容を保つ。申込の業務は、回答を始めた version を特定し、その回答が終わるまでその version を使う。[フォーム定義を保存する](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md#変更--誰が値をどう変えられるか)、[BDD-APPLICATION-FORM-DEFINITION-001](../../../formulate-business-knowledge/assets/examples/定義の整合性の業務知識.md)
 
@@ -27,18 +29,34 @@ sequenceDiagram
     Note over F: 12時に version 3 が成立する
     L->>E: 13時にANS-7を再開し、設問2で「はい」と答える
     E-->>L: version 2 の設問3
-    Note over L,E: 開始時の version を使う（BDD-APPLICATION-FORM-DEFINITION-004）
+    Note over L,E: 開始時の version を使う（BDD-FORM-VERSION-IN-USE-001）
     opt 別の回答を新しい version で始める
         F-->>E: F-1の version 3 の設問と分岐
         L->>E: 設問2で「はい」と答える
         E-->>L: version 3 の設問4
-        Note over L,E: BDD-APPLICATION-FORM-DEFINITION-005
+        Note over L,E: BDD-FORM-VERSION-IN-USE-002
     end
 ```
 
 申込の業務は、回答開始時に選んだ version の設問と分岐を、以後の回答にも用いる。フォーム定義の業務は開始時に渡した version の内容を保つ。申込の業務は中断後も同じ回答の開始時の version と続きの設問を確認できる場合、その version と設問を使う。回答を開始した version の分岐先と、別の version で同じ番号の設問は区別する。
 
-## [BDD-APPLICATION-FORM-DEFINITION-004] 更新前から回答していれば、更新前の分岐を使う
+## 狭間で決めること
+
+- **前提の覆り**：回答を始めた後に新しい version が成立しても、開始時の version を最後まで使う。[回答中に使う version](#回答中に使う-version)
+
+残りは該当なし。申込は成立済みの version を受け取るだけで、フォーム定義の確定を変えない。
+
+## またいで満たす不変条件
+
+### 絶対に許さない組み合わせ
+
+該当なし。新しい version の成立と、前の version での回答は両立する。
+
+### 途中を含めた保存と収束
+
+該当なし。またいで数える量が無い。
+
+## [BDD-FORM-VERSION-IN-USE-001] 更新前から回答していれば、更新前の分岐を使う
 
 ```gherkin
 Given: 6月1日10時に林はF-1の version 2 で回答ANS-7を始めた
@@ -52,7 +70,7 @@ Then: 林は version 2 の設問3へ進める
 And: ANS-7の開始時の version は version 2 のままである
 ```
 
-## [BDD-APPLICATION-FORM-DEFINITION-005] 新しい version で回答を始めた場合は新しい version の分岐を使う
+## [BDD-FORM-VERSION-IN-USE-002] 新しい version で回答を始めた場合は新しい version の分岐を使う
 
 ```gherkin
 Given: F-1の version 2 では設問2の「はい」は設問3へ進む
