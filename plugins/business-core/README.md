@@ -79,7 +79,7 @@
 
 **業務コアは、ほかの持ち主の答えを根拠にしない。** 受け取るのは一方向で、業務コアが確定させた答えを、ほかの流れが受け取る。
 
-## 一周は、反例が出なくなるまで回す
+## 一周は、決めた範囲で反例が出なくなるまで回す
 
 ```mermaid
 flowchart TB
@@ -89,8 +89,8 @@ flowchart TB
     S -->|"目的の無い領域が見つかった"| B
     S -->|"領域ごとに目的がある"| D["決まらないものを、決める人に返す"]
     D --> E["残る資料を定式化する"]
-    E --> F["照合し、形式モデルで反例を探す"]
-    F -->|"反例が出ない"| G["一周を終える"]
+    E --> F["照合し、調べる範囲を決めて、<br/>形式モデルで反例を探す"]
+    F -->|"決めた範囲で反例が出ない"| G["一周を終える"]
     F -->|"反例が出た"| H["欠けていた段へ戻り、<br/>そこから回し直す"]
 ```
 
@@ -108,7 +108,7 @@ flowchart TB
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各業務領域の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、狭間の収め方、またいで満たす不変条件 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 確定した保存事実、確定したテーブル、一緒に確定する範囲 | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
 | [`verify-spec`](skills/verify-spec/SKILL.md) | 合意した決まり、仕様、具体例 | どの決まりとどの一件が食い違うか。矛盾、抜け、確かめられない要件 |
-| [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲。Alloy・Quint の選択と、根拠を注記した形式モデル |
+| [`verify-with-model`](skills/verify-with-model/SKILL.md) | 満たす性質、設計が許す状態と操作、前提 | 反例と、調べた範囲、調べないと決めたこと。Alloy・Quint の選択と、根拠を注記した形式モデル |
 
 **一周まるごと頼むなら `playbook`** を使う。どこから始めてどこで止めるか、反例が出たらどこへ戻るかを持つ。人にしか決められない問いは `grill` plugin の対話で確かめる。
 
