@@ -1,15 +1,17 @@
 {
   "name": "user-experience",
   "version": "2.0.0",
-  "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と判断に使うことを、それぞれ資料にする",
+  "description": "利用者がどこで何に迷うかを調べ、案を比べて選び、達成を確かめる観測、動線、画面のワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/playbook",
+    "./skills/discover-user-behavior",
+    "./skills/explore-user-experience",
     "./skills/formulate-use-case",
-    "./skills/draft-ux-story",
-    "./skills/draft-screen-skeleton"
+    "./skills/formulate-user-flow",
+    "./skills/formulate-wireframe"
   ],
   "interface": {
     "displayName": "ユーザー体験",
@@ -21,8 +23,9 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "skeleton-figure": "./internal/skeleton-figure",
-        "knowledge": "./internal/knowledge"
+        "wireframe-figure": "./internal/wireframe-figure",
+        "knowledge": "./internal/knowledge",
+        "worked-examples": "./internal/worked-examples"
       },
       "sharedInternal": [
         "knowledge"

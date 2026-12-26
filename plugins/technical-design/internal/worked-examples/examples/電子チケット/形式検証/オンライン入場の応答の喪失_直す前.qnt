@@ -1,0 +1,151 @@
+// オンライン入場の尋ねや応答が、失われ、遅れ、二度届いても、使った1回と実際の入場が一対一に対応するか。設計の手順か保証を一つ外すと、どの順序で破れるかを示す。
+// 状態、操作、捨てたもの、性質の意味は「オンライン入場の応答の喪失.qnt」と同じである。Rules の値を一つずつ変える。
+//
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepExitForNotEntered --invariants everyUseIsOneEntry
+//     → 違反。まだ入っていない人に退場を補い、もう一度記録すると、一度の入場に2回を使う。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepExitForNotEntered --invariants neverTurnedAwayWithUsesLeft
+//     → 違反。一度も入っていない人が、残りがありませんと断られる。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepOlderCounted --invariants everyUseIsOneEntry
+//     → 違反。別の入口や電話に替えて入った後に、答えの分からなかった前の尋ねが遅れて届き、もう1回を使う。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepAnswerSavedLater --invariants everyUseIsOneEntry
+//     → 違反。入場の記録だけを先に確定すると、答えを残す前にもう一度届いた同じ尋ねが、本人が出た後に、もう一度1回を使う。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepRefusalNotKept --invariants everyUseIsOneEntry
+//     → 違反。拒んだ答えを残さないと、遅れて二度目に届いた尋ねが、本人が出た後に1回を使う。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepAnyAnswer --invariants everyUseIsOneEntry
+//     → 違反。応答の識別子を確かめないと、前の操作の「入れます」で、いまの一人を通す。
+//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepPassTwice --invariants neverMoreThanIssued
+//     → 違反。同じ「入れます」で二度通すと、発行した回数より多く入る。
+module lost_answer_before {
+  type Rules = {
+    entersByRecord: bool,  // 「まだ中にいます」と答えられても、その入場でまだ入っていないと係が見て分かれば、その記録で通す
+    dropsOlder: bool,      // 後から始めた操作に答えた後は、それより前に始めた操作の尋ねが届いても、入場にしない
+    savedTogether: bool,   // 初回の答えと入場の記録を、一緒に確定する
+    keepsRefusal: bool,    // 拒んだ答えも初回の答えとして残し、同じ識別子には同じ答えを返す
+    matchesId: bool,       // 届いた応答の識別子が、いま尋ねている識別子と同じときだけ使う
+    passesOnce: bool,      // 一つの「入れます」で通すのは、一人だけにする
+  }
+  pure val DESIGN: Rules = { entersByRecord: true, dropsOlder: true, savedTogether: true, keepsRefusal: true, matchesId: true, passesOnce: true }
+  pure val IDS: Set[int] = 1.to(3)
+  type Answer = { id: int, says: str }          // says は yes（入れます）、inside（まだ中にいます）、none（残りがありません）、old（古い尋ねです）
+
+  // 本部
+  var issued: int              // 発行した回数
+  var records: int -> int      // 識別子ごとの、使い終えたと数えた入場の記録の数
+  var firstAnswer: int -> str  // 識別子ごとに残した、初回の答え。"" はまだ無い
+  var recordedInside: bool     // 記録では、本人が湯屋の中にいる
+  // 途中にあるもの
+  var asking: Set[int]         // 本部へ向かう尋ね。遅れても、二度届いても、失われてもよい
+  var answers: Set[Answer]     // 端末へ向かう応答
+  // 湯屋の入口
+  var current: int             // 入れるかがまだ決まらない操作の識別子。0 は無い
+  var nextId: int
+  var told: str                // 係が受け取った答え
+  var inside: bool             // 本人が、実際に中にいる
+  var passed: int -> int       // その識別子の答えで、実際に通した人数
+
+  action init = { nondet n = Set(1, 2).oneOf() initWith(n) }
+  action initWith(n: int): bool = all {
+    issued' = n, records' = IDS.mapBy(_ => 0), firstAnswer' = IDS.mapBy(_ => ""), recordedInside' = false,
+    asking' = Set(), answers' = Set(), current' = 0, nextId' = 1, told' = "", inside' = false, passed' = IDS.mapBy(_ => 0),
+  }
+  action keepHq = all { issued' = issued, records' = records, firstAnswer' = firstAnswer, recordedInside' = recordedInside }
+  action keepNet = all { asking' = asking, answers' = answers }
+  action keepGate = all { current' = current, nextId' = nextId, told' = told, inside' = inside, passed' = passed }
+
+  def uses: int = IDS.fold(0, (sum, i) => sum + records.get(i))
+  def entered: int = IDS.fold(0, (sum, i) => sum + passed.get(i))
+
+  // 外に立つ本人の券を読み、識別子を決めて尋ねる。
+  action newId: bool = all { nextId <= 3, current' = nextId, nextId' = nextId + 1, asking' = asking.union(Set(nextId)), told' = "" }
+  action begin = all { not(inside), current == 0, newId, answers' = answers, inside' = inside, passed' = passed, keepHq }
+  action askWith(same: bool): bool = all {
+    current != 0, told == "",
+    if (same) all { current' = current, nextId' = nextId, asking' = asking.union(Set(current)), told' = "" } else newId,
+    answers' = answers, inside' = inside, passed' = passed, keepHq,
+  }
+  // 応答が無いか、端末が止まったので、同じ端末で尋ね直す。初めに決めて端末に残した、同じ識別子を使う。
+  action retry: bool = askWith(true)
+  // 応答が無いので、もう一つの入口、電話、QR に替えて尋ねる。前の操作の識別子は引き継げないので、新しく決める。
+  action switchWay: bool = askWith(false)
+
+  // 本部が、一件の尋ねに答える。stays なら、同じ尋ねがもう一度届く。
+  action handle(rules: Rules, i: int, stays: bool): bool = {
+    val before = firstAnswer.get(i)
+    val older = IDS.exists(j => j > i and firstAnswer.get(j) != "")   // 識別子の順は、操作を始めた順である
+    val fresh = if (rules.dropsOlder and older) "old" else if (recordedInside) "inside" else if (uses >= issued) "none" else "yes"
+    val says = if (before != "") before else fresh
+    val admits = before == "" and fresh == "yes"
+    all {
+      asking.contains(i), asking' = if (stays) asking else asking.exclude(Set(i)),
+      answers' = answers.union(Set({ id: i, says: says })),
+      records' = if (admits) records.setBy(i, n => n + 1) else records, recordedInside' = (recordedInside or admits),
+      firstAnswer' = if (admits and not(rules.savedTogether)) firstAnswer
+        else if (says != "yes" and not(rules.keepsRefusal)) firstAnswer else firstAnswer.set(i, says),
+      issued' = issued, keepGate,
+    }
+  }
+  // 初回の答えを、入場の記録と別に確定する案だけで起きる。
+  action saveAnswerLater(rules: Rules, i: int): bool = all {
+    not(rules.savedTogether), records.get(i) > 0, firstAnswer.get(i) == "", firstAnswer' = firstAnswer.set(i, "yes"),
+    issued' = issued, records' = records, recordedInside' = recordedInside, keepNet, keepGate,
+  }
+  action lose = all {
+    any {
+      all { asking != Set(), nondet i = asking.oneOf() asking' = asking.exclude(Set(i)), answers' = answers },
+      all { answers != Set(), nondet a = answers.oneOf() answers' = answers.exclude(Set(a)), asking' = asking },
+    }, keepHq, keepGate,
+  }
+  // 係が、応答を受け取る。
+  action receive(rules: Rules): bool = all {
+    current != 0, told == "", answers != Set(),
+    nondet a = answers.oneOf()
+    all { a.id == current or not(rules.matchesId), told' = a.says, answers' = answers.exclude(Set(a)) },
+    asking' = asking, current' = current, nextId' = nextId, inside' = inside, passed' = passed, keepHq,
+  }
+  // 受け取った答えが、使う前に端末と一緒に消える。
+  action forget = all { told != "", told' = "", current' = current, nextId' = nextId, inside' = inside, passed' = passed, keepNet, keepHq }
+  action pass(rules: Rules): bool = all {
+    told == "yes", told' = "", passed' = passed.setBy(current, n => n + 1), inside' = true,
+    current' = if (rules.passesOnce) 0 else current, nextId' = nextId, keepNet, keepHq,
+  }
+  // 記録が残ったのに、まだ通していない入場。係は、本人がその入場で入っていないことを見て分かる。
+  def notEntered: Set[int] = IDS.filter(i => records.get(i) > passed.get(i))
+  action passByRecord(rules: Rules): bool = all {
+    rules.entersByRecord, told == "inside", not(inside), notEntered != Set(),
+    nondet i = notEntered.oneOf() passed' = passed.setBy(i, n => n + 1),
+    told' = "", inside' = true, current' = 0, nextId' = nextId, keepNet, keepHq,
+  }
+  // 断る。記録では中にいる本人が、入ってから出て、外に立っていれば、係が退場を補う。
+  action refuse(rules: Rules): bool = all {
+    told.in(Set("inside", "none")), told == "inside" and rules.entersByRecord implies notEntered == Set(), told' = "", current' = 0, nextId' = nextId, inside' = inside, passed' = passed, keepNet,
+    recordedInside' = if (told == "inside" and not(inside)) false else recordedInside,
+    issued' = issued, records' = records, firstAnswer' = firstAnswer,
+  }
+  // 本人が出る。退場の記録は、残ることも、落ちることもある。
+  action leave(kept: bool): bool = all {
+    inside, inside' = false, recordedInside' = (recordedInside and not(kept)),
+    issued' = issued, records' = records, firstAnswer' = firstAnswer, current' = current, nextId' = nextId, told' = told, passed' = passed, keepNet,
+  }
+  action stutter = all { keepHq, keepNet, keepGate }
+
+  action stepWith(rules: Rules): bool = {
+    nondet i = IDS.oneOf()
+    nondet p = Set(true, false).oneOf()
+    any { begin, retry, switchWay, handle(rules, i, p), saveAnswerLater(rules, i), lose, receive(rules), forget, pass(rules), passByRecord(rules), refuse(rules), leave(p), stutter }
+  }
+  action step = stepWith(DESIGN)
+
+  val neverMoreThanIssued = entered <= issued and uses <= issued
+  val everyUseIsOneEntry = IDS.forall(i => and {
+    records.get(i) <= 1, passed.get(i) <= records.get(i), records.get(i) == passed.get(i) or current != 0,
+  }) and uses - entered <= 1
+  // 残りがありませんと断るのは、発行した回数だけ実際に入った後である。
+  val neverTurnedAwayWithUsesLeft = told == "none" implies entered >= issued
+
+  action stepExitForNotEntered = stepWith({ ...DESIGN, entersByRecord: false })
+  action stepOlderCounted = stepWith({ ...DESIGN, dropsOlder: false })
+  action stepAnswerSavedLater = stepWith({ ...DESIGN, savedTogether: false })
+  action stepRefusalNotKept = stepWith({ ...DESIGN, keepsRefusal: false })
+  action stepAnyAnswer = stepWith({ ...DESIGN, matchesId: false })
+  action stepPassTwice = stepWith({ ...DESIGN, passesOnce: false })
+}

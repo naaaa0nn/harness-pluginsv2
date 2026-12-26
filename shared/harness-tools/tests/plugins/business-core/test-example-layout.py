@@ -8,13 +8,13 @@ import unittest
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
-PRODUCT, PREMISE, DIVISION, SCOPE = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "形式検証の範囲.md"
+PRODUCT, PREMISE, DIVISION, VERIFICATION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "の形式検証.md"
 FORMAL = "形式検証"
 BEFORE = "_直す前"
 
 
 def model_problems(owner):
-    """形式検証/ に、反例の出る形と直した形の組と、範囲だけがあるか。"""
+    """形式検証/ に、反例の出る形と直した形の組と、何をなぜ検証したかの資料一つだけがあるか。"""
     place = owner / FORMAL
     if not place.is_dir():
         yield f"{owner}: {FORMAL}/ が無い"
@@ -26,10 +26,11 @@ def model_problems(owner):
         pair = stem.removesuffix(BEFORE) if stem.endswith(BEFORE) else stem + BEFORE
         if (pair, suffix) not in models:
             yield f"{place}: {stem}{suffix} と組になる {pair}{suffix} が無い"
-    if not (place / SCOPE).is_file():
-        yield f"{place}: {SCOPE} が無い"
+    count = len(list(place.glob(f"?*{VERIFICATION}")))
+    if count != 1:
+        yield f"{place}: 「<名前>{VERIFICATION}」の数が {count} である"
     for path in sorted(place.iterdir()):
-        if not (path.is_file() and (path.name == SCOPE or path.suffix in (".als", ".qnt"))):
+        if not (path.is_file() and (path.name.endswith(VERIFICATION) or path.suffix in (".als", ".qnt"))):
             yield f"{path}: ここに置かない"
 
 
@@ -84,6 +85,9 @@ def problems(root):
         if seam.is_dir():
             if not list(seam.glob("*の業務連携.md")):
                 yield f"{seam}: 業務連携が無い"
+            linked = set(re.findall(r"\]\(業務連携/([^)#/]+の業務連携\.md)", listed))
+            for name in sorted(linked ^ {path.name for path in seam.glob("*の業務連携.md")}):
+                yield f"{seam}: {name} が、{DIVISION} の境界の表と合わない"
             yield from model_problems(seam)
             yield from extra_problems(seam, set(), ("の業務連携.md",))
 
@@ -119,7 +123,7 @@ class ExampleLayoutTest(unittest.TestCase):
         domain = self.business / "業務領域/4_入場と退場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
                       "業務領域/6_ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
-                      f"{domain.relative_to(self.root)}/入れ方と残り.qnt",
+                      f"{domain.relative_to(self.root)}/認証手段と残り.qnt",
                       "電子チケット/業務連携/入場の業務知識.md"):
             with self.subTest(place):
                 path = self.root / place

@@ -1,0 +1,176 @@
+// 購入が重なっても、エリアの人数と、一人の枚数の、どちらの上限も超えないか（直す前）。
+// 確かめる決まり、性質、捨てたものは「購入の重なり.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
+//
+//   quint run "購入の重なり_直す前.qnt" --step=stepAreaStale --invariant=areaWithinLimit
+//     → 違反。BDD-TICKET-PURCHASE-003 の重なりで、残りを読んだまま確定すると、定員より多く売る。
+//   quint run "購入の重なり_直す前.qnt" --step=stepPersonStale --invariant=personWithinLimit
+//     → 違反。同じ本人の求めが重なると、持っている枚数を読んだまま確定し、一人の上限を超える。
+//   quint run "購入の重なり_直す前.qnt" --step=stepBoughtOnly --invariant=personWithinLimit
+//     → 違反。買った枚数だけを数えると、譲られた券を持つ人が、上限を超えて買える。
+//   quint run "購入の重なり_直す前.qnt" --step=stepSellAgain --invariant=oneSalePerRequest
+//     → 違反。同じ求めが二度届くと、一度しか買うと答えていない人に、二度売る。
+//   quint run "購入の重なり_直す前.qnt" --step=stepConfirmTwice --invariant=soldPurchasesStay
+//     → 違反。売れた購入が、二度目の確定で、自分の枚数に押し出されて拒まれる。
+//   quint verify "購入の重なり_直す前.qnt" --backend=tlc --step=stepNoReadCheck --invariants areaWithinLimit personWithinLimit soldPurchasesStay oneSalePerRequest → 違反なし。確定する時に判定し直すので、読んだ時点の判定は、早く断る役目だけを持つ
+module overlapping_purchases_before {
+  pure val PURCHASES: Set[int] = Set(1, 2, 3)
+  pure val PERSON: str -> str = Map("a1" -> "a", "a2" -> "a", "b1" -> "b")   // 会員番号ごとの本人
+  pure val DAYS: str -> Set[int] = Map("valley" -> Set(9, 10), "front9" -> Set(9), "front10" -> Set(10))
+  pure val PEOPLE: int = 3        // 前方エリアに、一日に定員
+  pure val PER_PERSON: int = 2    // 一人が一つの種類を同時に持てる枚数
+
+  // state は、none（まだ求めていない）、read（買えると読み終え、確定を待つ）、sold（売れた）、refused（拒まれた）、
+  // again（同じ求めがもう売れていたので、前の購入を示した）。request は、買う求めの番号である。
+  type Purchase = { state: str, request: int, account: str, kind: str, quantity: int }
+  var purchases: int -> Purchase
+  var notified: int -> int        // 売れた時に、譲渡と発券に知らせた枚数。売れていなければ 0
+  var moved: int                  // 本人 a が、9日の前方エリア券を譲られた枚数から、譲った枚数を引いた数
+
+  pure def quantityOf(ps: int -> Purchase, chosen: Set[int]): int =
+    chosen.fold(0, (sum, i) => sum + ps.get(i).quantity)
+  pure def soldTo(ps: int -> Purchase, person: str, kind: str): int =
+    quantityOf(ps, PURCHASES.filter(i =>
+      ps.get(i).state == "sold" and PERSON.get(ps.get(i).account) == person and ps.get(i).kind == kind))
+  pure def soldOn(ps: int -> Purchase, day: int): int =
+    quantityOf(ps, PURCHASES.filter(i => ps.get(i).state == "sold" and DAYS.get(ps.get(i).kind).contains(day)))
+  // いま持っている枚数：買った枚数に、譲られた枚数を足し、譲った枚数を引く。
+  pure def held(ps: int -> Purchase, m: int, person: str, kind: str): int =
+    soldTo(ps, person, kind) + (if (person == "a" and kind == "front9") m else 0)
+  // 業務知識の「買える枚数」：日ごとの残りと、本人の残りのうち、最も小さい数。
+  pure def buyable(ps: int -> Purchase, m: int, account: str, kind: str): int =
+    DAYS.get(kind).fold(PER_PERSON - held(ps, m, PERSON.get(account), kind),
+      (least, d) => if (PEOPLE - soldOn(ps, d) < least) PEOPLE - soldOn(ps, d) else least)
+
+  action init = all {
+    purchases' = PURCHASES.mapBy(_ => { state: "none", request: 0, account: "a1", kind: "valley", quantity: 0 }),
+    notified' = PURCHASES.mapBy(_ => 0), moved' = 0,
+  }
+  // 番号は、求めた順に付ける。確定する順は決めない。
+  action read(i: int, account: str, kind: str, n: int): bool = all {
+    purchases.get(i).state == "none", PURCHASES.forall(j => j < i implies purchases.get(j).state != "none"),
+    n <= buyable(purchases, moved, account, kind),
+    purchases' = purchases.set(i, { state: "read", request: i, account: account, kind: kind, quantity: n }),
+    notified' = notified, moved' = moved,
+  }
+  action sell(i: int): bool = all {
+    purchases' = purchases.setBy(i, p => { ...p, state: "sold" }),
+    notified' = notified.set(i, purchases.get(i).quantity), moved' = moved,
+  }
+  action refuse(i: int): bool = all {
+    purchases' = purchases.setBy(i, p => { ...p, state: "refused" }), notified' = notified, moved' = moved,
+  }
+  // 答えが届かなかった買う人の端末が、同じ求めを、同じ番号でもう一度送る。買える枚数は、ここでは確かめない。
+  action resend(i: int, j: int): bool = all {
+    purchases.get(i).state == "none", PURCHASES.forall(k => k < i implies purchases.get(k).state != "none"),
+    j < i, purchases' = purchases.set(i, { ...purchases.get(j), state: "read" }), notified' = notified, moved' = moved,
+  }
+  def soldAlready(i: int): bool =
+    PURCHASES.exists(k => k != i and purchases.get(k).state == "sold" and purchases.get(k).request == purchases.get(i).request)
+  // 同じ求めがもう売れていれば、購入を増やさず、前の購入を示す。買える枚数より先に確かめる。
+  action answerAgain(i: int): bool = all {
+    purchases' = purchases.setBy(i, p => { ...p, state: "again" }), notified' = notified, moved' = moved,
+  }
+  // 本人 a が、9日の前方エリア券を譲り受けるか、譲る。受け取りは、譲渡と発券が、上限を確かめて確定する。
+  action receive = all {
+    moved < 1, held(purchases, moved, "a", "front9") < PER_PERSON, moved' = moved + 1, purchases' = purchases, notified' = notified,
+  }
+  action give = all {
+    moved > -1, held(purchases, moved, "a", "front9") > 0, moved' = moved - 1, purchases' = purchases, notified' = notified,
+  }
+  // 確定の時点の購入と、いま持っている枚数で、買える枚数を求め直す。
+  action confirm(i: int): bool = {
+    val p = purchases.get(i)
+    all {
+      p.state == "read",
+      if (soldAlready(i)) answerAgain(i) else if (p.quantity <= buyable(purchases, moved, p.account, p.kind)) sell(i) else refuse(i),
+    }
+  }
+  action stutter = all { purchases' = purchases, notified' = notified, moved' = moved }
+  action readAny = {
+    nondet i = PURCHASES.oneOf()
+    nondet account = PERSON.keys().oneOf()
+    nondet kind = DAYS.keys().oneOf()
+    nondet n = Set(1, 2).oneOf()
+    read(i, account, kind, n)
+  }
+  action resendAny = {
+    nondet i = PURCHASES.oneOf()
+    nondet j = PURCHASES.oneOf()
+    resend(i, j)
+  }
+  action step = stepAreaStale
+
+  // 案1：確定する時に、一人の枚数だけを判定し直す。
+  action confirmAreaStale(i: int): bool = {
+    val p = purchases.get(i)
+    all { p.state == "read", if (p.quantity + held(purchases, moved, PERSON.get(p.account), p.kind) <= PER_PERSON) sell(i) else refuse(i) }
+  }
+  action stepAreaStale = {
+    nondet i = PURCHASES.oneOf()
+    any { readAny, confirmAreaStale(i), stutter }
+  }
+  // 案2：確定する時に、エリアの人数だけを判定し直す。
+  action confirmPersonStale(i: int): bool = {
+    val p = purchases.get(i)
+    all { p.state == "read", if (DAYS.get(p.kind).forall(d => p.quantity + soldOn(purchases, d) <= PEOPLE)) sell(i) else refuse(i) }
+  }
+  action stepPersonStale = {
+    nondet i = PURCHASES.oneOf()
+    any { readAny, confirmPersonStale(i), stutter }
+  }
+  // 案3：売れた購入かを見ずに、もう一度確定する。
+  action confirmTwice(i: int): bool = {
+    val p = purchases.get(i)
+    all { p.state != "none", if (p.quantity <= buyable(purchases, moved, p.account, p.kind)) sell(i) else refuse(i) }
+  }
+  action stepConfirmTwice = {
+    nondet i = PURCHASES.oneOf()
+    any { readAny, confirmTwice(i), stutter }
+  }
+  // 案4：確定する時に、買った枚数だけを数え、譲られた枚数も譲った枚数も見ない。
+  action confirmBoughtOnly(i: int): bool = {
+    val p = purchases.get(i)
+    all {
+      p.state == "read",
+      if (soldAlready(i)) answerAgain(i) else if (p.quantity <= buyable(purchases, 0, p.account, p.kind)) sell(i) else refuse(i),
+    }
+  }
+  action stepBoughtOnly = {
+    nondet i = PURCHASES.oneOf()
+    any { readAny, confirmBoughtOnly(i), receive, give, stutter }
+  }
+  // 案5：同じ求めがもう売れたかを、確かめない。
+  action confirmAgain(i: int): bool = {
+    val p = purchases.get(i)
+    all { p.state == "read", if (p.quantity <= buyable(purchases, moved, p.account, p.kind)) sell(i) else refuse(i) }
+  }
+  action stepSellAgain = {
+    nondet i = PURCHASES.oneOf()
+    any { readAny, resendAny, confirmAgain(i), stutter }
+  }
+  // 案6：読む時に、買える枚数を確かめない。
+  action readUnchecked(i: int, account: str, kind: str, n: int): bool = all {
+    purchases.get(i).state == "none", PURCHASES.forall(j => j < i implies purchases.get(j).state != "none"),
+    purchases' = purchases.set(i, { state: "read", request: i, account: account, kind: kind, quantity: n }),
+    notified' = notified, moved' = moved,
+  }
+  action readUncheckedAny = {
+    nondet i = PURCHASES.oneOf()
+    nondet account = PERSON.keys().oneOf()
+    nondet kind = DAYS.keys().oneOf()
+    nondet n = Set(1, 2).oneOf()
+    readUnchecked(i, account, kind, n)
+  }
+  action stepNoReadCheck = {
+    nondet i = PURCHASES.oneOf()
+    any { readUncheckedAny, resendAny, confirm(i), receive, give, stutter }
+  }
+
+  val areaWithinLimit = Set(9, 10).forall(d => soldOn(purchases, d) <= PEOPLE)
+  val personWithinLimit =
+    tuples(Set("a", "b"), DAYS.keys()).forall(((person, kind)) => held(purchases, moved, person, kind) <= PER_PERSON)
+  val soldPurchasesStay = PURCHASES.forall(i =>
+    if (notified.get(i) > 0) purchases.get(i).state == "sold" and purchases.get(i).quantity == notified.get(i)
+    else purchases.get(i).state != "sold")
+  val oneSalePerRequest = PURCHASES.forall(i => purchases.get(i).state == "sold" implies not(soldAlready(i)))
+}

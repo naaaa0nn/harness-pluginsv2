@@ -1,5 +1,6 @@
 // 知らせがどの順に届いても、客への最後の答えが変わらないか（直す前）。
 // 状態、置いた保証、捨てたものは「最後の答え.qnt」と同じである。答え方だけが違う二つの案を並べる。
+// 遷移制約を finalNeverChanges で、状態不変条件1を answerMatchesBox で調べる。
 //
 //   quint run "最後の答え_直す前.qnt" --step=stepLatestWins --invariant=finalNeverChanges
 //     → 違反。届いた知らせをそのまま答えにすると、届けられないと答えた客に「届きます」と答え直す。

@@ -12,9 +12,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 
-SKILL = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/design-cloud-architecture"
+SKILL = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/formulate-cloud-architecture"
 CHECKER = SKILL / "scripts/architecture.py"
-EXAMPLES = SKILL / "assets/examples"
+EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
 
 LINK = "cloud.assets/infrastructure.drawio.svg"
 FIGURE = f"![構成図。予約API が予約データベースへ書く]({LINK})"
@@ -62,7 +62,7 @@ class CloudArchitectureTest(unittest.TestCase):
         self.assertIn(diagnostic, result.stderr)
 
     def test_all_bundled_examples(self):
-        examples = sorted(EXAMPLES.rglob("*.md"))
+        examples = sorted(EXAMPLES.glob("*/クラウドの構成.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):

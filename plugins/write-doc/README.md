@@ -1,9 +1,22 @@
 # write-doc
 
-案内、引き継ぎ、説明資料などを、読み手の判断や行動に必要な情報が届くように書く・直す plugin。素材が示す条件や例外、確かめた範囲を保つ。
+読み手が一度で理解し、判断や行動に使える文章を書く。書いた文章は、書いた経緯を知らない読み手に読ませて直す。
 
-[write-doc](skills/write-doc/SKILL.md) に素材と、誰が何を判断・実行するために読むかを伝える。書式や保存先の指定があれば添える。保存の指定が無ければ、文章を返す。
+書く仕事と添削する仕事を分けている。書いた本人は、言いたいことを先に知っているので、足りない説明を頭の中で補って読むからである。
+
+| skill | 頼むこと | 渡すもの | 返るもの |
+|---|---|---|---|
+| [write-doc](skills/write-doc/SKILL.md) | 文章を書く、内容を変えて書き直す | 素材、誰が何を判断・実行するために読むか、あれば書式と保存先 | 文章、未決と問い、確かめていないこと |
+| [review-doc](skills/review-doc/SKILL.md) | 読み手に伝わるかを確かめ、添削する | 文章、元の素材、読み手（下の三人から選ぶか、新しく定義する） | 直した文章、読み手が取り違えた所、直した理由 |
+
+用意してある読み手は、[5年目のエンジニア](skills/review-doc/assets/readers/engineer.md)、[業務を知る人](skills/review-doc/assets/readers/domain-expert.md)（非エンジニア）、[デザイナー出身の PdM](skills/review-doc/assets/readers/product-manager.md)（非エンジニア）である。
+
+大事な資料は、`write-doc` で書いた後に `review-doc` で確かめる。短い連絡なら `write-doc` だけでよい。
 
 ## 導入
 
 `write-doc` を指定し、[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従う。
+
+## 謝辞
+
+文の組み立ての考え方は、coji/natural-japanese（MIT License）に学んだ。

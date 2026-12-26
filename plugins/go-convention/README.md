@@ -1,6 +1,6 @@
 # go-convention
 
-**合意済みの業務・設計資料から、Go の業務処理、保存・取得、外部の入口を、層ごとの実装とテストにする plugin。エラー、ログ、トランザクションなど複数の層で共有する規約も扱う。**
+**合意済みの業務の決まりと設計から、Go の業務処理、保存・取得、外部の入口を、層ごとの実装とテストにする plugin。エラー、ログ、トランザクションなど複数の層で共有する規約も扱う。**
 
 ## どういう時に使うか
 
@@ -23,7 +23,7 @@
 | [`apply-go-test-convention`](skills/apply-go-test-convention/SKILL.md) | 対象の Go の振る舞い、資料の具体例や不変条件、既存テスト | 公開 API で観測する Go テスト。必要に応じて実 DB や生成した操作列を使う検査 |
 | [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、採用した責務の置き場、確定済みなら保存契約（永続化の資料が決めた、残す値と確定のしかた） | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化の窓口・復元 |
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリまたは手順の窓口と、PostgreSQL を通すテスト |
-| [`develop-query-service`](skills/develop-query-service/SKILL.md) | API のスキーマ、画面の骨組みとユースケース、業務知識、永続化と DB のスキーマ、クエリの窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
+| [`develop-query-service`](skills/develop-query-service/SKILL.md) | API のスキーマ、画面のワイヤーフレームとユースケース、業務知識、永続化と DB のスキーマ、クエリの窓口 | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
 | [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装。設計が定めていれば、非機能要件と業務制約を満たす仕組みの持ち主と、呼んではいけない相手 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
 | [`develop-handler`](skills/develop-handler/SKILL.md) | API の約束、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
@@ -33,7 +33,7 @@
 
 対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成とする。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使う。
 
-業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果を採用済みの設計から受け取り、Go の型、依存、トランザクション、テストに写す。
+業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果は、ここでは決めず、Go の型、依存、トランザクション、テストに写す。表の「受け取るもの」は、資料になっていなくてもよい。依頼、コード、スキーマ、利用者の答えから分かれば進め、分からない結果に関わる部分だけを保留する。
 
 ## 導入
 

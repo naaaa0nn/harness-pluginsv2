@@ -1,7 +1,7 @@
 // 本部のシステムと通信できない二つの入口が、同じ一つの権利で人を入れ、後で記録を合わせる（直した後）。
-// 確かめる決まり：オフライン入場の記録の業務連携の「またいで満たす不変条件」。
+// 確かめる決まり：オフライン入場の記録の業務連携の「業務領域間で満たす不変条件」。
 //
-// 捨てたもの：来場者、入れ方、時刻、退場、ほかの権利。権利は一つで、発行した回数は1回か2回である。
+// 捨てたもの：来場者、認証手段、時刻、退場、ほかの権利。権利は一つで、発行した回数は1回か2回である。
 // どの記録を使い終えたとするかは、回数に響かないので、どれでも選べることにした。選び方は「記録と数え方.qnt」で調べる。
 // 入口は互いの変数を読まない。どちらも、朝に受け取った名簿の残りと、自分が入れた回数だけで決める。
 //
@@ -9,13 +9,17 @@
 // 使い終えたかは、その日を締める時に、精算の側だけが決める。
 //
 //   安全性 usedWithinIssued  使い終えた回数が、発行した回数を超えない
-//   保存   everyEntryCounted 入れた回数 ＝ 使い終えた ＋ まだ決めていない（届いていない、締めていない） ＋ 調べている ＋ 数えないと決めた
+//   保存   everyEntryCounted 入れた回数 ＝ 使い終えた ＋ まだ決めていない（届いていない、締めていない） ＋ 調べている ＋ 数えると決めた ＋ 数えないと決めた
+//   疑い   excessOnlyWhenOver 調べている入場があるのは、発行した回数をすべて使い終えた後だけである
 //   収束   settles           まだ決めていない回数と、調べている回数が、いつか0になり、そのまま変わらない
 //
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --invariants usedWithinIssued everyEntryCounted → 違反なし
+//   quint verify "オフライン入場の記録.qnt" --backend=tlc --invariants usedWithinIssued everyEntryCounted excessOnlyWhenOver → 違反なし
 //   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settles                              → 違反なし
 //   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutCarrying               → 違反。端末を運ばなければ、記録が届かないまま残る
 //   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutDeadline               → 違反。引き受ける人がいなければ、調べている一件が残る
+//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutClosing                → 違反。閉場しなければ、届いた記録を締められない
+//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutSettling               → 違反。締めなければ、届いた記録がまだ決めていないまま残る
+//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal neverExcess                          → 違反。四つの前提がすべて成り立ち、調べている入場も生まれる例がある
 //   quint test "オフライン入場の記録.qnt"                                                                → 前件に届く例
 module offline_admission {
   type Entry = (str, int)   // 入口の名前と、通し番号
@@ -32,6 +36,7 @@ module offline_admission {
   var closed: bool
   var used: Set[Entry]
   var checking: Set[Entry]
+  var counted: Set[Entry]     // 数えると決めた。買い足した一回分の入場である
   var notCounted: Set[Entry]
 
   action init = {
@@ -40,7 +45,7 @@ module offline_admission {
   }
   action initWith(n: int): bool = all {
     issued' = n, open' = true, admitted' = GATES.mapBy(_ => 0), closed' = false,
-    onTheWay' = Set(), arrived' = Set(), used' = Set(), checking' = Set(), notCounted' = Set(),
+    onTheWay' = Set(), arrived' = Set(), used' = Set(), checking' = Set(), counted' = Set(), notCounted' = Set(),
   }
   action keepGates = all { issued' = issued, open' = open, admitted' = admitted }
 
@@ -49,23 +54,23 @@ module offline_admission {
     open, admitted.get(g) < issued,
     admitted' = admitted.setBy(g, n => n + 1),
     onTheWay' = onTheWay.union(Set((g, admitted.get(g) + 1))),
-    issued' = issued, open' = open, arrived' = arrived, closed' = closed, used' = used, checking' = checking, notCounted' = notCounted,
+    issued' = issued, open' = open, arrived' = arrived, closed' = closed, used' = used, checking' = checking, counted' = counted, notCounted' = notCounted,
   }
   action closeGates = all {
     open, open' = false, issued' = issued, admitted' = admitted,
-    onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, notCounted' = notCounted,
+    onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, counted' = counted, notCounted' = notCounted,
   }
 
   // 精算の側。締めるまでは、届いた記録を置くだけである。期限に締めた後に届けば、残りがあれば使い終え、無ければ数えない。
   action receive(e: Entry): bool = all {
-    onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking,
+    onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking, counted' = counted,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
     used' = if (closed and used.size() < issued) used.union(Set(e)) else used,
     notCounted' = if (closed and used.size() >= issued) notCounted.union(Set(e)) else notCounted,
   }
   // 同じ入口の同じ番号が、もう一度届く。何も変えない。
   action receiveAgain(e: Entry): bool = all {
-    arrived.union(used).union(checking).union(notCounted).contains(e), same,
+    arrived.union(used).union(checking).union(counted).union(notCounted).contains(e), same,
   }
   // 閉場の後に締める。記録がそろったかは見ないので、期限に締める場合も含む。そろうまで待つ決まりは、ここでは調べない。
   // 発行した回数までを使い終えたとし、残りを調べる。
@@ -73,30 +78,39 @@ module offline_admission {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived.size() < issued) arrived.size() else issued)).oneOf()
     all {
       not(open), not(closed), closed' = true, keepGates, onTheWay' = onTheWay,
-      arrived' = Set(), used' = chosen, checking' = arrived.exclude(chosen), notCounted' = notCounted,
+      arrived' = Set(), used' = chosen, checking' = arrived.exclude(chosen), counted' = counted, notCounted' = notCounted,
     }
   }
   action putAway(e: Entry): bool = all {
-    checking.contains(e), checking' = checking.exclude(Set(e)), notCounted' = notCounted.union(Set(e)),
+    checking.contains(e), checking' = checking.exclude(Set(e)), counted' = counted, notCounted' = notCounted.union(Set(e)),
+    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used,
+  }
+  // 持ち主が一回分を買い足す。発行した回数にも、使い終えた回数にも加えない。
+  action payExtra(e: Entry): bool = all {
+    checking.contains(e), checking' = checking.exclude(Set(e)), counted' = counted.union(Set(e)), notCounted' = notCounted,
     keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used,
   }
   action same = all {
-    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, notCounted' = notCounted,
+    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, counted' = counted, notCounted' = notCounted,
   }
 
   action receiveAny = all { onTheWay != Set(), nondet e = onTheWay.oneOf() receive(e) }
+  action payExtraAny = all { checking != Set(), nondet e = checking.oneOf() payExtra(e) }
   action putAwayAny = all { checking != Set(), nondet e = checking.oneOf() putAway(e) }
   action step = {
     nondet g = GATES.oneOf()
     nondet e = ENTRIES.oneOf()
-    any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDay, putAwayAny, same }
+    any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDay, putAwayAny, payExtraAny, same }
   }
 
   // 安全性
   val usedWithinIssued = used.size() <= issued
   // 保存。左は入口の側が、右は精算の側と届く途中が持つ。
   val everyEntryCounted =
-    GATES.fold(0, (sum, g) => sum + admitted.get(g)) == used.size() + (onTheWay.size() + arrived.size()) + checking.size() + notCounted.size()
+    GATES.fold(0, (sum, g) => sum + admitted.get(g)) == used.size() + (onTheWay.size() + arrived.size()) + checking.size() + counted.size() + notCounted.size()
+
+  // 疑い。残りのある権利の入場を、超えたとはしない。
+  val excessOnlyWhenOver = checking != Set() implies used.size() == issued
 
   // 収束。前提は四つである。
   //   前提1 いつか閉場する。
@@ -112,6 +126,11 @@ module offline_admission {
   temporal settlesWithoutCarrying = (gatesClose and daysAreSettled and excessIsPutAway) implies eventually(always(settled))
   temporal settlesWithoutDeadline = (gatesClose and recordsArrive and daysAreSettled) implies eventually(always(settled))
 
+  temporal settlesWithoutClosing = (recordsArrive and daysAreSettled and excessIsPutAway) implies eventually(always(settled))
+  temporal settlesWithoutSettling = (gatesClose and recordsArrive and excessIsPutAway) implies eventually(always(settled))
+  // settles が空でないことを確かめる。前提がすべて成り立つと、調べている入場は生まれない、という誤った主張である。
+  temporal neverExcess = (gatesClose and recordsArrive and daysAreSettled and excessIsPutAway) implies always(checking == Set())
+
   // 前件に届く例
   // 長瀬：1回の権利で、二つの入口から入る。一件は使い終え、一件は調べる。
   run oneRightTwoGatesTest =
@@ -121,6 +140,10 @@ module offline_admission {
   run enoughUsesLeftTest =
     initWith(2).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(receive(("up", 1))).then(settleDay)
       .expect(used.size() == 2 and settled)
+  // 長瀬が一回分を買い足す。元の権利の使い終えた回数は、1回のままである。
+  run paidExtraTest =
+    initWith(1).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("up", 1))).then(receive(("down", 1))).then(settleDay)
+      .then(payExtraAny).expect(settled and used.size() == 1 and counted.size() == 1 and notCounted == Set())
   // 期限に締めた後で、見つかった端末の記録が届く。
   run foundLateTest =
     initWith(1).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receive(("up", 1)))
@@ -128,4 +151,8 @@ module offline_admission {
   // 同じ記録が、もう一度届く。
   run arrivesAgainTest =
     initWith(1).then(admit("down")).then(receive(("down", 1))).then(receiveAgain(("down", 1))).expect(arrived.size() == 1)
+  // 使い終えたと決めた記録が、締めた後にもう一度届いても、数えないと決めた入場は増えない。
+  run arrivesAgainAfterSettlingTest =
+    initWith(1).then(admit("down")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receiveAgain(("down", 1)))
+      .expect(used == Set(("down", 1)) and notCounted == Set())
 }

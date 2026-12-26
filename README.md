@@ -46,7 +46,11 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 決める入口は無い。業務の原則は業務を知る人に問い、そこから導ける細部は、その資料を定式化する入口が決める。設計や運用から「決まりと合わない一件」が届いたら、`examine-feedback` が疑って確かめる。何が正しいかの定義そのものは `business-core` が一周で持ち、定式化した資料に `verify-spec` と `verify-with-model` で反例を探すところまでが同じ配布物にある。ユースケースはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 業務に決める入口は無い。業務の原則は業務を知る人に問い、そこから導ける細部は、その資料を定式化する入口が決める。設計や運用から「決まりと合わない一件」が届いたら、`examine-feedback` が疑って確かめる。**どんな体験にするか、どう作るかは、案を比べて選ぶ。** 体験は `explore-user-experience`、技術設計は `explore-technical-design` で案を比べ、`grill` で決める人と絞ってから、`formulate-*` で書く。何が正しいかの定義そのものは `business-core` が一周で持ち、`formulate-formal-verification` で何を形式検証するかを決め、`run-formal-verification` で反例を探すところまでが同じ配布物にある。ユースケースはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+
+### 資料を書くときは、`write-doc` を一緒に使う
+
+業務、ユーザー体験、技術設計、安全、企画、検証のどの資料でも、書くときと直すときは [`write-doc`](plugins/write-doc/README.md) を使う。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
 
 ### 上流で確かめた要件を、設計と実装へ渡す
 
@@ -60,11 +64,11 @@ flowchart TD
         W["discover-purpose<br/>なぜこの業務があるかを掘る"]
         X["discover-business<br/>業務の実態を一件からたどる"]
         B["formulate-*<br/>業務の目的・業務知識<br/>業務連携・永続化"]
-        V["verify-spec / verify-with-model<br/>仕様の照合と形式モデルの反例"]
+        V["formulate-formal-verification<br/>run-formal-verification<br/>形式検証で反例を探す"]
         EF["examine-feedback<br/>届いた一件を疑って確かめる"]
         W -->|理由と受益者| B
         X -->|実態と効いている決まり| B
-        B -->|確かめる要件| V
+        B -->|確かめる決まり| V
         V -->|不一致の一件| B
         EF -->|揺らいだ原則への答え| B
     end
@@ -83,7 +87,7 @@ flowchart TD
     B -->|業務知識・判定規則・確定済みの事実| S
     B -->|業務領域の境界| TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
-    S -->|画面の骨組みと動線| F
+    S -->|画面のワイヤーフレームと動線| F
     S -->|利用者が見る区画と操作| E
     B -->|永続化| G
     TD -->|コンポーネント分割と、<br/>非機能要件を満たす仕組み| I
@@ -107,7 +111,7 @@ flowchart TD
 |---|---|
 | [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
-| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面の骨組みを決め、実際に使う人に当てて止まる箇所を取る |
+| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面のワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決める |
 | [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を要件に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
@@ -116,4 +120,4 @@ flowchart TD
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
 | [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
-| [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 |
+| [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆と、読み手に読ませる添削 |

@@ -1,5 +1,6 @@
 // エリアの並び方が違っても、退場の記録が遅れても落ちても、残りのある人が入れ、一人の権利で二人が同時に入らないか（直す前）。
-// 並び方、数、捨てたものは「エリアと退場.qnt」と同じである。退場と外側の扱いだけが違う七つの案を並べる。
+// 並び方、数、捨てたものは「エリアと退場.qnt」と同じである。退場と外側の扱いだけが違う九つの案を並べる。
+// 案1、2 は状態不変条件2、案5、6、9 は状態不変条件3、案7、8 は状態不変条件1、案3、4 は残りのある人を断らないことを取り違えた形である。
 //
 //   quint run "エリアと退場_直す前.qnt" --step=stepEachAlone --invariant=innerNeedsOuter
 //     → 違反。エリアごとに別々に数えると、内側にいたまま、外側の外にいる記録になる。
@@ -17,6 +18,10 @@
 //     → 違反。届いた時に出たとすると、遅れて届いた前の退場で、中にいる人が外にいることになる。
 //   quint run "エリアと退場_直す前.qnt" --step=stepGiveBack --invariant=entriesWithinIssued
 //     → 違反。退場を補う時に1回を戻すと、発行した回数より多く入れる。
+//   quint run "エリアと退場_直す前.qnt" --step=stepIgnoreUses --invariant=entriesWithinIssued
+//     → 違反。残りを確かめずに入れると、発行した回数より多く入れる。
+//   quint run "エリアと退場_直す前.qnt" --step=stepHelpAnyone --invariant=neverTwoAtOnce
+//     → 違反。顔を確かめずに退場を補うと、本人が中にいる間に、知人が入れる。
 module areas_before {
   pure val AREAS: Set[str] = Set("a", "b", "c")
   // 形ごとの、すぐ外側のエリア。"out" は、どのエリアの中にも無いこと。
@@ -72,7 +77,7 @@ module areas_before {
   action keepWorld = all { shape' = shape, online' = online, issued' = issued }
 
   // 入口が答える。残りがあり、記録では中におらず、すぐ外側にいること。
-  def gateAdmits(rec: str -> bool, a: str, plan: str): bool = hasLeft(a) and not(plan != "ignoreExit" and rec.get(a)) and outerIsFine(rec, a, plan)
+  def gateAdmits(rec: str -> bool, a: str, plan: str): bool = (hasLeft(a) or plan == "ignoreUses") and not(plan != "ignoreExit" and rec.get(a)) and outerIsFine(rec, a, plan)
 
   // 本人が、入口の外に立つ。記録では中にいるなら、係が、顔と、外に立つことを確かめて、退場を補ってから入れる。
   action ownerEnters(a: str, plan: str): bool = {
@@ -90,7 +95,7 @@ module areas_before {
   }
   // 知人は、顔が違うので、係は退場を補わない。照らし損ねても、入口の答えに従う。
   action friendTries(a: str, plan: str): bool = all {
-    isIn(a), twoAtOnce' = (twoAtOnce or gateAdmits(recorded, a, plan)), keepWorld,
+    isIn(a), twoAtOnce' = (twoAtOnce or gateAdmits(if (plan == "helpAnyone") afterExit(recorded, a, plan) else recorded, a, plan)), keepWorld,
     used' = used, entries' = entries, place' = place, recorded' = recorded, late' = late, turnedAway' = turnedAway, helped' = helped,
   }
   // 出ることは、誰も止めない。how は、記録がすぐ残る、遅れる、落ちる、のどれかである。
@@ -130,6 +135,10 @@ module areas_before {
   action stepArrivalOrder = actions("arrivalOrder")
   // 案7：退場の記録が無かった1回を、使わなかったことにして戻す。
   action stepGiveBack = actions("giveBack")
+  // 案8：残りを確かめない。
+  action stepIgnoreUses = actions("ignoreUses")
+  // 案9：係が、顔を確かめずに退場を補う。
+  action stepHelpAnyone = actions("helpAnyone")
 
   val neverTwoAtOnce = not(twoAtOnce)
   val insideIsKnown = AREAS.forall(a => isIn(a) implies recorded.get(a))

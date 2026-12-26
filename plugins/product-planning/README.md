@@ -16,13 +16,17 @@
 |---|---|---|
 | [`discover-hidden-problem`](skills/discover-hidden-problem/SKILL.md) | 依頼と発言、最近の具体的な出来事、参照資料、保存先。改訂時は観測した結果 | 課題と価値仮説の資料、最も危うい前提と小さく確かめる方法 |
 | [`set-product-north-star`](skills/set-product-north-star/SKILL.md) | 顧客理解、価値仮説、現在地、保存先 | 誰にどんな未来をもたらすかを定めた North Star の資料、判断原則と見直し条件 |
-| [`set-product-strategy`](skills/set-product-strategy/SKILL.md) | 受益者と望む状態が分かる North Star、現在地・制約・利用者の判断、保存先 | 最重要課題の診断、基本方針、方針に寄与する行動と最初の到達点をまとめた戦略資料 |
+| [`set-product-strategy`](skills/set-product-strategy/SKILL.md) | 製品が目指す状態（North Star の資料があればそれ）、現在地・制約・利用者の判断、保存先 | 最重要課題の診断、基本方針、方針に寄与する行動と最初の到達点をまとめた戦略資料 |
 
-課題と価値仮説は North Star の材料になり、North Star は戦略の前提になる。必要な根拠がそろっている入口から始められる。
+課題と価値仮説は North Star の材料になり、North Star は戦略の材料になる。どの入口も、資料が無ければ記録と利用者の答えから始められる。
 
 ## 何をしないか
 
 価値仮説を試す実験の実行、開発要件や品質要求の決定、業務規則の定式化は扱わない。
+
+## 資料の書き方
+
+**資料を書くときと直すときは、`write-doc` plugin も一緒に使う。** 何を決めて書くかはこの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
 
 ## 導入
 

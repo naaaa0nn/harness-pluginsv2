@@ -17,6 +17,7 @@ PLUGINS = Path(__file__).resolve().parents[5] / "plugins"
 CORE = PLUGINS / "business-core/skills"
 WORKED = PLUGINS / "business-core/internal/worked-examples/examples"
 USE_CASE = PLUGINS / "user-experience/skills/formulate-use-case"
+EXPERIENCE = PLUGINS / "user-experience/internal/worked-examples/examples"
 sys.path.insert(0, str(PLUGINS / "business-core/internal/knowledge/scripts"))
 from sections import section_problems  # noqa: E402
 
@@ -26,10 +27,10 @@ DOMAINS = WORKED / "電子チケット/業務領域"
 KINDS = {
     "業務の目的": (CORE / "formulate-business-purpose/scripts/business_purpose.py", "business-purpose.md", DOMAINS / "3_譲渡と発券/譲渡と発券の業務の目的.md"),
     "業務知識": (KNOWLEDGE / "scripts/business_knowledge.py", "business-knowledge.md", DOMAINS / "3_譲渡と発券/譲渡と発券の業務知識.md"),
-    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "1_券の種類と入り方/券の種類の業務知識.md"),
+    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "1_券の種類と入場方法/券の種類の業務知識.md"),
     "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", WORKED / "電子チケット/業務連携/オフライン入場の記録の業務連携.md"),
     "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", DOMAINS / "3_譲渡と発券/譲渡と発券の永続化.md"),
-    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", USE_CASE / "assets/examples/期限をまたいで結果を待つのユースケース.md"),
+    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", EXPERIENCE / "産地直送の通販/ユースケース/届かない品をほかの店で買うのユースケース.md"),
 }
 REASON = "該当なし。この題材では起きない。"
 
@@ -90,7 +91,7 @@ class SectionsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
             # 置き場とリンクをそのまま保ち、節の抜けだけを違いにする。
             root = Path(folder)
-            for examples in (WORKED, USE_CASE / "assets/examples"):
+            for examples in (WORKED, EXPERIENCE):
                 shutil.copytree(examples, root / examples.relative_to(PLUGINS))
             jobs = []
             for kind, checker, path, text, starts in self.sources():

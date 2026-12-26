@@ -12,7 +12,7 @@ KNOWLEDGE = ROOT / "shared/common/knowledge"
 # ID は資料を通して一意なので、業務領域、業務連携、ユースケースの見本をまとめて渡す。
 EXAMPLE_DIRS = [
     ROOT / "plugins/business-core/internal/worked-examples/examples",
-    ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples",
+    ROOT / "plugins/user-experience/internal/worked-examples/examples",
 ]
 COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 

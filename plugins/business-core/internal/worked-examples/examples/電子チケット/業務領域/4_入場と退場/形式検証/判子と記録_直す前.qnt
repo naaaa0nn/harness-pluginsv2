@@ -1,5 +1,5 @@
 // 来場者の端末が判定するスタンプで、係が押した人だけが入り、払わずに入る人が増えたことに、全体の数で気づけるか（直す前）。
-// 権利と人数は「判子と記録.qnt」と同じである。使い方だけが違う四つの案を並べる。人数計の数え違いは、無いものとした。
+// 権利と人数は「判子と記録.qnt」と同じである。使い方だけが違う五つの案を並べる。人数計の数え違いは、無いものとした。
 //
 //   quint run "判子と記録_直す前.qnt" --step=stepScreenOnly --invariant=pressedOnly
 //     → 違反。押さずに画面だけを見て通すと、判子の無い所で「入れます」と出した人が入る。
@@ -11,6 +11,8 @@
 //     → 違反。電波の無い所で使うと、正しく入った人の記録も残らず、差が払わずに入った人を表さない。
 //   quint run "判子と記録_直す前.qnt" --step=stepNoSignalRefuse --invariant=neverTurnedAwayWithUsesLeft
 //     → 違反。電波の無い所で、記録を送れない人を断ると、残りのある人が入れない。
+//   quint run "判子と記録_直す前.qnt" --step=stepNoCount --invariant=recordsWithinRights
+//     → 違反。本部が残りを確かめずに記録すると、権利の回数を超えた記録が残る。
 module stamp_before {
   pure val RIGHTS: Set[str] = Set("none", "once", "twice")
   pure val LISTED: str -> int = Map("none" -> 0, "once" -> 1, "twice" -> 2)
@@ -56,6 +58,9 @@ module stamp_before {
   }
   // 案4：電波の無い所で押し、記録を送れない人を断る。
   action stepNoSignalRefuse = { nondet r = RIGHTS.oneOf() record(r, false, true, true, false, false) }
+
+  // 案5：本部が、残りを確かめずに記録し、「入れます」と答える。
+  action stepNoCount = { nondet r = RIGHTS.oneOf() record(r, true, true, true, true, false) }
 
   val pressedOnly = people == pressedIn
   val eachFakeMovesTheGap = counter - records == freeIn - notPressed

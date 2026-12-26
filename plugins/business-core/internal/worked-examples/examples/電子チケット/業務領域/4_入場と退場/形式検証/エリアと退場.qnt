@@ -1,8 +1,13 @@
 // エリアの並び方が違っても、退場の記録が遅れても落ちても、残りのある人が入れ、一人の権利で二人が同時に入らないか（直した後）。
-// 確かめる決まり：入場と退場の業務知識「退場を扱うか」「いま中にいるか」「人を入れる」「退場する」「退場を補う」、入場の精算の業務知識「残りを答えて入れる」「退場の知らせを受ける」。
+// 確かめる決まりと、性質の名前（どれも入場と退場の業務知識）：
+//   状態不変条件2「内側のエリアにいる人は、外側のエリアにもいる」        innerNeedsOuter
+//   状態不変条件3「入っている人は、そのエリアの次の1回を使えない」      neverTwoAtOnce、insideIsKnown
+//   状態不変条件1「この入口が入れた回数は、名簿の残りの回数以下である」  entriesWithinIssued（退場を補っても、使った1回を戻さない）
+//   行為「退場を補う」、導出「すぐ外側に入っているか」                  neverTurnedAway、nobodyNeedsHelp
+// ここに無い並び方と、三段より深い並び方で状態不変条件2が成り立つかは「外側と内側のエリア.als」で調べる。
 //
 // 並び方は四つ：並ぶだけ、一段と離れた一つ、二段、枝分かれ。どれも、同じ決まりと同じ性質で調べる。
-// 捨てたもの：入れ方、時刻、三段目、同じエリアの二つめの入口。本人は一人、エリアは三つ、発行した回数はエリアごとに1回か2回、
+// 捨てたもの：認証手段、時刻、三段目、同じエリアの二つめの入口。本人は一人、エリアは三つ、発行した回数はエリアごとに1回か2回、
 // オンライン入場かオフライン入場かもエリアごとに選び、すべての組み合わせを試す。遅れている記録は、エリアごとに一つまでである。
 // 退場の記録は、すぐ残ることも、遅れて届くことも、落ちることもある。
 // オンライン入場のエリアどうしは、同じ記録を見る。オフライン入場のエリアの入口は、自分の記録しか知らず、ほかからも知られない。
@@ -145,6 +150,9 @@ module areas {
   run lateExitTest =
     initWith("one", ALL_LINKED, TWICE).then(ownerEnters("a")).then(leave("a", "late")).then(ownerEnters("a")).then(exitArrives("a"))
       .expect(recorded.get("a"))
+  // 本人が中にいる間は、残りがあっても、知人は入れない。
+  run friendStoppedTest =
+    initWith("one", ALL_LINKED, TWICE).then(ownerEnters("a")).then(friendTries("a")).expect(hasLeft("a") and isIn("a") and not(twoAtOnce))
   // 一回だけ入れるエリアでは、出たら戻れない。
   run onceOnlyTest =
     initWith("one", NONE_LINKED, TWICE.set("a", 1)).then(ownerEnters("a")).then(leave("a", "lost")).then(ownerEnters("a")).expect(place == "out" and not(turnedAway))

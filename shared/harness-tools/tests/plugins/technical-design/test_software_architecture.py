@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 
 
-SKILL = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/design-software-architecture"
+SKILL = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/formulate-software-architecture"
 CHECKER = SKILL / "scripts/software_architecture.py"
-EXAMPLES = SKILL / "assets/examples"
+EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
 
 
 DOCUMENT = """\
@@ -55,7 +55,7 @@ sequenceDiagram
 | `FAIL-1` | 月2通 | — | 防ぐ | — |
 | `FAIL-2` | 月1通 | 突き合わせ | 人が判断する | 月3件 |
 
-## 形式モデルへ渡すもの
+## 形式検証
 
 ```mermaid
 stateDiagram-v2
@@ -124,7 +124,7 @@ class SoftwareArchitectureTest(unittest.TestCase):
         return check(self.path)
 
     def test_all_bundled_examples(self):
-        examples = sorted(EXAMPLES.rglob("*.md"))
+        examples = sorted(EXAMPLES.glob("*/ソフトウェアアーキテクチャ.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):

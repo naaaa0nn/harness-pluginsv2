@@ -1,8 +1,11 @@
 // 来場者の端末が判定するスタンプで、係が押した人だけが入り、払わずに入る人が増えたことに、全体の数で気づけるか（直した後）。
-// 確かめる決まり：入場と退場の業務知識「来場者が見せるもの」「人を入れる」、入場の精算の業務知識「残りを答えて入れる」「湯屋の人数の疑い」。
+// 確かめる決まりと、性質の名前：
+//   前提「来場者が見せるもの」（入場と退場の業務知識。係が押したことを条件にする）    pressedOnly、neverTurnedAwayWithUsesLeft
+//   「残りの回数」（入場の精算の業務知識。スタンプでは本部が残りを数える）            recordsWithinRights
+//   「湯屋の人数の疑い」（入場の精算の業務知識）                                    eachFakeMovesTheGap、bigGapMeansFree
 //
 // 捨てたもの：時刻、入口の数、QR。権利は、無いもの（none）、1回のもの（once）、2回のもの（twice）の三つ、入る人は4人までである。
-// 人数計は、多く数えるほうへ1人まで狂う。業務の決まりの2%を、ここでは1人とした。
+// 人数計は、多いほうにも少ないほうにも、1人まで狂う。二人が並んで通れば、一人と数えるからである。業務の決まりの2%を、ここでは1人とした。
 // 端末は、三通りにふるまう。
 //   正しい端末は、押されたら残りを本部に尋ね、残りがあれば、記録が残ってから「入れます」と出す。
 //   作り替えた端末は、押されたら必ず「入れます」と出し、記録を送らない。
@@ -70,11 +73,16 @@ module stamp {
     miscounted < SLACK, miscounted' = miscounted + 1, counter' = counter + 1,
     used' = used, people' = people, pressedIn' = pressedIn, freeIn' = freeIn, notPressed' = notPressed, wronglyTurnedAway' = wronglyTurnedAway,
   }
+  // 二人が並んで通り、人数計が一人と数える。
+  action undercount = all {
+    miscounted > -SLACK, counter > 0, miscounted' = miscounted - 1, counter' = counter - 1,
+    used' = used, people' = people, pressedIn' = pressedIn, freeIn' = freeIn, notPressed' = notPressed, wronglyTurnedAway' = wronglyTurnedAway,
+  }
   action step = {
     nondet r = RIGHTS.oneOf()
     nondet faked = Set(true, false).oneOf()
     nondet online = Set(true, false).oneOf()
-    any { press(r, faked, online), sendUnpressed(r), miscount }
+    any { press(r, faked, online), sendUnpressed(r), miscount, undercount }
   }
 
   val pressedOnly = people == pressedIn
@@ -94,6 +102,8 @@ module stamp {
     init.then(press("once", false, true)).then(press("none", true, true)).expect(people == 2 and gap == 1).then(press("none", true, true)).expect(gap > SLACK)
   // 誰も払わずに入っていなくても、人数計が狂えば差が出る。
   run miscountTest = init.then(press("once", false, true)).then(miscount).expect(gap == 1 and freeIn == 0)
+  // 払わずに入った人がいても、人数計が少なく数えれば、差が出ない。
+  run undercountTest = init.then(press("none", true, true)).then(undercount).expect(freeIn == 1 and gap == 0)
   // 押されずに記録だけを送っても、入れない。
   run unpressedTest = init.then(sendUnpressed("once")).expect(people == 0 and gap == -1)
 }

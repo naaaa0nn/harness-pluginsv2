@@ -36,11 +36,12 @@ TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journe
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(3)
 BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
+BRANCH = re.compile(r"(?:alt|else|opt|critical|break)\b")
 PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
 MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 OUTCOME_REFERENCE = re.compile(r"結果[1-9][0-9]*[ \u3000]+[^\s」\]<]")
-OPEN_OUTCOME = re.compile(r"未決(?:\*\*)?。\s*[^\s<]")
+OPEN_OUTCOME = re.compile(r"(?:未決|資料なし)(?:\*\*)?。\s*[^\s<]")
 
 
 def outcome_problems(text):
@@ -55,7 +56,7 @@ def outcome_problems(text):
                 value = " ".join(line for _, line in field.body)
                 if OUTCOME_REFERENCE.search(value) or OPEN_OUTCOME.search(value):
                     continue
-                yield field.line, "関わる結果には業務の目的の結果の番号と名前を示す。見つからないときは「未決。」に続けて一件を書く"
+                yield field.line, "関わる結果には業務の目的の結果の番号と名前を示す。業務の目的の資料が無ければ「資料なし。」に続けて結果と根拠を、結果が見つからないときは「未決。」に続けて一件を書く"
 
 
 def scenario_problems(prose, fences, names):
@@ -102,6 +103,8 @@ def sequence_problems(prose, fences):
             continue
         declared, used, pointed = {}, set(), False
         for line_number, line in lines:
+            if BRANCH.match(line):
+                yield line_number, "シーケンス図に分岐がある。結末ごとに図を分ける"
             if match := PARTICIPANT.match(line):
                 declared[match[1]] = line_number
             elif match := MESSAGE.match(line):

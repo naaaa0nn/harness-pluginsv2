@@ -1,6 +1,11 @@
 // 部屋と簡易ベッドを一緒に使う求めが、限りある数を取り合い、使える数が途中で減る（直した後）。
-// 確かめる決まり：宿泊の予約の業務知識「足りないもの」「足りない数」「泊まりたいと求める」「予約を減らす」
-//                 「修繕で止める」「壊れたと受ける」「足りない客に知らせる」「直ったと受ける」。
+//
+// 確かめる決まり（宿泊の予約の業務知識）と、性質の名前：
+//   状態不変条件1「約束した数が使える数を超えるのは、壊れたときだけである」   overOnlyByBreakdown、nothingHidden、settles
+//   状態不変条件3「約束した数は、行き先のどれかにある」                       everyPromiseCounted
+//   行為「泊まりたいと求める」と結果2「足りているのに断られる客がおらず…」    refusedOnlyWhenShort、roomAndBedTogether
+// 状態不変条件2と遷移制約は「減らした後の部屋と簡易ベッド.qnt」で、判定が重なることは
+// 「求めと修繕と取り消しが重なったとき.qnt」で調べる。ここでは一件ずつ確定し、減らす夜は、その夜の全部をやめる。
 //
 // 捨てたもの：客の名前、部屋の番号、料金、日付、知らせる客を選ぶ順。
 // ツイン2室、簡易ベッド1台、夜は2つ、求めは3件に縮めた。一件はツイン1室を求め、簡易ベッドは求めるか求めないかである。
@@ -154,4 +159,7 @@ module hotel {
   run returnedBeforeNoticeTest =
     init.then(ask("a", Set("twin"), Set(1))).then(ask("b", Set("twin"), Set(1))).then(breakDown(("twin", 1))).then(reduce("a", 1))
       .expect(settled).then(callOff("b", 1)).fail()
+  // 満室の夜は、修繕で止められない。
+  run repairWhenFullTest =
+    init.then(ask("a", Set("twin"), Set(1))).then(ask("b", Set("twin"), Set(1))).then(stopForRepair(("twin", 1))).fail()
 }

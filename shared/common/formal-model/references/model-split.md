@@ -1,17 +1,17 @@
 # 形式モデルをファイルに分ける
 
-検査のファイルが増えたときに、一つのモデルを構造、行い、検査の層に分ける形と、分けて生まれる空振りを書く。ここで扱う実行条件は Alloy 6.2.0 の CLI（`exec`）である。
+検査のファイルが増えたときに、一つのモデルを構造、操作、検査の層に分ける形と、分けて生まれる空振りを書く。ここで扱う実行条件は Alloy 6.2.0 の CLI（`exec`）である。
 
 ## 層の置き方
 
 ```text
 <対象>/core.als     sig と、どの検査にも課す fact（業務の決まり）
-<対象>/events.als   初期状態、行いの pred、stutter、traces の fact。core を open する
+<対象>/events.als   初期状態、操作の pred、stutter、traces の fact。core を open する
 check_<問い>.als     assert、前提の pred、command。core と events を open する
 ```
 
 - 検査のファイルは問いごとに一つにする。どの検査のファイルも同じ core と events を open していれば、同じ列を調べる。core が二つの経路で open されても、`sig` は一つとして扱われる。
-- 行いを条件に含めず変わらない関係だけを問う検査は、core だけを open する。traces の `fact` を読み込まないので、どの形がありうるかを行いと切り離して調べられる。`var` の関係を問う検査は、core だけを open しない。時相の演算子の無い `fact` と式は最初の時点しか縛らず、後の時点の違反を一つも調べないまま緑になる。
+- 操作を条件に含めず変わらない関係だけを問う検査は、core だけを open する。traces の `fact` を読み込まないので、どの形がありうるかを操作と切り離して調べられる。`var` の関係を問う検査は、core だけを open しない。時相の演算子の無い `fact` と式は最初の時点しか縛らず、後の時点の違反を一つも調べないまま緑になる。
 - 別の対象にまたがる問いは、すでにある core を open して `sig` を足す。同じ `sig` を別の core に書き直さない。
 - `var` の無い検査のファイルには、手数の範囲（`steps`）を書けない（`You cannot set a scope on "steps" in static models` で止まる）。
 

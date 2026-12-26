@@ -1,11 +1,11 @@
 ---
 name: set-product-north-star
-description: 顧客理解と価値仮説を根拠に、誰のどんな未来を実現するかを長期の判断基準として定める。「プロダクトの北極星を作って」「目指す方向を決めて」と頼まれたときに使う。
+description: 利用者が困る場面と、何が変われば価値になるかを根拠に、誰のどんな未来を実現するかを長期の判断基準として定める。「プロダクトの北極星を作って」「目指す方向を決めて」と頼まれたときに使う。
 ---
 
 # 長期に守る価値を定める
 
-顧客理解、価値仮説、現在地、利用者の決定、参照資料と保存先を受け取り、Product North Star を一つの資料にする。[テンプレート](assets/templates/north-star.md)と[見本](assets/examples/north-star.example.md)を使う。根拠と未決は内部の [`planning-decisions`](../../internal/planning-decisions/SKILL.md) に従う。
+誰がどんな場面で困っているか、何が変われば価値になるか、製品の現在地、すでに決まっていることを、渡された資料、利用の記録、利用者の答えから集め、Product North Star を一つの資料にして、指定された場所に保存する。[テンプレート](assets/templates/north-star.md)と[見本](assets/examples/north-star.example.md)を使う。根拠と未決は内部の [`planning-decisions`](../../internal/planning-decisions/SKILL.md) に従う。
 
 利用者の場面から、受益者、望む状態、提供する価値、製品が担う範囲を定める。技術や指標が変わっても守る価値を本文に置く。「業界 No.1」「MAU を 100 万に」「AI を搭載」は順位、観測指標、手段なので、受益者の何が変わるかを確かめる。たとえば「経理担当者が転記に追われず、締め処理を終えられる」なら、受益者が得る結果を判断できる。
 

@@ -1,5 +1,9 @@
 // 譲渡、リセール、発券が重なっても、途中で止まっても、券の持ち主が一人に決まり、発券した人がそのまま使えるか（直した後）。
-// 確かめる決まり：譲渡と発券の業務知識「譲渡を申し出る」「譲渡を受け取る」「リセールに出す」「リセールで買う」「取り下げる」「発券する」「不正な転売と決める」「持ち主の端末が求めること」。
+// 確かめる決まりと、性質の名前（どれも譲渡と発券の業務知識）：
+//   状態不変条件1「一つの券の持ち主は、いつも一人である」      oneHolder、neverTaken、givenAsChosen
+//   状態不変条件2「発券した券の持ち主は、変わらない」          ticketIsHolders
+//   遷移制約（申し出とリセールの間は発券の前を通る。発券した後と取り上げた後は動かない）  neverSkips
+// 読んだ後にほかの操作が先に確定する場面（BDD-TICKET-ISSUING-006、012）は「券の操作の重なり.qnt」で調べる。
 //
 // 捨てたもの：値段、回数、ほかの券。券は一枚で、中の権利は二つ、人は三人である。
 // 譲渡は、相手を一人決める。リセールは、誰でも買える。
@@ -12,8 +16,9 @@
 //   ticketIsHolders  入れる券を持つ人は、いまの持ち主だけである
 //   neverTaken       自分では出していない人から、券が移ったことが無い
 //   givenAsChosen    譲渡で受け取ったのは、持ち主が決めた相手だけである
+//   neverSkips       譲渡の申し出とリセールの間を直に移らず、発券した後と取り上げた後は、どの状態へも移らない
 //
-//   quint verify "券の持ち主.qnt" --backend=tlc --invariants oneHolder ticketIsHolders neverTaken givenAsChosen → 違反なし
+//   quint verify "券の持ち主.qnt" --backend=tlc --invariants oneHolder ticketIsHolders neverTaken givenAsChosen neverSkips → 違反なし
 //   quint test "券の持ち主.qnt"                                                      → 前件に届く例
 module ticket_holder {
   pure val PEOPLE: Set[str] = Set("a", "b", "c")
@@ -27,15 +32,16 @@ module ticket_holder {
   var asking: Set[str]      // 受け取りを求めて、まだ成立していない人
   var believes: Set[str]
   var hasTicket: Set[str]
+  var was: str              // 一つ前の券の状態
 
   def rightHolder(r: str): str = holder
 
   action init = all {
     state' = "before", chosen' = "", offeredBy' = "", taken' = false, wrongPerson' = false,
-    holder' = "a", asking' = Set(), believes' = Set("a"), hasTicket' = Set(),
+    holder' = "a", asking' = Set(), believes' = Set("a"), hasTicket' = Set(), was' = "before",
   }
   action keepHolder = all { holder' = holder, asking' = asking, believes' = believes, hasTicket' = hasTicket, keepPast }
-  action keepPast = all { taken' = taken, wrongPerson' = wrongPerson }
+  action keepPast = all { taken' = taken, wrongPerson' = wrongPerson, was' = state }
   action notOffered(s: str): bool = all { state' = s, chosen' = "", offeredBy' = "" }
   action keepOffer = all { state' = state, chosen' = chosen, offeredBy' = offeredBy }
   def isOffered: bool = Set("giving", "selling").contains(state)
@@ -45,6 +51,8 @@ module ticket_holder {
   action give(p: str, says: str): bool = all { state == "before", p != holder, state' = "giving", chosen' = p, offeredBy' = holder, keepHolder }
   action sell(says: str): bool = all { state == "before", state' = "selling", chosen' = "", offeredBy' = holder, keepHolder }
   action takeBack = all { isOffered, notOffered("before"), keepHolder }
+  // 相手が断る。持ち主は変わらない。
+  action decline(p: str): bool = all { state == "giving", p == chosen, notOffered("before"), keepHolder }
   def mayTake(p: str): bool = p != holder and (state == "selling" or (state == "giving" and p == chosen))
   action ask(p: str): bool = all {
     mayTake(p), asking' = asking.union(Set(p)), keepOffer, keepPast, holder' = holder, believes' = believes, hasTicket' = hasTicket,
@@ -57,7 +65,7 @@ module ticket_holder {
   action take(p: str): bool = all {
     asking.contains(p), mayTake(p), notOffered("before"),
     taken' = (taken or offeredBy != holder), wrongPerson' = (wrongPerson or (state == "giving" and p != chosen)),
-    holder' = p, asking' = asking.exclude(Set(p)), believes' = believes.exclude(Set(holder)).union(Set(p)), hasTicket' = hasTicket,
+    holder' = p, asking' = asking.exclude(Set(p)), believes' = believes.exclude(Set(holder)).union(Set(p)), hasTicket' = hasTicket, was' = state,
   }
   action issue = all { state == "before", notOffered("issued"), keepPast, hasTicket' = Set(holder), holder' = holder, asking' = asking, believes' = believes }
   // 期限には、譲渡やリセールに出していても、取り下げて発券する。
@@ -70,13 +78,17 @@ module ticket_holder {
   action step = {
     nondet p = PEOPLE.oneOf()
     nondet says = Set("before", "issued").oneOf()
-    any { give(p, says), sell(says), takeBack, ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw }
+    any { give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw }
   }
 
   val oneHolder = PEOPLE.exists(p => RIGHTS.forall(r => rightHolder(r) == p) and believes == Set(p))
   val ticketIsHolders = hasTicket.subseteq(Set(holder)) and (state == "issued") == (hasTicket != Set())
   val neverTaken = not(taken)
   val givenAsChosen = not(wrongPerson)
+  val neverSkips = and {
+    not(was == "giving" and state == "selling"), not(was == "selling" and state == "giving"),
+    Set("issued", "withdrawn").contains(was) implies state == was,
+  }
 
   // 前件に届く例
   // リセールで買った人が、譲渡する。
@@ -87,10 +99,14 @@ module ticket_holder {
   run twoAskTest = init.then(sell("before")).then(ask("b")).then(ask("c")).then(take("b")).expect(oneHolder and holder == "b").then(take("c")).fail()
   // 譲渡は、決めた相手でなければ受け取れない。
   run onlyChosenTest = init.then(give("b", "before")).then(ask("c")).fail()
+  // BDD-TICKET-ISSUING-017：断られた券は、元の持ち主のもので、リセールに出せる。断った人は、もう受け取れない。
+  run declinedTest = init.then(give("b", "before")).then(ask("b")).then(decline("b")).expect(holder == "a" and oneHolder).then(sell("before")).expect(state == "selling")
   // 譲渡を申し出ている券は、リセールに出せない。
   run notBothTest = init.then(give("b", "before")).then(sell("before")).fail()
   // リセールを取り下げて譲渡に替えた後は、前に買おうとした人は受け取れない。
   run changedWayTest = init.then(sell("before")).then(ask("c")).then(takeBack).then(give("b", "before")).then(take("c")).fail()
+  // 取り上げた券は、もう出せず、発券もできない。
+  run nothingAfterWithdrawTest = init.then(sell("before")).then(withdraw).expect(state == "withdrawn").then(any { give("b", "before"), sell("before"), issue, issueAtDeadline }).fail()
   // 求めたまま止まっても、持ち主は出した人のままで、また出せる。
   run stoppedHalfwayTest = init.then(sell("before")).then(ask("b")).then(giveUp("b")).expect(holder == "a" and oneHolder).then(ask("c")).then(take("c")).expect(holder == "c")
   // リセールに出したまま、発券の期限になる。その後は買えない。

@@ -1,5 +1,6 @@
 // 譲渡、リセール、発券が重なっても、途中で止まっても、券の持ち主が一人に決まり、発券した人がそのまま使えるか（直す前）。
-// 数と捨てたものは「券の持ち主.qnt」と同じである。決め方だけが違う六つの案を並べる。
+// 数と捨てたものは「券の持ち主.qnt」と同じである。決め方だけが違う七つの案を並べる。
+// 案1、4、5、6 は状態不変条件1、案2、3 は状態不変条件2、案7 は遷移制約を取り違えた形である。
 //
 //   quint run "券の持ち主_直す前.qnt" --step=stepShowTicket --invariant=oneHolder
 //     → 違反。券を写して渡すだけで譲れると、受け取った人が何人でも生まれる。
@@ -15,6 +16,8 @@
 //     → 違反。先に譲る人から外すと、途中で止まった時に、誰のものでもなくなる。
 //   quint run "券の持ち主_直す前.qnt" --step=stepBothWays --invariant=neverTaken
 //     → 違反。譲渡とリセールを別々に残すと、譲渡で受け取った人の券が、前に出したリセールで売れてしまう。
+//   quint run "券の持ち主_直す前.qnt" --step=stepSwitchDirectly --invariant=neverSkips
+//     → 違反。取り下げずに出し方を替えられると、受け取れると思って待つ相手がいるまま、券がリセールに出る。
 module ticket_holder_before {
   pure val PEOPLE: Set[str] = Set("a", "b", "c")
   pure val RIGHTS: Set[str] = Set("grounds", "front")
@@ -25,10 +28,11 @@ module ticket_holder_before {
   var giving: bool             // 案6だけが使う
   var sellingBy: str           // 案6だけが使う。リセールに出した人。無ければ ""
   var taken: bool              // 自分では出していない人から、券が移った
+  var was: str                 // 一つ前の券の状態
 
   def holder: str = rightHolder.get("grounds")
-  action init = all { state' = "before", rightHolder' = RIGHTS.mapBy(_ => "a"), believes' = Set("a"), hasTicket' = Set(), keepNew(false, "", false) }
-  action keepNew(g: bool, s: str, x: bool): bool = all { giving' = g, sellingBy' = s, taken' = x }
+  action init = all { state' = "before", rightHolder' = RIGHTS.mapBy(_ => "a"), believes' = Set("a"), hasTicket' = Set(), giving' = false, sellingBy' = "", taken' = false, was' = "before" }
+  action keepNew(g: bool, s: str, x: bool): bool = all { giving' = g, sellingBy' = s, taken' = x, was' = state }
   action same = keepNew(giving, sellingBy, taken)
   action issue = all { hasTicket == Set(), hasTicket' = Set(holder), state' = state, rightHolder' = rightHolder, believes' = believes, same }
 
@@ -58,6 +62,9 @@ module ticket_holder_before {
   action receiveApart(p: str): bool = all { giving, moveTo(p), keepNew(false, sellingBy, taken) }
   action buyApart(p: str): bool = all { sellingBy != "", moveTo(p), keepNew(giving, "", taken or sellingBy != holder) }
 
+  // 案7：譲渡を申し出たまま、取り下げずにリセールへ替える。
+  action switchToSell = all { state == "offered", state' = "selling", rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket, same }
+
   action step = stepShowTicket
   action stepShowTicket = { nondet p = PEOPLE.oneOf() any { showTicket(p), issue } }
   action stepTakeAfterIssue = { nondet p = PEOPLE.oneOf() any { offer, take(p), issue } }
@@ -75,7 +82,10 @@ module ticket_holder_before {
   action stepReleaseFirst = { nondet p = PEOPLE.oneOf() any { offer, release, attach(p) } }
   action stepBothWays = { nondet p = PEOPLE.oneOf() any { giveApart, sellApart, receiveApart(p), buyApart(p) } }
 
+  action stepSwitchDirectly = { nondet p = PEOPLE.oneOf() any { offer, take(p), switchToSell } }
+
   val oneHolder = PEOPLE.exists(p => RIGHTS.forall(r => rightHolder.get(r) == p) and believes == Set(p))
   val ticketIsHolders = hasTicket.subseteq(Set(holder))
   val neverTaken = not(taken)
+  val neverSkips = not(was == "offered" and state == "selling")
 }

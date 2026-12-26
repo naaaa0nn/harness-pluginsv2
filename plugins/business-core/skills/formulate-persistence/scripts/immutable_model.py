@@ -45,7 +45,7 @@
   ER 図の行は、関係、実体の属性、上の調整の行のどれかで、複数行の accDescr は閉じる。
   所与の読み取り元の一覧は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」を置く。
   Before の「**所与: <名前>**」は宣言済みの読み取り元を指し、初期状態の表を持つ。After には置かない。
-  資料は BDD の節を一つだけ持ち、節の第3レベルの見出しはすべて「[BDD-」で始まり、BDD が一件以上ある。型で読めない見出しを黙って飛ばさない。
+  資料は BDD の節を一つだけ持ち、節の第3レベルの見出しはすべて「[BDD-」で始まり、BDD が一件以上あるか、「該当なし。<理由>」がある。型で読めない見出しを黙って飛ばさない。
   この資料の BDD は「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の見出しを持ち、<業務領域> は業務領域のディレクトリの README.md が宣言する業務領域ID と一致し、ID が重複しない。
   gherkin と Before / After の表を読み、手順の並びとテーブル名・列、行の構造を照合する。
   分類したテーブルの Before / After の値のうち「―」（NULL）は NULL が 可 の列にだけあり、「値：」で値を並べた列の値はその並びにある。
@@ -604,7 +604,7 @@ def check_bdd_tables(where, section, model, given, problems):
 
 
 def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> None:
-    """固定の「## BDD」の節を一つ持ち、節の第3レベルの見出しがすべて BDD の見出しで、BDD が一件以上あるかを見る。
+    """固定の「## BDD」の節を一つ持ち、節の第3レベルの見出しがすべて BDD の見出しで、BDD が一件以上あるか「該当なし。<理由>」があるかを見る。理由の有無は固定節の照合が見る。
 
     型で読めない見出しを黙って飛ばすと、BDD を一件も照合せずに合格させるからである。
     「[BDD-」で始まる見出しの形の誤りは check_bdds が報告するので、ここでは数えるだけにする。
@@ -623,8 +623,8 @@ def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[P
             count += 1
         else:
             problems.append(Problem(f"{label}.line[{number + 1}]", f"BDD の節の第3レベルの見出しを BDD として読めない: {line.strip()}", "BDD の見出しを「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の形にする。BDD でない内容は BDD の節の外に置く"))
-    if count == 0:
-        problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "保存の保証の制約と、操作が重なったときの表の各行を確かめる BDD を一件以上置く"))
+    if count == 0 and not any(line.startswith("該当なし") for _, line in prose[start + 1:end]):
+        problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "保存の保証の制約と、操作が重なったときの表の各行を確かめる BDD を置く。足す場面が無ければ「該当なし。<理由>」と書く"))
 
 
 def check_bdds(label, prose, fences, model, given, domains, problems):

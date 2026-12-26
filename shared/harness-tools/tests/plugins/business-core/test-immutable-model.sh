@@ -161,6 +161,8 @@ edit_tech() { perl -0pi -e "$1" "$work/m/technical-only.md"; }
 fresh; edit_tech 's/^### \[BDD-ROOM-RESERVATION-00(\d)\] /### 永続化シナリオ$1　/mg'; rejects "BDD の節の型で読めない見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
 fresh; edit_tech 's/^### \[BDD-ROOM-RESERVATION-001\] /### BDD-CDM-001 /m'; rejects "角括弧の無い BDD の見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
 fresh; edit_tech 's/\n### \[BDD-ROOM-RESERVATION-001\].*//s'; rejects "BDD が一件も無い資料を拒否" "BDD の節に BDD が一件も無い" "$work/m/technical-only.md"
+fresh; edit_tech 's/\n### \[BDD-ROOM-RESERVATION-001\].*/\n該当なし。足す場面が無い。\n/s'; accepts "BDD が無い理由を書いた資料を通す" "$work/m/technical-only.md"
+fresh; edit_tech 's/\n### \[BDD-ROOM-RESERVATION-001\].*/\n該当なし。\n/s'; rejects "BDD が無い理由の無い資料を拒否" "「該当なし」に理由が無い" "$work/m/technical-only.md"
 fresh; edit_tech 's/^## BDD\n\n//m'; rejects "BDD の節の無い資料を拒否" "BDD の節（見出し『## BDD』）が0個ある" "$work/m/technical-only.md"
 fresh; edit_tech 's/^(### \[BDD-ROOM-RESERVATION-002\])/## BDD\n\n$1/m'; rejects "BDD の節が二つある資料を拒否" "BDD の節（見出し『## BDD』）が2個ある" "$work/m/technical-only.md"
 fresh; edit_tech 's/^(#### データの状態)/#### 起きること\n\n要求が残る。\n\n$1/mg'; accepts "BDD の中の第4レベルの見出しは BDD として読まない" "$work/m/technical-only.md"

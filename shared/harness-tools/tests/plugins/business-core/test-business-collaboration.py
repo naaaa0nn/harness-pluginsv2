@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
 WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
-EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples"]
+EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/internal/worked-examples/examples"]
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """# 受付の取り決め
@@ -32,7 +32,7 @@ Then: 依頼の受付が分かる
 
 該当なし。検査の題材なので扱わない。
 
-## またぐ業務領域
+## 関わる業務領域
 
 該当なし。検査の題材なので扱わない。
 
@@ -40,19 +40,19 @@ Then: 依頼の受付が分かる
 
 該当なし。検査の題材なので扱わない。
 
-## 狭間で決めること
+## 業務領域間で調整すること
 
 該当なし。検査の題材なので扱わない。
 
-## またいで満たす不変条件
+## 業務領域間で満たす不変条件
 
 該当なし。検査の題材なので扱わない。
 
-### 絶対に許さない組み合わせ
+### 許さない状態の組み合わせ
 
 該当なし。検査の題材なので扱わない。
 
-### 途中を含めた保存と収束
+### 件数の内訳と、片付く期限
 
 該当なし。検査の題材なので扱わない。
 

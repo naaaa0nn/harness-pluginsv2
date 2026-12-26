@@ -10,7 +10,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
-EXAMPLES = PACKAGE / "skills/formulate-use-case/assets/examples"
+EXAMPLES = PACKAGE / "internal/worked-examples/examples"
 CHECKER = SKILL / "scripts/use_case.py"
 EXAMPLE_DIRS = [EXAMPLES, PACKAGE.parent / "business-core/internal/worked-examples/examples"]
 NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
@@ -84,6 +84,8 @@ class UseCaseTest(unittest.TestCase):
             "参照と未決が並ぶ": (original + "、未決。日時の変更を知る結果が無い。", None),
             "箇条書き": (f"\n\n- {original}\n- 「結果2　日時が分かる」（参加案内の業務の目的）", None),
             "後に説明が続く": (original + "\n\n参加する回を選んでいれば始められる。", None),
+            "業務の目的の資料が無い": ("資料なし。参加者は、集まる場所が分かる必要がある。案内係の木村に確かめた。", None),
+            "資料なしの結果が無い": ("資料なし。", "番号と名前"),
             "番号が無い": (original.replace("結果1　", ""), "番号と名前"),
             "名前が無い": (original.replace("　参加者は、集まる場所が分かる", ""), "番号と名前"),
             "ひな形のまま": ("「結果<番号>　<名前>」（<業務の目的の資料名>）", "番号と名前"),
@@ -111,7 +113,7 @@ class UseCaseTest(unittest.TestCase):
     def test_example_using_domain_sequence_is_rejected(self):
         """見本ごとに、名前か番号を業務領域から借りると落ちる。"""
         with tempfile.TemporaryDirectory() as directory:
-            for example in sorted(EXAMPLES.glob("*のユースケース.md")):
+            for example in sorted(EXAMPLES.rglob("*のユースケース.md")):
                 text = example.read_text(encoding="utf-8")
                 name = NAME.search(text)[1]
                 borrowed = {
@@ -131,7 +133,7 @@ class UseCaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "README.md").write_text("業務領域ID: `ROOM-RESERVATION`\n", encoding="utf-8")
-            for example in sorted(EXAMPLES.glob("*のユースケース.md")):
+            for example in sorted(EXAMPLES.rglob("*のユースケース.md")):
                 with self.subTest(example=example.name):
                     path = root / example.name
                     path.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
@@ -225,6 +227,7 @@ sequenceDiagram
             "宣言の無い相手": (figure.replace("S--xK", "T--xK"), "宣言されていない"),
             "この資料に無い場面": (figure.replace("POINT-001", "POINT-002"), "場面に無い"),
             "場面を指さない": (figure.replace("BDD-MEETING-POINT-001", "完了"), "ID が無い"),
+            "分岐をまとめた図": (figure.replace("    S--xK: 集合場所\n", "    alt 届かない\n    S--xK: 集合場所\n    end\n"), "結末ごとに図を分ける"),
             "やりとりしない人": (figure.replace("    K->>S", "    actor X as 係員\n    K->>S"), "やりとりしていない"),
         }
         with tempfile.TemporaryDirectory() as directory:
