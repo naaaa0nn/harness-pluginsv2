@@ -8,5 +8,6 @@
 |---|---|---|
 | 一つの状態の中に、決まりが許さない組み合わせを作れるか | Alloy | [予約の一生](reservation.als) |
 | 操作の並びによって、保証が破れる順序があるか | Quint | [同じ枠への同時予約](slot.qnt) |
-| 上限を超えることと、空いているのに断ることを、別々の性質として問うか | Quint | [直す前](../../../../internal/worked-examples/examples/業務領域/INN-RESERVATION/部屋の取り合い_直す前.qnt)、[直した後](../../../../internal/worked-examples/examples/業務領域/INN-RESERVATION/部屋の取り合い.qnt)、[範囲](../../../../internal/worked-examples/examples/業務領域/INN-RESERVATION/検証の範囲.md) |
-| 業務領域の内部を捨て、またぐ所の安全性・保存・収束を別々の性質として問うか | Quint | [直す前](../../../../internal/worked-examples/examples/業務連携/締めと訂正_直す前.qnt)、[直した後](../../../../internal/worked-examples/examples/業務連携/締めと訂正.qnt)、[範囲](../../../../internal/worked-examples/examples/業務連携/検証の範囲.md) |
+| 誰で数えるかを変えると、上限を超える組み合わせが作れるか | Alloy | [直す前](../../../../internal/worked-examples/examples/電子チケット/業務領域/チケットの販売/一人の枚数_直す前.als)、[直した後](../../../../internal/worked-examples/examples/電子チケット/業務領域/チケットの販売/一人の枚数.als)、[範囲](../../../../internal/worked-examples/examples/電子チケット/業務領域/チケットの販売/検証の範囲.md) |
+| 上限を超えることと、空いているのに断ることを、別々の性質として問うか | Quint | [直す前](../../../../internal/worked-examples/examples/旅館の宿泊予約/業務領域/宿泊の予約/部屋の取り合い_直す前.qnt)、[直した後](../../../../internal/worked-examples/examples/旅館の宿泊予約/業務領域/宿泊の予約/部屋の取り合い.qnt)、[範囲](../../../../internal/worked-examples/examples/旅館の宿泊予約/業務領域/宿泊の予約/検証の範囲.md) |
+| 業務領域の内部を捨て、またぐ所の安全性・保存・収束を別々の性質として問うか。収束は、前提を外すと破れることも示す | Quint | [直す前](../../../../internal/worked-examples/examples/電子チケット/業務連携/離れた入口の記録_直す前.qnt)、[直した後](../../../../internal/worked-examples/examples/電子チケット/業務連携/離れた入口の記録.qnt)、[範囲](../../../../internal/worked-examples/examples/電子チケット/業務連携/検証の範囲.md) |

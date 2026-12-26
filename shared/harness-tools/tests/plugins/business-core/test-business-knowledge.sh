@@ -43,7 +43,7 @@ fresh; accepts "名前付きの行為と短い比較表を含む正例" check "$
 fresh; accepts "前提で持ち主を指す資料の正例" check "$user"
 fresh; accepts "前提のリンク先がある資料の組の正例" check-set "$owner" "$user"
 
-examples="$ROOT/plugins/business-core/internal/worked-examples/examples/業務領域"
+examples="$ROOT/plugins/business-core/internal/worked-examples/examples"
 example_count=0
 while IFS= read -r -d '' example; do
   example_count=$((example_count + 1))

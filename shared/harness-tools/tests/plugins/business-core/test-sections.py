@@ -21,14 +21,15 @@ sys.path.insert(0, str(PLUGINS / "business-core/internal/knowledge/scripts"))
 from sections import section_problems  # noqa: E402
 
 KNOWLEDGE = CORE / "formulate-business-knowledge"
+DOMAINS = WORKED / "電子チケット/業務領域"
 # 名前: (検査, 当てるひな形, 見本)
 KINDS = {
-    "業務の目的": (CORE / "formulate-business-purpose/scripts/business_purpose.py", "business-purpose.md", "業務領域/BILLING/請求の計上の業務の目的.md"),
-    "業務知識": (KNOWLEDGE / "scripts/business_knowledge.py", "business-knowledge.md", "業務領域/BILLING/締めの業務知識.md"),
-    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", "業務領域/FREIGHT-AGREEMENT/運送の約束の業務知識.md"),
-    "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", "業務連携/締めと訂正の業務連携.md"),
-    "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", "業務領域/BILLING/請求の計上の永続化.md"),
-    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", "ユースケース/荷の到着から請求までのユースケース.md"),
+    "業務の目的": (CORE / "formulate-business-purpose/scripts/business_purpose.py", "business-purpose.md", DOMAINS / "入場の権利/入場の権利の業務の目的.md"),
+    "業務知識": (KNOWLEDGE / "scripts/business_knowledge.py", "business-knowledge.md", DOMAINS / "入場の権利/入場の権利の業務知識.md"),
+    "業務知識（値の置き換え）": (KNOWLEDGE / "scripts/business_knowledge.py", "value-replacement.md", DOMAINS / "入場の権利/券の種類の業務知識.md"),
+    "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", WORKED / "電子チケット/業務連携/離れた入口の記録の業務連携.md"),
+    "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", DOMAINS / "入場の権利/入場の権利の永続化.md"),
+    "ユースケース": (USE_CASE / "scripts/use_case.py", "user-journey-bdd.md", USE_CASE / "assets/examples/期限をまたいで結果を待つのユースケース.md"),
 }
 REASON = "該当なし。この題材では起きない。"
 
@@ -81,20 +82,20 @@ def without(text, start, *, body):
 
 class SectionsTest(unittest.TestCase):
     def sources(self):
-        for kind, (checker, template, example) in KINDS.items():
-            path = WORKED / example
+        for kind, (checker, template, path) in KINDS.items():
             chosen = checker.parents[1] / "assets/templates" / template
             yield kind, checker, path, path.read_text(encoding="utf-8"), required(chosen)
 
     def test_each_missing_section_is_rejected_by_each_checker(self):
         with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
             # 置き場とリンクをそのまま保ち、節の抜けだけを違いにする。
-            root = Path(folder) / "examples"
-            shutil.copytree(WORKED, root)
+            root = Path(folder)
+            for examples in (WORKED, USE_CASE / "assets/examples"):
+                shutil.copytree(examples, root / examples.relative_to(PLUGINS))
             jobs = []
             for kind, checker, path, text, starts in self.sources():
                 self.assertTrue(starts, kind)
-                place = root / path.parent.relative_to(WORKED)
+                place = root / path.parent.relative_to(PLUGINS)
                 intact = subprocess.run([sys.executable, "-I", str(checker), "check", str(place / path.name)], capture_output=True, text=True)
                 self.assertEqual(intact.returncode, 0, intact.stdout + intact.stderr)
                 for start in starts:
@@ -143,7 +144,10 @@ class SectionsTest(unittest.TestCase):
     def test_shared_label_in_the_parent_is_checked(self):
         """制約に共通の条件を親の節に一度だけ書いた資料でも、条件の中の項目が欠ければ落とす。"""
         checker, _, _ = KINDS["永続化"]
-        text = (WORKED / "業務領域/APPLICATION-FORM-DEFINITION/確定したversionの永続化.md").read_text(encoding="utf-8")
+        own = (DOMAINS / "チケットの販売/チケットの販売の永続化.md").read_text(encoding="utf-8")
+        head, constraint, rest = re.split(r"(?=^#### 業務制約: |^### 操作が重なったとき)", own, flags=re.MULTILINE)
+        constraint, conditions = re.split(r"(?=^\*\*満たすべき条件\*\*)", constraint, flags=re.MULTILINE)
+        text = head + conditions + constraint + rest
         self.assertEqual(section_problems(templates(checker), text), [])
         for start in ("- 届く経路：", "- 拒まないこと："):
             with self.subTest(start):
@@ -151,7 +155,7 @@ class SectionsTest(unittest.TestCase):
 
     def test_commented_or_quoted_section_does_not_count(self):
         checker, _, example = KINDS["ユースケース"]
-        text = (WORKED / example).read_text(encoding="utf-8")
+        text = example.read_text(encoding="utf-8")
         for wrap in ("<!--\n## 未達と回復\n-->", "```text\n## 未達と回復\n```"):
             with self.subTest(wrap):
                 problems = [issue for _, issue in section_problems(templates(checker), text.replace("## 未達と回復", wrap))]

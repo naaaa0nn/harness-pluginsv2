@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples/業務領域"
+EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples"
 SCRIPTS = {
     "BK": ("business-core", "formulate-business-knowledge", "business_knowledge.py"),
     "CDM": ("business-core", "formulate-persistence", "immutable_model.py"),

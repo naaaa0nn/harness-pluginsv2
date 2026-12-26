@@ -13,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
 WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
-EXAMPLES = WORKED / "業務連携"
 EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples"]
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
@@ -77,7 +76,7 @@ def check(path):
 
 class BusinessCollaborationTest(unittest.TestCase):
     def test_all_bundled_examples(self):
-        examples = sorted(EXAMPLES.glob("*の業務連携.md"))
+        examples = sorted(WORKED.glob("*/業務連携/*の業務連携.md"))
         self.assertTrue(examples, "同梱見本が見つからない")
         for example in examples:
             with self.subTest(example=example):
@@ -86,7 +85,8 @@ class BusinessCollaborationTest(unittest.TestCase):
 
     def test_example_using_domain_sequence_is_rejected(self):
         """見本ごとに、名前か番号を業務領域から借りると落ちる。"""
-        examples = sorted(EXAMPLES.glob("*の業務連携.md"))
+        examples = sorted(WORKED.glob("*/業務連携/*の業務連携.md"))
+        self.assertTrue(examples, "同梱見本が見つからない")
         with tempfile.TemporaryDirectory() as folder:
             for example in examples:
                 text = example.read_text(encoding="utf-8")
@@ -109,10 +109,13 @@ class BusinessCollaborationTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             shutil.copytree(WORKED, root / "examples")
-            for example in sorted((root / "examples/業務連携").glob("*の業務連携.md")):
+            examples = sorted((root / "examples").glob("*/業務連携/*の業務連携.md"))
+            self.assertTrue(examples, "同梱見本が見つからない")
+            for example in examples:
                 with self.subTest(example=example.name):
                     self.assertEqual(0, check(example).returncode)
-                    moved = root / "examples/業務領域/COURSE-RESERVATION" / example.name
+                    domain = sorted((example.parents[1] / "業務領域").iterdir())[0]
+                    moved = domain / example.name
                     example.rename(moved)
                     result = check(moved)
                     moved.rename(example)

@@ -1,3 +1,0 @@
-# 部署の異動
-
-業務領域ID: `DEPARTMENT-TRANSFER`

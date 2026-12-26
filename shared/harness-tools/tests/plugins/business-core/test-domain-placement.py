@@ -35,6 +35,12 @@ class DomainPlacementTest(unittest.TestCase):
         self.assertEqual(result.returncode, status, output)
         self.assertIn(message, output)
 
+    def outside(self, path):
+        """同じ事業の、業務領域のディレクトリの外の置き場。"""
+        place = path.parents[2] / "業務連携"
+        place.mkdir(exist_ok=True)
+        return place / path.name
+
     def test_every_example_is_accepted_in_its_domain(self):
         for kind, path in self.documents:
             with self.subTest(path.name):
@@ -44,7 +50,7 @@ class DomainPlacementTest(unittest.TestCase):
     def test_document_outside_a_domain_is_rejected(self):
         for kind, path in self.documents:
             with self.subTest(path.name):
-                moved = self.root / "業務連携" / path.name
+                moved = self.outside(path)
                 path.rename(moved)
                 self.expect(kind, moved, 1, OUTSIDE)
                 moved.rename(path)
@@ -53,8 +59,8 @@ class DomainPlacementTest(unittest.TestCase):
         for kind, path in self.documents:
             with self.subTest(path.name):
                 text = path.read_text(encoding="utf-8")
-                for place in (path, self.root / "業務連携" / path.name):
-                    place.write_text(f"業務領域ID: `LIBRARY-LOAN`\n\n{text}", encoding="utf-8")
+                for place in (path, self.outside(path)):
+                    place.write_text(f"業務領域ID: `ROOM-ENTRY`\n\n{text}", encoding="utf-8")
                     self.expect(kind, place, 1, "業務領域ID を資料の本文に宣言している")
                 path.write_text(text, encoding="utf-8")
 
@@ -81,9 +87,12 @@ class DomainPlacementTest(unittest.TestCase):
             purpose = path.parent / names.pop()
             paired.add(purpose)
             with self.subTest(path.name):
-                other = self.root / "業務領域/PROCUREMENT-RECEIPT" / purpose.name
+                neighbor = path.parents[1] / "別の業務領域"
+                neighbor.mkdir(exist_ok=True)
+                (neighbor / "README.md").write_text("業務領域ID: `ROOM-ENTRY`\n", encoding="utf-8")
+                other = neighbor / purpose.name
                 purpose.rename(other)
-                path.write_text(text.replace(f"]({purpose.name}", f"](../PROCUREMENT-RECEIPT/{purpose.name}"), encoding="utf-8")
+                path.write_text(text.replace(f"]({purpose.name}", f"](../別の業務領域/{purpose.name}"), encoding="utf-8")
                 self.expect("業務知識", path, 1, "業務の目的と業務領域ID が一致しない")
                 other.rename(purpose)
                 path.write_text(text, encoding="utf-8")

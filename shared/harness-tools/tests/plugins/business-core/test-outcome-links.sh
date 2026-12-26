@@ -8,7 +8,7 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 checker="$ROOT/plugins/business-core/internal/knowledge/scripts/outcome_links.py"
 fixtures="$TEST_DIR/fixtures/outcome-links"
-examples="$ROOT/plugins/business-core/internal/worked-examples/examples/業務領域"
+examples="$ROOT/plugins/business-core/internal/worked-examples/examples"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
 fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }
