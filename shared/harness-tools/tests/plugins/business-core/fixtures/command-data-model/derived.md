@@ -21,9 +21,9 @@
 ```mermaid
 erDiagram
     reservation_base_events {
-        uuid event_id PK "イベント"
-        text status "現在の状態"
-        timestamptz occurred_at "起きた時点"
+        uuid event_id PK "NOT NULL。イベント"
+        text status "NOT NULL。現在の状態"
+        timestamptz occurred_at "NOT NULL。起きた時点"
     }
 ```
 

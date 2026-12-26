@@ -24,7 +24,7 @@ NULL の欄には `可` か `不可` を書く。`可` にするのは、業務�
 
 BDD の Before と After では、NULL を `―` と書く。空のセルは空の値（空の文字列や一覧）を表し、NULL とは区別する。
 
-ER 図では、NULL を許す列だけ、属性の説明を `NULL可。` で始める。Mermaid の erDiagram に NULL の記法が無いので、説明の頭で示す。
+ER 図では、属性の説明を、NULL を許す列は `NULL可。`、許さない列は `NOT NULL。` で始める。Mermaid の erDiagram に NULL の記法が無く、キーの欄に置けるのは `PK`・`FK`・`UK` だけなので、説明の頭で示す。
 
 ## 取りうる値が限られる列は値をすべて並べる
 

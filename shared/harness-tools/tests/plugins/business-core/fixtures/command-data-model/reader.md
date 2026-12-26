@@ -13,13 +13,6 @@
 |---|---|---|
 | `reservations` | `reservation_id`、`status` | [予約のコマンドデータモデル](valid.md) |
 
-## 関係
-
-| 関係元 | 関係先 | 多重度 | 意味 |
-|---|---|---|---|
-| `entries` | `entry_base_events` | 1対1以上 | 起きたこと |
-| `reservations` | `entries` | 1対0以上 | 予約した部屋へ入る |
-
 ## 定義
 
 ### `entries`（入室）
@@ -50,21 +43,21 @@ erDiagram
     entries ||--|{ entry_base_events : "起きたこと"
     reservations ||--o{ entries : "予約した部屋へ入る"
     entries {
-        uuid entry_id PK "入室"
-        uuid reservation_id FK "予約"
-        text status "今の状態"
-        bigint current_version "反映済みの最後の version"
+        uuid entry_id PK "NOT NULL。入室"
+        uuid reservation_id FK "NOT NULL。予約"
+        text status "NOT NULL。今の状態"
+        bigint current_version "NOT NULL。反映済みの最後の version"
     }
     entry_base_events {
-        uuid event_id PK "イベント"
-        uuid entry_id FK "対象の入室"
-        text event_type "種類"
-        bigint version "入室の中の順序"
-        timestamptz occurred_at "起きた時点"
+        uuid event_id PK "NOT NULL。イベント"
+        uuid entry_id FK "NOT NULL。対象の入室"
+        text event_type "NOT NULL。種類"
+        bigint version "NOT NULL。入室の中の順序"
+        timestamptz occurred_at "NOT NULL。起きた時点"
     }
     reservations {
-        text reservation_id "reservation_id"
-        text status "status"
+        uuid reservation_id PK "NOT NULL。予約"
+        text status "NOT NULL。今の状態"
     }
 ```
 

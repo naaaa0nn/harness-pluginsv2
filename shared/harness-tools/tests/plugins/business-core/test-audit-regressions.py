@@ -160,9 +160,9 @@ class AuditRegressions(unittest.TestCase):
         self.check("CDM", self.delivery)
 
     def test_detail_needs_its_base_relationship_when_declared(self):
-        relation = "| `reservation_base_events` | `reservation_cancelled_events` | 1対0か1 | 取消の事実 |\n"
-        self.mutate(self.cdm, relation, "")
         self.mutate(self.cdm, '    reservation_base_events ||--o| reservation_cancelled_events : "取消の事実"\n', "")
+        self.mutate(self.cdm, "| `event_id` | uuid | 不可 | PK、FK |", "| `event_id` | uuid | 不可 | PK |")
+        self.mutate(self.cdm, "uuid event_id FK, PK", "uuid event_id PK")
         self.check("CDM", self.cdm, status=1, diagnostic=".base_events")
         self.mutate(self.cdm, "<!-- 保存規約: 基底イベント -->", "")
         self.check("CDM", self.cdm)

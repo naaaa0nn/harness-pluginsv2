@@ -35,9 +35,9 @@
 ```mermaid
 erDiagram
     form_versions {
-        text form_id PK "フォーム番号"
-        integer version PK "version 番号"
-        jsonb definition "設問と分岐を持つ確定した原稿"
+        text form_id PK "NOT NULL。フォーム番号"
+        integer version PK "NOT NULL。version 番号"
+        jsonb definition "NOT NULL。設問と分岐を持つ確定した原稿"
     }
 ```
 

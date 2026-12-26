@@ -14,7 +14,7 @@
 | 列 | 型 | NULL | キー | 意味 |
 |---|---|---|---|---|
 | `request_id` | uuid | 不可 | PK | 要求 |
-| `source_id` | uuid | 不可 | FK | 起因する変更 |
+| `source_id` | uuid | 不可 |  | 起因する変更 |
 | `occurred_at` | timestamptz | 不可 |  | 要求した時点 |
 
 ### `delivery_completed_events`（後続処理の完了）
@@ -26,14 +26,15 @@
 
 ```mermaid
 erDiagram
+    delivery_requested_events ||--o| delivery_completed_events : "要求の完了"
     delivery_requested_events {
-        uuid request_id PK "要求"
-        uuid source_id FK "起因する変更"
-        timestamptz occurred_at "要求した時点"
+        uuid request_id PK "NOT NULL。要求"
+        uuid source_id "NOT NULL。起因する変更"
+        timestamptz occurred_at "NOT NULL。要求した時点"
     }
     delivery_completed_events {
-        uuid request_id FK, PK "完了した要求"
-        timestamptz occurred_at "完了した時点"
+        uuid request_id FK, PK "NOT NULL。完了した要求"
+        timestamptz occurred_at "NOT NULL。完了した時点"
     }
 ```
 

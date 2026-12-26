@@ -17,11 +17,6 @@
 
 ![予約に基底イベントが続き、取消の詳細イベントが基底イベントに続く](valid.assets/model.drawio.svg)
 
-| 関係元 | 関係先 | 多重度 | 意味 |
-|---|---|---|---|
-| `reservations` | `reservation_base_events` | 1対1以上 | 起きたこと |
-| `reservation_base_events` | `reservation_cancelled_events` | 1対0か1 | 取消の事実 |
-
 ## テーブル定義
 
 ### `reservations`（予約）
@@ -93,40 +88,44 @@
 erDiagram
     reservations ||--|{ reservation_base_events : "起きたこと"
     reservation_base_events ||--o| reservation_cancelled_events : "取消の事実"
+    reservation_base_events ||--o| cancel_notice_requested_events : "取消を知らせる要求"
+    cancel_notice_requested_events ||--o{ cancel_notice_claimed_events : "要求の回収"
+    cancel_notice_requested_events ||--o| cancel_notice_succeeded_events : "知らせ終えた要求"
+    cancel_notice_claimed_events ||--o| cancel_notice_succeeded_events : "知らせ終えた回収"
     reservations {
-        uuid reservation_id PK "予約"
-        text room_code "会議室"
-        date use_on "業務が与えた値。利用日"
-        text status "今の状態"
-        bigint current_version "反映済みの最後の version"
+        uuid reservation_id PK "NOT NULL。予約"
+        text room_code "NOT NULL。会議室"
+        date use_on "NOT NULL。業務が与えた値。利用日"
+        text status "NOT NULL。今の状態"
+        bigint current_version "NOT NULL。反映済みの最後の version"
     }
     reservation_base_events {
-        uuid event_id PK "イベント"
-        uuid reservation_id FK "対象予約"
-        text event_type "種類"
-        bigint version "予約の中の順序"
-        timestamptz occurred_at "起きた時点"
+        uuid event_id PK "NOT NULL。イベント"
+        uuid reservation_id FK "NOT NULL。対象予約"
+        text event_type "NOT NULL。種類"
+        bigint version "NOT NULL。予約の中の順序"
+        timestamptz occurred_at "NOT NULL。起きた時点"
     }
     reservation_cancelled_events {
-        uuid event_id FK, PK "基底イベント"
-        text reason "取消の理由"
+        uuid event_id FK, PK "NOT NULL。基底イベント"
+        text reason "NOT NULL。取消の理由"
     }
     cancel_notice_requested_events {
-        uuid request_id PK "要求"
-        uuid source_event_id FK "起因の基底イベント"
-        timestamptz occurred_at "要求した時点"
+        uuid request_id PK "NOT NULL。要求"
+        uuid source_event_id FK "NOT NULL。起因の基底イベント"
+        timestamptz occurred_at "NOT NULL。要求した時点"
     }
     cancel_notice_claimed_events {
-        uuid claim_id PK "回収"
-        uuid request_id FK "要求"
-        bigint version "要求の中の回収の順序"
-        text worker_id "引き受けた担い手"
-        timestamptz occurred_at "回収した時点"
+        uuid claim_id PK "NOT NULL。回収"
+        uuid request_id FK "NOT NULL。要求"
+        bigint version "NOT NULL。要求の中の回収の順序"
+        text worker_id "NOT NULL。引き受けた担い手"
+        timestamptz occurred_at "NOT NULL。回収した時点"
     }
     cancel_notice_succeeded_events {
-        uuid request_id FK, PK "要求"
-        uuid claim_id FK "終えた回収"
-        timestamptz occurred_at "終えた時点"
+        uuid request_id FK, PK "NOT NULL。要求"
+        uuid claim_id FK "NOT NULL。終えた回収"
+        timestamptz occurred_at "NOT NULL。終えた時点"
     }
 ```
 

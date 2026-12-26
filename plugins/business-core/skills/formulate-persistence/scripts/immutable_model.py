@@ -9,7 +9,7 @@
   参照の一覧の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
 正規化: コードブロックの外で見出し行が「性質 | 論理テーブル | 保存表現 | 根拠」の表を分類として、
   見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | NULL | キー | 意味」の表を、
-  直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として、見出し行が「関係元 | 関係先 | 多重度 | 意味」の表を関係として読む。
+  直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として読む。
   参照したテーブルの列は、参照の一覧の読む列とする。backtick は外して比べる。
   言語が mermaid で、前置き（--- で囲んで閉じた front matter、空行、%% の行）の次の行が erDiagram のコードブロックを ER 図として読み、
   実体の名前、属性の型・名前・キー、関係の両端を取り出す。accTitle、accDescr（一行と「{」から「}」まで）、direction、classDef、
@@ -17,13 +17,13 @@
   画像のリンク先は CommonMark の書き方（山括弧で囲んだ先、空白を含まない先、続く題、バックスラッシュのエスケープ）で読み、
   パーセント符号化を戻して資料のディレクトリから解決する。画像の図（.drawio.svg など）の中身は読まない。
   固定の「## BDD」の見出しから次の第1・第2レベルの見出しまでを BDD の節として読む。
-合格述語: 分類の一覧が資料に一つだけあり、参照の一覧と関係の一覧は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
+合格述語: 分類の一覧が資料に一つだけあり、参照の一覧は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
   分類と定義の見出しが同じテーブルの集合で、分類は一度ずつ。分類したテーブルは、定義の見出しの下に列の一覧を一つだけ持つ。列の一覧は定義の見出しの下にだけある。
-  参照したテーブルは定義の見出しを持たない。関係の一覧のテーブルは、分類か、読む列が「未定」でない参照にある。性質・保存表現が許可値で、根拠が空でない。
+  参照したテーブルは定義の見出しを持たない。性質・保存表現が許可値で、根拠が空でない。
   性質は 業務 か 技術。保存表現は 現在状態、有効期間履歴、記録期間履歴、イベント列、派生 のどれか。
   資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、保存表現がイベント列のテーブルの名前が _events で終わることと、次の基底イベント規約を検査する。
-  業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは、対象ごとの確定順の通し番号を表す `version` 列を持ち、関係の一覧で
-  イベント列以外で保存する業務のテーブルと結ばれる。業務の各詳細イベントは、関係の一覧で対応する基底イベントと結ばれる。
+  業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは、対象ごとの確定順の通し番号を表す `version` 列を持ち、ER 図の関係で
+  イベント列以外で保存する業務のテーブルと結ばれる。業務の各詳細イベントは、ER 図の関係で対応する基底イベントと結ばれる。
   参照したテーブルは、持ち主の資料があれば、持ち主がそのテーブルを分類し、読む列が持ち主の列の一覧に含まれる。
   持ち主の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。持ち主の資料の欄が「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」の参照は、
   置かれない持ち主の宣言なので照合せず、未確認にも数えない。テーブル名が「未定」なら読む列も「未定」である。
@@ -33,10 +33,13 @@
   列の一覧の各行は、backtick の列名、RDB の型名（英字で始まる語を空白でつないだもの。末尾の [] は許す。長さや精度の指定は付けない）、
   NULL の欄の 可 か 不可、キー、意味の5列で、主キーに含む列の NULL は 不可 である。意味の欄に「値：」があれば、その後ろは
   「`<値>`（<業務の言葉>）」を「、」で並べた形で、括弧は省いてよい。
-  テーブルや関係の数に関係なく、ER 図がある。載せられるテーブルが「未定」の参照のほかに無い資料だけは、無くてよい。
-  ER 図は列と関係を省略しない。分類したテーブルは全列を、参照したテーブルは読む列を、列の一覧と同じ型とキーで載せる。
-  分類したテーブルの属性の説明は、列の一覧の NULL が 可 の列だけ「NULL可」で始まる。
-  ER 図の実体は分類か参照にあるテーブルで、関係の一覧の各行は ER 図の関係にあり、ER 図の関係は関係の一覧にある（向きは問わない）。
+  テーブルや関係の数に関係なく、ER 図がある。分類したテーブルの無い資料だけは、無くてよい。
+  ER 図は列と関係を省略しない。分類したテーブルは全列を、FK でつながる参照したテーブルは読む列を、列の一覧と同じ型とキーで載せる。
+  FK でつながらない参照したテーブルは載せない。
+  属性の説明は、列の一覧の NULL が 可 の列では「NULL可。」、不可 の列では「NOT NULL。」で始まる。参照したテーブルの読む列は、持ち主の資料の列の一覧と照合し、持ち主の資料が無ければ、どちらかで始まることだけを見る。
+  ER 図の実体は分類か参照にあるテーブルである。関係は ER 図だけが持ち、FK の列と両向きに照合する（関係の向きは問わない）。
+  FK の列は、同じ名前の列が PK か UK のテーブルが図にあれば、その一つと関係で結ばれる。図に無く、図に載せていない参照の読む列に同じ名前があれば違反である。
+  どちらにも無ければ、FK の列を持つテーブルが関係を一つ以上持つ（図に載せない「未定」の参照が相手かもしれない資料では見ない）。関係は、両端のどちらかに、その相手を指しうる FK の列を持つ。
   読む列が「未定」の参照は ER 図に載せない。erDiagram の行を含む mermaid のコードブロックは、前置きを読めなければ違反とし、黙って飛ばさない。
   ER 図の行は、関係、実体の属性、上の調整の行のどれかで、複数行の accDescr は閉じる。
   所与の読み取り元の一覧は無いか一つで、読み取り元ごとに名前、読む事実、「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」を置く。
@@ -56,9 +59,9 @@
 正例: 共通テスト領域の business-core の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
 反例: scripts/test-immutable-model.sh の、旧列名、性質が派生のテーブル、未分類のテーブル、_events で終わらないイベントのテーブル、
   occurred_at の無い技術イベント、occurred_at を持つ詳細イベント、`version` 列の無い基底イベント、
-  リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、未定の参照を載せた関係の一覧、列の一覧の無いテーブル、
+  リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、列の一覧の無いテーブル、
   定義の見出しの外の列の一覧、分類の一覧が無いか二つある資料、持ち主の列の一覧に無い読む列、残りの引数の資料も同じテーブルを分類する組、
-  実在しない図の参照、ER 図の無い資料、列・型・キー・関係を省いた ER 図、表に無い実体や関係を載せた ER 図、NULL の欄の無い列の一覧、
+  実在しない図の参照、ER 図の無い資料、列・型・キー・関係を省いた ER 図、表に無い実体や FK の列の無い関係を載せた ER 図、FK でつながらない参照を載せた ER 図、NULL の欄の無い列の一覧、
   論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、読めない取りうる値の並び、
   NULL を許さない列の「―」、並べた値に無い BDD の値、BDD の節で型の形で読めない見出し、BDD の無い資料、BDD の節が無いか二つある資料、
   front matter の後で列を省いた ER 図、閉じていない front matter、表に無い実体を class で描く ER 図、閉じていない accDescr、
@@ -71,7 +74,7 @@
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
   status と current_version が必要か、持つなら本当に状態と、反映済みの最後の通し番号を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
   型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
-  技術処理にどの出来事が要るか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
+  技術処理にどの出来事が要るか、名前が相手のキーと違う FK がどのテーブルを指すか、関係の多重度が業務知識の決まりに合うか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
 """
 
 from __future__ import annotations
@@ -122,11 +125,11 @@ PENDING = "未定"
 KEYS = re.compile(r"^(?:(?:PK|FK|UK)(?:\s*、\s*(?:PK|FK|UK))*)?$")
 NULLABILITY = {"可", "不可"}
 NULL_VALUE = "―"
-NULL_COMMENT = "NULL可"
+NULL_COMMENT = "NULL可。"
+NOT_NULL_COMMENT = "NOT NULL。"
 PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*(?:\[\])?$")
 ENUM_MARK = "値："
 ENUM_LIST = re.compile(r"^`[^`]+`(?:（[^（）]+）)?(?:、`[^`]+`(?:（[^（）]+）)?)*$")
-RELATION_HEADERS = ["関係元", "関係先", "多重度", "意味"]
 OVERLAP_HEADERS = ["判定に使った事実", "確定するまでに変わったとき", "BDD"]
 # CommonMark の画像のリンク先。山括弧で囲んだ先（空白を含めてよい）か、空白を含まない先に、題を続けてよい。
 IMAGE = re.compile(
@@ -261,21 +264,6 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
     return columns
 
 
-def parse_relations(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> list[tuple[str, str]]:
-    tables = table_rows(prose, RELATION_HEADERS)
-    if len(tables) > 1:
-        problems.append(Problem(f"{label}.relations", f"見出し行が『| {' | '.join(RELATION_HEADERS)} |』の関係の一覧が{len(tables)}個ある", "関係の一覧は資料に一つだけ置く"))
-    relations: list[tuple[str, str]] = []
-    for line_number, cells in (tables[0] if tables else []):
-        left = TABLE_CELL.fullmatch(cells[0]) if len(cells) == len(RELATION_HEADERS) else None
-        right = TABLE_CELL.fullmatch(cells[1]) if left else None
-        if not left or not right or not cells[2]:
-            problems.append(Problem(f"{label}.relations.line[{line_number + 1}]", "関係の行が、backtick の関係元と関係先のテーブル名、多重度、意味の4列になっていない", "関係の一覧の行をこの形で書く"))
-            continue
-        relations.append((left.group(1), right.group(1)))
-    return relations
-
-
 def image_path(destination: str) -> str | None:
     """画像のリンク先から、資料のディレクトリから解決するローカルのパスを返す。外部の URI と資料の中の位置は None。"""
     if destination.startswith("<"):
@@ -371,13 +359,38 @@ def read_er(label: str, fences, problems: list[Problem]):
     return entities, relations, styled
 
 
-def drawable(model: Model) -> set[str]:
-    """ER 図に載せるテーブル。読む列が「未定」の参照は、持ち主の資料ができるまで載せない。"""
-    return set(model.classification) | {n for n, (read, _) in model.references.items() if read != [PENDING]}
+def check_foreign_keys(label: str, model: Model, entities, relations: list[tuple[str, str]], problems: list[Problem]) -> None:
+    """ER 図の関係と FK の列を両向きに照合する。FK の相手は、同じ名前の列が PK か UK のテーブルとして探す。"""
+    linked: dict[str, set[str]] = {}
+    for left, right in relations:
+        linked.setdefault(left, set()).add(right)
+        linked.setdefault(right, set()).add(left)
+    unique = {name: {column for column, _, keys, _ in rows if keys & {"PK", "UK"}} for name, rows in entities.items()}
+    # FK の列ごとの、相手になりうるテーブル。名前から決まらなければ空にする。
+    targets = {
+        name: {column: {other for other in entities if other != name and column in unique[other]} for column, _, keys, _ in rows if "FK" in keys}
+        for name, rows in entities.items()
+    }
+    undecided = any(read == [PENDING] for read, _ in model.references.values())
+    for name in sorted(set(model.classification) & set(entities)):
+        for column, candidates in targets[name].items():
+            where = f"{label}.er.{name}.{column}"
+            absent = sorted(other for other, (read, _) in model.references.items() if other not in entities and column in read)
+            if candidates and not candidates & linked.get(name, set()):
+                problems.append(Problem(where, f"FK の列があるのに、相手との関係が ER 図に無い: {sorted(candidates)}", "FK の相手との関係を、両端の多重度と関係の名前を付けて載せる。相手を指さない列なら、キーから FK を外す"))
+            elif not candidates and absent:
+                problems.append(Problem(where, f"FK の相手になる参照が ER 図に無い: {absent}", "FK でつながる参照したテーブルを、読む列と関係とともに載せる"))
+            elif not candidates and not linked.get(name) and not undecided:
+                problems.append(Problem(where, "FK の列があるのに、テーブルの関係が ER 図に一つも無い", "FK の相手を分類か参照の一覧に載せ、ER 図で結ぶ。相手がこの資料に無いなら、キーから FK を外す"))
+    for left, right in sorted(set(relations)):
+        if not any(not candidates or other in candidates for name, other in ((left, right), (right, left)) for candidates in targets.get(name, {}).values()):
+            problems.append(Problem(f"{label}.er.relation", f"ER 図の関係に対応する FK の列が無い: {sorted((left, right))}", "相手を指す列のキーに FK を書く。FK でつながらないなら、関係を ER 図から外す"))
+    for name in sorted(set(model.references) & set(entities) - set(linked)):
+        problems.append(Problem(f"{label}.er.{name}", "FK でつながらない参照を ER 図に載せている", "ER 図から外す。読む列と持ち主は参照の一覧に残す"))
 
 
 def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
-    """ER 図が、列の一覧、参照の一覧、関係の一覧を省かずに写しているかを見る。"""
+    """ER 図が、列の一覧と参照の一覧を省かずに写し、関係が FK の列と合っているかを見る。"""
     entities, relations, styled = er
     pending = {n for n, (read, _) in model.references.items() if read == [PENDING]}
     named = {n for pair in relations for n in pair} | set(entities) | styled
@@ -386,9 +399,9 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
             problems.append(Problem(f"{label}.er.{name}", f"読む列が「{PENDING}」の参照を ER 図に載せている", "持ち主の資料ができるまで、そのテーブルは図に載せない"))
         elif name not in model.classification and name not in model.references:
             problems.append(Problem(f"{label}.er.{name}", "ER 図の実体が分類の一覧にも参照の一覧にも無い", "ER 図には、分類か参照に載せたテーブルだけを書く"))
-    for name in sorted(drawable(model)):
+    for name in sorted(set(model.classification) | (named & set(model.references)) - pending):
         if name not in entities:
-            problems.append(Problem(f"{label}.er.{name}", "ER 図にテーブルの属性が無い", "分類したテーブルは全列を、参照したテーブルは読む列を、属性として載せる"))
+            problems.append(Problem(f"{label}.er.{name}", "ER 図にテーブルの属性が無い", "分類したテーブルは全列を、FK でつながる参照したテーブルは読む列を、属性として載せる"))
             continue
         drawn = {attribute: (kind, keys, comment) for attribute, kind, keys, comment in entities[name]}
         if name in model.references:
@@ -402,19 +415,18 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
         if extra:
             problems.append(Problem(f"{label}.er.{name}", f"列の一覧か読む列に無い属性がある: {extra}", "ER 図の属性を、列の一覧か参照の一覧の読む列に合わせる"))
         for column, want in expected.items():
-            if want is None or column not in drawn:
+            if column not in drawn:
                 continue
             kind, keys, comment = drawn[column]
+            if not comment.startswith((NULL_COMMENT, NOT_NULL_COMMENT)):
+                problems.append(Problem(f"{label}.er.{name}.{column}", f"ER 図の説明が「{NULL_COMMENT}」でも「{NOT_NULL_COMMENT}」でも始まらない", f"NULL を許す列は「{NULL_COMMENT}」、許さない列は「{NOT_NULL_COMMENT}」で説明を始める"))
+            elif want is not None and comment.startswith(NULL_COMMENT) != want[2]:
+                problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の説明の頭が列の一覧の NULL と違う", f"列の一覧の NULL が「可」の列は「{NULL_COMMENT}」、「不可」の列は「{NOT_NULL_COMMENT}」で説明を始める"))
+            if want is None:
+                continue
             if kind != want[0].replace(" ", "") or keys != want[1]:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の一覧と違う", "属性の型とキー（PK、FK、UK とその組）を列の一覧と同じにする"))
-            if comment.startswith(NULL_COMMENT) != want[2]:
-                problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の説明の頭の「NULL可」が列の一覧の NULL と違う", "列の一覧で NULL が「可」の列だけ、属性の説明を「NULL可。」で始める"))
-    drawn_pairs = {frozenset(pair) for pair in relations}
-    table_pairs = {frozenset(pair) for pair in model.relations}
-    for pair in sorted(table_pairs - drawn_pairs, key=sorted):
-        problems.append(Problem(f"{label}.er.relation", f"関係の一覧の関係が ER 図に無い: {sorted(pair)}", "関係を省略せず、両端の多重度と関係の名前を付けて載せる"))
-    for pair in sorted(drawn_pairs - table_pairs, key=sorted):
-        problems.append(Problem(f"{label}.er.relation", f"ER 図の関係が関係の一覧に無い: {sorted(pair)}", "関係の一覧に一行で書くか、ER 図から外す"))
+    check_foreign_keys(label, model, entities, relations, problems)
 
 
 def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
@@ -424,7 +436,6 @@ def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
     model.classification = parse_classification(label, prose, problems)
     model.references = parse_references(label, prose, problems)
     model.columns = parse_columns(label, prose, problems)
-    model.relations = parse_relations(label, prose, problems)
     model.headings = [m.group(1) for m in (TABLE_HEADING.match(line) for _, line in prose) if m]
     return model
 
@@ -450,13 +461,6 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         problems.append(Problem(f"{label}.columns.{name}", "分類したテーブルに列の一覧が無い", f"定義の見出しの下に、見出し行が『| {' | '.join(COLUMN_HEADERS)} |』の表で全列を書く"))
     for name in sorted(referenced & defined):
         problems.append(Problem(f"{label}.definitions.{name}", "参照したテーブルに ### `名前` の定義の見出しがある", "定義は持ち主の資料にだけ置く"))
-    pending = {n for n, (read, _) in model.references.items() if read == [PENDING]}
-    for name in sorted({n for pair in model.relations for n in pair}):
-        if name in pending:
-            problems.append(Problem(f"{label}.relations.{name}", f"読む列が「{PENDING}」の参照を関係の一覧に載せている", "持ち主の資料ができるまで、そのテーブルは関係の一覧にも図にもBDDの行にも載せない"))
-        elif name not in classified and name not in referenced:
-            problems.append(Problem(f"{label}.relations.{name}", "関係の一覧のテーブルが分類の一覧にも参照の一覧にも無い", "関係の一覧には、分類か参照に載せたテーブルだけを書く"))
-
     related: dict[str, set[str]] = {}
     for left, right in model.relations:
         related.setdefault(left, set()).add(right)
@@ -480,7 +484,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
                 problems.append(Problem(f"{prefix}.version", "基底イベントに、確定順の通し番号を表す `version` 列が無い", "基底イベントに、対象ごとの確定順の通し番号を列 `version` として置く"))
             resources = sorted(r for r in related.get(name, set()) if r in classification and classification[r]["保存表現"] != "イベント列" and classification.get(r, {}).get("性質") == "業務")
             if not resources:
-                problems.append(Problem(f"{prefix}.resource", "基底イベントが関係の行でイベント列以外で保存する業務のテーブルと結ばれていない", "関係の一覧に、関係元をリソース、関係先を <対象>_base_events とする行を置く"))
+                problems.append(Problem(f"{prefix}.resource", "基底イベントが ER 図の関係でイベント列以外で保存する業務のテーブルと結ばれていない", "ER 図に、リソースと <対象>_base_events を結ぶ関係を書く"))
         if not name.endswith("_events"):
             problems.append(Problem(f"{prefix}.name", "イベント列のテーブル名が _events で終わらない", "<対象>_base_events、<対象>_<過去分詞>_events、<処理>_<過去分詞>_eventsのどれかにする"))
             continue
@@ -500,7 +504,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         business_bases = {name for name in business_events if name.endswith("_base_events")}
         for detail in sorted(business_events - business_bases):
             if not related.get(detail, set()) & business_bases:
-                problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "関係の一覧で詳細イベントと対応する業務の基底イベントを結ぶ"))
+                problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "ER 図の関係で、詳細イベントと対応する業務の基底イベントを結ぶ"))
 
 
 BDD_HEADING = heading_pattern(3)
@@ -652,7 +656,7 @@ def find_copies(model: Model) -> list[dict]:
     return warnings
 
 
-def check_references(path: Path, model: Model, models: dict[Path, Model | None], problems: list[Problem], unverified: list[dict]) -> None:
+def check_references(path: Path, model: Model, models: dict[Path, Model | None], entities, problems: list[Problem], unverified: list[dict]) -> None:
     for name, (read, link) in sorted(model.references.items()):
         if not link:
             continue
@@ -676,6 +680,10 @@ def check_references(path: Path, model: Model, models: dict[Path, Model | None],
         missing = [c for c in read if c not in columns_of(owner, name)]
         if missing:
             problems.append(Problem(where, f"読む列が持ち主の列の一覧に無い: {missing}", "持ち主の列の一覧にある列名を使う。列が足りなければ持ち主の資料への変更案として返す"))
+        nullable = {a["name"]: a["nullable"] for a in owner.columns.get(name, [])}
+        for column, _, _, comment in entities.get(name, []):
+            if column in nullable and comment.startswith((NULL_COMMENT, NOT_NULL_COMMENT)) and comment.startswith(NULL_COMMENT) != nullable[column]:
+                problems.append(Problem(f"{path}.er.{name}.{column}", "ER 図の説明の頭が持ち主の列の一覧の NULL と違う", f"持ち主の NULL が「可」の列は「{NULL_COMMENT}」、「不可」の列は「{NOT_NULL_COMMENT}」で説明を始める"))
 
 
 def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[list[Problem], list[dict], list[dict]]:
@@ -693,8 +701,9 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     check_overlaps(label, prose, fences, problems)
     er = read_er(label, fences, problems)
     if er is not None:
+        model.relations = er[1]
         check_er(label, model, er, problems)
-    elif drawable(model) and not any(line.strip() == "erDiagram" for _, language, body in fences if language == "mermaid" for line in body):
+    elif model.classification and not any(line.strip() == "erDiagram" for _, language, body in fences if language == "mermaid" for line in body):
         problems.append(Problem(f"{label}.er", "ER 図が無い", "テーブルや関係の数に関係なく、論理テーブルの節に Mermaid の erDiagram を置く"))
     base_events = any(line.strip() == "<!-- 保存規約: 基底イベント -->" for _, line in prose)
     check_model(label, model, problems, base_events=base_events)
@@ -706,7 +715,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
         models[path] = other
         for name in sorted(set(model.classification) & set(other.classification)):
             problems.append(Problem(f"{label}.classification.{name}", f"同じテーブルをほかの資料も分類している: {path}", "テーブルは、そこへ書く業務の資料一本だけが分類する。分け方の一覧で自分が持ち主なら相手への変更案として返し、そうでなければ参照の一覧に移す"))
-    check_references(subject, model, models, problems, unverified)
+    check_references(subject, model, models, er[0] if er else {}, problems, unverified)
     return problems, unverified, find_copies(model) if base_events else []
 
 

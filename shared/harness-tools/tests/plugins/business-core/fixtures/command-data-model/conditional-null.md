@@ -23,10 +23,10 @@
 ```mermaid
 erDiagram
     settings {
-        uuid setting_id PK "設定"
-        text status "現在状態"
+        uuid setting_id PK "NOT NULL。設定"
+        text status "NOT NULL。現在状態"
         timestamptz completed_at "NULL可。完了日時。完了前は NULL"
-        boolean is_deleted "削除表示"
+        boolean is_deleted "NOT NULL。削除表示"
         text optional_value "NULL可。種類Aの場合に必要、その他はNULL"
     }
 ```

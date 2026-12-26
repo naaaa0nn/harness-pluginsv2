@@ -28,7 +28,7 @@
 ```mermaid
 erDiagram
     reservations {
-        uuid reservation_id PK "予約"
+        uuid reservation_id PK "NOT NULL。予約"
     }
 ```
 
