@@ -67,7 +67,8 @@ module offline_admission {
   action receiveAgain(e: Entry): bool = all {
     arrived.union(used).union(checking).union(notCounted).contains(e), same,
   }
-  // そろった時か、期限に締める。発行した回数までを使い終えたとし、残りを調べる。
+  // 閉場の後に締める。記録がそろったかは見ないので、期限に締める場合も含む。そろうまで待つ決まりは、ここでは調べない。
+  // 発行した回数までを使い終えたとし、残りを調べる。
   action settleDay = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived.size() < issued) arrived.size() else issued)).oneOf()
     all {
