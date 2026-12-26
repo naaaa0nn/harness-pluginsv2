@@ -17,7 +17,31 @@ NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
 
 
 CASE = """\
+# 集合場所を知る
+
 ユースケースID: `MEETING-POINT`
+
+## 目的と達成条件
+
+該当なし。検査の題材なので扱わない。
+
+## 判断に使うこと
+
+該当なし。検査の題材なので扱わない。
+
+## やりとり
+
+該当なし。検査の題材なので扱わない。
+
+## 未達と回復
+
+該当なし。検査の題材なので扱わない。
+
+## 照合・決定待ち
+
+該当なし。検査の題材なので扱わない。
+
+## 場面
 
 ### [BDD-MEETING-POINT-001] 集合場所を確認する
 
@@ -116,7 +140,7 @@ class UseCaseTest(unittest.TestCase):
 
     def test_bdd_format(self):
         accepted = {
-            "本文と場面名の言い換え": "# 当日の案内を読む\n\n" + CASE.replace(
+            "本文と場面名の言い換え": CASE.replace("# 集合場所を知る", "# 当日の案内を読む").replace(
                 "集合場所を確認する", "どこに集まるかが分かる"
             ),
             "改訂で欠番になった番号は振り直さない": CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-009"),

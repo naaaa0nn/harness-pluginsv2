@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務連携の名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""業務連携の固定節、名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I business_collaboration.py check <保存した資料のパス>
@@ -30,9 +30,11 @@ from bdd_format import (
     split_fences,
 )
 from bdd_ids import check_names
+from sections import section_problems
 from sequence_diagram import sequence_problems
 
 
+TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/business-collaboration.md"]
 SCENARIO_HEADING = heading_pattern(2)
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
@@ -93,7 +95,7 @@ def main():
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
     names = own_names(source, "業務連携")
-    issues = sorted([*own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
+    issues = sorted([*section_problems(TEMPLATES, source), *own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

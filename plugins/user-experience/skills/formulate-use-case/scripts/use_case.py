@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ユースケースの名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""ユースケースの固定節、名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I use_case.py check <保存した資料のパス>
@@ -29,8 +29,10 @@ from bdd_format import (
     split_fences,
 )
 from bdd_ids import check_names
+from sections import section_problems
 
 
+TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journey-bdd.md"]
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(3)
 BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
@@ -117,7 +119,7 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    problems = [*own_name_problems(path, text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
+    problems = [*section_problems(TEMPLATES, text), *own_name_problems(path, text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

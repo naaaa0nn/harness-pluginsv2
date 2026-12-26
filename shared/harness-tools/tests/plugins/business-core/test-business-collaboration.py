@@ -17,7 +17,9 @@ EXAMPLES = WORKED / "業務連携"
 EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/skills/formulate-use-case/assets/examples"]
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
-SCENARIO = """業務連携ID: `ROOM-RESERVATION`
+SCENARIO = """# 受付の取り決め
+
+業務連携ID: `ROOM-RESERVATION`
 
 ## [BDD-ROOM-RESERVATION-001] 受付を確かめる
 
@@ -26,6 +28,38 @@ Given: 依頼が届いている
 When: 受付を確かめる
 Then: 依頼の受付が分かる
 ```
+
+## 満たす結果
+
+該当なし。検査の題材なので扱わない。
+
+## またぐ業務領域
+
+該当なし。検査の題材なので扱わない。
+
+## 取り決め
+
+該当なし。検査の題材なので扱わない。
+
+## 狭間で決めること
+
+該当なし。検査の題材なので扱わない。
+
+## またいで満たす不変条件
+
+該当なし。検査の題材なので扱わない。
+
+### 絶対に許さない組み合わせ
+
+該当なし。検査の題材なので扱わない。
+
+### 途中を含めた保存と収束
+
+該当なし。検査の題材なので扱わない。
+
+## 照合・決定待ち
+
+該当なし。検査の題材なので扱わない。
 """
 
 
@@ -110,7 +144,7 @@ class BusinessCollaborationTest(unittest.TestCase):
             path = Path(folder) / "連携.md"
             second = SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-004")
             path.write_text(
-                "# 集荷\n\n## 引き渡しを確かめる\n\n" + SCENARIO + "\n"
+                SCENARIO.replace("# 受付の取り決め", "# 集荷") + "\n## 引き渡しを確かめる\n\n届いた順に確かめる。\n" + "\n"
                 + second.replace("依頼の受付が分かる", "受付済みと確認できる"),
                 encoding="utf-8",
             )

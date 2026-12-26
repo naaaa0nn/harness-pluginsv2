@@ -87,6 +87,6 @@ description: 業務領域に一つ、業務知識のすべての決まりの出�
 
 **各結果の「崩れると」が、具体の当事者・値・日時で書かれていることを確かめる。** どの業務に移しても通る文は、何も外せない。
 
-保存先の絶対パスを [業務の目的の検査](scripts/business_purpose.py) の `check` に渡し、[業務領域ID を宣言したディレクトリ](../../internal/knowledge/references/bdd-format.md#業務領域の資料は業務領域のディレクトリに集める)に置かれていることを検査する。
+保存先の絶対パスを [業務の目的の検査](scripts/business_purpose.py) の `check` に渡し、[業務領域ID を宣言したディレクトリ](../../internal/knowledge/references/bdd-format.md#業務領域の資料は業務領域のディレクトリに集める)に置かれていることと、固定節が抜けていないことを検査する。
 
 資料が[検証を指さない](../../internal/knowledge/SKILL.md#資料から検証を指さない)ことを確かめ、改訂結果は[共通の記録](../../internal/knowledge/SKILL.md#記録の読み方)に従って報告する。

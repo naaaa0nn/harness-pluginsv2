@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義、置き場と業務領域ID を照合する。"""
+"""業務知識の固定節、資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義、置き場と業務領域ID を照合する。"""
 
 from __future__ import annotations
 
@@ -23,8 +23,10 @@ from bdd_format import (
     split_fences,
 )
 from outcome_links import field_links
+from sections import section_problems
 
 
+TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates" / name for name in ("business-knowledge.md", "value-replacement.md")]
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(2)
 INVARIANT_ID = re.compile(r"^#{1,6}\s+状態不変条件([0-9]+)(?=\s|$)")
@@ -175,6 +177,8 @@ def check_document(path, text, problems, unverified, warnings, sources):
     domains = readme_declaration(path)[1]
     if issue := domain_problem(path, text):
         problems.append(Problem(str(path), issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
+    for line, issue in section_problems(TEMPLATES, text):
+        problems.append(Problem(f"{path}.line[{line}]", issue, "ひな形の固定節は名前を変えずにすべて残す"))
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
     check_scenarios(path, prose, fences, domains, problems)

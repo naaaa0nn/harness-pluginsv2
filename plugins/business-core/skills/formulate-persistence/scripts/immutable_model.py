@@ -3,7 +3,7 @@
 
 基準資料: この入口の references/immutable-data-model.md が定める任意の基底イベント規約と
   テーブルの持ち主の決まり。技術処理でどの出来事が要るかは意味評価に残す。
-  記法はこの入口の assets/templates/command-data-model.md の「検査が読む目印」。見出しの文言は、固定の「## BDD」のほかは読まない。
+  記法はこの入口の assets/templates/command-data-model.md の「検査が読む目印」。固定節の見出しは、ひな形と照合する。
 入力: check は、引数に並べた永続化の資料のパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
   check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の一覧の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
@@ -17,7 +17,7 @@
   画像のリンク先は CommonMark の書き方（山括弧で囲んだ先、空白を含まない先、続く題、バックスラッシュのエスケープ）で読み、
   パーセント符号化を戻して資料のディレクトリから解決する。画像の図（.drawio.svg など）の中身は読まない。
   固定の「## BDD」の見出しから次の第1・第2レベルの見出しまでを BDD の節として読む。
-合格述語: 分類の一覧が資料に一つだけあり、参照の一覧は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
+合格述語: ひな形の固定節がすべてあり、当てはまらない節には「該当なし。<理由>」がある。分類の一覧が資料に一つだけあり、参照の一覧は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
   分類と定義の見出しが同じテーブルの集合で、分類は一度ずつ。分類したテーブルは、定義の見出しの下に列の一覧を一つだけ持つ。列の一覧は定義の見出しの下にだけある。
   参照したテーブルは定義の見出しを持たない。性質・保存表現が許可値で、根拠が空でない。
   性質は 業務 か 技術。保存表現は 現在状態、有効期間履歴、記録期間履歴、イベント列、派生 のどれか。
@@ -112,7 +112,10 @@ from bdd_format import (
     split_fences,
     table_rows,
 )
+from sections import section_problems
 from sequence_diagram import BDD_ID, owned_bdds, sequence_problems
+
+TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/command-data-model.md"]
 
 
 REFERENCE_HEADERS = ["参照するテーブル", "読む列", "持ち主の資料"]
@@ -717,6 +720,8 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
         problems.append(Problem(label, issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
+    for line, issue in section_problems(TEMPLATES, texts[subject]):
+        problems.append(Problem(f"{label}.line[{line}]", issue, "ひな形の固定節は名前を変えずにすべて残す"))
     check_bdd_section(label, prose, problems)
     check_bdds(label, prose, fences, model, given, readme_declaration(subject)[1], problems)
     check_overlaps(label, prose, fences, problems)
