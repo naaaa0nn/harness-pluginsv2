@@ -24,7 +24,7 @@
 erDiagram
     settings {
         uuid setting_id PK "NOT NULL。設定"
-        text status "NOT NULL。現在状態。active|completed"
+        text status "NOT NULL。現在状態。active（有効）|completed（完了）"
         timestamptz completed_at "NULL可。完了日時。完了前は NULL"
         boolean is_deleted "NOT NULL。削除表示"
         text optional_value "NULL可。種類Aの場合に必要、その他はNULL"

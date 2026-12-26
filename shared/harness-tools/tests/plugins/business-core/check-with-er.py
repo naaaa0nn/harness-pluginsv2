@@ -27,8 +27,8 @@ def draw(text: str) -> str:
             keys = ", ".join(sorted(checker.key_set(column["keys"])))
             note = column["comment"].split(checker.ENUM_MARK)[0].rstrip("。") or column["name"]
             note = (checker.NULL_COMMENT if column["nullable"] else checker.NOT_NULL_COMMENT) + note
-            if column["values"]:
-                note += "。" + "|".join(column["values"])
+            if column["listing"]:
+                note += "。" + "|".join(column["listing"])
             lines.append(f'        {column["type"].replace(" ", "")} {column["name"]} {keys + " " if keys else ""}"{note}"')
         lines.append("    }")
     for name, (read, _) in model.references.items():
