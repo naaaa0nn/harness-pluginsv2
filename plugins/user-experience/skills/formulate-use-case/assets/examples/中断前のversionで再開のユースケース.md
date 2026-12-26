@@ -1,6 +1,6 @@
 # 回答を始めた version で申込フォームの続きを答える
 
-業務領域ID: `APPLICATION-FORM-DEFINITION`
+ユースケースID: `FORM-RESUMPTION`
 
 ## 目的と達成条件
 
@@ -25,20 +25,20 @@ sequenceDiagram
     Note over H,F: 申込者が中断している間に、version 3が成立する
     H->>F: 回答ANS-7を再開する
     F-->>H: version 2の設問2
-    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-006
+    Note over H,F: BDD-FORM-RESUMPTION-001
     H->>F: 設問2に「はい」と答える
     F-->>H: version 2の設問3
-    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-008
+    Note over H,F: BDD-FORM-RESUMPTION-003
     H->>F: 最後の設問3に答える
     F-->>H: version 2で最後まで回答した
-    Note over H,F: BDD-APPLICATION-FORM-DEFINITION-007
+    Note over H,F: BDD-FORM-RESUMPTION-002
 ```
 
 ## 場面
 
 回答中の version と次の設問を確認できる場面では、フォーム定義が更新されても同じ回答を続けられる。「BDD-APPLICATION-FORM-DEFINITION-004」（業務連携の見本〈回答中に使う version〉）
 
-### [BDD-APPLICATION-FORM-DEFINITION-006] 新しい version が成立しても開始時の version の次の設問から続ける
+### [BDD-FORM-RESUMPTION-001] 新しい version が成立しても開始時の version の次の設問から続ける
 
 ```gherkin
 Given: 6月1日10時に林はF-1の version 2 で回答ANS-7を始めた
@@ -52,7 +52,7 @@ When: 13時に林がANS-7を再開する
 Then: 林は version 2 の設問2から再開する
 ```
 
-### [BDD-APPLICATION-FORM-DEFINITION-007] 開始時の version の最後の設問で回答を終える
+### [BDD-FORM-RESUMPTION-002] 開始時の version の最後の設問で回答を終える
 
 ```gherkin
 Given: 6月1日13時に林がF-1の version 2 で回答ANS-7を続けている
@@ -63,7 +63,7 @@ When: 林が設問3に回答する
 Then: 林は version 2 で最後まで回答したと確認できる
 ```
 
-### [BDD-APPLICATION-FORM-DEFINITION-008] 開始時の version の行き先に沿って次の設問に進む
+### [BDD-FORM-RESUMPTION-003] 開始時の version の行き先に沿って次の設問に進む
 
 ```gherkin
 Given: 6月1日13時に林がF-1の version 2 で回答ANS-7を設問2から再開している

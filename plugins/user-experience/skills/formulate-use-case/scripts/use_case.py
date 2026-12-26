@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
-"""ユースケースの BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。"""
+"""ユースケースの名前、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+
+使い方:
+  python3 -I use_case.py check <保存した資料のパス>
+  python3 -I use_case.py check-names <資料のディレクトリ>...
+check-names は、ユースケースの名前を、ほかのユースケースか業務領域も使っていないかを判定する。
+業務領域の資料とユースケースの資料のディレクトリをすべて渡す。
+違反があれば終了コード 1、資料かディレクトリを読めなければ 2。
+"""
 
 import argparse
 import re
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
 from bdd_format import (
     bdd_key,
-    declared_domains,
     document_bdd_counts,
+    domain_lines,
     heading_pattern,
     local_reference,
     number_problem,
     scenario_step_problem,
     scenarios,
     split_fences,
+    use_case_lines,
 )
+from bdd_ids import definitions, name_overlaps
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -28,7 +39,16 @@ MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
 
-def scenario_problems(prose, fences, domains):
+def name_problems(text):
+    """ユースケースは業務領域に属さないので、自分の名前だけを宣言する。"""
+    names = use_case_lines(text)
+    if len(names) != 1:
+        yield 1, "ユースケースID の宣言が一つ必要（表題の下に「ユースケースID: `<語>`」の行を置く）"
+    if domain_lines(text):
+        yield 1, "ユースケースに業務領域ID を宣言している（自分の名前を ユースケースID で宣言する）"
+
+
+def scenario_problems(prose, fences, names):
     numbers = {}
     owned_blocks = set()
     for number, heading, _, blocks in scenarios(prose, fences):
@@ -36,15 +56,15 @@ def scenario_problems(prose, fences, domains):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "場面の見出しを ### [BDD-<業務領域>-<番号>] <場面名> と書く"
-        elif issue := number_problem(match[1], numbers, line, domains=domains):
+            yield line, "場面の見出しを ### [BDD-<ユースケース>-<番号>] <場面名> と書く"
+        elif len(names) == 1 and (issue := number_problem(match[1], numbers, line, domains=names, owner="ユースケース")):
             yield line, issue
         if issue := scenario_step_problem(blocks):
             yield line, issue
 
     for number, language, body in fences:
         if language == "gherkin" and id(body) not in owned_blocks:
-            yield number + 1, "Gherkin ブロックに対応する BDD-<業務領域>-<番号> の ID が無い"
+            yield number + 1, "Gherkin ブロックに対応する BDD-<ユースケース>-<番号> の ID が無い"
 
 
 def reference_problems(path, prose):
@@ -90,11 +110,31 @@ def sequence_problems(prose, fences):
             yield number + 1, "シーケンス図に、結果が分かる場面の BDD の ID が無い"
 
 
+def check_names(parser, roots):
+    for root in roots:
+        if not root.is_dir():
+            parser.exit(2, f"ディレクトリが無い: {root}\n")
+    try:
+        _, declared, cases, _ = definitions(roots)
+    except (OSError, UnicodeError) as error:
+        parser.exit(2, f"読めない: {error}\n")
+    if not cases:
+        parser.exit(2, f"ユースケースID を宣言した資料が無い: {' '.join(map(str, roots))}\n")
+    overlaps = [(word, places) for word, places in name_overlaps(declared, cases) if word in cases]
+    for word, places in overlaps:
+        print(f"ユースケースの名前 {word} が重なっている: {' '.join(map(str, places))}", file=sys.stderr)
+    return 1 if overlaps else 0
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["check"])
-    parser.add_argument("document", type=Path)
-    path = parser.parse_args().document.resolve()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check").add_argument("document", type=Path)
+    commands.add_parser("check-names").add_argument("directories", type=Path, nargs="+")
+    args = parser.parse_args()
+    if args.command == "check-names":
+        return check_names(parser, args.directories)
+    path = args.document.resolve()
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as error:
@@ -102,8 +142,7 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    domains = declared_domains(path, text)
-    problems = [*scenario_problems(prose, fences, domains), *reference_problems(path, prose), *sequence_problems(prose, fences)]
+    problems = [*name_problems(text), *scenario_problems(prose, fences, use_case_lines(text)), *reference_problems(path, prose), *sequence_problems(prose, fences)]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

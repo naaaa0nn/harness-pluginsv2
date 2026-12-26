@@ -23,6 +23,7 @@ BDD_ID = re.compile(rf"BDD-({DOMAIN})-([0-9]{{3,}})")
 # 資料の種類を表す略号は ID に入れないので、業務領域の語としても受けない。
 KIND_CODES = {"BK", "BC", "UJ", "CDM"}
 DOMAIN_LINE = re.compile(rf"^業務領域ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
+USE_CASE_LINE = re.compile(rf"^ユースケースID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
 STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 SEPARATOR = re.compile(r":?-+:?")
@@ -54,11 +55,16 @@ def bdd_key(identifier):
     return None
 
 
-def domain_lines(text):
-    """コードブロックとコメントの外にある業務領域ID の宣言。"""
+def domain_lines(text, pattern=DOMAIN_LINE):
+    """コードブロックとコメントの外にある業務領域ID の宣言。pattern を渡すと、その宣言。"""
     text = re.sub(r"<!--.*?(?:-->|\Z)", "", text, flags=re.DOTALL)
     prose, _ = split_fences(text.splitlines())
-    return set(DOMAIN_LINE.findall("\n".join(line for _, line in prose)))
+    return set(pattern.findall("\n".join(line for _, line in prose)))
+
+
+def use_case_lines(text):
+    """コードブロックとコメントの外にあるユースケースID の宣言。"""
+    return domain_lines(text, USE_CASE_LINE)
 
 
 def readme_declaration(path):
@@ -81,20 +87,20 @@ def declared_domains(path, text):
     return domain_lines(text) | readme_declaration(path)[1]
 
 
-def number_problem(identifier, numbers, line, subject="BDD", *, domains):
+def number_problem(identifier, numbers, line, subject="BDD", *, domains, owner="業務領域"):
     prefix = subject + (" " if subject == "BDD" else "")
     key = bdd_key(identifier)
     if key is None:
         if re.fullmatch(rf"BDD-{DOMAIN}-0{{3,}}", identifier):
             return f"{prefix}の番号が 0 である"
-        return f"{prefix}の見出しが BDD-<業務領域>-<3桁以上の番号> の ID を持っていない"
+        return f"{prefix}の見出しが BDD-<{owner}>-<3桁以上の番号> の ID を持っていない"
     if not domains:
         return f"{prefix}の業務領域ID の宣言が無い（資料の業務領域のディレクトリの README.md に「業務領域ID: `<語>`」の行を置く）"
     if len(domains) > 1:
         return f"業務領域ID の宣言が食い違っている: {'、'.join(sorted(domains))}"
     domain = next(iter(domains))
     if key[0] != domain:
-        return f"{identifier} の業務領域が宣言の {domain} と一致しない"
+        return f"{identifier} の{owner}が宣言の {domain} と一致しない"
     if key in numbers:
         return f"{prefix}の番号が {numbers[key]} 行目と重複している（{identifier} が資料の中で重複している）"
     numbers[key] = line

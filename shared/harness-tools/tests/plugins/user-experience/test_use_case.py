@@ -1,5 +1,6 @@
 """ユースケースの検査入口と同梱見本を確かめる。"""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -11,12 +12,14 @@ PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = PACKAGE / "skills/formulate-use-case/assets/examples"
 CHECKER = SKILL / "scripts/use_case.py"
+EXAMPLE_DIRS = sorted(PACKAGE.parent.glob("*/skills/formulate-*/assets/examples"))
+NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
 
 
 CASE = """\
-業務領域ID: `ROOM-RESERVATION`
+ユースケースID: `MEETING-POINT`
 
-### [BDD-ROOM-RESERVATION-001] 集合場所を確認する
+### [BDD-MEETING-POINT-001] 集合場所を確認する
 
 ```gherkin
 Given: 木村は参加する回を選んだ
@@ -34,31 +37,90 @@ def check(path):
     )
 
 
+def check_names(*directories):
+    return subprocess.run(
+        [sys.executable, "-I", str(CHECKER), "check-names", *map(str, directories)],
+        capture_output=True,
+        text=True,
+    )
+
+
 class UseCaseTest(unittest.TestCase):
     def test_all_bundled_examples(self):
-        examples = sorted(EXAMPLES.rglob("*.md"))
+        examples = sorted(EXAMPLES.glob("*のユースケース.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):
                 result = check(example)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_example_using_domain_sequence_is_rejected(self):
+        """見本ごとに、名前か番号を業務領域から借りると落ちる。"""
+        with tempfile.TemporaryDirectory() as directory:
+            for example in sorted(EXAMPLES.glob("*のユースケース.md")):
+                text = example.read_text(encoding="utf-8")
+                name = NAME.search(text)[1]
+                borrowed = {
+                    "ID": text.replace(f"[BDD-{name}-001]", "[BDD-LIBRARY-LOAN-012]"),
+                    "宣言": text.replace(f"ユースケースID: `{name}`", "業務領域ID: `LIBRARY-LOAN`"),
+                }
+                for kind, body in borrowed.items():
+                    with self.subTest(example=example.name, kind=kind):
+                        self.assertNotEqual(body, text)
+                        path = Path(directory) / example.name
+                        path.write_text(body, encoding="utf-8")
+                        result = check(path)
+                        self.assertEqual(result.returncode, 1)
+                        self.assertIn("宣言", result.stderr)
+
+    def test_bundled_names_are_unique(self):
+        result = check_names(*EXAMPLE_DIRS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            cases, domain = root / "cases", root / "domains/room"
+            cases.mkdir()
+            domain.mkdir(parents=True)
+            (cases / "a.md").write_text(CASE, encoding="utf-8")
+            (domain / "README.md").write_text("業務領域ID: `ROOM-RESERVATION`\n", encoding="utf-8")
+            (domain / "knowledge.md").write_text("# 予約\n", encoding="utf-8")
+            self.assertEqual(check_names(cases, root / "domains").returncode, 0)
+
+            (cases / "b.md").write_text(CASE.replace("-001", "-002"), encoding="utf-8")
+            result = check_names(cases)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("MEETING-POINT が重なっている", result.stderr)
+
+            (cases / "b.md").write_text(CASE.replace("MEETING-POINT", "ROOM-RESERVATION"), encoding="utf-8")
+            self.assertEqual(check_names(cases).returncode, 0)
+            result = check_names(cases, root / "domains")
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("ROOM-RESERVATION が重なっている", result.stderr)
+
+            self.assertEqual(check_names(root / "domains").returncode, 2)
+            self.assertEqual(check_names(root / "missing").returncode, 2)
+
     def test_bdd_format(self):
         accepted = {
             "本文と場面名の言い換え": "# 当日の案内を読む\n\n" + CASE.replace(
                 "集合場所を確認する", "どこに集まるかが分かる"
             ),
-            "改訂で欠番になった番号は振り直さない": CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-009"),
+            "改訂で欠番になった番号は振り直さない": CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-009"),
         }
         rejected = {
-            "桁の違う重複": (CASE + "\n" + CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-0001"), "重複"),
-            "3桁未満": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-01"), "3桁"),
-            "番号0": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-000"), "番号が 0"),
-            "業務領域の無い旧い形": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-UJ-001"), "持っていない"),
-            "宣言と違う業務領域": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-SHOP-001"), "一致しない"),
-            "宣言が無い": (CASE.replace("業務領域ID: `ROOM-RESERVATION`", ""), "宣言が無い"),
-            "種別の入った形": (CASE.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-UJ-001"), "持っていない"),
-            "見出しのない Gherkin": (CASE.replace("### [BDD-ROOM-RESERVATION-001] 集合場所を確認する", ""), "対応する"),
+            "桁の違う重複": (CASE + "\n" + CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-0001"), "重複"),
+            "3桁未満": (CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-01"), "3桁"),
+            "番号0": (CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-000"), "番号が 0"),
+            "資料の種類の略号だけの形": (CASE.replace("BDD-MEETING-POINT-001", "BDD-UJ-001"), "持っていない"),
+            "業務領域の連番を使う": (CASE.replace("BDD-MEETING-POINT-001", "BDD-ROOM-RESERVATION-005"), "一致しない"),
+            "宣言が無い": (CASE.replace("ユースケースID: `MEETING-POINT`", ""), "ユースケースID の宣言が一つ必要"),
+            "業務領域ID だけを名乗る": (CASE.replace("ユースケースID", "業務領域ID"), "ユースケースID の宣言が一つ必要"),
+            "業務領域ID も名乗る": ("業務領域ID: `ROOM-RESERVATION`\n" + CASE, "業務領域ID を宣言している"),
+            "名前が二つ": ("ユースケースID: `OTHER`\n" + CASE, "ユースケースID の宣言が一つ必要"),
+            "種別の入った形": (CASE.replace("BDD-MEETING-POINT-001", "BDD-MEETING-POINT-UJ-001"), "持っていない"),
+            "見出しのない Gherkin": (CASE.replace("### [BDD-MEETING-POINT-001] 集合場所を確認する", ""), "対応する"),
             "空の When": (CASE.replace("When: 木村はその回の案内を確認する", "When:"), "内容を伴う一行"),
             "When と Then の逆転": (
                 CASE.replace("When: 木村はその回の案内を確認する", "Then: 木村は案内を読む")
@@ -89,14 +151,14 @@ sequenceDiagram
     K->>S: 選んだ回の案内を確認する
     S--xK: 集合場所
     S-->>K: 集合場所
-    Note over K,S: BDD-ROOM-RESERVATION-001
+    Note over K,S: BDD-MEETING-POINT-001
 ```
 """
         cases = {
             "場面とそろう": (figure, None),
             "宣言の無い相手": (figure.replace("S--xK", "T--xK"), "宣言されていない"),
-            "この資料に無い場面": (figure.replace("RESERVATION-001", "RESERVATION-002"), "場面に無い"),
-            "場面を指さない": (figure.replace("BDD-ROOM-RESERVATION-001", "完了"), "ID が無い"),
+            "この資料に無い場面": (figure.replace("POINT-001", "POINT-002"), "場面に無い"),
+            "場面を指さない": (figure.replace("BDD-MEETING-POINT-001", "完了"), "ID が無い"),
             "やりとりしない人": (figure.replace("    K->>S", "    actor X as 係員\n    K->>S"), "やりとりしていない"),
         }
         with tempfile.TemporaryDirectory() as directory:

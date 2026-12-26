@@ -49,6 +49,15 @@ class BddIdsTest(unittest.TestCase):
         for line in ("## SHOP\n", "- BDD-SHOP-007 ", "- BDD-SHOP-005 ", "- BDD-BK-001 ", "- BDD-SHOP-SUB-001 "):
             self.assertIn(line, result.stdout)
 
+    def test_use_case_name_overlaps_are_listed(self):
+        self.write("docs/shop/README.md", "業務領域ID: `SHOP`\n")
+        self.write("docs/shop/rules.md", "## [BDD-SHOP-001] 一\n")
+        self.write("docs/cases/a.md", "ユースケースID: `BUY`\n### [BDD-BUY-001] 一\n")
+        self.assertIn("宣言の重なり 0", run(self.root / "docs").stdout)
+        self.write("docs/cases/b.md", "ユースケースID: `BUY`\n### [BDD-BUY-002] 二\n")
+        self.write("docs/cases/c.md", "ユースケースID: `SHOP`\n### [BDD-SHOP-002] 三\n")
+        self.assertIn("重複 0 / 宣言の重なり 2", run(self.root / "docs").stdout)
+
     def test_without_tests_reports_only_documents(self):
         self.write("docs/a.md", "業務領域ID: `SHOP`\n## [BDD-SHOP-001] 一\n")
         result = run(self.root / "docs", self.root / "docs")

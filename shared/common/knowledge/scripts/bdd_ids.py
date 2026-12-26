@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""資料の集まりの BDD の ID を業務領域ごとにまとめ、重複と、指定したテストとの食い違いを一覧にする。
+"""資料の集まりの BDD の ID を語（業務領域かユースケースの名前）ごとにまとめ、重複と、指定したテストとの食い違いを一覧にする。
 
 使い方: python3 -I bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...
 定義は資料のディレクトリの下（下の階層を含む）の *.md の BDD の見出しを読む。ID は渡したすべてのディレクトリを通して一意とする。
@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bdd_format import bdd_key, domain_lines, readme_declaration, split_fences
+from bdd_format import bdd_key, domain_lines, readme_declaration, split_fences, use_case_lines
 
 HEADING = re.compile(r"^#{1,6}\s+\[(BDD-[^\]]*)\]")
 MENTION = re.compile(r"(?<![A-Za-z0-9-])BDD-(?:[A-Z]+-)*[0-9]{3,}(?![0-9])")
@@ -34,8 +34,8 @@ def files(roots, pattern):
 
 
 def definitions(roots):
-    """(ID ごとの定義, 業務領域の語ごとの宣言の場所, 形が違う見出し) を返す。"""
-    found, declared, malformed = {}, {}, []
+    """(ID ごとの定義, 語ごとの宣言の場所, ユースケースの名前ごとの宣言の場所, 形が違う見出し) を返す。"""
+    found, declared, cases, malformed = {}, {}, {}, []
     for path in files(roots, "*.md"):
         text = path.read_text(encoding="utf-8")
         readme, words = readme_declaration(path)
@@ -44,6 +44,9 @@ def definitions(roots):
         if path.name != "README.md":
             for word in domain_lines(text):
                 declared.setdefault(word, set()).add(path.resolve())
+        for word in use_case_lines(text):
+            declared.setdefault(word, set()).add(path.resolve())
+            cases.setdefault(word, set()).add(path.resolve())
         text = re.sub(r"<!--.*?(?:-->|\Z)", lambda m: "\n" * m[0].count("\n"), text, flags=re.DOTALL)
         for number, line in split_fences(text.splitlines())[0]:
             if match := HEADING.match(line):
@@ -52,7 +55,18 @@ def definitions(roots):
                     found.setdefault(key, []).append((match[1], place))
                 else:
                     malformed.append(f"{match[1]} {place}")
-    return found, declared, malformed
+    return found, declared, cases, malformed
+
+
+def name_overlaps(declared, cases):
+    """二つ以上の業務領域かユースケースが使う語を、宣言の場所と返す。
+
+    業務領域の資料の本文に書いた宣言は単独の資料のためのものなので、業務領域どうしは README.md だけを見る。
+    """
+    for word, places in sorted(declared.items()):
+        shown = sorted(places if word in cases else (place for place in places if place.name == "README.md"))
+        if len(shown) > 1:
+            yield word, shown
 
 
 def mentions(roots):
@@ -79,7 +93,7 @@ def main():
         if not root.is_dir():
             parser.exit(2, f"ディレクトリが無い: {root}\n")
     try:
-        found, declared, malformed = definitions(args.documents)
+        found, declared, cases, malformed = definitions(args.documents)
         claims = list(mentions(args.tests))
     except (OSError, UnicodeError) as error:
         parser.exit(2, f"読めない: {error}\n")
@@ -87,12 +101,7 @@ def main():
         parser.exit(2, f"BDD の見出しを持つ資料が無い: {' '.join(map(str, args.documents))}\n")
 
     claimed = {bdd_key(identifier) for identifier, _ in claims}
-    # 資料の本文に書いた宣言は単独の資料のためのものなので、重なりは README.md どうしだけを見る。
-    overlaps = [
-        f"{word} {' '.join(map(str, readmes))}"
-        for word, places in sorted(declared.items())
-        if len(readmes := sorted(place for place in places if place.name == "README.md")) > 1
-    ]
+    overlaps = [f"{word} {' '.join(map(str, places))}" for word, places in name_overlaps(declared, cases)]
     lines, duplicated_count, uncovered_count = [], 0, 0
     for domain in sorted({domain for domain, _ in found} | set(declared)):
         ids = sorted((int(number), places) for (word, number), places in found.items() if word == domain)
