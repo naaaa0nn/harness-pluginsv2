@@ -1,22 +1,25 @@
-// 受け取った額の行き先が、いつも一つに決まるか（直す前）。
-// 確かめる決まり：締めの業務知識「額を請求に立てる」、締めた後の差額の業務知識「差額」。
-// 「直した後」との違いは、差額を立てる条件に「締めた請求にその額の行がある」が付くことだけである。
+// 受け取った額が、まだ締まっていない月の請求に必ず立つか（直す前）。
+// 確かめる決まり：締めの業務知識「額を請求に立てる」、締めた後の差額の業務知識「差額を立てる月」。
+// 「直した後」との違いは、締まったかどうかを、月分ではなく「その荷主の請求が締まっているか」で決めることだけである。
 //
 //   alloy exec -f -t none 額の行き先_直す前.als
-//     → oneDestination に反例が出る。月の請求は締まっているのに、その請求に行が無い額は、どこにも立たない。
+//     → neverIntoClosedMonth に反例が出る。その月に行の無い荷主の額が、締めた後の月に新しい請求を作る。もう締める人がいない。
 
-enum Status { NotYet, Open, Closed }
-sig Arrival { month: one Status, postedInClosed: lone Yes, nextOpen: lone Yes }
+open util/ordering[Month]
+sig Month {}
+one sig Books { closed: set Month }
+fact closedInOrder { all m: Books.closed | m.prevs in Books.closed }
+
 one sig Yes {}
-fact { all a: Arrival | some a.postedInClosed implies a.month = Closed }
+sig Arrival { own: one Month, received: one Month, hasInvoice: lone Yes }
+fact { all a: Arrival | a.own in a.received + a.received.prevs and some a.received.next - Books.closed }
 
-pred toItsMonth[a: Arrival] { a.month != Closed }
-pred toNextInvoice[a: Arrival] { a.month = Closed and some a.postedInClosed and some a.nextOpen }
-pred toWaiting[a: Arrival] { a.month = Closed and some a.postedInClosed and no a.nextOpen }
-
-fun destinations[a: Arrival]: Int {
-  plus[(toItsMonth[a] implies 1 else 0), plus[(toNextInvoice[a] implies 1 else 0), (toWaiting[a] implies 1 else 0)]]
+fun candidates[a: Arrival]: set Month { ((a.received + a.received.prevs) & a.own.nexts) - Books.closed }
+fun laterMonth[a: Arrival]: set Month { some candidates[a] implies candidates[a] else a.received.next }
+fun months[a: Arrival]: set Month {
+  (a.own in Books.closed and some a.hasInvoice) implies laterMonth[a] else a.own
 }
-// 満たす結果2：確定した額は、必ずどれか一つの行き先を持つ。
-assert oneDestination { all a: Arrival | destinations[a] = 1 }
-check oneDestination for 3 but 4 Int expect 1
+
+// 満たす結果1・2：立てる先は、まだ締まっていない月である。
+assert neverIntoClosedMonth { all a: Arrival | some months[a] and no months[a] & Books.closed }
+check neverIntoClosedMonth for 5 expect 1
