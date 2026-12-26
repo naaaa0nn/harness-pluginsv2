@@ -3,17 +3,18 @@
 //
 // 捨てたもの：来場者の名、入れ方、代金。権利は一つで、発行した回数は1回か2回、入場の記録は3件である。
 // 端末が記した時刻は、本当の順と合わないことがあるので、3件の並びを6通りすべて初めに選ぶ。
-// 本当に起きたこと（again＝同じ人が退場して戻った、other＝別の人を入れた）も初めに選ぶ。判定する人は、届いた記録からしか知れない。
+// 本当に起きたこと（same＝同じ人がもう一度入った、other＝別の人を入れた）も初めに選ぶ。判定する人は、届いた記録からしか知れない。
 // 顔の写しが見分けられることもあれば、見分けられないこともある。
 //
 //   安全性 usedWithinIssued   使い終えた回数が、発行した回数を超えない
 //          sameWhateverOrder  締めた時に使い終えたとした記録は、届いた順を使わずに求めた答えと同じである
-//          neverAccuseReturned 退場して戻った人が、不正と決められない
+//          neverAccuseSame    もう一度入っただけの人が、不正と決められない
+//          neverDoubtWithin   発行した回数に収まる入場を、調べない
 //   保存   nothingLost        締めた記録はどれも残り、数え方のどれか一つに入っている
-//          evidenceKept       異議を受ける間は、顔の写しと退場の記録が残っている
+//          evidenceKept       異議を受ける間は、顔の写しが残っている
 //   収束   settles            どの記録も、使い終えたか、数えないと決めたになる
 //
-//   quint verify "記録と数え方.qnt" --backend=tlc --invariants usedWithinIssued sameWhateverOrder neverAccuseReturned nothingLost evidenceKept → 違反なし
+//   quint verify "記録と数え方.qnt" --backend=tlc --invariants usedWithinIssued sameWhateverOrder neverAccuseSame neverDoubtWithin nothingLost evidenceKept → 違反なし
 //   quint verify "記録と数え方.qnt" --backend=tlc --temporal settles → 違反なし
 //   quint test "記録と数え方.qnt"                                    → 前件に届く例
 module settlement {
@@ -29,8 +30,7 @@ module settlement {
   var facesClear: bool
   // 残した記録
   var records: Set[int]
-  var exitArrived: bool
-  var erased: bool             // 顔の写しと退場の記録を消した
+  var erased: bool             // 顔の写しを消した
   // 数え方
   var closed: str              // "no"、"complete"、"deadline"
   var used: Set[int]
@@ -42,23 +42,23 @@ module settlement {
   action init = {
     nondet n = Set(1, 2).oneOf()
     nondet c = CLOCKS.oneOf()
-    nondet t = Set("again", "other").oneOf()
+    nondet t = Set("same", "other").oneOf()
     nondet f = Set(true, false).oneOf()
     initWith(n, c, t, f)
   }
   action initWith(n: int, c: int -> int, t: str, f: bool): bool = all {
-    issued' = n, clock' = c, truth' = t, facesClear' = f, records' = Set(), exitArrived' = false, erased' = false,
+    issued' = n, clock' = c, truth' = t, facesClear' = f, records' = Set(), erased' = false,
     closed' = "no", used' = Set(), checking' = Set(), notCounted' = Set(), fraud' = Set(), appealsOpen' = true,
   }
   action keepWorld = all { issued' = issued, clock' = clock, truth' = truth, facesClear' = facesClear }
   action keepCount = all { closed' = closed, used' = used, checking' = checking, notCounted' = notCounted, fraud' = fraud, appealsOpen' = appealsOpen }
-  action keepRecords = all { records' = records, exitArrived' = exitArrived, erased' = erased }
+  action keepRecords = all { records' = records, erased' = erased }
 
   // 届いた記録は、番号が同じなら一件である。締めるまで、数え方を決めない。
   // 期限に締めた後に見つかった記録は、残りがあれば使い終え、無ければ数えない。
   action receive(e: int): bool = all {
     closed != "complete", appealsOpen, keepWorld,
-    records' = records.union(Set(e)), exitArrived' = exitArrived, erased' = erased,
+    records' = records.union(Set(e)), erased' = erased,
     if (closed == "no" or records.contains(e)) keepCount
     else all {
       used' = if (used.size() < issued) used.union(Set(e)) else used,
@@ -66,21 +66,17 @@ module settlement {
       closed' = closed, checking' = checking, fraud' = fraud, appealsOpen' = appealsOpen,
     },
   }
-  action receiveExit = all {
-    truth == "again", closed != "complete", exitArrived' = true, records' = records, erased' = erased, keepWorld, keepCount,
-  }
-  val allArrived = records == ENTRIES and (truth == "again" implies exitArrived)
   action closeWith(how: str): bool = all {
     closed == "no", closed' = how,
     used' = earliest(records, clock, issued), checking' = records.exclude(earliest(records, clock, issued)),
     notCounted' = notCounted, fraud' = fraud, appealsOpen' = appealsOpen, keepWorld, keepRecords,
   }
-  action closeDay = all { allArrived, closeWith("complete") }
+  action closeDay = all { records == ENTRIES, closeWith("complete") }
   action closeAtDeadline = closeWith("deadline")
 
-  // 不正と決めるのは、記録がそろい、退場が無く、別の人だと写しで示せるときだけである。
+  // 不正と決めるのは、記録がそろい、別の人だと写しで示せるときだけである。
   action decideFraud(e: int): bool = all {
-    closed == "complete", checking.contains(e), not(exitArrived), facesClear and truth == "other",
+    closed == "complete", checking.contains(e), facesClear and truth == "other",
     checking' = checking.exclude(Set(e)), notCounted' = notCounted.union(Set(e)), fraud' = fraud.union(Set(e)),
     closed' = closed, used' = used, appealsOpen' = appealsOpen, keepWorld, keepRecords,
   }
@@ -97,21 +93,22 @@ module settlement {
     closed != "no", checking == Set(), appealsOpen, appealsOpen' = false,
     closed' = closed, used' = used, checking' = checking, notCounted' = notCounted, fraud' = fraud, keepWorld, keepRecords,
   }
-  // 顔の写しと退場の記録を消すのは、異議を受け終えた後だけである。入場の記録は消さない。
-  action erase = all { not(appealsOpen), not(erased), erased' = true, records' = records, exitArrived' = exitArrived, keepWorld, keepCount }
+  // 顔の写しを消すのは、異議を受け終えた後だけである。入場の記録は消さない。
+  action erase = all { not(appealsOpen), not(erased), erased' = true, records' = records, keepWorld, keepCount }
   action stutter = all { keepWorld, keepRecords, keepCount }
 
   action closeAny = any { closeDay, closeAtDeadline }
   action putAwayAny = all { checking != Set(), nondet e = checking.oneOf() putAway(e) }
   action step = {
     nondet e = ENTRIES.oneOf()
-    any { receive(e), receiveExit, closeAny, decideFraud(e), putAwayAny, appeal(e), endAppeals, erase, stutter }
+    any { receive(e), closeAny, decideFraud(e), putAwayAny, appeal(e), endAppeals, erase, stutter }
   }
 
   val usedWithinIssued = used.size() <= issued
   // 右の答えは、届いた順をどこにも使わない。
   val sameWhateverOrder = closed == "complete" implies used == earliest(ENTRIES, clock, issued)
-  val neverAccuseReturned = truth == "again" implies fraud == Set()
+  val neverAccuseSame = truth == "same" implies fraud == Set()
+  val neverDoubtWithin = checking != Set() implies used.size() == issued
   val nothingLost = and {
     used.intersect(checking) == Set(), used.intersect(notCounted) == Set(), checking.intersect(notCounted) == Set(),
     closed == "complete" implies used.union(checking).union(notCounted) == ENTRIES,
@@ -130,10 +127,10 @@ module settlement {
   run orderDoesNotMatterTest =
     initWith(1, Map(1 -> 3, 2 -> 2, 3 -> 1), "other", true).then(receive(2)).then(receive(3)).then(receive(1)).then(closeDay)
       .expect(used == Set(3) and checking == Set(1, 2) and records == ENTRIES)
-  // 退場の記録が届くまで締められず、届けば、不正とは決められない。
-  run waitsForExitTest =
-    initWith(2, INORDER, "again", true).then(receive(1)).then(receive(2)).then(receive(3)).expect(not(allArrived))
-      .then(receiveExit).then(closeDay).expect(checking == Set(3)).then(decideFraud(3)).fail()
+  // 同じ人がもう一度入っただけなら、超えていても、不正とは決められない。
+  run samePersonTest =
+    initWith(2, INORDER, "same", true).then(receive(1)).then(receive(2)).then(receive(3)).then(closeDay)
+      .expect(used == Set(1, 2) and checking == Set(3)).then(decideFraud(3)).fail()
   // 別の人だと示せれば、不正と決まる。使い終えた回数は変わらない。
   run fraudTest =
     initWith(2, INORDER, "other", true).then(receive(1)).then(receive(2)).then(receive(3)).then(closeDay).then(decideFraud(3))
