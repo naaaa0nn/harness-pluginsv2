@@ -29,7 +29,7 @@ def draw(text: str) -> str:
             note = (checker.NULL_COMMENT if column["nullable"] else checker.NOT_NULL_COMMENT) + note
             if column["listing"]:
                 note += "。" + "|".join(column["listing"])
-            lines.append(f'        {column["type"].replace(" ", "")} {column["name"]} {keys + " " if keys else ""}"{note}"')
+            lines.append(f'        {column["type"].replace(" ", "_")} {column["name"]} {keys + " " if keys else ""}"{note}"')
         lines.append("    }")
     for name, (read, _) in model.references.items():
         if name in {end for pair in relations for end in pair} and read != [checker.PENDING]:

@@ -130,11 +130,11 @@ fresh; perl -0pi -e 's/\| `reservations` \| (`reservation_id`、`status`) \|/| �
 fresh; perl -0pi -e 's/\[予約のコマンドデータモデル\]\(valid\.md\)/範囲の外: [要件](..\/要件.md)/' "$work/m/reader.md"; accepts "範囲の外の持ち主の参照は照合しない" "$work/m/reader.md"
 python3 "$checker" check-set "$work/m/reader.md" >/dev/null 2>&1 && pass "範囲の外の持ち主は複数資料の検査でも違反に数えない" || fail "範囲の外の持ち主の複数資料の検査"
 fresh; edit_er 's/(reservations\["[^"]*"\] \{\n[^\n]*\n        text status )"NOT NULL。/$1"NULL可。/'; rejects "持ち主の NULL と違う参照の説明を拒否" "ER 図の説明の頭が持ち主の列の一覧の NULL と違う" "$work/m/er.md"
-# 列の一覧: RDB の型名、NULL の可否、取りうる値
+# 列の一覧: SQL の型名、NULL の可否、取りうる値
 edit_null() { perl -0pi -e "$1" "$work/m/conditional-null.md"; }
-fresh; edit 's/\| `room_code` \| text \|/| `room_code` | 文字列 |/'; rejects "論理の型を拒否" "型が RDB の型名になっていない" "$work/m/valid.md"
-fresh; edit 's/\| `room_code` \| text \|/| `room_code` | varchar(20) |/'; rejects "長さを付けた型を拒否" "型が RDB の型名になっていない" "$work/m/valid.md"
-fresh; edit 's/\| `room_code` \| text \|/| `room_code` | character varying |/; s/\| `reason` \| text \|/| `reason` | text[] |/'; accepts "空白を含む型名と配列の型を通す" "$work/m/valid.md"
+fresh; edit 's/\| `room_code` \| text \|/| `room_code` | 文字列 |/'; rejects "論理の型を拒否" "型が SQL の型名の形になっていない" "$work/m/valid.md"
+fresh; edit 's/\| `room_code` \| text \|/| `room_code` | varchar(20) |/'; rejects "長さを付けた型を拒否" "型が SQL の型名の形になっていない" "$work/m/valid.md"
+fresh; edit 's/\| `room_code` \| text \|/| `room_code` | character varying |/; s/\| `reason` \| text \|/| `reason` | varchar array |/'; accepts "空白を含む型名と配列の型を通す" "$work/m/valid.md"
 fresh; edit 's/\| `room_code` \| text \| 不可 \|/| `room_code` | text | 任意 |/'; rejects "可・不可でない NULL の欄を拒否" "列の行が" "$work/m/valid.md"
 fresh; edit 's/\| `reservation_id` \| uuid \| 不可 \| PK \|/| `reservation_id` | uuid | 可 | PK |/'; rejects "NULL を許す主キーを拒否" "主キーの列が NULL を許している" "$work/m/valid.md"
 fresh; edit_null 's/\| 列 \| 型 \| NULL \| キー \| 意味 \|\n\|---\|---\|---\|---\|---\|/| 列 | 型 | キー | 意味 |\n|---|---|---|---|/; s/ \| (?:不可|可) \|/ |/g'; rejects "NULL の欄の無い旧い列の一覧を拒否" "分類したテーブルに列の一覧が無い" "$work/m/conditional-null.md"

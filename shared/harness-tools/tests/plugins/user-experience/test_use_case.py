@@ -23,7 +23,9 @@ CASE = """\
 
 ## 目的と達成条件
 
-該当なし。検査の題材なので扱わない。
+木村は参加する回の集合場所を確かめる。
+
+**関わる結果** 「結果1　参加者は、集まる場所が分かる」（参加案内の業務の目的）
 
 ## 判断に使うこと
 
@@ -70,6 +72,34 @@ def check_names(*directories):
 
 
 class UseCaseTest(unittest.TestCase):
+    def test_outcome_reference_format(self):
+        original = "「結果1　参加者は、集まる場所が分かる」（参加案内の業務の目的）"
+        cases = {
+            "資料名で参照": (original, None),
+            "別の結果も参照": (original + "、[結果2 日時が分かる](案内.md#結果2日時が分かる)", None),
+            "未決の一件": ("未決。集合場所が未定の回に、参加者がどこへ行けばよいか分からない。", None),
+            "句点で終わる": (original + "。", None),
+            "名前に鉤括弧がある": ("「結果1　「読めない」と「無い」を見分けられる」（閲覧の業務の目的）", None),
+            "太字の未決": ("**未決**。集合場所が未定の回に、どこへ行けばよいか分からない。", None),
+            "参照と未決が並ぶ": (original + "、未決。日時の変更を知る結果が無い。", None),
+            "箇条書き": (f"\n\n- {original}\n- 「結果2　日時が分かる」（参加案内の業務の目的）", None),
+            "後に説明が続く": (original + "\n\n参加する回を選んでいれば始められる。", None),
+            "番号が無い": (original.replace("結果1　", ""), "番号と名前"),
+            "名前が無い": (original.replace("　参加者は、集まる場所が分かる", ""), "番号と名前"),
+            "ひな形のまま": ("「結果<番号>　<名前>」（<業務の目的の資料名>）", "番号と名前"),
+            "該当なし": ("該当なし。関わる結果が無い。", "番号と名前"),
+            "未決の根拠が無い": ("未決。", "一件を書く"),
+            "太字の未決の根拠が無い": ("**未決**。", "一件を書く"),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "use-case.md"
+            for name, (value, diagnostic) in cases.items():
+                with self.subTest(name=name):
+                    path.write_text(CASE.replace(original, value), encoding="utf-8")
+                    result = check(path)
+                    self.assertEqual(result.returncode, 1 if diagnostic else 0, result.stderr)
+                    self.assertIn(diagnostic or "", result.stderr)
+
     def test_all_bundled_examples(self):
         examples = sorted(EXAMPLES.rglob("*のユースケース.md"))
         self.assertTrue(examples, "同梱見本が無い")

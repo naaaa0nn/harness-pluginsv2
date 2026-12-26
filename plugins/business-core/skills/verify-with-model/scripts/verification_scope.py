@@ -6,6 +6,7 @@
   形式モデルと同じディレクトリに 検証の範囲.md がある。
   資料（*.md）の無いディレクトリは、形式モデルを分けた層とみなし、上の資料のあるディレクトリで探す。
   「調べること」と「調べないと決めたこと」の節がある。
+  「調べること」の表に、すべての欄を書いた行が一つ以上ある。
   「調べないと決めたこと」の各行に、理由と、分からないままのことが書かれている。
   すべて調べたなら、表の代わりに「該当なし。<理由>」の一行がある。
 理由が妥当か、範囲が十分かは判定しない。
@@ -24,6 +25,7 @@ from bdd_format import cells, split_fences
 SCOPE = "検証の範囲.md"
 MODELS = {".als", ".qnt"}
 INCLUDED, EXCLUDED = "調べること", "調べないと決めたこと"
+TARGET = ("崩れてはいけない結果", "重大とする根拠", "動かす行いと出来事", "件数と手数")
 SUBJECT, REQUIRED = "調べないこと", ("理由", "分からないままのこと")
 COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 HEADING = re.compile(r"^#{1,2}\s+(.*?)\s*$")
@@ -47,6 +49,20 @@ def sections(text):
         elif current is not None:
             current.append((number + 1, line.strip()))
     return found
+
+
+def included_problems(lines):
+    table = [(number, cells(line)) for number, line in lines if line.startswith("|")]
+    if not table:
+        yield 1, f"「{INCLUDED}」に表が無い"
+        return
+    number, header = table[0]
+    if missing := [name for name in TARGET if name not in header]:
+        yield number, f"「{INCLUDED}」の表に列が無い: {'、'.join(missing)}"
+        return
+    rows = (row + [""] * (len(header) - len(row)) for _, row in table[2:])
+    if not any(all(not BLANK.fullmatch(row[header.index(name)]) for name in TARGET) for row in rows):
+        yield number, f"「{INCLUDED}」の表に、すべての欄を書いた行が無い"
 
 
 def excluded_problems(lines):
@@ -81,6 +97,8 @@ def problems(root):
         for name in (INCLUDED, EXCLUDED):
             if name not in found:
                 yield f"{path}:1: 「{name}」の節が無い"
+        for number, message in included_problems(found[INCLUDED]) if INCLUDED in found else ():
+            yield f"{path}:{number}: {message}"
         for number, message in excluded_problems(found[EXCLUDED]) if EXCLUDED in found else ():
             yield f"{path}:{number}: {message}"
 

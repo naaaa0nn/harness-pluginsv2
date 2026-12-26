@@ -12,6 +12,8 @@ CHECK = SKILL / "scripts/verification_scope.py"
 EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
 TEMPLATE = SKILL / "assets/templates/verification-scope.md"
 ROW = "| 三人以上の同時の申込 | 一件ずつ直す手間の方が、調べる手間より小さい | 三人目の申込者に誤った案内が出るか |"
+CHECKED = "| 結果1　定員を超えない | 許さない損失1に応える | 申込、取消、取消の知らせ | 申込者3人、申込4件、10手 |"
+UNCHECKED = "| <結果の番号と名前、またぐ所では不変条件の名前> | <業務の目的のどの記述か> | <行い、取消、知らせ、訂正> | <主体と件数の上限、手数> |"
 EMPTY = "| <結果、行い、件数> | <何と比べて見合わないか> | <起きたら、誰に何が起きうるか> |"
 
 
@@ -22,7 +24,8 @@ class VerificationScopeTest(unittest.TestCase):
         self.root = Path(work.name).resolve()
         template = TEMPLATE.read_text(encoding="utf-8")
         self.assertEqual(template.count(EMPTY), 1)
-        self.scope = template.replace(EMPTY, ROW)
+        self.assertEqual(template.count(UNCHECKED), 1)
+        self.scope = template.replace(EMPTY, ROW).replace(UNCHECKED, CHECKED)
         self.write("業務領域/予約/README.md", "業務領域ID: `RESERVATION`\n")
         self.write("業務領域/予約/定員.als", "")
         self.write("業務領域/予約/検証の範囲.md", self.scope)
@@ -69,6 +72,21 @@ class VerificationScopeTest(unittest.TestCase):
         for name in ("調べること", "調べないと決めたこと"):
             with self.subTest(name):
                 self.expect_scope(self.scope.replace(f"## {name}\n", ""), 1, f"「{name}」の節が無い")
+
+    def test_checked_table_needs_a_written_row(self):
+        message = "「調べること」の表に、すべての欄を書いた行が無い"
+        self.expect_scope(self.scope.replace(CHECKED, UNCHECKED), 1, message)
+        self.expect_scope(self.scope.replace(CHECKED + "\n", ""), 1, message)
+        for value in (cell.strip() for cell in CHECKED.strip("|").split("|")):
+            with self.subTest(value):
+                self.expect_scope(self.scope.replace(value, "—"), 1, message)
+        self.expect_scope(self.scope.replace(CHECKED, f"{CHECKED}\n{UNCHECKED}"), 0)
+
+    def test_checked_section_needs_its_table(self):
+        head, tail = self.scope.split("## 調べないと決めたこと")
+        body = head.split("## 調べること")[0] + "## 調べること\n\n"
+        self.expect_scope(f"{body}すべて調べた。\n\n## 調べないと決めたこと{tail}", 1, "「調べること」に表が無い")
+        self.expect_scope(self.scope.replace("| 件数と手数 |", "| 範囲 |"), 1, "「調べること」の表に列が無い: 件数と手数")
 
     def test_unwritten_cell_is_rejected(self):
         self.expect_scope(self.scope.replace(ROW, EMPTY), 1, "「理由」が書かれていない")

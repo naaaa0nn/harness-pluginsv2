@@ -30,7 +30,7 @@
   持ち主の資料があるのに「未定」が残っていれば違反である。判定する資料が分類したテーブルを、残りの引数の資料が分類していない。
   基底イベント規約を宣言した資料では、同じ基底イベントに結ばれた業務リソースと詳細イベントに、キーでない同名の列があれば警告を出す。
   残りの引数の資料そのものの違反は判定しない。
-  列の一覧の各行は、backtick の列名、RDB の型名（英字で始まる語を空白でつないだもの。末尾の [] は許す。長さや精度の指定は付けない）、
+  列の一覧の各行は、backtick の列名、標準 SQL の型名（英字で始まる語を空白でつないだもの。長さや精度の指定は付けない）、
   NULL の欄の 可 か 不可、キー、意味の5列で、主キーに含む列の NULL は 不可 である。意味の欄に「値：」があれば、その後ろは
   「`<値>`（<業務の言葉>）」を「、」で並べた形で、括弧は省いてよい。
   テーブルや関係の数に関係なく、ER 図がある。分類したテーブルの無い資料だけは、無くてよい。
@@ -54,7 +54,7 @@
   sequenceDiagram の矢印と Note が使う名前は actor か participant で宣言済みで、宣言した名前はやりとりに出る。
   図の BDD の ID はこの資料の見出しにあり、図は ID か「未決」を一つ以上持つ。
   いずれも宣言（表の値、テーブルと列の名前）から一意に決まることだけを見る。列の名前の語尾（_at など）から、
-  その列が時点かどうかは判定しない。型名がどの製品にあるかは判定しない。
+  その列が時点かどうかは判定しない。型名が標準 SQL にあるかは判定しない。
 失敗時の診断: {"path", "detail", "howto"} のJSONを1行ずつ標準出力へ。未確認は {"unverified", "detail"}、警告は {"warning", "detail", "howto"} で出し、最後に
   {"status", "subject", "problems", "unverified"} を一行出す。違反があれば終了code 1、未確認だけなら 0。引数が無いかファイルを読めなければ {"error"} と終了code 2。
 正例: 共通テスト領域の business-core の fixtures/command-data-model/ の valid.md と、それを持ち主として参照する reader.md。
@@ -69,12 +69,12 @@
   空白を含む山括弧のリンク先や題を付けたリンク先が無い図、許可値でない保存表現。
 境界例: 見出しに結論を入れた資料や、固定の「## BDD」のほかの見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
-  値を並べない状態の列（どの列に値を並べるべきかは意味評価）、double precision のような空白を含む型名、text[] のような配列の型は通る。
+  値を並べない状態の列（どの列に値を並べるべきかは意味評価）、標準 SQL に無い型名（text など）は通る。
   BDD の中の第4レベルの見出し、front matter や %% の指示を前に置いた ER 図、accTitle・accDescr・direction・classDef・class・style の行、
   山括弧で囲んだリンク先、パーセント符号化したリンク先、保存表現の記録期間履歴は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
   status と current_version が必要か、持つなら本当に状態と、反映済みの最後の通し番号を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
-  型が使う製品の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
+  型が標準 SQL の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、名前が相手のキーと違う FK がどのテーブルを指すか、関係の多重度が業務知識の決まりに合うか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
 """
 
@@ -132,7 +132,7 @@ NULLABILITY = {"可", "不可"}
 NULL_VALUE = "―"
 NULL_COMMENT = "NULL可。"
 NOT_NULL_COMMENT = "NOT NULL。"
-PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*(?:\[\])?$")
+PHYSICAL_TYPE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z][A-Za-z0-9_]*)*$")
 ENUM_MARK = "値："
 ENUM_LIST = re.compile(r"^`[^`]+`(?:（[^（）]+）)?(?:、`[^`]+`(?:（[^（）]+）)?)*$")
 OVERLAP_HEADERS = ["判定に使った事実", "確定するまでに変わったとき", "BDD"]
@@ -254,7 +254,7 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
                 problems.append(Problem(where, "同じ列が二行ある", "一つの列は一行で書く"))
                 continue
             if not PHYSICAL_TYPE.fullmatch(row[1]):
-                problems.append(Problem(f"{where}.型", f"型が RDB の型名になっていない: {row[1]}", "使う RDB の型名を、長さや精度の指定を付けずに書く"))
+                problems.append(Problem(f"{where}.型", f"型が SQL の型名の形になっていない: {row[1]}", "標準 SQL の型名を、長さや精度の指定を付けずに書く"))
             if "PK" in key_set(row[3]) and row[2] != "不可":
                 problems.append(Problem(f"{where}.NULL", "主キーの列が NULL を許している", "主キーに含む列の NULL は「不可」にする"))
             values = None
@@ -442,7 +442,7 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
                 continue
             if issue := values_problem(f"{label}.er.{name}.{column}", comment, want[3]):
                 problems.append(issue)
-            if kind != want[0].replace(" ", "") or keys != want[1]:
+            if kind != want[0].replace(" ", "_") or keys != want[1]:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の一覧と違う", "属性の型とキー（PK、FK、UK とその組）を列の一覧と同じにする"))
     check_foreign_keys(label, model, entities, relations, problems)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ユースケースの固定節、名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""ユースケースの固定節、業務の結果の参照形式、名前と置き場、BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I use_case.py check <保存した資料のパス>
@@ -29,7 +29,7 @@ from bdd_format import (
     split_fences,
 )
 from bdd_ids import check_names
-from sections import section_problems
+from sections import name_of, not_applicable, parse, section_problems
 
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journey-bdd.md"]
@@ -39,6 +39,23 @@ BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
 PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
 MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
+OUTCOME_REFERENCE = re.compile(r"結果[1-9][0-9]*[ \u3000]+[^\s」\]<]")
+OPEN_OUTCOME = re.compile(r"未決(?:\*\*)?。\s*[^\s<]")
+
+
+def outcome_problems(text):
+    document = parse(text, {"関わる結果"})
+    for title in document.children:
+        for purpose in title.children:
+            if name_of(purpose) != "目的と達成条件":
+                continue
+            if not_applicable(purpose) and not purpose.labels:
+                yield purpose.line, "関わる結果が無い場合は「関わる結果」に未決の一件を書く"
+            for field in purpose.labels:
+                value = " ".join(line for _, line in field.body)
+                if OUTCOME_REFERENCE.search(value) or OPEN_OUTCOME.search(value):
+                    continue
+                yield field.line, "関わる結果には業務の目的の結果の番号と名前を示す。見つからないときは「未決。」に続けて一件を書く"
 
 
 def scenario_problems(prose, fences, names):
@@ -119,7 +136,14 @@ def main():
 
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
     prose, fences = split_fences(text.splitlines())
-    problems = [*section_problems(TEMPLATES, text), *own_name_problems(path, text, "ユースケース"), *scenario_problems(prose, fences, own_names(text, "ユースケース")), *reference_problems(path, prose), *sequence_problems(prose, fences)]
+    problems = [
+        *section_problems(TEMPLATES, text),
+        *outcome_problems(text),
+        *own_name_problems(path, text, "ユースケース"),
+        *scenario_problems(prose, fences, own_names(text, "ユースケース")),
+        *reference_problems(path, prose),
+        *sequence_problems(prose, fences),
+    ]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
     return 1 if problems else 0

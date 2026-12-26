@@ -11,7 +11,8 @@
     "./skills/formulate-business-collaboration",
     "./skills/formulate-persistence",
     "./skills/verify-spec",
-    "./skills/verify-with-model"
+    "./skills/verify-with-model",
+    "./skills/examine-feedback"
   ],
   "interface": {
     "displayName": "業務コア",
