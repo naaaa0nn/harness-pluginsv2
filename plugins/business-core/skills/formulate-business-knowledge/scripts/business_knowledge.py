@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義を照合する。"""
+"""業務知識の資料内の番号、Gherkin、資料への明示的な参照、状態遷移図と状態の定義、業務の目的との業務領域ID を照合する。"""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ from bdd_format import (
     scenarios,
     split_fences,
 )
+from outcome_links import field_links
 
 
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
@@ -153,6 +154,22 @@ def check_links(path, prose, problems, unverified, sources):
                 problems.append(Problem(where, f"参照した資料で {label} が重複している", "資料内の番号を一意にする"))
 
 
+def check_purpose_domain(path, prose, domains, problems):
+    """「満たす結果」が指す業務の目的が、この資料と同じ業務領域ID を名乗っているかを見る。"""
+    seen = set()
+    for number, _, link in field_links(prose):
+        target = local_reference(path, link)
+        if target is None or target in seen or not target.is_file():
+            continue
+        seen.add(target)
+        purpose = declared_domains(target, target.read_text(encoding="utf-8"))
+        if len(purpose) != 1 or purpose != domains:
+            names = ["、".join(sorted(found)) or "宣言が無い" for found in (domains, purpose)]
+            problems.append(Problem(f"{path}.line[{number}]",
+                                    f"業務の目的と業務領域ID が一致しない（この資料: {names[0]}、{target.name}: {names[1]}）",
+                                    "業務知識と、それが指す業務の目的に、同じ業務領域ID を一つ宣言する"))
+
+
 def check_document(path, text, problems, unverified, warnings, sources):
     domains = declared_domains(path, text)
     text = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), text)
@@ -161,6 +178,7 @@ def check_document(path, text, problems, unverified, warnings, sources):
     check_invariant_numbers(path, prose, problems)
     check_state_diagrams(path, prose, fences, problems, warnings)
     check_links(path, prose, problems, unverified, sources)
+    check_purpose_domain(path, prose, domains, problems)
 
 
 def read_all(paths: list[Path]) -> dict[Path, str] | None:
