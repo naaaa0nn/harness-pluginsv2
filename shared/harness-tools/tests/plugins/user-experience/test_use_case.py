@@ -47,9 +47,9 @@ def check_names(*directories):
 
 class UseCaseTest(unittest.TestCase):
     def test_all_bundled_examples(self):
-        examples = sorted(EXAMPLES.glob("*のユースケース.md"))
-        self.assertTrue(examples, "同梱見本が無い")
-        for example in examples:
+        for directory in EXAMPLE_DIRS:
+            self.assertTrue(list(directory.rglob("*のユースケース.md")), f"同梱見本が無い: {directory}")
+        for example in sorted(path for directory in EXAMPLE_DIRS for path in directory.rglob("*のユースケース.md")):
             with self.subTest(example=example):
                 result = check(example)
                 self.assertEqual(result.returncode, 0, result.stderr)

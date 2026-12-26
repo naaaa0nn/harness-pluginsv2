@@ -15,3 +15,4 @@
 | 申込フォームの定義 | 新しい version が成立しても、回答に使う version の内容を保つ | [確定した version](../../../../internal/worked-examples/examples/業務領域/APPLICATION-FORM-DEFINITION/確定したversionの永続化.md) |
 | 研究助成の選考 | 委員が選んだ採否と理由がそろって初めて結果を伝えられる | [採否と理由の同時確定](../../../../internal/worked-examples/examples/業務領域/RESEARCH-GRANT-SELECTION/採否と理由の同時確定の永続化.md) |
 | 部署宛てのお知らせ | 同じ対象時点でも、発効日の訂正を把握した時点で答えが変わる | [発効と確定の二つの時点](../../../../internal/worked-examples/examples/業務領域/DEPARTMENT-TRANSFER/発効と確定の二つの時点の永続化.md) |
+| 運送の運賃と請求 | 締めた記録を変えられないとき、後から届いた額をどこに残すかで、差が消えるかどうかが決まる | [請求の計上](../../../../internal/worked-examples/examples/業務領域/BILLING/請求の計上の永続化.md) |

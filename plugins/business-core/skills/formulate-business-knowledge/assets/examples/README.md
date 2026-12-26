@@ -22,3 +22,4 @@
 | 応募条件から拒否理由が一意に決まり、条件を満たした後は権限を持つ人が採否を選ぶ | 研究助成の選考 | [裁量と複数の拒否理由](../../../../internal/worked-examples/examples/業務領域/RESEARCH-GRANT-SELECTION/裁量と複数の拒否理由の業務知識.md) |
 | 先に導いた区分で、後の計算に使う値が変わる | 倉庫の出荷と集荷 | [導出の連鎖](../../../../internal/worked-examples/examples/業務領域/COOLANT-COUNT/導出の連鎖の業務知識.md) |
 | 決まりの内容を外部の定めが指定していて、困りごとからは導けない | シフト勤務の休憩 | [定めが理由の業務](../../../../internal/worked-examples/examples/業務領域/BREAK-ALLOCATION/定めが理由の業務知識.md) |
+| 一つの目的の中に、別々の理由で変わる決まりが二つあり、業務知識を分けても同じ不変条件を共に満たす | 運送の運賃と請求 | [締め](../../../../internal/worked-examples/examples/業務領域/BILLING/締めの業務知識.md)、[締めた後の差額](../../../../internal/worked-examples/examples/業務領域/BILLING/締めた後の差額の業務知識.md) |

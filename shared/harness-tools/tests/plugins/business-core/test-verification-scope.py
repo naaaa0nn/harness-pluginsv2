@@ -9,6 +9,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/verify-with-model"
 CHECK = SKILL / "scripts/verification_scope.py"
+EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
 TEMPLATE = SKILL / "assets/templates/verification-scope.md"
 ROW = "| 三人以上の同時の申込 | 一件ずつ直す手間の方が、調べる手間より小さい | 三人目の申込者に誤った案内が出るか |"
 EMPTY = "| <結果、行い、件数> | <何と比べて見合わないか> | <起きたら、誰に何が起きうるか> |"
@@ -44,6 +45,10 @@ class VerificationScopeTest(unittest.TestCase):
 
     def test_declared_scope_is_accepted(self):
         self.expect(0)
+
+    def test_bundled_examples_are_accepted(self):
+        self.assertTrue(list(EXAMPLES.rglob("検証の範囲.md")))
+        self.expect(0, root=EXAMPLES)
 
     def test_model_without_scope_is_rejected(self):
         for name in ("業務領域/返金/返金.als", "業務連携/すれ違い.qnt"):
