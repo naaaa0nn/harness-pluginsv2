@@ -7,7 +7,6 @@
 - [ハーネスの原則](.agents/rules/harness-principles.md) は、判断と指示をどこに置くかを定める。
 - [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置、公開入口と参照の範囲を定める。
 - [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
-- [評価の規約](.agents/rules/evaluation-cases.md) は、初見の作業者に渡す資料、条件ごとの採点と記録を定める。
 
 skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
 
@@ -17,4 +16,4 @@ skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/a
 
 変更後は `scripts/validate.sh` と `git diff --check` を実行し、[検証の規約](.agents/rules/deterministic-validation.md) に従って変更に必要なレビューと評価の根拠を確認する。検査入口はローカルと CI で共通である。
 
-リリースでは対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) してから、両 marketplace と両 manifest の version をそろえる。両 runtime で導入した version と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。
+リリースでは対象 plugin に関係する題材で作業成果を評価してから、両 marketplace と両 manifest の version をそろえる。両 runtime で導入した version と配布元を確認する。コマンドは [リリースの手順](README.md#リリースの手順) にある。

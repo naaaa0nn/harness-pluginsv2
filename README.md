@@ -32,7 +32,7 @@ git -C "$repo" diff --check
 
 ## リリースの手順
 
-対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) し、配布に必要な条件の根拠を確認する。そのうえで `release.py` に plugin 名と新しい version を渡す。`--apply` を付けると、その plugin の version だけを両 marketplace と両 manifest で更新する。
+対象 plugin に関係する題材で作業成果を評価し、配布に必要な条件の根拠を確認する。題材と評価の規約は、別の非公開の置き場が持つ。そのうえで `release.py` に plugin 名と新しい version を渡す。`--apply` を付けると、その plugin の version だけを両 marketplace と両 manifest で更新する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
