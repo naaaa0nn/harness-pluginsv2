@@ -37,6 +37,7 @@
   ER 図は列と関係を省略しない。分類したテーブルは全列を、FK でつながる参照したテーブルは読む列を、列の一覧と同じ型とキーで載せる。
   FK でつながらない参照したテーブルは載せない。
   属性の説明は、列の一覧の NULL が 可 の列では「NULL可。」、不可 の列では「NOT NULL。」で始まる。参照したテーブルの読む列は、持ち主の資料の列の一覧と照合し、持ち主の資料が無ければ、どちらかで始まることだけを見る。
+  列の一覧（参照は持ち主の列の一覧）で「値：」を持つ列は、属性の説明の末尾の「。」の後に、同じ値を同じ順に「|」で並べる。ほかの列の説明に「|」を書かない。
   ER 図の実体は分類か参照にあるテーブルである。関係は ER 図だけが持ち、FK の列と両向きに照合する（関係の向きは問わない）。
   FK の列は、同じ名前の列が PK か UK のテーブルが図にあれば、その一つと関係で結ばれる。図に無く、図に載せていない参照の読む列に同じ名前があれば違反である。
   どちらにも無ければ、FK の列を持つテーブルが関係を一つ以上持つ（図に載せない「未定」の参照が相手かもしれない資料では見ない）。関係は、両端のどちらかに、その相手を指しうる FK の列を持つ。
@@ -62,7 +63,7 @@
   リソースと結ばれていない基底イベント、持ち主の資料があるのに残った未定、列の一覧の無いテーブル、
   定義の見出しの外の列の一覧、分類の一覧が無いか二つある資料、持ち主の列の一覧に無い読む列、残りの引数の資料も同じテーブルを分類する組、
   実在しない図の参照、ER 図の無い資料、列・型・キー・関係を省いた ER 図、表に無い実体や FK の列の無い関係を載せた ER 図、FK でつながらない参照を載せた ER 図、NULL の欄の無い列の一覧、
-  論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、読めない取りうる値の並び、
+  論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、取りうる値が列の一覧と違う ER 図の説明、読めない取りうる値の並び、
   NULL を許さない列の「―」、並べた値に無い BDD の値、BDD の節で型の形で読めない見出し、BDD の無い資料、BDD の節が無いか二つある資料、
   front matter の後で列を省いた ER 図、閉じていない front matter、表に無い実体を class で描く ER 図、閉じていない accDescr、
   空白を含む山括弧のリンク先や題を付けたリンク先が無い図、許可値でない保存表現。
@@ -256,7 +257,7 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
             if ENUM_MARK in row[4]:
                 listed = row[4].split(ENUM_MARK, 1)[1].strip()
                 if ENUM_LIST.fullmatch(listed):
-                    values = set(re.findall(r"`([^`]+)`", listed))
+                    values = re.findall(r"`([^`]+)`", listed)
                 else:
                     problems.append(Problem(f"{where}.意味", f"取りうる値の並びを読めない: {listed}", "意味の欄の末尾に「値：`<値>`（<業務の言葉>）、`<値>`（<業務の言葉>）」の形で、取りうる値をすべて並べる"))
             rows.append({"name": name.group(1), "type": row[1], "nullable": row[2] == "可", "key": bool(row[3]), "keys": row[3], "comment": row[4], "values": values})
@@ -359,6 +360,15 @@ def read_er(label: str, fences, problems: list[Problem]):
     return entities, relations, styled
 
 
+def values_problem(where: str, comment: str, values: list[str] | None) -> Problem | None:
+    """ER 図の説明の末尾に並べた取りうる値が、列の一覧の「値：」と同じかを見る。"""
+    if values and not comment.endswith("。" + "|".join(values)):
+        return Problem(where, f"ER 図の説明の末尾が、列の一覧の取りうる値と違う: {'|'.join(values)}", "説明の末尾の「。」の後に、列の一覧の「値：」の値を、同じ順に「|」で区切って並べる。業務の言葉は添えない")
+    if not values and "|" in comment:
+        return Problem(where, "列の一覧に取りうる値が無いのに、ER 図の説明に「|」がある", "取りうる値が限られる列なら、列の一覧の意味の欄にも「値：」で並べる。そうでなければ「|」を使わない")
+    return None
+
+
 def check_foreign_keys(label: str, model: Model, entities, relations: list[tuple[str, str]], problems: list[Problem]) -> None:
     """ER 図の関係と FK の列を両向きに照合する。FK の相手は、同じ名前の列が PK か UK のテーブルとして探す。"""
     linked: dict[str, set[str]] = {}
@@ -407,7 +417,7 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
         if name in model.references:
             expected = {column: None for column in model.references[name][0]}
         else:
-            expected = {a["name"]: (a["type"], key_set(a["keys"]), a["nullable"]) for a in model.columns.get(name, [])}
+            expected = {a["name"]: (a["type"], key_set(a["keys"]), a["nullable"], a["values"]) for a in model.columns.get(name, [])}
         missing = [column for column in expected if column not in drawn]
         extra = [column for column in drawn if column not in expected]
         if missing:
@@ -424,6 +434,8 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の説明の頭が列の一覧の NULL と違う", f"列の一覧の NULL が「可」の列は「{NULL_COMMENT}」、「不可」の列は「{NOT_NULL_COMMENT}」で説明を始める"))
             if want is None:
                 continue
+            if issue := values_problem(f"{label}.er.{name}.{column}", comment, want[3]):
+                problems.append(issue)
             if kind != want[0].replace(" ", "") or keys != want[1]:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の一覧と違う", "属性の型とキー（PK、FK、UK とその組）を列の一覧と同じにする"))
     check_foreign_keys(label, model, entities, relations, problems)
@@ -680,9 +692,13 @@ def check_references(path: Path, model: Model, models: dict[Path, Model | None],
         missing = [c for c in read if c not in columns_of(owner, name)]
         if missing:
             problems.append(Problem(where, f"読む列が持ち主の列の一覧に無い: {missing}", "持ち主の列の一覧にある列名を使う。列が足りなければ持ち主の資料への変更案として返す"))
-        nullable = {a["name"]: a["nullable"] for a in owner.columns.get(name, [])}
+        definitions = {a["name"]: a for a in owner.columns.get(name, [])}
         for column, _, _, comment in entities.get(name, []):
-            if column in nullable and comment.startswith((NULL_COMMENT, NOT_NULL_COMMENT)) and comment.startswith(NULL_COMMENT) != nullable[column]:
+            if column not in definitions:
+                continue
+            if issue := values_problem(f"{path}.er.{name}.{column}", comment, definitions[column]["values"]):
+                problems.append(issue)
+            if comment.startswith((NULL_COMMENT, NOT_NULL_COMMENT)) and comment.startswith(NULL_COMMENT) != definitions[column]["nullable"]:
                 problems.append(Problem(f"{path}.er.{name}.{column}", "ER 図の説明の頭が持ち主の列の一覧の NULL と違う", f"持ち主の NULL が「可」の列は「{NULL_COMMENT}」、「不可」の列は「{NOT_NULL_COMMENT}」で説明を始める"))
 
 

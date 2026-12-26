@@ -145,6 +145,15 @@ fresh; edit_null 's/値：`active`（有効）、`completed`（完了）/値：a
 fresh; edit_null 's/\*\*completed\*\*/**done**/'; rejects "並べた値に無い BDD の値を拒否" "取りうる値に無い値がある: done" "$work/m/conditional-null.md"
 fresh; edit_null 's/\| S-1 \| active \| ― \| false \|/| S-1 | active | ― | ― |/'; rejects "NULL を許さない列の ― を拒否" "NULL を許さない列に「―」がある" "$work/m/conditional-null.md"
 fresh; edit_null 's/値：`active`（有効）、`completed`（完了）/値：`active`、`completed`/'; accepts "業務の言葉を添えない値の並びも読む" "$work/m/conditional-null.md"
+# ER 図の取りうる値: 列の一覧の「値：」と同じ値を同じ順に並べる
+rejects_values() { # <名前> <診断の文言> <perl の置換>
+  local output status
+  fresh; edit_null "$3"; output=$(python3 "$real" check "$work/m/conditional-null.md" 2>&1); status=$?
+  [ "$status" -eq 1 ] && rg -F -- "$2" <<< "$output" >/dev/null && pass "$1" || fail "$1（exit ${status}）"
+}
+rejects_values "取りうる値を一つ省いた ER 図を拒否" "ER 図の説明の末尾が、列の一覧の取りうる値と違う" 's/active\|completed"/active"/'
+rejects_values "列の一覧に無い値を足した ER 図を拒否" "ER 図の説明の末尾が、列の一覧の取りうる値と違う" 's/active\|completed"/active|completed|deleted"/'
+rejects_values "値を並べない列に値を並べた ER 図を拒否" "列の一覧に取りうる値が無いのに" 's/その他はNULL"/その他はNULL。a|b"/'
 # BDD の節: 読めない BDD を黙って飛ばさない
 edit_tech() { perl -0pi -e "$1" "$work/m/technical-only.md"; }
 fresh; edit_tech 's/^### \[BDD-ROOM-RESERVATION-00(\d)\] /### 永続化シナリオ$1　/mg'; rejects "BDD の節の型で読めない見出しを拒否" "BDD の節の第3レベルの見出しを BDD として読めない" "$work/m/technical-only.md"
