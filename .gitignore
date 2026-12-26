@@ -3,4 +3,4 @@ __pycache__/
 /.private-evaluations/
 *.pyc
 _apalache-out/
-/harness-cases/
+/harness-validation-cases/
