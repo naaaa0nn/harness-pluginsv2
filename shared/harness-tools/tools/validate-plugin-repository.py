@@ -3,13 +3,13 @@
 
 基準資料: plugin-package-contract.md、両 marketplace と両 runtime manifest、明示されたローカル参照。
 入力: repository の絶対パス。frontmatter は mikefarah/yq v4 で解析する。
-合格述語: marketplace の名前、配布元、版、登録集合が一致する。公開・内部入口、hook
+合格述語: marketplace の名前、配布元、version、登録集合が一致する。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
-  BDD の各 write-* 入口から、その入口に同梱された見本と添付資料に辿れる。
+  BDD の各 write-* 入口から、その入口に同梱された見本と添付資料にたどれる。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
-反例: 片方の版のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
+反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
 意味評価として残す範囲: 説明の質、例や判断の正しさ、参照先の内容が仕事に適するか。
 """
 
@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, plugin_categories, relative
+from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, relative
 
 
 def skill_name(path: Path) -> str:
@@ -136,6 +136,17 @@ def validate_package(
     if subdirectories(package / "internal") != set(internal):
         fail(f"{name} の internal/ 直下が internalPlugins と一致しない: {sorted(subdirectories(package / 'internal') ^ set(internal))}")
 
+    shared_internal = harness.get("sharedInternal", [])
+    if not isinstance(shared_internal, list) or not all(isinstance(v, str) for v in shared_internal):
+        fail(f"{name} の sharedInternal は名前の list でなければならない")
+    if len(set(shared_internal)) != len(shared_internal):
+        fail(f"{name} の sharedInternal に重複がある")
+    for shared_name in shared_internal:
+        if shared_name not in internal:
+            fail(f"sharedInternal.{shared_name} が internalPlugins に無い: {package}")
+        if not (repository / "shared" / "common" / shared_name).is_dir():
+            fail(f"sharedInternal.{shared_name} の持ち主が shared/common/ に無い: {package}")
+
     allowed = {package / "skills" / e / "SKILL.md" for e in public} | {package / "internal" / i / "SKILL.md" for i in internal}
     for path in package.rglob("SKILL.md"):
         if path not in allowed:
@@ -143,10 +154,15 @@ def validate_package(
     for path in list(package.rglob(".codex-plugin")) + list(package.rglob(".claude-plugin")):
         if path.parent != package and path.parent not in sidecars:
             fail(f".claude-plugin / .codex-plugin は package 直下と hook の部品の直下にだけ置く: {path}")
-    example_entries = {
-        package / "skills" / entry / "SKILL.md" for entry in public
-        if name == "bdd-discovery-and-formulation" and entry.startswith("write-")
-    }
+    example_entries = {}
+    for internal_name in internal:
+        for examples in sorted((package / "internal" / internal_name / "examples").glob("*")):
+            if not examples.is_dir():
+                continue
+            # 共有する内部 skill は、この配布物が持たない入口の見本も運ぶ。
+            # 作例どうしが引用し合うので、持ち主の配布物が到達性を確かめる。
+            if examples.name in public:
+                example_entries[package / "skills" / examples.name / "SKILL.md"] = examples
     validate_payload(
         package, {entry: package / location / "SKILL.md" for entry, location in internal.items()}, example_entries,
     )
@@ -221,8 +237,14 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
         return
     if source_parts[:2] == target_parts[:2]:
         return
-    # 同じ package の内部入口と、配布見本どうしの明示的な参照。
+    # 同じ package の内部入口と、内部 skill が持つ配布見本への参照。
     if target_parts[0] == "internal" and target_parts[2:] == ("SKILL.md",):
+        return
+    # 同じ package の公開入口どうし。playbook が段の順に並べるために要る。
+    # 入口の中身ではなく SKILL.md だけを指せる。
+    if source_parts[0] == target_parts[0] == "skills" and target_parts[2:] == ("SKILL.md",):
+        return
+    if target_parts[0] == "internal" and target_parts[2:3] in {("examples",), ("references",)}:
         return
     if source_parts[2:4] == target_parts[2:4] == ("assets", "examples"):
         return
@@ -399,7 +421,7 @@ def validate_markdown(
 
 
 def validate_example_links(
-    entry: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
+    entry: Path, examples: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
 ) -> None:
     visited = set()
     embedded = set()
@@ -414,13 +436,13 @@ def validate_example_links(
             pending.extend(links - visited)
             embedded.update(images)
 
-    for example in sorted((entry.parent / "assets/examples").rglob("*")):
+    for example in sorted(examples.rglob("*")):
         if example.is_file() and example not in visited:
             if example.suffix == ".md" or example not in embedded:
-                fail(f"見本に {entry} から辿れる参照が無い: {example}")
+                fail(f"見本に {entry} からたどれる参照が無い: {example}")
 
 
-def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: set[Path]) -> None:
+def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: dict[Path, Path]) -> None:
     markdown_links = {}
     for path in sorted(package.rglob("*")):
         if not path.is_file():
@@ -433,8 +455,8 @@ def validate_payload(package: Path, internal_entries: dict[str, Path], example_e
             result = subprocess.run(["bash", "-n", str(path)], text=True, capture_output=True)
             if result.returncode:
                 fail(f"shell の構文が不正: {result.stderr.strip()}")
-    for entry in sorted(example_entries):
-        validate_example_links(entry, markdown_links)
+    for entry, examples in sorted(example_entries.items()):
+        validate_example_links(entry, examples, markdown_links)
 
 
 def reject_manifests(directory: Path) -> None:
@@ -449,21 +471,12 @@ def package_sources(repository: Path) -> set[str]:
     if not plugins.is_dir() or plugins.is_symlink():
         fail(f"plugins/ が実ディレクトリではない: {plugins}")
     reject_manifests(plugins)
-    categories = plugin_categories(repository)
     sources = set()
-    for category in sorted(plugins.iterdir()):
-        if category.is_symlink():
-            fail(f"分類のディレクトリに symlink を使わない: {category}")
-        if not category.is_dir():
-            continue
-        if category.name not in categories:
-            fail(f"配布契約にある分類の直下に plugin を置く: {category}")
-        reject_manifests(category)
-        for package in sorted(category.iterdir()):
-            if package.is_symlink():
-                fail(f"配布ディレクトリに symlink を使わない: {package}")
-            if package.is_dir():
-                sources.add(f"./{package.relative_to(repository).as_posix()}")
+    for package in sorted(plugins.iterdir()):
+        if package.is_symlink():
+            fail(f"配布ディレクトリに symlink を使わない: {package}")
+        if package.is_dir():
+            sources.add(f"./{package.relative_to(repository).as_posix()}")
     return sources
 
 

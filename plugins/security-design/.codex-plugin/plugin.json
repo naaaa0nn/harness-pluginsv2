@@ -1,0 +1,27 @@
+{
+  "name": "security-design",
+  "version": "7.0.0",
+  "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/decide-what-to-protect",
+    "./skills/design-security",
+    "./skills/protect-entry-points"
+  ],
+  "interface": {
+    "displayName": "Security Design",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "security-review": "./internal/security-review"
+      }
+    }
+  }
+}

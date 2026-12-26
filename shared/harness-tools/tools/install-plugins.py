@@ -127,10 +127,10 @@ def verify_install(runtime, item, package, market_root, marketplace, local):
             and same_path(source.get("path"), market_root / source_path)
         )
     if not matched or item.get("enabled") is not True or item.get("version") != version:
-        raise InstallError(f"{name}@{marketplace} の導入状態が不一致。要求した版は {version}")
+        raise InstallError(f"{name}@{marketplace} の導入状態が不一致。要求した version は {version}")
     manifest = load_object(cache / f".{runtime}-plugin/plugin.json", "導入された manifest")
     if (manifest.get("name"), manifest.get("version")) != (name, version):
-        raise InstallError(f"{name}@{marketplace} の導入先 manifest が不一致。要求した版は {version}")
+        raise InstallError(f"{name}@{marketplace} の導入先 manifest が不一致。要求した version は {version}")
 
 
 def install(runtime, marketplace, packages, local):
@@ -143,7 +143,7 @@ def install(runtime, marketplace, packages, local):
         raise InstallError(f"取得した marketplace の名前が不一致: {catalog_name}")
     for package in packages:
         if package not in published:
-            raise InstallError(f"取得した marketplace に指定した版が無い: {package[0]} {package[1]}")
+            raise InstallError(f"取得した marketplace に指定した version が無い: {package[0]} {package[1]}")
     for name, _, _ in packages:
         identity = f"{name}@{marketplace}"
         if runtime == "claude":

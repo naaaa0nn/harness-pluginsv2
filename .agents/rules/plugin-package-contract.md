@@ -1,16 +1,33 @@
 # plugin の配布契約
 
-Claude Code と Codex は、ルートの marketplace に登録された `plugins/<分類>/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧は `shared/` に置く。
+Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧は `shared/` に置く。
 
-## 関心ごとの分類に配布ディレクトリを置く
+## `plugins/` の直下に配布ディレクトリを置く
 
-`plugins/` 直下の分類名は [配布契約の分類一覧](plugin-categories.json) で定める。配布ディレクトリは分類の直下に置き、分類のディレクトリには manifest を置かない。
+配布ディレクトリの置き場は plugin 名だけで決まる。`plugins/` 直下のディレクトリはすべて配布ディレクトリであり、`plugins/` には manifest を置かない。
 
-## marketplace と manifest の宣言を揃える
+## 配布物は、一つの判断が閉じる範囲で切る
 
-[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<分類>/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<分類>/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
+**互いの答えを根拠にしないと決まらないものは、同じ配布物に入れる。一方が確定した答えを受け取るだけで、返るのが食い違いの一件だけなら、分ける。**
 
-配布ディレクトリ直下の `.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` は、同じ名前・版・公開入口・`metadata.harness` を持つ。名前と版は marketplace の項目に合わせる。`metadata.harness.marketplace` は marketplace の名前に合わせる。
+配布物の境界をまたぐと、資料を相対パスで指せず、一周の入口が段を直接並べられない。往復して決まる判断を境界で割ると、同じ判断が両側に複製され、戻り先が途切れる。
+
+| | 例 | 理由 |
+|---|---|---|
+| 同じ配布物に入れる | 非機能要件、コンポーネント分割と連携方式、クラウドの構成と費用 | 非機能要件は費用との釣り合いで決まり、費用は分割を置かないと出ない。満たせないか予算を超えれば、非機能要件か分割へ戻る |
+| 分ける | 業務の決まりと、技術設計 | 技術設計は満たす結果を受け取る。返すのは「どう分けても守れない」という一件だけで、結果を決め直さない |
+| 破る例：割りすぎ | クラウドの構成と費用だけを、別の配布物に出す | 「満たせない」「予算超過」という答えが配布物をまたいで戻り、根拠と未決の扱いが両側に複製される |
+| 破る例：まとめすぎ | 何が正しいかの決まりを、技術設計に入れる | 業務の決まりを、構造の都合で変えられるようになる |
+
+出力が誤っていたとき何に照らせば分かるかは、配布物を切る基準にしない。非機能要件とコンポーネント分割のように、照らす相手が違っても互いの答えが要るものがあるからである。照らす相手は、[入口を分けるとき](../../shared/docs/ハーネスプラグインの設計原則.md#独立に壊れるものは入口を分け互いの答えが要るものは同じ配布物に置く)と、[解きたい問いから入口を引く地図](../../shared/docs/要件から実装と検証までの全体像.md#解きたい問いから資料と入口を選ぶ)に使う。
+
+工程、作業の種類、道具、題材の違いは、分ける理由にしない。名前は、その配布物が閉じる判断の対象を、利用者が仕事で口にする言葉で付ける。
+
+## marketplace と manifest の宣言をそろえる
+
+[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
+
+配布ディレクトリ直下の `.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` は、同じ名前・version・公開入口・`metadata.harness` を持つ。名前と version は marketplace の項目に合わせる。`metadata.harness.marketplace` は marketplace の名前に合わせる。
 
 ## runtime に見せる入口を宣言する
 
@@ -18,10 +35,26 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 同じ判断を複数の入口で使う場合は `internal/<名前>/` に置き、`metadata.harness.internalPlugins` に名前とパスを宣言する。内部 skill と公開入口は、それぞれの `SKILL.md` にディレクトリ名と同じ `name` と、入口の役割を示す `description` を持つ。hook を担う内部部品は、両 manifest と実在する hook 定義を持つ。配布物の symlink は使わない。
 
+## 流れをまたぐ判断は、持ち主を一つ置いて複製する
+
+複数の流れが同じ判断を使うことがある。配布物は導入先で version ごとのディレクトリに置かれるため、ほかの配布物を相対パスで指すと相手の version を焼き付けることになり、相手が version を上げても古い version を読み続ける。壊れずに古くなるので、参照では解けない。
+
+持ち主を `shared/common/<名前>/` に一つ置き、使う配布物が `metadata.harness.sharedInternal` に名前を並べる。名前は `internalPlugins` にも持ち、`internal/<名前>/` へ複製してリポジトリに commit する。runtime は配布元の commit からディレクトリをそのまま取るため、導入時の生成では間に合わない。
+
+複製は `shared/harness-tools/tools/sync-common.py` が作る。人が直すのは持ち主だけで、複製側を直すと [検査入口](../../scripts/validate.sh) が持ち主との不一致で落ちる。持ち主を直したら、複製を持つすべての配布物の version を上げる。
+
+内部 skill の `examples/` と `references/` は、同じ package の公開入口から直接指してよい。作例が互いを引用し合う場合は、作例の集まりごと内部 skill に置く。入口ごとに分けると、分割したときに引用が切れるからである。
+
 ## 配布元を離れても資料と実行先に届くようにする
 
 仕事で使うファイルは skill 自身のディレクトリか、同じ package の共有領域から読めるようにする。公開入口から同じ package の内部判断を使う場合は、内部入口へのローカルリンクを明示する。同梱された見本間の参照も同じ配布範囲に置く。
 
-各 plugin は、自分の入出力、書式、保証を定め、必要な資料を同じ package に置く。他の plugin の名前や資料を使った誘導・参照は、利用側の案内に置く。成果の受け渡しと書式や約束の調整は、組み合わせる利用側が担う。
+各 plugin は、自分の入出力、書式、保証を定め、必要な資料を同じ package に置く。ほかの plugin の資料を相対パスで指さない。成果の受け渡しと書式や規約の調整は、組み合わせる利用側が担う。
+
+## 流れを一周させる入口は、段の順と戻り先を持つ
+
+一つの流れを一周させる入口（playbook）は、同じ package の公開入口を段の順に並べてよい。指せるのは入口の `SKILL.md` までで、入口の中身は指さない。段を並べるだけでは出力が変わらないので、**次の段へ進める条件、止まって持ち主に返す条件、反例が出たときの戻り先**を持つ。
+
+ほかの plugin の入口は、相対パスではなく名前で指す。`<plugin 名> plugin の <入口名>` と書けば、その plugin が導入されていなくても読んだ人が何をすべきか分かり、導入されていれば runtime が名前で解決する。version を焼き付けないので、相手が version を上げても古い判断を読まない。
 
 配布契約の形式と配布処理の動作は、リポジトリ直下の [検査入口](../../scripts/validate.sh) が確かめる。指示や作業成果の確認は [検証の規約](deterministic-validation.md) に従う。

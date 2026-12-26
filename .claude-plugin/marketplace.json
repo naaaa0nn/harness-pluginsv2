@@ -6,92 +6,80 @@
   "description": "Claude Code と Codex で使うハーネスの plugin",
   "plugins": [
     {
-      "name": "bdd-discovery-and-formulation",
-      "source": "./plugins/discover/bdd-discovery-and-formulation",
-      "description": "すでにある答えを見つけ、少数の原則から答えを導き、結果を左右する問いを持ち主に返す。業務知識・業務連携・ユースケース・永続化・照会の確定した答えを資料と具体例にする",
-      "version": "17.4.0"
+      "name": "business-core",
+      "source": "./plugins/business-core",
+      "version": "13.0.0",
+      "description": "一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させる。業務を決める人の答え、起きた一件、規則と契約に照らし、業務の目的・業務知識・業務連携・永続化と BDD にして、仕様の照合と形式モデルで反例を探す"
+    },
+    {
+      "name": "user-experience",
+      "source": "./plugins/user-experience",
+      "description": "利用者が目的へ進む動線、画面の骨組み、達成を確かめる観測と判断に使うことを、それぞれ資料にする",
+      "version": "2.0.0"
     },
     {
       "name": "development-convention",
-      "source": "./plugins/implement/development-convention",
-      "description": "責務の配置、実装の進め方、公開面の必要性、不具合の修正、可読性、入口の保護を扱う",
-      "version": "6.3.2"
-    },
-    {
-      "name": "domain-modeling",
-      "source": "./plugins/design/domain-modeling",
-      "description": "業務知識から実装へ渡す判断の持ち主と一貫性の境界を議論するドメインモデルの叩き台を作る",
-      "version": "9.4.0"
+      "source": "./plugins/development-convention",
+      "description": "責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
+      "version": "10.0.0"
     },
     {
       "name": "go-convention",
-      "source": "./plugins/implement/go-convention",
+      "source": "./plugins/go-convention",
       "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
-      "version": "7.7.0"
+      "version": "9.0.0"
     },
     {
-      "name": "grill",
-      "source": "./plugins/discover/grill",
-      "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
-      "version": "6.0.0"
+      "name": "react-convention",
+      "source": "./plugins/react-convention",
+      "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
+      "version": "5.0.0"
+    },
+    {
+      "name": "terraform-convention",
+      "source": "./plugins/terraform-convention",
+      "description": "決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す",
+      "version": "1.0.0"
     },
     {
       "name": "product-planning",
-      "source": "./plugins/discover/product-planning",
+      "source": "./plugins/product-planning",
       "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
       "version": "7.1.1"
     },
     {
-      "name": "rdb-design",
-      "source": "./plugins/design/rdb-design",
-      "description": "根拠と検証状態を持つRDB物理設計の作成と見直しを提供する",
-      "version": "6.0.0"
-    },
-    {
-      "name": "react-convention",
-      "source": "./plugins/implement/react-convention",
-      "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
-      "version": "4.0.0"
-    },
-    {
-      "name": "screen-design",
-      "source": "./plugins/design/screen-design",
-      "description": "状態ごとの画面の骨組みと、既存の図や画像から目的への動線を示す UX 資料を作る",
-      "version": "1.2.1"
-    },
-    {
       "name": "security-design",
-      "source": "./plugins/design/security-design",
-      "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路、信頼できる強制点、防御の限界と検証計画を設計し、今の実装で成立する経路を監査する",
-      "version": "5.0.0"
+      "source": "./plugins/security-design",
+      "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
+      "version": "7.0.0"
     },
     {
-      "name": "skill-authoring",
-      "source": "./plugins/work/skill-authoring",
-      "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
-      "version": "3.1.1"
-    },
-    {
-      "name": "system-design",
-      "source": "./plugins/design/system-design",
-      "description": "要件、非機能要件、指定されたクラウド内の構成を、それぞれ独立した入口で資料にする",
-      "version": "6.3.1"
-    },
-    {
-      "name": "test-design",
-      "source": "./plugins/design/test-design",
-      "description": "製品と変更の検証方針、観測の持ち場、API・E2E のシナリオと探索計画を設計する",
-      "version": "1.1.0"
+      "name": "technical-design",
+      "source": "./plugins/technical-design",
+      "version": "1.0.0",
+      "description": "満たす結果を受け取り、非機能要件、システムのコンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、それを支えるクラウドの構成と費用を、反例が出ず、要求した保証を予算内で満たせるまで往復して決める"
     },
     {
       "name": "verification",
-      "source": "./plugins/verify/verification",
-      "description": "反例や違反を一般の決まり（不変条件・行いの条件）へ戻し、仕様、形式モデル、対象版の振る舞いの約束ごとの証拠とその限界を示す",
-      "version": "1.5.0"
+      "source": "./plugins/verification",
+      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した要件に照らして、要件ごとの証拠とその限界、受入の判定を示す",
+      "version": "4.0.0"
+    },
+    {
+      "name": "grill",
+      "source": "./plugins/grill",
+      "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
+      "version": "6.0.0"
+    },
+    {
+      "name": "skill-authoring",
+      "source": "./plugins/skill-authoring",
+      "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
+      "version": "4.0.0"
     },
     {
       "name": "write-doc",
-      "source": "./plugins/work/write-doc",
+      "source": "./plugins/write-doc",
       "description": "人に読ませる文章を、読み手の前提と読んだ後にすることに合わせて書く・直す",
       "category": "Productivity",
       "version": "17.0.0"

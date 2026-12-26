@@ -1,0 +1,31 @@
+{
+  "name": "verification",
+  "version": "4.0.0",
+  "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した要件に照らして、要件ごとの証拠とその限界、受入の判定を示す",
+  "skills": [
+    "./skills/design-verification",
+    "./skills/verify-implementation"
+  ],
+  "interface": {
+    "displayName": "検証",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "evidence-conditions": "./internal/evidence-conditions",
+        "detection-power": "./internal/detection-power",
+        "observation-placement": "./internal/observation-placement",
+        "formal-model": "./internal/formal-model"
+      },
+      "sharedInternal": [
+        "evidence-conditions",
+        "detection-power",
+        "formal-model"
+      ]
+    }
+  }
+}

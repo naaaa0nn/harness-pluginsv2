@@ -1,0 +1,19 @@
+{
+  "name": "technical-design",
+  "version": "1.0.0",
+  "description": "満たす結果を受け取り、非機能要件、システムのコンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、それを支えるクラウドの構成と費用を、反例が出ず、要求した保証を予算内で満たせるまで往復して決める",
+  "skills": [
+    "./skills/playbook",
+    "./skills/define-non-functional-requirements",
+    "./skills/design-software-architecture",
+    "./skills/design-cloud-architecture"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions"
+      }
+    }
+  }
+}

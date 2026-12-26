@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""ローカル画像の実在、編集できる図の定義・丸数字・同期、状態図と本文の一致を検査する。
+
+使い方: check-skeleton-doc.py <資料の絶対パス> [--ux]
+画面資料には編集可能な図が必要。UX 資料は既存画像も使えるため、--ux では図の種類で必須にしない。
+本文の①〜㊿は同じ節の直前の図を指す。図には丸数字か、丸い図形の 1〜50 の数を置く。
+番号の照合は、直前の図の編集用定義を読み取れる場合に行う。
+skeleton 属性で取り込む画像は、編集可能な画面図の現在のバイト列と一致する必要がある。
+画面資料では、状態図の状態と「状態ごとの区画と操作」の見出し、操作の表と矢印の言葉も照合する。
+状態図が要るかは判定しない。状態が複数あるのに、図も「## 状態の移り」の「該当なし。<理由>」も無いときだけ、書き忘れとして知らせる。
+違反があれば理由を出力して終了コード 1。
+"""
+import argparse
+from pathlib import Path
+import re
+import sys
+import unicodedata
+
+from skeleton_assets import IMAGE, data_uri, definition, imports, markdown_lines, relative_path, source_figure, vertex
+
+CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳㉑㉒㉓㉔㉕㉖㉗㉘㉙㉚㉛㉜㉝㉞㉟㊱㊲㊳㊴㊵㊶㊷㊸㊹㊺㊻㊼㊽㊾㊿'
+
+
+def markers(mxfile):
+    found = set()
+    for node in mxfile.iter():
+        value = (node.get('value') or node.get('label') or '').strip()
+        found |= {char for char in value if char in CIRCLED}
+        if value.isascii() and value.isdigit() and 1 <= int(value) <= len(CIRCLED) and 'ellipse' in (node.get('style') or ''):
+            found.add(CIRCLED[int(value) - 1])
+    return found
+
+
+def stale(svg, mxfile):
+    problems = []
+    for node in imports(mxfile):
+        try:
+            source = source_figure(svg, node)
+            style = vertex(node).get('style', '')
+        except ValueError as error:
+            problems.append(f'{svg}: {error}')
+            continue
+        images = [part.removeprefix('image=') for part in style.split(';') if part.startswith('image=')]
+        if images != [data_uri(source)]:
+            problems.append(f'{svg}: object {node.get("id")} は元の画面の骨組み {source.name} の今の中身と違う（取り込み直して書き出す）')
+    return problems
+
+
+def marker_problems(prose, current, location):
+    for char in sorted(set(prose)):
+        if char in CIRCLED:
+            if current is not None and char not in current:
+                yield f'{location}: 本文の {char} が、直前の図に無い'
+        else:
+            name = unicodedata.name(char, '')
+            if 'CIRCLED DIGIT' in name or 'CIRCLED NUMBER' in name:
+                yield f'{location}: 本文の {char} は未対応の丸数字（①〜㊿を使う）'
+
+
+STATES = '状態ごとの区画と操作'
+MOVES = '状態の移り'
+WAIVED = re.compile(r'^該当なし。\s*[^\s<]')
+STATE = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\w+)$')
+CHOICE = re.compile(r'^state\s+(\w+)\s+<<\w+>>$')
+MOVE = re.compile(r'^(\[\*\]|\w+)\s*-->\s*(\[\*\]|\w+)\s*(?::\s*(.+))?$')
+
+
+def state_problems(document, text):
+    """状態の見出し・操作の表と、状態図の状態・矢印を照合する。"""
+    text = re.sub(r'<!--.*?(?:-->|\Z)', '', text, flags=re.DOTALL)
+    diagrams = [body for body in re.findall(r'^```mermaid\s*\n(.*?)^```', text, re.DOTALL | re.MULTILINE)
+                if body.lstrip().startswith('stateDiagram')]
+    prose = re.sub(r'^```.*?^```', '', text, flags=re.DOTALL | re.MULTILINE)
+    headings, operations, section, table, waived = set(), set(), None, False, False
+    for line in map(str.strip, prose.splitlines()):
+        if line.startswith('## '):
+            section = line[3:].strip()
+        if section == MOVES and WAIVED.match(line):
+            waived = True
+        if section != STATES:
+            continue
+        if line.startswith('### '):
+            headings.add(line[4:].strip())
+        cells = [cell.strip() for cell in line.strip('|').split('|')] if line.startswith('|') else []
+        if not cells:
+            table = False
+        elif cells[0] == '操作':
+            table = True
+        elif table and cells[0] and set(cells[0]) - set(':-'):
+            operations.add(cells[0])
+    if not diagrams:
+        if len(headings) > 1 and not waived:
+            yield f'{document}: 状態が複数あるのに、状態図も、「## {MOVES}」の「該当なし。<理由>」も無い'
+        return
+    names, known, labels = {}, {'[*]'}, []
+    for line in (line.strip() for body in diagrams for line in body.splitlines()):
+        if match := STATE.match(line):
+            names[match[2]] = match[1]
+        elif match := CHOICE.match(line):
+            known.add(match[1])
+        elif match := MOVE.match(line):
+            labels.append(match)
+    known |= names.keys()
+    for name in sorted(headings - set(names.values())):
+        yield f'{document}: 状態「{name}」が状態図に無い'
+    for name in sorted(set(names.values()) - headings):
+        yield f'{document}: 状態図の「{name}」に対応する見出しが「{STATES}」に無い'
+    for name in sorted({end for match in labels for end in (match[1], match[2])} - known):
+        yield f'{document}: 状態図の {name} が宣言されていない'
+    for name in sorted(names.keys() - {match[2] for match in labels if match[1] != match[2]}):
+        yield f'{document}: 状態「{names[name]}」へ入る矢印が無い'
+    for operation in sorted(operations):
+        if not any((match[3] or '').startswith(operation) for match in labels):
+            yield f'{document}: 操作「{operation}」が状態図の矢印に無い'
+
+
+def check(document, *, ux=False):
+    problems = []
+    text = document.read_text(encoding='utf-8')
+    figures = 0
+    current = set()
+    for number, line, heading in markdown_lines(text):
+        if heading:
+            current = set()
+            continue
+        location = f'{document}:{number}'
+        end = 0
+        for image in IMAGE.finditer(line):
+            problems.extend(marker_problems(line[end:image.start()], current, location))
+            end = image.end()
+            alt, link = image[1], image[2] or image[3]
+            current = set()
+            if '://' in link:
+                continue
+            try:
+                target = relative_path(document, link)
+            except ValueError as error:
+                problems.append(f'{location}: {error}')
+                continue
+            if not target.is_file():
+                problems.append(f'{target}: 資料が指す図が無い')
+                continue
+            if not alt.strip():
+                problems.append(f'{target}: 代替テキストが空')
+            if not target.name.endswith('.drawio.svg'):
+                current = None  # 既存画像には照合できる編集用定義が無い。
+                continue
+            figures += 1
+            try:
+                mxfile = definition(target)
+            except ValueError as error:
+                problems.append(str(error))
+                continue
+            current = markers(mxfile)
+            problems.extend(stale(target, mxfile))
+        problems.extend(marker_problems(line[end:], current, location))
+    if not ux:
+        problems.extend(state_problems(document, text))
+    if figures == 0 and not ux:
+        problems.append(f'{document}: .drawio.svg の図を一つも指していない')
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('document', type=Path)
+    parser.add_argument('--ux', action='store_true', help='既存画像を使う UX 資料では編集用図を必須にしない')
+    args = parser.parse_args()
+    if not args.document.is_absolute() or not args.document.is_file():
+        print(f'FAIL: 資料の絶対パスを渡す: {args.document}', file=sys.stderr)
+        return 1
+    try:
+        problems = check(args.document, ux=args.ux)
+    except (OSError, ValueError) as error:
+        problems = [f'{args.document}: 読めない図がある: {error}']
+    for problem in problems:
+        print(f'FAIL: {problem}', file=sys.stderr)
+    if problems:
+        return 1
+    print(f'Skeleton document: passed ({args.document})')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

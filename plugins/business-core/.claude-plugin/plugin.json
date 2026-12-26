@@ -1,0 +1,34 @@
+{
+  "name": "business-core",
+  "version": "13.0.0",
+  "description": "一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させる。業務を決める人の答え、起きた一件、規則と契約に照らし、業務の目的・業務知識・業務連携・永続化と BDD にして、仕様の照合と形式モデルで反例を探す",
+  "skills": [
+    "./skills/playbook",
+    "./skills/discover-purpose",
+    "./skills/discover-business",
+    "./skills/formulate-business-purpose",
+    "./skills/formulate-business-knowledge",
+    "./skills/formulate-business-collaboration",
+    "./skills/formulate-persistence",
+    "./skills/verify-spec",
+    "./skills/verify-with-model"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "knowledge": "./internal/knowledge",
+        "evidence-conditions": "./internal/evidence-conditions",
+        "detection-power": "./internal/detection-power",
+        "formal-model": "./internal/formal-model",
+        "worked-examples": "./internal/worked-examples"
+      },
+      "sharedInternal": [
+        "knowledge",
+        "evidence-conditions",
+        "detection-power",
+        "formal-model"
+      ]
+    }
+  }
+}
