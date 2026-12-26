@@ -1,5 +1,5 @@
 // 名簿で入れる一つの入口で、入れ方や来場者の端末が何であっても、名簿の残りの回数だけ入れるか（直す前）。
-// 権利と入れ方は「入れ方と残り.qnt」と同じである。決め方だけが違う四つの案を並べる。戻り札は、残りに関わらないので省く。
+// 権利と入れ方は「入れ方と残り.qnt」と同じである。決め方だけが違う三つの案を並べる。戻り札は、残りに関わらないので省く。
 //
 //   quint run "入れ方と残り_直す前.qnt" --step=stepPerMethod --invariant=neverMoreThanListed
 //     → 違反。画面の QR と紙の QR を別々に数えると、1回の権利で二度入れる。
@@ -11,12 +11,6 @@
 //     → 違反なし。誤りの理由は、来場者の端末ではなく、数え方にある。
 //   quint run "入れ方と残り_直す前.qnt" --step=stepTrustPhone --invariant=phoneNeverMatters
 //     → 違反。来場者の画面の「まだ使っていません」を信じると、画面を作り替えれば答えが変わる。
-//   quint run "入れ方と残り_直す前.qnt" --step=stepStamp --invariant=phoneNeverMatters
-//     → 違反。スタンプは、本部が正しく答えても、それを映す端末を作り替えれば答えが変わる。
-//   quint run "入れ方と残り_直す前.qnt" --step=stepStamp --invariant=neverMoreThanListed
-//     → 違反。権利の無い人が、スタンプで入る。
-//   quint run "入れ方と残り_直す前.qnt" --step=stepStamp --invariant=neverTurnedAwayWithUsesLeft
-//     → 違反なし。断られた人の苦情だけを待っていると、払わずに入った人に気づけない。
 module one_gate_before {
   pure val RIGHTS: Set[str] = Set("none", "once", "twice")
   pure val METHODS: Set[str] = Set("screen", "paper")
@@ -57,15 +51,6 @@ module one_gate_before {
     nondet says = Set(true, false).oneOf()
     decide(r, m, says, not(says))
   }
-  // 案4：スタンプ。本部が残りを正しく答え、来場者の端末がそれを映す。作り替えた端末は、いつも「入れます」と映す。
-  action stepStamp = {
-    nondet r = RIGHTS.oneOf()
-    nondet m = METHODS.oneOf()
-    nondet faked = Set(true, false).oneOf()
-    val answer = uses(r) < LISTED.get(r)
-    decide(r, m, faked or answer, not(faked) or answer)
-  }
-
   val neverMoreThanListed = RIGHTS.forall(r => uses(r) <= LISTED.get(r))
   val neverTurnedAwayWithUsesLeft = not(wronglyTurnedAway)
   val phoneNeverMatters = not(swayed)
