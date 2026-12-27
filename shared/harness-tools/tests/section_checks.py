@@ -64,6 +64,45 @@ def without(text, start, *, body):
     return "\n".join(lines) + "\n"
 
 
+def fixed_rows(text):
+    """見出し、行の頭の小見出し、表の見出し行。資料の種類が決めているのは、このどれかの行である。"""
+    text = re.sub(r"<!--.*?-->|^```.*?^```", "", text, flags=re.DOTALL | re.MULTILINE)
+    lines = text.splitlines()
+    for line, following in zip(lines, [*lines[1:], ""]):
+        if re.match(r"#{1,6} ", line):
+            yield line.split(" — ")[0].rstrip()
+        elif match := re.match(r"\*\*(?![A-Z]+-[0-9]+\*)[^*<`]+\*\*|- [^：*<`]+：", line):  # 番号は資料ごとに振る
+            yield match[0]
+        elif line.startswith("|") and re.fullmatch(r"[|:\- ]+", following):
+            yield re.sub(r"\s*\|\s*", "|", line)
+
+
+def unlisted_rows(template, documents):
+    """どの見本にもあるのに、ひな形に無い行。"""
+    shared = set.intersection(*(set(fixed_rows(text)) for text in documents))
+    return sorted(shared - set(fixed_rows(template)))
+
+
+class SharedRowChecks:
+    """どの見本にもある固定の行を、ひな形も持つことを確かめる。unittest.TestCase と一緒に継承する。"""
+
+    worked = {}  # 名前: (ひな形, 見本の一覧)
+
+    def test_rows_shared_by_every_example_are_in_the_template(self):
+        for kind, (template, paths) in self.worked.items():
+            with self.subTest(kind):
+                self.assertGreater(len(paths), 1, "見本が二つ以上無いと、共通の行を決められない")
+                text = template.read_text(encoding="utf-8")
+                documents = [path.read_text(encoding="utf-8") for path in paths]
+                self.assertEqual(unlisted_rows(text, documents), [])
+                # ひな形から共通の行を一つ消すと、見つかる。
+                shared = set.intersection(*(set(fixed_rows(document)) for document in documents)) & set(fixed_rows(text))
+                self.assertTrue(shared)
+                for row in shared:
+                    kept = "\n".join(line for line in text.splitlines() if row not in fixed_rows(f"{line}\n|---|"))
+                    self.assertIn(row, unlisted_rows(kept, documents))
+
+
 class SectionChecks:
     """unittest.TestCase と一緒に継承する。"""
 

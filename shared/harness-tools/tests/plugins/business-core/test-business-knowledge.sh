@@ -66,7 +66,7 @@ fresh; edit "$user" 's/\[会議室の予約の業務知識\]/[BDD-ROOM-RESERVATI
 fresh; edit "$user" 's/\[会議室の予約の業務知識\]/[BDD-ROOM-RESERVATION-0001]/'; accepts "リンクで指定した資料の BDD ID を桁違いでも照合できる" check "$user"
 fresh; edit "$owner" 's/^(## \[BDD-ROOM-RESERVATION-001\][^\n]*\n.*?)(```gherkin.*?```)/$1$2\n\n$2/ms'; rejects "一つの ID に二つの Gherkin ブロックがあると拒否" "一件の BDD に gherkin のブロックを一つ置く" check "$owner"
 fresh; edit "$owner" 's/^## \[BDD-ROOM-RESERVATION-001\] /## /m'; rejects "ID のない Gherkin ブロックを拒否" "Gherkin ブロックに対応する BDD ID が無い" check "$owner"
-fresh; edit "$owner" 's/^(# 業務シナリオ[^\n]*\n).*/$1\n該当なし。この資料で定めるのは値の成立範囲である。\n/ms'; accepts "BDD の節に理由付きの該当なしを一行で置ける" check "$owner"
+fresh; edit "$owner" 's/^(# 業務シナリオ[^\n]*\n).*/$1\n該当なし。この資料で定めるのは値の成立範囲である。\n\n## 照合・決定待ち\n\n該当なし。決定を待つ論点は無い。\n/ms'; accepts "BDD の節に理由付きの該当なしを一行で置ける" check "$owner"
 
 fresh; edit "$user" 's#\.\./予約/business-knowledge\.md#../無い/business-knowledge.md#g'; unverified "前提のリンク先が無ければ未確認として通す" check-set "$user"
 fresh; edit "$owner" 's/^(When: [^\n]*\n)/$1Then: 取り消される\nWhen: もう一度予約する\n/m'; rejects "二つの When を持つシナリオを拒否" "When が二つ以上ある" check "$owner"

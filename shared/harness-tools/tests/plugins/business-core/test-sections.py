@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
-from section_checks import SectionChecks, section_problems, templates, without  # noqa: E402
+from section_checks import SectionChecks, SharedRowChecks, section_problems, templates, without  # noqa: E402
 
 CORE = ROOT / "plugins/business-core/skills"
 WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
@@ -23,9 +23,20 @@ KINDS = {
     "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", DOMAINS / "3_譲渡と発券/譲渡と発券の永続化.md"),
 }
 
+KNOWLEDGE_EXAMPLES = sorted(WORKED.glob("*/業務領域/*/*業務知識.md"))
+REPLACEMENTS = [path for path in KNOWLEDGE_EXAMPLES if "\n# 使われ方 — " in path.read_text(encoding="utf-8")]
+EXAMPLES = {
+    "業務の目的": sorted(WORKED.glob("*/業務領域/*/*業務の目的.md")),
+    "業務知識": [path for path in KNOWLEDGE_EXAMPLES if path not in REPLACEMENTS],
+    "業務知識（値の置き換え）": REPLACEMENTS,
+    "業務連携": sorted(WORKED.glob("*/業務連携/*の業務連携.md")),
+    "永続化": sorted(WORKED.glob("*/業務領域/*/*永続化.md")),
+}
 
-class SectionsTest(SectionChecks, unittest.TestCase):
+
+class SectionsTest(SectionChecks, SharedRowChecks, unittest.TestCase):
     kinds = KINDS
+    worked = {kind: (KINDS[kind][0].parents[1] / "assets/templates" / KINDS[kind][1], paths) for kind, paths in EXAMPLES.items()}
     examples = WORKED
 
     def test_shared_label_in_the_parent_is_checked(self):
