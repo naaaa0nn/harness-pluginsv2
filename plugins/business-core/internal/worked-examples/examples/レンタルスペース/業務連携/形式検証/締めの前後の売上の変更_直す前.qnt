@@ -15,17 +15,16 @@ module sales_payout_before {
   // 貸す人への精算の側
   var got: Set[Answer]
   var gotLists: Set[int]       // 届いた一覧
-  var statements: List[int]    // 締めた明細ごとの、足し引きした売上。後ろに足すだけである
+  var statements: List[int]    // 締めた明細ごとの、足した売上。後ろに足すだけである
   // 検査のためだけに持つ
   var payable: List[int]       // 締めごとの、0時の時点での、売上から決まっていない額を引いた額
-  var saleAt: List[int]        // 締めごとの、0時の時点での売上
   var skipped: Set[int]        // 答えを確かめられず、この予約を外した締め
 
   action init = all {
     truth' = FIRST, month' = 0, sent' = Set(), lists' = Map(), got' = Set(FIRST), gotLists' = Set(),
-    statements' = List(), payable' = List(), saleAt' = List(), skipped' = Set(),
+    statements' = List(), payable' = List(), skipped' = Set(),
   }
-  action keepRefund = all { truth' = truth, month' = month, sent' = sent, lists' = lists, payable' = payable, saleAt' = saleAt }
+  action keepRefund = all { truth' = truth, month' = month, sent' = sent, lists' = lists, payable' = payable }
   action keepPayout = all { got' = got, gotLists' = gotLists, statements' = statements, skipped' = skipped }
   action same = all { keepRefund, keepPayout }
 
@@ -34,12 +33,11 @@ module sales_payout_before {
     truth.ver < LAST, month < MONTHS, d <= s, s != truth.sale or d != truth.undecided,
     val a: Answer = { ver: truth.ver + 1, sale: s, undecided: d }
     all { truth' = a, sent' = sent.union(Set(a)) },
-    month' = month, lists' = lists, payable' = payable, saleAt' = saleAt, keepPayout,
+    month' = month, lists' = lists, payable' = payable, keepPayout,
   }
   // 締める日の0時になる。前の日までに出した答えの一覧を伝える。
   action midnight = all {
     month < MONTHS, month' = month + 1, lists' = lists.put(month, truth.ver), payable' = payable.append(truth.sale - truth.undecided),
-    saleAt' = saleAt.append(truth.sale),
     truth' = truth, sent' = sent, keepPayout,
   }
 
@@ -54,10 +52,9 @@ module sales_payout_before {
   }
   val closing = statements.length()                          // 次に締める回
   val billed = statements.foldl(0, (sum, x) => sum + x)      // これまでの明細に入れた売上
-  // 決まった額まで足す。もう払った額が決まらなくなっただけなら引かず、いまの売上を超えた分だけを引く。
+  // 決まった額まで足す。もう払った額は、引かない。
   pure def adjustment(a: Answer, already: int): int =
-    if (already < a.sale - a.undecided) a.sale - a.undecided - already
-    else if (already > a.sale) a.sale - already else 0
+    if (already < a.sale - a.undecided) a.sale - a.undecided - already else 0
   action writeStatement(a: Answer): bool = all {
     statements' = statements.append(adjustment(a, billed)), keepRefund,
     got' = got, gotLists' = gotLists, skipped' = skipped,
@@ -84,14 +81,14 @@ module sales_payout_before {
   }
 
   pure def total(xs: List[int]): int = xs.foldl(0, (sum, x) => sum + x)
-  // 締めるたびに、それまでの明細の合計が、0時の時点で、決まった額以上、売上以下である。外した締めでは、何も動かない。
+  // 締めるたびに、それまでの明細の合計が、0時の時点で決まった額以上である。外した締めでは、何も動かない。
   val billedOnce = statements.indices().forall(i =>
     if (skipped.contains(i)) statements[i] == 0
-    else total(statements.slice(0, i + 1)) >= payable[i] and total(statements.slice(0, i + 1)) <= saleAt[i])
+    else total(statements.slice(0, i + 1)) >= payable[i])
   // 売上を足した締めでは、合計が、0時の時点で決まった額を超えない。
   val undecidedIsHeldBack = statements.indices().forall(i => statements[i] > 0 implies total(statements.slice(0, i + 1)) <= payable[i])
-  // 払った額を引くのは、いまの売上が、払った額より少ないと決まったときだけである。
-  val paidStaysUntilDecided = statements.indices().forall(i => statements[i] < 0 implies total(statements.slice(0, i + 1)) == saleAt[i])
+  // 一度払った額は、引かない。
+  val neverTakenBack = statements.indices().forall(i => statements[i] >= 0)
 
   // 収束。どの前提で終わるかを分けて調べる。
   val allClosed = closing == MONTHS
@@ -131,7 +128,7 @@ module sales_payout_before {
     nondet d = 0.to(2).oneOf()
     any { others(s, d), closeWithNewest }
   }
-  // もう払った額が決まらなくなったら、決まる前に引く。
+  // 払った額より、決まった額が少なくなったら、引く。
   action closeTakingBack = all {
     closing < month, listed, nondet a = got.oneOf()
     all { a.ver == lists.get(closing), statements' = statements.append(a.sale - a.undecided - billed) },
@@ -165,7 +162,7 @@ module sales_payout_before {
   // 前提を外す。一覧に、最後の答えが載っていない。
   action midnightMissing = all {
     month < MONTHS, month' = month + 1, lists' = lists.put(month, if (truth.ver > 0) truth.ver - 1 else 0), payable' = payable.append(truth.sale - truth.undecided),
-    saleAt' = saleAt.append(truth.sale), truth' = truth, sent' = sent, keepPayout,
+    truth' = truth, sent' = sent, keepPayout,
   }
   action stepListMissing = {
     nondet s = 0.to(2).oneOf()

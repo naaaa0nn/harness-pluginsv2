@@ -1,7 +1,7 @@
 // 売上の答え、締め、締めのやり直しがどの順に重なっても、決まっていないお金を払わず、決まったお金を一度だけ払うか。
 // 確かめる決まりと、性質の名前：
-//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、額の決まった売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow、noUndecidedPaid
-//   貸す人への精算の業務知識「この締めの行の売上」の二行目                                                    noTakeBackUndecided
+//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、額の決まった売上より少なくない」  notLessThanSettled、noUndecidedPaid
+//   貸す人への精算の業務知識状態不変条件2「支払明細の行は、売上を増やすだけである」                                  neverTakenBack
 //   貸す人への精算の永続化 「前提が崩れた場合」「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「同じ月の締めが二つ動いても、支払明細は一枚になる」                                        onePerMonth
 //
@@ -10,19 +10,19 @@
 // 捨てたもの：仲介手数料、予約の終わる日時。予約は一つで、最初から載せる月になっている。利用料は3、答えは2つまで、月は2つである。
 // 答えの売上は3か2、決まっていない額は0か1か2とした。払い終えた後に申し出がある順も試す。
 //
-//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled notMoreThanNow noUndecidedPaid noTakeBackUndecided excludedOnlyWhenMissing onePerMonth
+//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled noUndecidedPaid neverTakenBack excludedOnlyWhenMissing onePerMonth
 //   quint test "売上の答えと締めの重なり.qnt"
 module answers_and_closing {
   type Answer = { sales: int, undecided: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
-  type Result = { excluded: bool, sales: int, settled: int, missing: bool, before: int, after: int }
+  type Result = { excluded: bool, settled: int, missing: bool, before: int, after: int }
   pure val FEE: Answer = { sales: 3, undecided: 0 }     // 答えが無い時の、利用料
   pure val CHOICES: Set[Answer] = Set({ sales: 3, undecided: 0 }, { sales: 3, undecided: 1 }, { sales: 3, undecided: 2 }, { sales: 2, undecided: 0 }, { sales: 2, undecided: 1 })
   pure val MONTHS: int = 2
   pure val LAST: int = 2
   pure val PAIR: Set[int] = Set(1, 2)
   pure val IDLE: Closing = { busy: false, month: 0, arrived: Set(), loaded: 0 }
-  pure val NONE: Result = { excluded: false, sales: 3, settled: 0, missing: false, before: 0, after: 0 }
+  pure val NONE: Result = { excluded: false, settled: 0, missing: false, before: 0, after: 0 }
 
   var answers: List[Answer]          // 決まった答え。並びの順が、何度目か
   var arrived: Set[int]              // 届いた答え
@@ -38,7 +38,7 @@ module answers_and_closing {
   // この締めの後の、載せた売上。
   pure def loadedAfter(a: Answer, now: int, takeBack: bool): int = {
     val settled = a.sales - a.undecided
-    if (now < settled) settled else if (now > a.sales) a.sales else if (takeBack) settled else now
+    if (now < settled or takeBack) settled else now
   }
 
   action init = all {
@@ -86,7 +86,7 @@ module answers_and_closing {
       if (already or (missing and not(late))) keepStatements
       else all {
         statements' = statements.append(c.month), loaded' = loaded + after - now,
-        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.undecided,
+        last' = { excluded: missing, settled: target.sales - target.undecided,
                   missing: wanted != 0 and not(arrived.contains(wanted)), before: loaded, after: loaded + after - now },
       },
     }
@@ -102,11 +102,10 @@ module answers_and_closing {
   action step = steps(false, false, false, false)
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
-  val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
   // 新しく載せるのは、額の決まった売上までである。
   val noUndecidedPaid = last.after > last.before implies last.after <= last.settled
-  // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
-  val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
+  // 一度載せた売上は、減らない。
+  val neverTakenBack = last.after >= last.before
   val excludedOnlyWhenMissing = last.excluded implies last.missing
   val onePerMonth = statements.indices().forall(i => statements[i] == i + 1)
 
@@ -116,10 +115,10 @@ module answers_and_closing {
   run undecidedThenDecidedTest =
     init.then(decide({ sales: 3, undecided: 2 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 1)
       .then(decide({ sales: 2, undecided: 0 })).then(arrive(2)).then(cutoff).then(close(1)).expect(loaded == 2 and statements == List(1, 2))
-  // 沢渡の形。払い終えた後に売上が減る（「遷移制約」）。
+  // 沢渡の形。払い終えた後に売上が減っても、引かない（BDD-HOST-PAYOUT-013）。
   run reducedAfterPaidTest =
-    init.then(cutoff).then(close(1)).expect(loaded == 3).then(decide({ sales: 2, undecided: 0 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 2)
-  // 払い終えた後に額が決まらなくなっても、決まるまで引かない（BDD-HOST-PAYOUT-013）。
+    init.then(cutoff).then(close(1)).expect(loaded == 3).then(decide({ sales: 2, undecided: 0 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 3)
+  // 払い終えた後に額が決まらなくなっても、引かない。
   run undecidedAfterPaidTest =
     init.then(cutoff).then(close(1)).then(decide({ sales: 3, undecided: 1 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 3)
   // 外すと決めた後に、答えが届く（「前提が崩れた場合」）。

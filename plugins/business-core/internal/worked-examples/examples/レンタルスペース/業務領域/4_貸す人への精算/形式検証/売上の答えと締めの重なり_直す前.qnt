@@ -3,14 +3,14 @@
 module answers_and_closing_before {
   type Answer = { sales: int, undecided: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
-  type Result = { excluded: bool, sales: int, settled: int, missing: bool, before: int, after: int }
+  type Result = { excluded: bool, settled: int, missing: bool, before: int, after: int }
   pure val FEE: Answer = { sales: 3, undecided: 0 }     // 答えが無い時の、利用料
   pure val CHOICES: Set[Answer] = Set({ sales: 3, undecided: 0 }, { sales: 3, undecided: 1 }, { sales: 3, undecided: 2 }, { sales: 2, undecided: 0 }, { sales: 2, undecided: 1 })
   pure val MONTHS: int = 2
   pure val LAST: int = 2
   pure val PAIR: Set[int] = Set(1, 2)
   pure val IDLE: Closing = { busy: false, month: 0, arrived: Set(), loaded: 0 }
-  pure val NONE: Result = { excluded: false, sales: 3, settled: 0, missing: false, before: 0, after: 0 }
+  pure val NONE: Result = { excluded: false, settled: 0, missing: false, before: 0, after: 0 }
 
   var answers: List[Answer]          // 決まった答え。並びの順が、何度目か
   var arrived: Set[int]              // 届いた答え
@@ -26,7 +26,7 @@ module answers_and_closing_before {
   // この締めの後の、載せた売上。
   pure def loadedAfter(a: Answer, now: int, takeBack: bool): int = {
     val settled = a.sales - a.undecided
-    if (now < settled) settled else if (now > a.sales) a.sales else if (takeBack) settled else now
+    if (now < settled or takeBack) settled else now
   }
 
   action init = all {
@@ -74,7 +74,7 @@ module answers_and_closing_before {
       if (already or (missing and not(late))) keepStatements
       else all {
         statements' = statements.append(c.month), loaded' = loaded + after - now,
-        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.undecided,
+        last' = { excluded: missing, settled: target.sales - target.undecided,
                   missing: wanted != 0 and not(arrived.contains(wanted)), before: loaded, after: loaded + after - now },
       },
     }
@@ -91,17 +91,16 @@ module answers_and_closing_before {
   action stepAsAgreed = steps(false, false, false, false)
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
-  val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
   // 新しく載せるのは、額の決まった売上までである。
   val noUndecidedPaid = last.after > last.before implies last.after <= last.settled
-  // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
-  val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
+  // 一度載せた売上は、減らない。
+  val neverTakenBack = last.after >= last.before
   val excludedOnlyWhenMissing = last.excluded implies last.missing
   val onePerMonth = statements.indices().forall(i => statements[i] == i + 1)
 
   // 一覧と照らさず、届いている答えのうち最後のものを使う。
   action stepUseArrived = steps(true, false, false, false)
-  // 額が決まらなくなって額の決まった売上が減ったら、決まる前に引く。
+  // 載せた売上より、額の決まった売上が少なくなったら、引く。
   action stepTakeBack = steps(false, true, false, false)
   // 支払明細がまだ無いかを、確定する時に確かめ直さない。
   action stepStatementAsRead = steps(false, false, true, false)
