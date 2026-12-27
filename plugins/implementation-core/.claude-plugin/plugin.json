@@ -1,0 +1,48 @@
+{
+  "name": "implementation-core",
+  "version": "10.0.0",
+  "description": "業務の決まりを、コードのどこに一度だけ書き、何を書かず、何で確かめるかを、言語を問わず同じ三つの原理から決める",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/playbook",
+    "./skills/place-decisions",
+    "./skills/define-api-schema",
+    "./skills/define-db-schema",
+    "./skills/develop-inside-out",
+    "./skills/fix-root-cause",
+    "./skills/verify-implementation",
+    "./skills/write-readable-code"
+  ],
+  "interface": {
+    "displayName": "実装コア",
+    "shortDescription": "業務の決まりを、置き場と検査まで決めてコードにする",
+    "longDescription": "言語を問わず、業務の決まりをコードにする。決まりごとの置き場と破れを見つける検査、API と DB のスキーマ、内側から外へ進める実装、不具合の根本原因の修正、名前とコメント、削れる複雑さだけを見るレビュー、実装を壊して確かめる受入の判定を扱う。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": [
+      "この決まりを、どこに書いて何で確かめるか決めて。",
+      "この機能を、内側の層から順に実装して。",
+      "このコードに、削れる複雑さが無いか見て。",
+      "このバグを、呼び出し元を全部たどって根本の一か所で直して。",
+      "この型の名前とコメントを業務の言葉に直して。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "public-surface": "./internal/public-surface",
+        "design-choices": "./internal/design-choices",
+        "responsibility-placement": "./internal/responsibility-placement",
+        "test-feedback": "./internal/test-feedback",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles"
+      }
+    }
+  }
+}

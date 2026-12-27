@@ -1,4 +1,4 @@
-# development-convention
+# implementation-core（実装コア）
 
 **言語に共通する実装の進め方と責務の置き場を定め、合意済みの振る舞いをコードとテストで守る plugin。**
 
@@ -6,7 +6,7 @@
 
 どこに判断を置くか、API と保存の形をどうするか、どこから実装を始めるか、既存の不具合をどこで直すか、引き渡してよいかを決めたいときに使う。
 
-- 「複数の記録が関わる更新で、どこが条件を判定し、どこで確定するか決めて」なら `apply-layer-convention`。
+- 「複数の記録が関わる更新で、どこが条件を判定し、どこで確定するか決めて」なら `place-decisions`。
 - 「この機能の API の形を決めて」「この項目を消すと誰が壊れるか見て」なら `define-api-schema`。
 - 「この制約を、今のデータを壊さずに足す移行を書いて」なら `define-db-schema`。
 - 「この機能を、API、保存、画面、インフラまで通して作って」なら `playbook`。
@@ -19,7 +19,7 @@
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
-| [`apply-layer-convention`](skills/apply-layer-convention/SKILL.md) | 対象処理の業務判断、設計、既存コード。ソフトウェアアーキテクチャを決めていれば、どのコンポーネントが、どの仕組みで、どの非機能要件と業務制約を満たすかと、検知と復旧の手順 | 実装パターン、責務と依存方向、同時に確定する範囲と失敗を閉じ込める方針。非機能要件と業務制約を満たす仕組みの持ち主と、非機能要件で落とした置き方 |
+| [`place-decisions`](skills/place-decisions/SKILL.md) | 対象処理の業務判断、設計、既存コード。ソフトウェアアーキテクチャを決めていれば、どのコンポーネントが、どの仕組みで、どの非機能要件と業務制約を満たすかと、検知と復旧の手順 | 実装パターン、責務と依存方向、同時に確定する範囲と失敗を閉じ込める方針。非機能要件と業務制約を満たす仕組みの持ち主と、非機能要件で落とした置き方 |
 | [`define-api-schema`](skills/define-api-schema/SKILL.md) | ユースケース、業務知識、永続化の資料、あれば画面のワイヤーフレームと動線、今のスキーマと呼び手 | API の約束。スキーマの差分、場面ごとの操作と結果の種類、応答に載せる文面、壊す変更と影響を受ける呼び手 |
 | [`define-db-schema`](skills/define-db-schema/SKILL.md) | 永続化の資料、あれば技術設計が選んだ仕組み、今のスキーマと既存の行、動いているコード | スキーマと移行の差分、業務制約ごとの表し方、合わない行の行き先、適用の順と戻せない手順 |
 | [`develop-inside-out`](skills/develop-inside-out/SKILL.md) | 確定した業務・設計資料（コンポーネントが満たす非機能要件、業務制約とその仕組み、検知と復旧の手順を含む）、対象場面、API の約束 | 先に失敗を確認した受け入れテスト、内側から各層で検証した実装、未確認の目標値 |
@@ -56,7 +56,7 @@
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin development-convention
+bash "$repo/install-plugins.sh" --local --plugin implementation-core
 ```
 
 片方の runtime だけを対象にするには、`--runtime claude` または `--runtime codex` を追加する。

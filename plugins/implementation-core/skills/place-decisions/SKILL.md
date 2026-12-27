@@ -1,9 +1,9 @@
 ---
-name: apply-layer-convention
+name: place-decisions
 description: 守る条件を判断する持ち主、依存の向きと同時に確定する範囲を決める。「責務の持ち主を決めたい」「どの処理を一緒に確定するか決めて」と頼まれたときに使う。
 ---
 
-# apply-layer-convention
+# place-decisions
 
 業務判断、公開結果、確定が必要な範囲から、[責務の置き場](../../internal/responsibility-placement/SKILL.md) に沿って条件の持ち主と依存を決める。状態に応じて操作が変わるなら、状態とその判断を一緒に扱う集約が候補になる。状態を持たない計算や技術上の手順は、必要な口を呼ぶ手順でも成立する。
 

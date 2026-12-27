@@ -77,7 +77,7 @@ flowchart TD
         EF -->|揺らいだ原則への答え| B
     end
     TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
-    I["development-convention<br/>API と DB のスキーマ、実装の進め方、層と集約の境界<br/>変更の受入の判定"]
+    I["implementation-core<br/>API と DB のスキーマ、実装の進め方、層と集約の境界<br/>変更の受入の判定"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面"]
     F["react-convention<br/>表示と操作"]
@@ -116,7 +116,7 @@ flowchart TD
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面のワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決め、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
-| [`development-convention`](plugins/development-convention/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性、変更を受け入れられるかの判定 |
+| [`implementation-core`](plugins/implementation-core/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性、変更を受け入れられるかの判定 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す |
