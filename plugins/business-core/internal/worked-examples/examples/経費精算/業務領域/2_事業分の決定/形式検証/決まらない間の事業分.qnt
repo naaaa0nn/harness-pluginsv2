@@ -66,12 +66,12 @@ module undecided_share {
     share' = Map(1 -> s1, 2 -> s2), other' = Map(1 -> 0, 2 -> 0), doubt' = d, back' = Map(1 -> b1, 2 -> b2),
     maybe' = Map(1 -> m1, 2 -> m2), truth' = t,
   }
-  // 候補が一つの返金を、決まる前から引く。BDD-BUSINESS-SHARE-035。
+  // 候補が一つの返金を、決まる前から引く。
   run oneRefundTest = given(4, 0, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 3)
-  // 金額の差を引く。BDD-BUSINESS-SHARE-034。
+  // 金額の差を引く。
   run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 0, to2: 0, less: 1, private1: 0, private2: 0 }).expect(shown == 3)
   // 返金二件の組み合わせで、どちらも残らない。BDD-BUSINESS-SHARE-036。
   run bothGoneTest = given(4, 3, 0, 3, 4, Set(1, 2), Set(1), { to1: 0, to2: 4, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
-  // 二件の支払いの返金が、まとめて届く。どちらの支払いの残りより多い。BDD-BUSINESS-SHARE-039。
+  // 二件の支払いの返金が、まとめて届く。どちらの支払いの残りより多い。
   run bundledTest = given(2, 1, 0, 3, 0, Set(1, 2), Set(1), { to1: 2, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
 }

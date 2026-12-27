@@ -50,7 +50,7 @@ check exactlyOneAnswer for 5 but 3 Regroup, 4 Int expect 0
 check inheritedIsWhatWasDecided for 5 but 3 Regroup, 4 Int expect 0
 check inheritedFits for 5 but 3 Regroup, 4 Int expect 0
 
-// 前件に届く例：決めてある支払いと、まだ決めていない支払いがまとまり、引き継ぐ。BDD-BUSINESS-SHARE-005。
+// 前件に届く例：決めてある支払いと、まだ決めていない支払いがまとまり、引き継ぐ。
 run mergedInherits {
   follow and some g: Regroup | #g.olds = 2 and one g.news and (some q: g.olds | no held[q]) and some g.news.inherited
 } for 5 but 3 Regroup, 4 Int expect 1

@@ -88,15 +88,15 @@ module usage_order {
   run fixThenChangesTest =
     init.then(readFix).then(confirmFix).then(readChange(2, false)).then(confirmChange(2)).then(readChange(3, false)).then(confirmChange(3))
       .expect(applied(starts, 1).size == 3 and applied(starts, 2).size == 2 and applied(starts, 3).size == 1)
-  // 遅い日の変化を先に記録し、早い日の変化を後から記録しても、遅い日の広さは残る。BDD-BUSINESS-SHARE-017。
+  // 遅い日の変化を先に記録し、早い日の変化を後から記録しても、遅い日の広さは残る。
   run laterFirstTest =
     init.then(readChange(3, true)).then(confirmChange(3)).then(readChange(2, true)).then(confirmChange(2))
       .expect(applied(starts, 2).size == 2 and applied(starts, 3).size == 1)
-  // 早い日の変化を読んでから確定するまでに、遅い日の変化が確定する。早い日の変化も成り立つ。BDD-BUSINESS-SHARE-028。
+  // 早い日の変化を読んでから確定するまでに、遅い日の変化が確定する。早い日の変化も成り立つ。
   run laterBetweenTest =
     init.then(readFix).then(confirmFix).then(readChange(2, true)).then(readChange(3, true)).then(confirmChange(3)).then(confirmChange(2))
       .expect(changes.get(2).state == "done" and applied(starts, 2).size == 2 and applied(starts, 3).size == 1)
-  // 誤りを引き継いだ変化を記録した後に、訂正する。BDD-BUSINESS-SHARE-013。
+  // 誤りを引き継いだ変化を記録した後に、訂正する。
   run changeThenFixTest =
     init.then(readChange(2, false)).then(confirmChange(2)).then(readFix).then(confirmFix)
       .expect(applied(starts, 1).size == 3 and applied(starts, 2).size == 2 and told.contains(2))
@@ -105,7 +105,7 @@ module usage_order {
     init.then(readChange(2, false)).then(readFix).then(confirmFix).then(confirmChange(2))
       .expect(changes.get(2).state == "none" and starts.get(2) == NONE)
       .then(readChange(2, false)).then(confirmChange(2)).expect(applied(starts, 2).size == 2)
-  // 変化が、訂正の間に確定する。訂正は拒まれる。BDD-BUSINESS-SHARE-022。
+  // 変化が、訂正の間に確定する。訂正は拒まれる。
   run changeBetweenTest =
     init.then(readFix).then(readChange(2, false)).then(confirmChange(2)).then(confirmFix)
       .expect(fix.state == "none" and starts.get(1).size == 4)

@@ -92,19 +92,19 @@ module notice_and_decision {
   val noDecisionLost = not(lost)
 
   // 前件に届く例
-  // 普通の順：3円を決め、分かれた後に、二件を決め直す。BDD-BUSINESS-SHARE-004。
+  // 普通の順：3円を決め、分かれた後に、二件を決め直す。
   run splitThenDecideTest =
     init.then(receive(1)).then(read(1, 1)).then(confirm(1)).expect(counted == 3)
       .then(split).then(receive(2)).expect(counted == 0)
       .then(read(1, 2)).then(confirm(1)).then(read(1, 3)).then(confirm(1)).expect(counted == 3)
-  // 決めている間に、分かれた知らせが届く。決定は拒まれる。BDD-BUSINESS-SHARE-019。
+  // 決めている間に、分かれた知らせが届く。決定は拒まれる。
   run splitBetweenTest =
     init.then(receive(1)).then(read(1, 1)).then(split).then(receive(2)).then(confirm(1)).expect(decisions.get(1).times == 0)
-  // 分かれた知らせの後に、古い知らせが届く。受け入れない。BDD-BUSINESS-SHARE-021。
+  // 分かれた知らせの後に、古い知らせが届く。受け入れない。
   run oldNoticeLateTest =
     init.then(receive(1)).then(read(1, 1)).then(confirm(1)).then(split).then(receive(2)).then(receive(1))
       .expect(not(known.get(1).alive) and counted == 0)
-  // 二つの端末が同じ決定を読み、一方が先に決める。後の決定は拒まれる。BDD-BUSINESS-SHARE-020。
+  // 二つの端末が同じ決定を読み、一方が先に決める。後の決定は拒まれる。
   run twoDevicesTest =
     init.then(receive(1)).then(read(1, 1)).then(read(2, 1)).then(confirm(1)).then(confirm(2))
       .expect(decisions.get(1).times == 1 and drafts.get(2).payment == 0)
@@ -112,7 +112,7 @@ module notice_and_decision {
   run amountChangedTest =
     init.then(receive(1)).then(read(1, 1)).then(confirm(1)).then(correctAmount).then(receive(2)).expect(counted == 0)
       .then(read(1, 1)).then(confirm(1)).expect(counted == 2)
-  // 決めた支払いが消え、同じ番号で戻る。金額が同じなら、前に決めた分け方でまた数える。BDD-BUSINESS-SHARE-029。
+  // 決めた支払いが消え、同じ番号で戻る。金額が同じなら、前に決めた分け方でまた数える。
   run vanishAndComeBackTest =
     init.then(receive(1)).then(read(1, 1)).then(confirm(1)).then(vanish).then(receive(2)).expect(counted == 0)
       .then(comeBack(3)).then(receive(3)).expect(counted == 3)
