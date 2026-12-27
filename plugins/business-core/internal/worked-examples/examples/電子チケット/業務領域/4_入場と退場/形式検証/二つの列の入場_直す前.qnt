@@ -14,6 +14,8 @@
 module two_columns {
   pure val COLUMNS: Set[str] = Set("screen", "paper")
   pure val RIGHTS: Set[str] = Set("first", "second")   // 同じ持ち主の、二枚の券の権利
+  // 試す範囲。取り違えられた別の人が、窓口係の決めた記録で通るたびに、窓口係はもう一件決められるので、記録の件数を限る。
+  pure val MOST: int = 6
   // holder は持ち主。other は、券の写しを持つ人。何人いてもよい。端末が顔を取り違える時だけ、登録写真と一致する
   pure val PEOPLE: Set[str] = Set("holder", "other")
   type Entry = { right: str, who: str, desk: bool }     // desk は、残りが無くても窓口係が決めて入れた入場
@@ -80,7 +82,7 @@ module two_columns {
     val seen = reading.get(c)
     val ok = if (plan == "asRead") true else if (plan == "rejectIfChanged") seen.used == used else seen.entry.desk or hasLeft(seen.entry.right)
     all {
-      seen.stage == "read", plan != "enterFirst", reading' = reading.set(c, IDLE),
+      seen.stage == "read", ok implies confirmed < MOST, plan != "enterFirst", reading' = reading.set(c, IDLE),
       log' = if (ok) log.append(seen.entry) else log, going' = if (ok) going.append(seen.entry) else going, confirmed' = if (ok) confirmed + 1 else confirmed,
       handed' = handed, cleared' = cleared, stopped' = (if (ok and plan == "recordAgain") stopped.select(e => e.who != seen.entry.who) else stopped), inside' = inside, entered' = entered, keepRest,
       turnedAway' = (turnedAway or (not(ok) and hasLeft(seen.entry.right))),
