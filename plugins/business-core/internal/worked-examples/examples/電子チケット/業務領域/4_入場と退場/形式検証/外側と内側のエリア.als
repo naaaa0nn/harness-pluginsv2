@@ -37,6 +37,6 @@ run deepExit for 5 but 7 Moment expect 1
 // 一つのエリアの内側に二つのエリアがあり、片方を出ても、もう片方の中にはいる。
 pred branch { gate and some m: Moment, disj b, c: Area | some b.outer and b.outer = c.outer and b + c in insideBefore[m, allInner] and m.kind = Exit and m.area = b and c + c.outer in inside[m, allInner] }
 run branch for 5 but 7 Moment expect 1
-// 内側の退場が無くても、外側を出れば、もう一度両方に入れる（BDD-GATE-ADMISSION-015）。
+// 内側の退場が無くても、外側を出れば、もう一度両方に入れる。
 pred enterAgain { gate and some a: Area, disj m, n: Moment | some a.outer and m.kind = Enter and n.kind = Enter and m.area = a and n.area = a and no x: Moment | x.kind = Exit and x.area = a }
 run enterAgain for 5 but 7 Moment expect 1
