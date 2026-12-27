@@ -11,12 +11,13 @@
     "./skills/define-db-schema",
     "./skills/fix-root-cause",
     "./skills/verify-implementation",
+    "./skills/check-code-against-rules",
     "./skills/review-needless-logic"
   ],
   "interface": {
     "displayName": "実装コア",
     "shortDescription": "業務の決まりを、破れない形でコードにする",
-    "longDescription": "言語を問わず、業務の決まりをコードにする。決まりの置き場の設計から動く機能まで、API と DB のスキーマ、不具合の根本原因の修正、実装を壊して確かめる受入の判定、要らないロジックだけを見るレビューを扱う。どの入口も、同じ四つの原理から決める。",
+    "longDescription": "言語を問わず、業務の決まりをコードにする。決まりの置き場の設計から動く機能まで、API と DB のスキーマ、不具合の根本原因の修正、実装を壊して確かめる受入の判定、業務の決まりとコードの答えの突き合わせ、要らないロジックだけを見るレビューを扱う。どの入口も、同じ四つの原理から決める。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
