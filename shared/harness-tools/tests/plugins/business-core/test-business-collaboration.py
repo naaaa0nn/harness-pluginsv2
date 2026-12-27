@@ -145,6 +145,30 @@ class BusinessCollaborationTest(unittest.TestCase):
                 self.assertEqual(1, result.returncode)
                 self.assertIn("業務連携の名前 ROOM-RESERVATION が重なっている", result.stderr)
 
+    def test_diagram_points_to_a_scenario_or_a_heading(self):
+        figure = """
+### 届いた依頼は、翌日までに答える
+
+翌日までに答える。
+
+```mermaid
+sequenceDiagram
+    actor A as 係
+    participant B as 受付
+    A->>B: 依頼
+    B-->>A: 答え
+    Note over A,B: RESULT
+```
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "連携.md"
+            for result, status in (("BDD-ROOM-RESERVATION-001", 0), ("未決", 0), ("「届いた依頼は、翌日までに答える」", 0),
+                                   ("BDD-ROOM-RESERVATION-009", 1), ("「届いた依頼は、当日中に答える」", 1), ("答える", 1)):
+                with self.subTest(result=result):
+                    path.write_text(SCENARIO.replace("## 業務領域間で調整すること", figure.replace("RESULT", result) + "\n## 業務領域間で調整すること"), encoding="utf-8")
+                    checked = check(path)
+                    self.assertEqual(status, checked.returncode, checked.stderr)
+
     def test_check_accepts_wording_changes_and_retired_numbers(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "連携.md"

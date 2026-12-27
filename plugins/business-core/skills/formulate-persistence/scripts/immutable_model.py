@@ -626,7 +626,7 @@ def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[P
         else:
             problems.append(Problem(f"{label}.line[{number + 1}]", f"BDD の節の第3レベルの見出しを BDD として読めない: {line.strip()}", "BDD の見出しを「### [BDD-<業務領域>-<3桁以上の番号>] <データの変化>」の形にする。BDD でない内容は BDD の節の外に置く"))
     if count == 0 and not any(line.startswith("該当なし") for _, line in prose[start + 1:end]):
-        problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "保存の保証の制約と、操作が重なったときの表の各行を確かめる BDD を置く。足す場面が無ければ「該当なし。<理由>」と書く"))
+        problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "文だけでは結果を取り違える一件があれば BDD を置く。無ければ「該当なし。<理由>」と書く"))
 
 
 def check_bdds(label, prose, fences, model, given, domains, problems):
@@ -652,9 +652,9 @@ def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
         for number, row in table:
             for identifier in BDD_ID.findall(row[-1]):
                 if bdd_key(identifier) not in owned:
-                    problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。結果が決まっていなければ「未決」と書く"))
+                    problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。BDD にしない行は「—」、結果が決まっていなければ「未決」と書く"))
     for line, issue in business_sequence_problems(prose, fences):
-        problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID をこの資料の見出しとそろえる。結果が決まっていなければ「未決」と書く"))
+        problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID か「」で囲んだ名前をこの資料の見出しとそろえる。結果が決まっていなければ「未決」と書く"))
 
 
 def find_copies(model: Model) -> list[dict]:

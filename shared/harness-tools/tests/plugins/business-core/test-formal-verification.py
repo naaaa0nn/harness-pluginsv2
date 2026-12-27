@@ -158,6 +158,26 @@ class FormalVerificationTest(unittest.TestCase):
                 self.expect(1, "が書かれていない")
                 self.write(name, original)
 
+    def test_overlap_without_a_scenario_is_still_listed(self):
+        """BDD にしない重なりの行も、検証するかしないかから漏れない。"""
+        name = "業務領域/1_予約/予約の永続化.md"
+        row = "| 受付を止めているか | 確定の時点で見直す | {} |\n"
+        missing = "検証するとも、しないとも書かれていないものがある: 予約の永続化.md の「受付を止めているか」"
+        link = "、[{}](../予約の永続化.md#操作が重なったとき)\n"
+        field = next(line for line in RECORDED.splitlines(True) if line.startswith("- **確かめる決まり**："))
+        for cell in ("—", ""):
+            with self.subTest(cell=cell):
+                self.write(name, PERSISTENCE + row.format(cell))
+                self.write(RECORD, RECORDED)
+                self.expect(1, missing)
+                self.write(RECORD, RECORDED.replace(field, field.rstrip("\n") + link.format("操作が重なったとき")))
+                self.expect(1, missing)
+                self.write(RECORD, RECORDED.replace(field, field.rstrip("\n") + link.format("受付を止めているか")))
+                self.expect(0)
+        self.write(name, PERSISTENCE + row.format("未決"))
+        self.write(RECORD, RECORDED)
+        self.expect(0)
+
     def test_model_needs_a_record_and_a_document(self):
         for name in ("業務領域/2_返金/形式検証/返金.als", "業務連携/形式検証/行き違い/core.qnt"):
             with self.subTest(name):

@@ -42,7 +42,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
-成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の各行で保存の保証に結果の違いが生じるかを探す観点にし、件数の基準にせず、一件で複数の行の保証を確かめられるなら同じ BDD を指す。
+成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の文が結果を決めているかを探す観点であり、BDD の一覧ではない。書くのは、どの順で破れるかが文だけでは伝わらない一件だけにし、順序の網羅は形式検証に任せる。
 
 拒むときは理由、保つもの、利用者に示す事実を書き、[文面は書かない](../../internal/document-boundaries/SKILL.md#拒否の文面は業務の資料に書かない)。守る仕組みの名前も書かず、制約ごとの「満たすべき条件」と「破れる順序」に書く。
 
@@ -60,6 +60,6 @@ BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、固定節の抜け、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、ER 図の関係と FK の対応、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照先の資料を検査する。決まりと業務の目的を双方向に参照できることは[双方向のトレーサビリティ](../../internal/business-documents/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、固定節の抜け、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、ER 図の関係と FK の対応、重なりの表が指す BDD、シーケンス図が指す BDD か見出し、BDD の構造と値、参照先の資料を検査する。決まりと業務の目的を双方向に参照できることは[双方向のトレーサビリティ](../../internal/business-documents/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
 
 [資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。

@@ -1,6 +1,6 @@
-"""シーケンス図を、宣言した名前と、同じ資料の BDD に照合する。
+"""シーケンス図を、宣言した名前と、同じ資料の BDD と見出しに照合する。
 
-宣言の無い名前は、描画では黙って別の登場者として増える。資料に無い BDD の ID は、図だけが古いまま残ったことを示す。
+宣言の無い名前は、描画では黙って別の登場者として増える。資料に無い BDD の ID と、見出しから消えた名前は、図だけが古いまま残ったことを示す。
 どちらも図を眺めても気づけない。資料の種類ごとの差は、使う側が引数か自分の検査で持つ。
 """
 
@@ -14,6 +14,8 @@ from bdd_format import bdd_key
 BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
 PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
 MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
+HEADING = re.compile(r"^#{1,6}\s+(?:業務制約:\s*)?(\S.*?)\s*$")
+QUOTED = re.compile(r"「([^」]+)」")
 NOTE = re.compile(r"^Note\s+(?:over|left of|right of)\s+(\w+)(?:\s*,\s*(\w+))?\s*:", re.IGNORECASE)
 
 
@@ -25,10 +27,16 @@ def sequence_diagrams(fences):
             yield number + 1, lines
 
 
-def sequence_problems(fences, owned, *, owner, unpointed, pending=None, notes=False):
+def heading_titles(prose):
+    """図が結果を定めた箇所として指せる、資料の見出しの名前。"""
+    return {match[1] for _, line in prose if (match := HEADING.match(line))}
+
+
+def sequence_problems(fences, owned, *, owner, unpointed, titles=frozenset(), pending=None, notes=False):
     """(行番号, 食い違い) を返す。
 
     owned は、資料が定義した BDD の ID。owner と unpointed は、ID が無いときと、結果を一つも指さないときの文言。
+    titles は、BDD の ID の代わりに、Note が「」で囲んで指してよい見出しの名前。
     pending を渡すと、BDD の ID の代わりに、結果が決まっていないことを示すその語を認める。
     notes を真にすると、Note が指す名前の宣言も照合する。
     """
@@ -47,6 +55,7 @@ def sequence_problems(fences, owned, *, owner, unpointed, pending=None, notes=Fa
                 if name not in declared:
                     yield line_number, f"シーケンス図の {name} が actor にも participant にも宣言されていない"
             pointed = pointed or bool(pending and pending in line)
+            pointed = pointed or bool(NOTE.match(line) and titles.intersection(QUOTED.findall(line)))
             for identifier in BDD_ID.findall(line):
                 pointed = True
                 if bdd_key(identifier) not in owned:

@@ -26,7 +26,7 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 一往復を超えるやり取りは、次に行動する人と、不達時に引き継ぐ人が分かるシーケンス図で示す。引き受けの条件による分岐だけを示すならフロー図を使う。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。
 
-引き受けや結果が切り替わる場面は BDD にする。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
+取り決めの文だけでは結果を取り違える場面を BDD にする。引き受けや結果が切り替わる所のすべてには書かない。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
 主体、前提、結果、期限が根拠から確定しない箇所は、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って返す。
 
@@ -63,7 +63,7 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 ## 完了条件
 
-保存先の絶対パスを [業務連携の検査](scripts/business_collaboration.py) の `check` に渡し、固定節の抜け、業務連携の名前、BDD の番号、Gherkin の構造、ほかの資料の BDD への参照、シーケンス図の登場する人と BDD の ID を検査する。業務領域、業務連携、ユースケースの資料のうち、あるもののディレクトリをすべて `check-names` に渡し、名前がほかと重ならないことを検査する。
+保存先の絶対パスを [業務連携の検査](scripts/business_collaboration.py) の `check` に渡し、固定節の抜け、業務連携の名前、BDD の番号、Gherkin の構造、ほかの資料の BDD への参照、シーケンス図の登場する人と、結果を指す BDD の ID か見出しの名前を検査する。業務領域、業務連携、ユースケースの資料のうち、あるもののディレクトリをすべて `check-names` に渡し、名前がほかと重ならないことを検査する。
 
 確定した取り決めから BDD の結果を導けることを確かめる。
 

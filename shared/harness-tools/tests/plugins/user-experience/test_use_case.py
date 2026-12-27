@@ -239,7 +239,10 @@ sequenceDiagram
             "場面とそろう": (figure, None),
             "宣言の無い相手": (figure.replace("S--xK", "T--xK"), "宣言されていない"),
             "この資料に無い場面": (figure.replace("POINT-001", "POINT-002"), "場面に無い"),
-            "場面を指さない": (figure.replace("BDD-MEETING-POINT-001", "完了"), "ID が無い"),
+            "場面を指さない": (figure.replace("BDD-MEETING-POINT-001", "完了"), "見出しの名前も無い"),
+            "結果を定めた見出しを指す": (figure.replace("BDD-MEETING-POINT-001", "「未達と回復」のとおり"), None),
+            "無い見出しを指す": (figure.replace("BDD-MEETING-POINT-001", "「集合の決まり」のとおり"), "見出しの名前も無い"),
+            "見出しの名前を囲まない": (figure.replace("BDD-MEETING-POINT-001", "未達と回復"), "見出しの名前も無い"),
             "分岐をまとめた図": (figure.replace("    S--xK: 集合場所\n", "    alt 届かない\n    S--xK: 集合場所\n    end\n"), "結末ごとに図を分ける"),
             "やりとりしない人": (figure.replace("    K->>S", "    actor X as 係員\n    K->>S"), "やりとりしていない"),
         }

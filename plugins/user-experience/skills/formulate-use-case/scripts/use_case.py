@@ -30,7 +30,7 @@ from bdd_format import (
 from bdd_ids import check_names
 from markdown_text import local_reference, split_fences
 from sections import name_of, not_applicable, parse, section_problems
-from sequence_diagram import sequence_diagrams, sequence_problems
+from sequence_diagram import heading_titles, sequence_diagrams, sequence_problems
 
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journey-bdd.md"]
@@ -119,7 +119,8 @@ def use_case_sequence_problems(prose, fences):
                 yield line_number, "シーケンス図に分岐がある。結末ごとに図を分ける"
     owned = {bdd_key(match[1]) for _, line in prose if (match := SCENARIO_HEADING.match(line))}
     yield from sequence_problems(
-        fences, owned, owner="この資料の場面", unpointed="シーケンス図に、結果が分かる場面の BDD の ID が無い",
+        fences, owned, owner="この資料の場面", titles=heading_titles(prose),
+        unpointed="シーケンス図に、結果が分かる場面の BDD の ID も、「」で囲んだこの資料の見出しの名前も無い",
     )
 
 
