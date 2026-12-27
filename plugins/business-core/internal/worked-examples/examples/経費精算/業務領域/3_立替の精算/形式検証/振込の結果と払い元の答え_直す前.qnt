@@ -4,7 +4,7 @@
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepNotYetOut --invariant=neverOverpayByOrder
 //     → 違反。口座からまだ出ていないことを「出なかった」と決め、もう一度手配すると、二件とも出る（「振込の結果を確かめる」）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitingAsRead --invariant=neverOverpayByOrder
-//     → 違反。二つの手配が、どちらも「結果を待つ振込は無い」と読んだまま確定する（BDD-ADVANCE-SETTLEMENT-025）。
+//     → 違反。二つの手配が、どちらも「結果を待つ振込は無い」と読んだまま確定する。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepFactsAsRead --invariant=neverOverpayByOrder
 //     → 違反。読んだ後に「事業のカードで払った」と決まっても、読んだ金額のまま手配する（BDD-ADVANCE-SETTLEMENT-026）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepOrderUndecided --invariant=neverOrderEarly
