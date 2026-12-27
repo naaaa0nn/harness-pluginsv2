@@ -3,8 +3,8 @@
 //   貸す人への精算の業務知識 状態不変条件4「一枚の支払明細で、戻っていない振込は高々一件である」  oneLive、paidAtMostOnce
 //   貸す人への精算の業務知識「振込を頼む」のきっかけと拒否条件                                  neverStuck、waitingEnds
 //   貸す人への精算の業務知識 遷移制約「結果を待っているから、もう一度結果を待っているには移らない」 oneLive
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-022「頼み直しが重なっても、振込は一件だけ増える」     oneLive、paidAtMostOnce
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-024「1回目が戻ったという知らせが二度届いても、2回目の振込は変わらない」                   paidAtMostOnce
+//   貸す人への精算の永続化 「振込を頼む」「頼み直しが重なっても、振込は一件だけ増える」     oneLive、paidAtMostOnce
+//   貸す人への精算の永続化 「振込の結果を受け取る」「1回目が戻ったという知らせが二度届いても、2回目の振込は変わらない」                   paidAtMostOnce
 //
 //   paidAtMostOnce  口座に残っている入金は、高々一件である
 //   oneLive         戻ったとも、受け付けられなかったとも分かっていない振込は、高々一件である
@@ -126,32 +126,32 @@ module transfer_retry {
   action hear(i: int): bool = learn(i, i, true, false)
   // 一回で入金される。
   run paidTest = setup(0).then(pay(1, 0)).then(settle(0)).then(hear(0)).expect(attempts[0].known == "paid" and lives.size() == 1)
-  // 口座が違って戻り、直してから頼み直して入金される（BDD-HOST-PAYOUT-015）。
+  // 口座が違って戻り、直してから頼み直して入金される（「将来の義務」）。
   run returnedAndRetriedTest =
     setup(1).then(pay(1, 0)).then(settle(0)).then(hear(0)).then(fixAccount).then(pay(1, 1)).then(settle(1)).then(hear(1))
       .expect(attempts[0].known == "returned" and attempts[1].known == "paid")
-  // 結果が分からない間の、二度目の依頼は、振込を増やさない（BDD-HOST-PAYOUT-016、BDD-HOST-PAYOUT-023）。
+  // 結果が分からない間の、二度目の依頼は、振込を増やさない（「遷移制約」）。
   run unknownIsNotRetriedTest = setup(0).then(ask(1)).then(ask(2)).expect(attempts.length() == 1)
-  // 二つの頼み直しが、どちらも「頼んでよい」と読む（BDD-HOST-PAYOUT-022）。
+  // 二つの頼み直しが、どちらも「頼んでよい」と読む（「振込を頼む」）。
   run bothReadTest =
     setup(1).then(pay(1, 0)).then(settle(0)).then(hear(0)).then(fixAccount).then(read(1, false, false)).then(read(2, false, false))
       .expect(requests.get(1).allowed and requests.get(2).allowed)
       .then(commit(1, false, false, false)).then(commit(2, false, false, false)).expect(attempts.length() == 2)
-  // 1回目が戻ったという知らせが、2回目を頼んだ後にもう一度届く（BDD-HOST-PAYOUT-024）。
+  // 1回目が戻ったという知らせが、2回目を頼んだ後にもう一度届く（「振込の結果を受け取る」）。
   run returnToldTwiceTest =
     setup(1).then(pay(1, 0)).then(settle(0)).then(hear(0)).then(fixAccount).then(pay(1, 1)).then(hear(0))
       .expect(attempts[1].known == "waiting")
-  // 戻ったと分かる前に口座を直していても、頼み直せる（BDD-HOST-PAYOUT-027）。
+  // 戻ったと分かる前に口座を直していても、頼み直せる（「振込を頼む」）。
   run fixedBeforeToldTest =
     setup(1).then(pay(1, 0)).then(fixAccount).then(settle(0)).then(hear(0)).then(pay(1, 1)).expect(attempts.length() == 2)
   // 入金されたと聞いた後で、戻ったと知らされ、口座を直して頼み直す。
   run paidThenReturnedTest =
     setup(1).then(pay(1, 0)).then(hear(0)).expect(attempts[0].known == "paid").then(settle(0)).then(hear(0))
       .expect(attempts[0].known == "returned").then(fixAccount).then(pay(1, 1)).expect(attempts.length() == 2)
-  // 銀行が受け付けていなかったと分かり、同じ口座で頼み直す（BDD-HOST-PAYOUT-026）。
+  // 銀行が受け付けていなかったと分かり、同じ口座で頼み直す（「将来の義務」）。
   run rejectedAndRetriedTest =
     setup(0).then(ask(1)).then(deadline(0)).then(hear(0)).then(pay(1, 1)).then(settle(1)).then(hear(1)).expect(attempts[1].known == "paid")
-  // 締め切りの前に尋ねても、結果は分からない。止まっていた処理が頼み、一度だけ入金される（BDD-HOST-PAYOUT-029）。
+  // 締め切りの前に尋ねても、結果は分からない。止まっていた処理が頼み、一度だけ入金される（「将来の義務」）。
   run askedTooEarlyTest = setup(0).then(ask(1)).then(hear(0)).fail()
   run slowSenderTest = setup(0).then(ask(1)).then(ask(2)).then(send(0, false)).then(settle(0)).then(hear(0)).expect(attempts.length() == 1 and attempts[0].known == "paid")
   // 締め切りの後に受け付けていないと分かった振込を、止まっていた処理が頼もうとしても、銀行が断る。

@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前：
 //   貸す人への精算の業務知識 状態不変条件3「振り込む額か、次へ繰り越す額の、少なくとも一方は0円である」  oneSideIsZero、nothingTakenTwice
 //   貸す人への精算の業務知識「振り込む額と、次の月へ繰り越す額」                                      noPayoutWhileOwing
-//   貸す人への精算の業務知識 BDD-HOST-PAYOUT-011、BDD-HOST-PAYOUT-012                                  nothingTakenTwice
+//   貸す人への精算の業務知識 「状態不変条件2」、「出来事の順序」                                  nothingTakenTwice
 //
 //   nothingTakenTwice   振り込んだ額 + まだ行に載せていない入金 − 入金の合計 − 繰り越す額 = 載せた売上 − はじめに払いすぎた額
 //   noPayoutWhileOwing  返していない額が残る人には、振り込まない
@@ -62,13 +62,13 @@ module deduct_and_pay {
 
   // 前件に届く例
   action monthOf(s: int): bool = cutoff.then(close(s))
-  // 次の売上から引き切る（BDD-HOST-PAYOUT-008）。
+  // 次の売上から引き切る（「振り込む額と、次の月へ繰り越す額」）。
   run deductedTest = start(1).then(monthOf(0)).expect(carry == 1).then(monthOf(2)).expect(lastSent == 1 and carry == 0)
-  // 一部だけを引き、残りを繰り越す（BDD-HOST-PAYOUT-009）。
+  // 一部だけを引き、残りを繰り越す（「振り込む額と、次の月へ繰り越す額」）。
   run partlyDeductedTest = start(3).then(monthOf(0)).then(monthOf(2)).expect(lastSent == 0 and carry == 1)
-  // 払われたら、支払いからは引かない（BDD-HOST-PAYOUT-011）。
+  // 払われたら、支払いからは引かない（「状態不変条件2」）。
   run paidTest = start(1).then(monthOf(0)).then(pays(1)).then(monthOf(2)).expect(lastSent == 2 and carry == 0)
-  // 締める日の0時の後に払う。先に引いてしまい、次の月に返す（BDD-HOST-PAYOUT-012）。
+  // 締める日の0時の後に払う。先に引いてしまい、次の月に返す（「出来事の順序」）。
   run crossedTest =
     start(1).then(monthOf(0)).then(cutoff).then(pays(1)).then(close(2)).expect(lastSent == 1 and waiting == 1)
       .then(monthOf(0)).expect(lastSent == 1 and sent == 2 and waiting == 0)

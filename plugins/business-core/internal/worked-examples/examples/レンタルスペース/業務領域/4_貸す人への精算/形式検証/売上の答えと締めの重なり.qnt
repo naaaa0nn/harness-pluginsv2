@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前：
 //   貸す人への精算の業務知識 状態不変条件1「載せた売上は、額の決まった売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow、noUndecidedPaid
 //   貸す人への精算の業務知識「この締めの行の売上」の二行目                                                    noTakeBackUndecided
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-017「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
+//   貸す人への精算の永続化 「前提が崩れた場合」「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「同じ月の締めが二つ動いても、支払明細は一枚になる」                                        onePerMonth
 //
 // 締めは、読む一歩と確定する一歩に分けた。締める処理は二つまで重なる。答えは、決まる一歩と届く一歩に分けたので、遅れも順の入れ替わりも起きる。
@@ -112,17 +112,17 @@ module answers_and_closing {
 
   // 前件に届く例
   action close(p: int): bool = read(p).then(commit(p, false, false, false, false))
-  // 滝沢の形。決まっていない2を外して1を載せ、決まった後に残りの1を載せる（BDD-HOST-PAYOUT-001、BDD-HOST-PAYOUT-002）。
+  // 滝沢の形。決まっていない2を外して1を載せ、決まった後に残りの1を載せる（BDD-HOST-PAYOUT-001、「この締めの行の売上」）。
   run undecidedThenDecidedTest =
     init.then(decide({ sales: 3, undecided: 2 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 1)
       .then(decide({ sales: 2, undecided: 0 })).then(arrive(2)).then(cutoff).then(close(1)).expect(loaded == 2 and statements == List(1, 2))
-  // 沢渡の形。払い終えた後に売上が減る（BDD-HOST-PAYOUT-007）。
+  // 沢渡の形。払い終えた後に売上が減る（「遷移制約」）。
   run reducedAfterPaidTest =
     init.then(cutoff).then(close(1)).expect(loaded == 3).then(decide({ sales: 2, undecided: 0 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 2)
   // 払い終えた後に額が決まらなくなっても、決まるまで引かない（BDD-HOST-PAYOUT-013）。
   run undecidedAfterPaidTest =
     init.then(cutoff).then(close(1)).then(decide({ sales: 3, undecided: 1 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 3)
-  // 外すと決めた後に、答えが届く（BDD-HOST-PAYOUT-017）。
+  // 外すと決めた後に、答えが届く（「前提が崩れた場合」）。
   run arrivedWhileClosingTest =
     init.then(decide({ sales: 3, undecided: 2 })).then(cutoff).then(passDeadline).then(read(1)).then(arrive(1)).then(commit(1, false, false, false, false))
       .expect(loaded == 1 and not(last.excluded))
@@ -134,7 +134,7 @@ module answers_and_closing {
   run closedTwiceTest =
     init.then(cutoff).then(read(1)).then(read(2)).then(commit(1, false, false, false, false)).then(commit(2, false, false, false, false))
       .expect(statements == List(1) and loaded == 3)
-  // 締める日の0時より後に決まった答えは、先に届いても使わない（BDD-SALES-AND-PAYOUT-004）。
+  // 締める日の0時より後に決まった答えは、先に届いても使わない（「締める日の0時より前に決めたことを、その月に入れる」）。
   run decidedAfterCutoffTest =
     init.then(decide({ sales: 3, undecided: 2 })).then(arrive(1)).then(cutoff).then(decide({ sales: 2, undecided: 0 })).then(arrive(2)).then(close(1)).expect(loaded == 1)
 }

@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前：
 //   貸す人への精算の業務知識「月を締める」、貸す人への精算の永続化 BDD-HOST-PAYOUT-018、BDD-HOST-PAYOUT-019  monthsInOrder、loadedOnce
 //   貸す人への精算の業務知識 状態不変条件2「貸す人からの入金は、一度だけ載る」                                paymentOnce
-//   貸す人への精算の永続化 BDD-HOST-PAYOUT-025                                                               paymentOnTime
+//   貸す人への精算の永続化 「判定時点」                                                               paymentOnTime
 //
 // 月は3つで、三つの月の締めがどれも止まっていて、まとめて動くことがある。時刻 m は、m 番目の月を締める日の0時である。
 // 0時ちょうどに受け取った入金は、次の月に入れる。入金は二件までで、受け取ってから記録されるまで、いくらでも遅れる。
@@ -82,7 +82,7 @@ module closings_in_a_row {
   run recountTest = init.then(nextMonth(1)).then(nextMonth(1)).then(read(1, 2)).then(read(2, 1)).then(commit(2)).then(commit(1)).expect(statements.length() == 2 and statements[1].added == 1)
   // 後の月が先に確定すれば、前の月の分もそこに入り、前の月は締めない。
   run laterFirstTest = init.then(nextMonth(1)).then(nextMonth(1)).then(read(1, 1)).then(read(2, 2)).then(commit(2)).then(commit(1)).expect(statements.length() == 1 and statements[0].added == 2)
-  // 0時より前に受け取った入金が、締めの途中で記録される（BDD-HOST-PAYOUT-025）。
+  // 0時より前に受け取った入金が、締めの途中で記録される（「判定時点」）。
   run recordedDuringTest = init.then(receive).then(nextMonth(1)).then(read(1, 1)).then(record(0)).then(commit(1)).expect(statements[0].payments == Set(0))
   // 0時ちょうどに受け取った入金は、次の月に入る。
   run atMidnightTest = init.then(nextMonth(1)).then(receive).then(record(0)).then(read(1, 1)).then(commit(1)).expect(statements[0].payments == Set())
