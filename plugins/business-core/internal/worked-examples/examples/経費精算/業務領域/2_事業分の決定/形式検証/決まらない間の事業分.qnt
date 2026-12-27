@@ -6,7 +6,7 @@
 //   neverMore      示す事業分は、後で分かった答えで求めた事業分より多くない
 //
 // 捨てたもの：人の名、日付、年、割合、返金が決まった後の決め直し。
-// 支払いは二件、返金は二件、事業分は4円まで、私用分と差は2円までとした。差があるのは、一件目だけとした。
+// 支払いは二件、返金は二件、事業分と返金は3円まで、私用分と差は2円までとした。一件の返金が、二件の支払いに分かれることを含む。差があるのは、一件目だけとした。
 //
 //   quint verify "決まらない間の事業分.qnt" --backend=tlc --invariants neverMore → 違反なし
 //   quint test "決まらない間の事業分.qnt" → 差が付く例
@@ -20,14 +20,17 @@ module undecided_share {
   var doubt: int              // 一件目の支払いの金額と、決まるまで数える金額の差
   var back: int -> int        // 返金の金額
   var maybe: int -> Set[int]  // 返金ごとの、候補の支払い
-  var truth: Answer           // 後で分かる答え。返金の元の支払い、一件目の本当の差、返金のうち私用分に当たる額
+  var truth: Answer           // 後で分かる答え。返金ごとの、一件目の支払いに当たる額、一件目の本当の差、返金のうち私用分に当たる額
 
   pure def max(a: int, b: int): int = if (a > b) a else b
   pure def min(a: int, b: int): int = if (a < b) a else b
 
   // 支払い二件の事業分から、引く金額をそれぞれ引いた残り。0円より少なくしない。
   pure def left(s: int -> int, cut1: int, cut2: int): int = max(0, s.get(1) - cut1) + max(0, s.get(2) - cut2)
-  pure def sentTo(p: int, t1: int, t2: int, b: int -> int): int = (if (t1 == p) b.get(1) else 0) + (if (t2 == p) b.get(2) else 0)
+  // 二件の返金のうち、一件目の支払いに t1 と t2 を当てた時の、支払い p に当たる額。
+  pure def sentTo(p: int, t1: int, t2: int, b: int -> int): int = if (p == 1) t1 + t2 else b.get(1) - t1 + b.get(2) - t2
+  // 返金の、一件目の支払いに当てられる額。候補でない支払いには当てない。
+  pure def parts(m: Set[int], b: int): Set[int] = if (m == Set(1)) Set(b) else if (m == Set(2)) Set(0) else 0.to(b)
 
   // 後で分かった答えで求めた、正しい事業分。私用分に当たった返金と差は、事業分から引かない。
   val right = left(share,
@@ -35,14 +38,14 @@ module undecided_share {
     sentTo(2, truth.to1, truth.to2, back) - truth.private2)
 
   action init = {
-    nondet s1 = 1.to(4).oneOf() nondet s2 = 0.to(4).oneOf() nondet o1 = 0.to(2).oneOf() nondet o2 = 0.to(2).oneOf()
-    nondet d = 0.to(2).oneOf() nondet b1 = 0.to(4).oneOf() nondet b2 = 0.to(4).oneOf()
+    nondet s1 = 1.to(3).oneOf() nondet s2 = 0.to(3).oneOf() nondet o1 = 0.to(2).oneOf() nondet o2 = 0.to(2).oneOf()
+    nondet d = 0.to(2).oneOf() nondet b1 = 0.to(3).oneOf() nondet b2 = 0.to(3).oneOf()
     nondet m1 = Set(Set(1), Set(2), Set(1, 2)).oneOf() nondet m2 = Set(Set(1), Set(2), Set(1, 2)).oneOf()
-    nondet t1 = PAYS.oneOf() nondet t2 = PAYS.oneOf() nondet l = 0.to(2).oneOf()
+    nondet t1 = 0.to(3).oneOf() nondet t2 = 0.to(3).oneOf() nondet l = 0.to(2).oneOf()
     nondet p1 = 0.to(2).oneOf() nondet p2 = 0.to(2).oneOf()
     val b = Map(1 -> b1, 2 -> b2)
     all {
-      m1.contains(t1), m2.contains(t2), l <= d,
+      parts(m1, b1).contains(t1), parts(m2, b2).contains(t2), l <= d,
       // 支払いの返金は、払った金額を超えない。私用分に当たる額は、私用分の金額と、引く金額の合計を超えない。
       l + sentTo(1, t1, t2, b) <= s1 + o1, sentTo(2, t1, t2, b) <= s2 + o2,
       p1 <= min(o1, l + sentTo(1, t1, t2, b)), p2 <= min(o2, sentTo(2, t1, t2, b)),
@@ -52,9 +55,9 @@ module undecided_share {
   }
   action step = all { share' = share, other' = other, doubt' = doubt, back' = back, maybe' = maybe, truth' = truth }
 
-  // 決まりどおりに示す事業分。返金ごとに候補を一つ選ぶ組み合わせのうち、引く額の合計が最も大きいものを使う。
+  // 決まりどおりに示す事業分。返金を候補に分けて当てる組み合わせのうち、引く額の合計が最も大きいものを使う。
   def shownIf(t1: int, t2: int): int = left(share, doubt + sentTo(1, t1, t2, back), sentTo(2, t1, t2, back))
-  val choices = tuples(maybe.get(1), maybe.get(2)).map(c => shownIf(c._1, c._2))
+  val choices = tuples(parts(maybe.get(1), back.get(1)), parts(maybe.get(2), back.get(2))).map(c => shownIf(c._1, c._2))
   val shown = choices.fold(99, (a, x) => min(a, x))
 
   val neverMore = shown <= right
@@ -64,9 +67,11 @@ module undecided_share {
     maybe' = Map(1 -> m1, 2 -> m2), truth' = t,
   }
   // 候補が一つの返金を、決まる前から引く。BDD-BUSINESS-SHARE-035。
-  run oneRefundTest = given(4, 0, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 1, less: 0, private1: 0, private2: 0 }).expect(shown == 3)
+  run oneRefundTest = given(4, 0, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 3)
   // 金額の差を引く。BDD-BUSINESS-SHARE-034。
-  run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 1, to2: 1, less: 1, private1: 0, private2: 0 }).expect(shown == 3)
+  run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 0, to2: 0, less: 1, private1: 0, private2: 0 }).expect(shown == 3)
   // 返金二件の組み合わせで、どちらも残らない。BDD-BUSINESS-SHARE-036。
-  run bothGoneTest = given(4, 3, 0, 3, 4, Set(1, 2), Set(1), { to1: 2, to2: 1, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
+  run bothGoneTest = given(4, 3, 0, 3, 4, Set(1, 2), Set(1), { to1: 0, to2: 4, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
+  // 二件の支払いの返金が、まとめて届く。どちらの支払いの残りより多い。BDD-BUSINESS-SHARE-039。
+  run bundledTest = given(2, 1, 0, 3, 0, Set(1, 2), Set(1), { to1: 2, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
 }

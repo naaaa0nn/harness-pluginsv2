@@ -82,6 +82,20 @@ module refund_move {
       refunds' = if (ok) refunds.setBy(x, o => { ...o, of: p }) else refunds,
     }
   }
+  // 槙野が、店の明細を見て、まとめて戻った返金 1 と 2 を、二件の支払いに割り当てる。どう割り当ててもよい。
+  action attachBoth(r: Rule, p: int, q: int): bool = {
+    val old = jobs.get(3).seen
+    val rs = if (r.capsFresh) refunds else old.refunds
+    val moved = rs.setBy(1, o => { ...o, of: p }).setBy(2, o => { ...o, of: q })
+    val ok = Set(p, q).subseteq(alive) and refunds.get(1).of == 0 and refunds.get(2).of == 0
+      and Set(p, q).forall(x => total(moved, x) <= amount(x))
+    all {
+      jobs.get(3).step == "読んだ", jobs.get(4).step == "読んだ",
+      jobs' = jobs.setBy(3, o => { ...o, step: "済み" }).setBy(4, o => { ...o, step: "済み" }),
+      alive' = alive, half' = half, deposit' = deposit,
+      refunds' = if (ok) refunds.setBy(1, o => { ...o, of: p }).setBy(2, o => { ...o, of: q }) else refunds,
+    }
+  }
   // 立替の精算が、入金は相良から戻ったお金だと知らせる。先に返金にしていれば、返金から外す。
   action reimbursed: bool = all {
     finish(6), deposit' = "経費の支払いではない", refunds' = refunds.setBy(3, o => { ...o, of: 0 }), alive' = alive, half' = half,
@@ -92,6 +106,7 @@ module refund_move {
     merge(r),
     { nondet second = Set(true, false).oneOf() split(r, second) },
     { nondet j = 3.to(5).oneOf() nondet p = PAYMENTS.oneOf() attach(r, j, p) },
+    { nondet p = PAYMENTS.oneOf() nondet q = PAYMENTS.oneOf() attachBoth(r, p, q) },
     reimbursed, stutter,
   }
   action step = stepBy(ALL)
@@ -116,6 +131,9 @@ module refund_move {
   run tooEarlyTest = begin(REFUNDS.mapBy(r => { of: 0, amount: 1 })).then(read(1)).then(merge(ALL)).then(read(2)).then(split(ALL, false)).expect(alive == Set(3))
   // 全額の返金が二度重なる。
   run capTest = begin(REFUNDS.mapBy(r => { of: 0, amount: 3 })).then(read(3)).then(read(4)).then(attach(ALL, 3, 1)).then(attach(ALL, 4, 1)).expect(refunds.get(2).of == 0)
+  // まとめて戻った返金を、二件の支払いに割り当てる。
+  run bundledTest = begin(REFUNDS.mapBy(r => { of: 0, amount: 3 })).then(read(3)).then(read(4)).then(attachBoth(ALL, 1, 2))
+    .expect(refunds.get(1).of == 1 and refunds.get(2).of == 2)
   // 立替の精算の答えが、槙野の答えより先に確定する。
   run depositTest = begin(REFUNDS.mapBy(r => { of: 0, amount: 1 })).then(read(5)).then(read(6)).then(reimbursed).then(attach(ALL, 5, 1)).expect(refunds.get(3).of == 0)
 }

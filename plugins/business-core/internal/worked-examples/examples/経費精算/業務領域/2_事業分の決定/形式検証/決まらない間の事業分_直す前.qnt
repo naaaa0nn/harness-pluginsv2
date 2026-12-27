@@ -17,14 +17,17 @@ module undecided_share_before {
   var doubt: int              // 一件目の支払いの金額と、決まるまで数える金額の差
   var back: int -> int        // 返金の金額
   var maybe: int -> Set[int]  // 返金ごとの、候補の支払い
-  var truth: Answer           // 後で分かる答え。返金の元の支払い、一件目の本当の差、返金のうち私用分に当たる額
+  var truth: Answer           // 後で分かる答え。返金ごとの、一件目の支払いに当たる額、一件目の本当の差、返金のうち私用分に当たる額
 
   pure def max(a: int, b: int): int = if (a > b) a else b
   pure def min(a: int, b: int): int = if (a < b) a else b
 
   // 支払い二件の事業分から、引く金額をそれぞれ引いた残り。0円より少なくしない。
   pure def left(s: int -> int, cut1: int, cut2: int): int = max(0, s.get(1) - cut1) + max(0, s.get(2) - cut2)
-  pure def sentTo(p: int, t1: int, t2: int, b: int -> int): int = (if (t1 == p) b.get(1) else 0) + (if (t2 == p) b.get(2) else 0)
+  // 二件の返金のうち、一件目の支払いに t1 と t2 を当てた時の、支払い p に当たる額。
+  pure def sentTo(p: int, t1: int, t2: int, b: int -> int): int = if (p == 1) t1 + t2 else b.get(1) - t1 + b.get(2) - t2
+  // 返金の、一件目の支払いに当てられる額。候補でない支払いには当てない。
+  pure def parts(m: Set[int], b: int): Set[int] = if (m == Set(1)) Set(b) else if (m == Set(2)) Set(0) else 0.to(b)
 
   // 後で分かった答えで求めた、正しい事業分。私用分に当たった返金と差は、事業分から引かない。
   val right = left(share,
@@ -32,14 +35,14 @@ module undecided_share_before {
     sentTo(2, truth.to1, truth.to2, back) - truth.private2)
 
   action init = {
-    nondet s1 = 1.to(4).oneOf() nondet s2 = 0.to(4).oneOf() nondet o1 = 0.to(2).oneOf() nondet o2 = 0.to(2).oneOf()
-    nondet d = 0.to(2).oneOf() nondet b1 = 0.to(4).oneOf() nondet b2 = 0.to(4).oneOf()
+    nondet s1 = 1.to(3).oneOf() nondet s2 = 0.to(3).oneOf() nondet o1 = 0.to(2).oneOf() nondet o2 = 0.to(2).oneOf()
+    nondet d = 0.to(2).oneOf() nondet b1 = 0.to(3).oneOf() nondet b2 = 0.to(3).oneOf()
     nondet m1 = Set(Set(1), Set(2), Set(1, 2)).oneOf() nondet m2 = Set(Set(1), Set(2), Set(1, 2)).oneOf()
-    nondet t1 = PAYS.oneOf() nondet t2 = PAYS.oneOf() nondet l = 0.to(2).oneOf()
+    nondet t1 = 0.to(3).oneOf() nondet t2 = 0.to(3).oneOf() nondet l = 0.to(2).oneOf()
     nondet p1 = 0.to(2).oneOf() nondet p2 = 0.to(2).oneOf()
     val b = Map(1 -> b1, 2 -> b2)
     all {
-      m1.contains(t1), m2.contains(t2), l <= d,
+      parts(m1, b1).contains(t1), parts(m2, b2).contains(t2), l <= d,
       // 支払いの返金は、払った金額を超えない。私用分に当たる額は、私用分の金額と、引く金額の合計を超えない。
       l + sentTo(1, t1, t2, b) <= s1 + o1, sentTo(2, t1, t2, b) <= s2 + o2,
       p1 <= min(o1, l + sentTo(1, t1, t2, b)), p2 <= min(o2, sentTo(2, t1, t2, b)),
@@ -53,16 +56,21 @@ module undecided_share_before {
   val refundIgnored = left(share, doubt, 0) <= right
   // 案2：金額の差を、答えが出るまで引かない。返金は、正しい支払いから引けたとする。
   val doubtIgnored = left(share, sentTo(1, truth.to1, truth.to2, back), sentTo(2, truth.to1, truth.to2, back)) <= right
-  // 案3：返金を一件ずつ、その時に引ける額が最も多い候補に当てる。同じなら一件目の支払いとする。
-  def pick(m: Set[int], b: int, rest1: int, rest2: int): int =
-    if (m == Set(2)) 2 else if (m == Set(1) or min(b, rest1) >= min(b, rest2)) 1 else 2
+  // 案3：返金を一件ずつ、一件目の支払いから順に、残りがある候補に当てる。
+  type Rest = { r1: int, r2: int }
+  def after(x: Rest, m: Set[int], b: int): Rest = {
+    val a = if (m.contains(1)) min(b, x.r1) else 0
+    val c = if (m.contains(2)) min(b - a, x.r2) else 0
+    { r1: x.r1 - a, r2: x.r2 - c }
+  }
   val oneByOne = {
-    val r1 = max(0, share.get(1) - doubt)
-    val r2 = share.get(2)
-    val a = pick(maybe.get(1), back.get(1), r1, r2)
-    val n1 = if (a == 1) max(0, r1 - back.get(1)) else r1
-    val n2 = if (a == 2) max(0, r2 - back.get(1)) else r2
-    val c = pick(maybe.get(2), back.get(2), n1, n2)
-    (if (c == 1) max(0, n1 - back.get(2)) else n1) + (if (c == 2) max(0, n2 - back.get(2)) else n2) <= right
+    val n = after(after({ r1: max(0, share.get(1) - doubt), r2: share.get(2) }, maybe.get(1), back.get(1)), maybe.get(2), back.get(2))
+    n.r1 + n.r2 <= right
+  }
+  // 案4：一件の返金は、まるごと一つの候補に当たるとする。
+  val wholeOnly = {
+    def whole(m, b) = m.map(p => if (p == 1) b else 0)
+    tuples(whole(maybe.get(1), back.get(1)), whole(maybe.get(2), back.get(2)))
+      .map(c => left(share, doubt + sentTo(1, c._1, c._2, back), sentTo(2, c._1, c._2, back))).fold(99, (a, x) => min(a, x)) <= right
   }
 }
