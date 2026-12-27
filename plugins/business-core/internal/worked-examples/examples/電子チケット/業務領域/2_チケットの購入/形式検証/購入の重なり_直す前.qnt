@@ -129,7 +129,7 @@ module overlapping_purchases_before {
   // 売れた購入かを見ずに、もう一度確定する。
   action confirmTwice(i: int): bool = {
     val p = purchases.get(i)
-    all { p.state != "none", if (not(over) and p.quantity <= buyable(purchases, moved, late, p.account, p.kind)) sell(i) else refuse(i) }
+    all { p.state != "none", if (soldAlready(i)) answerAgain(i) else if (not(over) and p.quantity <= buyable(purchases, moved, late, p.account, p.kind)) sell(i) else refuse(i) }
   }
   action stepConfirmTwice = {
     nondet i = PURCHASES.oneOf()
