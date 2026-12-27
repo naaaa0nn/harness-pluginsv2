@@ -25,6 +25,7 @@
 | [`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) | 「検証戦略を決めて」「ユニットテスト、PBT、E2E をどう使い分けるか決めて」「CI が遅い。何を後ろへ送るか決めて」 | プロダクトの約束、起きた障害、今ある検査と流れる時間、出す頻度 | 見逃せない間違いごとの検査と流す時。持たない検査、後ろへ送った検査と、引き受けた人 |
 | [`check-code-against-rules`](skills/check-code-against-rules/SKILL.md) | 「業務の決まりとコードが合っているか見て」「決まりを変えたので、ずれていないか確かめて」 | 業務の決まり、外から呼べる操作、対象のコミット | 決まりだけを読んだ答えとコードの答えが割れた一件と、間違っている側。だれも決めていない判定 |
 | [`review-needless-logic`](skills/review-needless-logic/SKILL.md) | 「削れる所は無いか」「不要な公開面を外して」 | 差分か対象のコード、答えを決めた根拠 | 無いと答えが変わる一件が起こるか、答えをだれが決めたか、消すか問うかの案。頼まれたときだけ消す |
+| [`build-static-checks`](skills/build-static-checks/SKILL.md) | 「lint を整えて」「この間違いを機械で止めて」「分岐の漏れを検査して」 | 止めたい間違いか規約、対象のコード、今の lint の設定 | 型、lint の設定、自作の検査と、違反と正しい例のテスト。検査にしなかったものと理由 |
 
 ## 対象範囲
 
