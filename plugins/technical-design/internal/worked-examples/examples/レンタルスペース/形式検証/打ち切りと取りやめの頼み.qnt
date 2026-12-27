@@ -1,11 +1,12 @@
 // 代金を待つのを打ち切った後、遅れた代金の頼みと、取りやめの頼みが、どの順でカード会社に届いても、受け取った代金を返せるか。
+// 設計の参照先 [代金が分かるまで進め方を決める](../機能/予約の受付と成立.md#代金が分かるまで進め方を決める)
 // 確かめる決まりと、性質の名前：
-//   題材の説明 RULE-11、壊れ方の FAIL-3、REQ-6  noSilentCharge、closedStays、bookedIsPaid
+//   題材の説明 代金の行き先、壊れ方の 打ち切り後の受け取り、カード会社の冪等キーと取りやめ  noSilentCharge、closedStays、bookedIsPaid
 //
 //   noSilentCharge  取りやめの答えを受け取った後は、受け取られた代金に、必ず返す義務がある。後から受け取られることも無い。
 //
 // 代金の頼みは、打ち切る前に送る。送る前に止まった処理が、打ち切りの後に送ることもある。同じ頼みは、何度でも、どの順でも届く。
-// カード会社は、取りやめを受け付けた冪等キーの代金を、後から受け取らない（REQ-6）。
+// カード会社は、取りやめを受け付けた冪等キーの代金を、後から受け取らない（カード会社の冪等キーと取りやめ）。
 // 捨てたもの：金額、枠、返金そのもの。答えは、いつか届くとは限らない。
 //
 //   quint verify "打ち切りと取りやめの頼み.qnt" --backend=tlc --invariants noSilentCharge closedStays bookedIsPaid
@@ -41,7 +42,7 @@ module give_up_and_stop {
   val bookedIsPaid = s.status == "booked" implies s.charged and not(s.duty)
 
   // 前件に届く例
-  // 打ち切った後に、受け取られていたと分かる（FAIL-3）。
+  // 打ち切った後に、受け取られていたと分かる（打ち切り後の受け取り）。
   run chargedBeforeStopTest = init.then(prepare).then(send).then(giveUp).then(charge).then(stop).then(stopReplied).expect(s.duty)
   // 止まっていた処理が、取りやめの後に送る。カード会社は受け取らない。
   run sentAfterStopTest = init.then(prepare).then(giveUp).then(stop).then(stopReplied).then(send).then(charge.fail())

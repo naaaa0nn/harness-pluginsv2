@@ -1,27 +1,28 @@
 // 三つのパターンから、違反を防ぐ条件を外すと何が起きるか。
-// 性質、前提、捨てたものは「時間の押さえと代金の受け取りの比較.qnt」と同じである。stepAsAgreed は選んだパターン1のままで、ほかは条件を外した形である。
+// 設計の参照先 [どのパターンも満たすこと](../設計パターンの比較.md#どのパターンも満たすこと)
+// 性質、前提、捨てたものは「時間の押さえと代金の受け取りの比較.qnt」と同じである。stepAsAgreed は選んだ案のままで、ほかは条件を外した形である。
 module hold_patterns_before {
   type Pattern = {
     together: bool,    // 時間を押さえることと手放すことを、申込みの状態と同じトランザクションで確定する
-    rechecks: bool,    // 確定する時点の空きで、重なりを拒む（REQ-1、REQ-2）
+    rechecks: bool,    // 確定する時点の空きで、重なりを拒む（主系の行ロック、範囲の排他制約）
     lease: int,        // 押さえが自然に終わる期限。1 返事の期限、2 代金を待つ期限、3 期限なし
     fixFirst: bool,    // 成立を確定する前に、押さえを期限の無いものに替える
     noted: bool,       // 手放す知らせを、申込みの終わりと同じトランザクションで残す
     numbered: bool,    // 求めと知らせに受け付けた順の番号を付け、番号の順に処理する
     recordFirst: bool, // カード会社に頼む前に、頼むことを残す
-    sameNumber: bool,  // カード会社は、同じ番号の頼みを一度しか受け取らない（REQ-6）
+    sameNumber: bool,  // カード会社は、同じ番号の頼みを一度しか受け取らない（カード会社の冪等キーと取りやめ）
     waits: bool,       // 代金の答えが来なければ、期限まで尋ね続ける。false なら、失敗とみなしてすぐ戻す
     lateKept: bool,    // 終わった後に受け取れたと分かった代金を、返す義務として残す
   }
-  // パターン1：一つのデータベースで、時間と申込みを一緒に確定する。
+  // 一緒に確定する案：一つのデータベースで、時間と申込みを一緒に確定する。
   pure val ONE: Pattern = { together: true, rechecks: true, lease: 3, fixFirst: false, noted: true, numbered: false,
     recordFirst: true, sameNumber: true, waits: true, lateKept: true }
-  // パターン2：別の置き場で、時間を期限付きで押さえ、後から申込みを確定する。
+  // 期限付きの案：別の置き場で、時間を期限付きで押さえ、後から申込みを確定する。
   pure val LEASE: Pattern = { ...ONE, together: false, lease: 1, noted: false }
   pure val LEASE_LONG: Pattern = { ...LEASE, lease: 2 }
   pure val LEASE_FIXED: Pattern = { ...LEASE_LONG, fixFirst: true }
   pure val LEASE_ORDERED: Pattern = { ...LEASE_FIXED, noted: true, numbered: true }
-  // パターン3：時間、申込み、代金を別々に確定し、失敗したら前の手順を戻す。
+  // 段ごとに確定する案：時間、申込み、代金を別々に確定し、失敗したら前の手順を戻す。
   pure val SAGA: Pattern = { ...ONE, together: false, waits: false, lateKept: false }
   pure val SAGA_ASK: Pattern = { ...SAGA, waits: true, lateKept: true }
   pure val SAGA_ORDERED: Pattern = { ...SAGA_ASK, numbered: true }
@@ -222,24 +223,24 @@ module hold_patterns_before {
   val neverRefusedForEnded = not(unfair)
   val chargedOnce = ASKS.forall(a => times.get(a) <= 1)
 
-  // パターン1：読んだ時の空きのまま確定する。
+  // 一緒に確定する案：読んだ時の空きのまま確定する。
   action stepOneNoRecheck = stepOf({ ...ONE, rechecks: false })
-  // パターン1：頼むと残す前に、カード会社に頼む。
+  // 一緒に確定する案：頼むと残す前に、カード会社に頼む。
   action stepOneCallFirst = stepOf({ ...ONE, recordFirst: false })
-  // パターン1：答えが来ないことを失敗とみなし、すぐに戻す。
+  // 一緒に確定する案：答えが来ないことを失敗とみなし、すぐに戻す。
   action stepOneNoWait = stepOf({ ...ONE, waits: false })
-  // パターン1：終わった後に受け取れたと分かった代金を、残さない。
+  // 一緒に確定する案：終わった後に受け取れたと分かった代金を、残さない。
   action stepOneDropLate = stepOf({ ...ONE, lateKept: false })
-  // パターン1：カード会社が、同じ冪等キーの頼みを、別の頼みとして受け取る。
+  // 一緒に確定する案：カード会社が、同じ冪等キーの頼みを、別の頼みとして受け取る。
   action stepOneNewNumber = stepOf({ ...ONE, sameNumber: false })
-  // パターン2：返事の期限まで押さえ、承認の後に延ばす。
+  // 期限付きの案：返事の期限まで押さえ、承認の後に延ばす。
   action stepLease = stepOf(LEASE)
-  // パターン2：初めから、代金を待つ期限まで押さえる。
+  // 期限付きの案：初めから、代金を待つ期限まで押さえる。
   action stepLeaseLong = stepOf(LEASE_LONG)
-  // パターン2：加えて、成立を残す前に、期限の無い押さえに替える。
+  // 期限付きの案：加えて、成立を残す前に、期限の無い押さえに替える。
   action stepLeaseFixed = stepOf(LEASE_FIXED)
-  // パターン3：答えが来ないことを失敗とみなし、前の段を戻す。
+  // 段ごとに確定する案：答えが来ないことを失敗とみなし、前の段を戻す。
   action stepSaga = stepOf(SAGA)
-  // パターン3：答えを尋ね続け、終わった後に受け取れた代金も残す。
+  // 段ごとに確定する案：答えを尋ね続け、終わった後に受け取れた代金も残す。
   action stepSagaAsk = stepOf(SAGA_ASK)
 }

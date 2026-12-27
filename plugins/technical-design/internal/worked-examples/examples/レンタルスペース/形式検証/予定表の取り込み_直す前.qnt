@@ -1,4 +1,5 @@
 // 予定表の取り込みの手順から、条件を一つずつ外すと何が起きるか。
+// 設計の参照先 [途中で止まっても予定とカーソルをそろえる](../機能/外の予定の取り込み.md#途中で止まっても予定とカーソルをそろえる)
 // 性質、前提、捨てたものは「予定表の取り込み.qnt」と同じである。stepAsAgreed は今の手順のままで、ほかは条件を一つずつ外した形である。
 module calendar_import_before {
   type Plan = { together: bool, checksMark: bool, removes: bool, next: bool }

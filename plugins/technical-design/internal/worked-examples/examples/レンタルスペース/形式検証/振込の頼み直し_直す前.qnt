@@ -1,4 +1,5 @@
 // 振込を別の処理が引き継ぐとき、条件を外すと何が起きるか。
+// 設計の参照先 [結果を確かめてから次の振込を頼む](../機能/貸す人への支払い.md#結果を確かめてから次の振込を頼む)
 // 性質、前提、捨てたものは「振込の頼み直し.qnt」と同じである。stepAsAgreed は今の手順のままである。
 module payout_takeover_before {
   type Plan = { takeOverSends: bool }

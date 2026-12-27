@@ -1,7 +1,8 @@
 // 応答が失われて同じ求めがもう一度届き、「受け付けなかった」と残す処理とも重なっても、求めを一度だけ受け付け、同じ答えを返すか。
+// 設計の参照先 [部屋をロックして空きを確かめる](../機能/予約の受付と成立.md#部屋をロックして空きを確かめる)
 // 確かめる決まりと、性質の名前：
-//   題材の説明 RULE-13、壊れ方の FAIL-5                                              oneRecord、sameAnswer
-//   RULE-13 を守る場所「冪等キーが同じで中身が違えば断る」                            otherContentRefused
+//   題材の説明 同じ求めの再送、壊れ方の 受付の応答の喪失                                              oneRecord、sameAnswer
+//   同じ求めの再送 を守る場所「冪等キーが同じで中身が違えば断る」                            otherContentRefused
 //   控えだけがあって確定しなかった求めに「受け付けなかった」と残すこと                  oneRecord、sameAnswer
 //
 // 一つの冪等キーで、同じ中身か、違う中身の求めが、何度でも届く。部屋は、途中で空いたり塞がったりする。
@@ -60,7 +61,7 @@ module resent_request {
   val otherContentRefused = records.length() > 0 and records[0].content != 0 implies answers.forall(a => a.content != records[0].content implies a.result == "otherContent")
 
   // 前件に届く例
-  // 同じ求めが二つ重なる。二度目は、初めの結果を返す（FAIL-5）。
+  // 同じ求めが二つ重なる。二度目は、初めの結果を返す（受付の応答の喪失）。
   run sentTwiceTest = init.then(read(1, 1)).then(read(2, 1)).then(commit(1)).then(toggleRoom).then(commit(2)).expect(records.length() == 1 and answers.size() == 1)
   // 「受け付けなかった」と残した後に、遅れていた処理が確定しようとする。
   run markedFirstTest = init.then(read(1, 1)).then(read(2, 0)).then(commit(2)).then(commit(1)).expect(answers == Set({ content: 1, result: "notAccepted" }))

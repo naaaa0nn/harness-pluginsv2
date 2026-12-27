@@ -1,13 +1,14 @@
 // 変更の差額を確かめている間に、取り消し、打ち切り、遅れた代金の答えが重なっても、予約の中身が一つに決まり、時間も差額も残らないか。
+// 設計の参照先 [元の予約を変えずに待つ](../機能/予約の受付と成立.md#元の予約を変えずに待つ)
 // 確かめる決まりと、性質の名前：
-//   題材の説明 RULE-12、壊れ方の FAIL-4  timesMatch、wholeChange、endedStays、seenContent
-//   題材の説明 RULE-11                     noLostDifference
+//   題材の説明 変更の成立、壊れ方の 変更の差額の待ち  timesMatch、wholeChange、endedStays、seenContent
+//   題材の説明 代金の行き先                     noLostDifference
 //
 //   timesMatch        押さえている時間が、予約の中身と、待っている変更の時間の合計と同じである
 //   noLostDifference  受け取られた差額には、成立した変更か、返す義務がある（取りやめの答えを受け取った後）
 //
 // 取り消しの求めは、画面が見た中身の番号を持って届く。読む一歩と確定する一歩に分け、間にほかの操作が入る。同じ求めが、何度でも届く。
-// 差額の頼みは、送る前に止まった処理が、打ち切りの後に送ることもある。取りやめを受け付けた後の頼みは、カード会社が受け取らない（REQ-6）。
+// 差額の頼みは、送る前に止まった処理が、打ち切りの後に送ることもある。取りやめを受け付けた後の頼みは、カード会社が受け取らない（カード会社の冪等キーと取りやめ）。
 // 捨てたもの：取消料、枠、差額の無い変更。変更は一度だけである。
 //
 //   quint verify "変更と取り消しの重なり.qnt" --backend=tlc --invariants timesMatch wholeChange endedStays seenContent noLostDifference
@@ -80,7 +81,7 @@ module change_and_cancel {
   run cancelReadBeforeAgreeTest = init.then(ask).then(readCancel(1)).then(agree).then(commitCancel).expect(not(s.cancelled))
   // 変更が成立した後に、前の中身を見た取り消しが届く。
   run oldContentTest = init.then(ask).then(agree).then(prepare).then(send).then(charge).then(readCancel(1)).then(chargeReply).then(commitCancel).expect(not(s.cancelled) and s.content == 2)
-  // 打ち切った後に、差額を受け取られていたと分かる（FAIL-4）。
+  // 打ち切った後に、差額を受け取られていたと分かる（変更の差額の待ち）。
   run chargedAfterGiveUpTest = init.then(ask).then(agree).then(prepare).then(send).then(giveUp).then(charge).then(stop).then(stopReplied).expect(s.duty and s.content == 1)
   // 変更の返事を待つ間に取り消す。変更も一緒に終わる。
   run cancelWhileAskedTest = init.then(ask).then(readCancel(1)).then(commitCancel).expect(s.cancelled and s.times == Set())
