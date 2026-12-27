@@ -10,11 +10,7 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins",
-      "internalPlugins": {
-        "implementation-principles": "./internal/implementation-principles",
-        "check-placement": "./internal/check-placement"
-      }
+      "marketplace": "harness-plugins"
     }
   }
 }

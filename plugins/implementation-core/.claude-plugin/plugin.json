@@ -1,48 +1,44 @@
 {
   "name": "implementation-core",
   "version": "10.0.0",
-  "description": "業務の決まりを、コードのどこに一度だけ書き、何を書かず、何で確かめるかを、言語を問わず同じ三つの原理から決める",
+  "description": "業務の決まりを、破れない形でコードにする。だれも決めていない場面で何を答え、どこに書き、どこで止め、何で確かめるかを、言語を問わず四つの原理から決める",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
-    "./skills/playbook",
-    "./skills/place-decisions",
+    "./skills/implement",
     "./skills/define-api-schema",
     "./skills/define-db-schema",
-    "./skills/develop-inside-out",
     "./skills/fix-root-cause",
-    "./skills/review-needless-logic",
     "./skills/verify-implementation",
-    "./skills/write-readable-code"
+    "./skills/review-needless-logic"
   ],
   "interface": {
     "displayName": "実装コア",
-    "shortDescription": "業務の決まりを、置き場と検査まで決めてコードにする",
-    "longDescription": "言語を問わず、業務の決まりをコードにする。決まりごとの置き場と破れを見つける検査、API と DB のスキーマ、内側から外へ進める実装、不具合の根本原因の修正、名前とコメント、削れる複雑さだけを見るレビュー、実装を壊して確かめる受入の判定を扱う。",
+    "shortDescription": "業務の決まりを、破れない形でコードにする",
+    "longDescription": "言語を問わず、業務の決まりをコードにする。決まりの置き場の設計から動く機能まで、API と DB のスキーマ、不具合の根本原因の修正、実装を壊して確かめる受入の判定、要らないロジックだけを見るレビューを扱う。どの入口も、同じ四つの原理から決める。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
       "Skills"
     ],
     "defaultPrompt": [
-      "この決まりを、どこに書いて何で確かめるか決めて。",
-      "この機能を、内側の層から順に実装して。",
-      "このコードに、削れる複雑さが無いか見て。",
-      "このバグを、呼び出し元を全部たどって根本の一か所で直して。",
-      "この型の名前とコメントを業務の言葉に直して。"
+      "この機能を、動くところまで作って。",
+      "この決まりをどこに書いて何で確かめるか、設計だけ見せて。",
+      "この不具合の根本原因を直して。",
+      "この変更を引き渡してよいか、確かめて。",
+      "このコードに、削れる所が無いか見て。"
     ]
   },
   "metadata": {
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "design-choices": "./internal/design-choices",
-        "responsibility-placement": "./internal/responsibility-placement",
-        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "verification-principles": "./internal/verification-principles",
         "implementation-principles": "./internal/implementation-principles",
-        "check-placement": "./internal/check-placement"
+        "design-choices": "./internal/design-choices",
+        "check-placement": "./internal/check-placement",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles"
       }
     }
   }

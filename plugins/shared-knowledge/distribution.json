@@ -4,8 +4,5 @@
   "document-boundaries": ["business-core", "user-experience"],
   "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design"],
-  "verification-principles": ["business-core", "technical-design", "implementation-core", "go-convention"],
-  "implementation-principles": ["implementation-core", "go-convention", "react-convention"],
-  "check-placement": ["implementation-core", "go-convention", "react-convention"],
-  "design-choices": ["implementation-core", "go-convention"]
+  "verification-principles": ["business-core", "technical-design", "implementation-core"]
 }
