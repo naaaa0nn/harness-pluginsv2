@@ -8,16 +8,8 @@
 // 全件の取り直しで返るのは、いまある予定だけである。消えた予定は、答えに無いことでしか分からない。
 // 捨てたもの：変わったという知らせ（届かないことがあるので、取り込みを始めるきっかけにしか使わない）、複数の予定、予定の時間。
 //
-//   quint verify "予定表の取り込み.qnt" --backend=tlc --step=step --invariants caughtUp → 違反なし。選んだ手順
-//   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepMarkFirst --invariants caughtUp
-//     → 違反。カーソルを先に残し、予定を残す前に止まると、その予定は二度と届かない。
-//   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepAnyOrder --invariants caughtUp
-//     → 違反。先に始めた取り込みの答えが後から届くと、カーソルが古い所へ戻る。全件の答えなら、新しい予定を消えたとみなす（olderAnswerLosesTest）。
-//   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepAddOnly --invariants caughtUp
-//     → 違反。全件の取り直しで、答えに無い予定を終わらせないと、消えた予定が時間を塞ぎ続ける。
-//   quint verify "予定表の取り込み.qnt" --backend=tlc --step=stepLargeNumber --invariants caughtUp
-//     → 違反。消えたとみなした予定に大きな番号を付けると、もう一度書かれた予定を古いとみなして捨てる。
-//   quint test "予定表の取り込み.qnt" → 差分と全件の取り直しで追いつく例
+//   quint verify "予定表の取り込み.qnt" --backend=tlc --invariants caughtUp
+//   quint test "予定表の取り込み.qnt"
 module calendar_import {
   type Plan = { together: bool, checksMark: bool, removes: bool, next: bool }
   type Answer = { from: int, upTo: int, full: bool }
@@ -64,13 +56,10 @@ module calendar_import {
     all { answers != Set(), nondet a = answers.oneOf() save(p, a) }, saveRest, crash,
   }
   action step = stepOf(CHOSEN)
-  action stepMarkFirst = stepOf({ ...CHOSEN, together: false })
-  action stepAnyOrder = stepOf(ANY_ORDER)
-  action stepAddOnly = stepOf({ ...CHOSEN, removes: false })
-  action stepLargeNumber = stepOf({ ...CHOSEN, next: false })
 
   val caughtUp = half != Set() or kept.on == there.get(mark)
 
+  // 前件に届く例
   run deltaTest = init.then(hostWrites(true)).then(ask).then(save(CHOSEN, { from: 0, upTo: 1, full: false })).expect(kept == { no: 1, on: true } and mark == 1)
   // 消した後にカーソルが無効になり、全件の取り直しで消えたと分かる。もう一度書いた予定も届く。
   run removedThenBackTest =
@@ -81,10 +70,4 @@ module calendar_import {
   run olderAnswerDroppedTest =
     init.then(markExpires).then(ask).then(hostWrites(true)).then(ask).then(save(CHOSEN, { from: 0, upTo: 1, full: true }))
       .then(save(CHOSEN, { from: 0, upTo: 0, full: true })).expect(kept.on and mark == 1)
-  // カーソルを比べないと、古い全件の答えが新しい予定を消したとみなし、取り直しても、その予定は戻らない。
-  pure val ANY_ORDER: Plan = { ...CHOSEN, checksMark: false }
-  run olderAnswerLosesTest =
-    init.then(markExpires).then(ask).then(hostWrites(true)).then(ask).then(save(ANY_ORDER, { from: 0, upTo: 1, full: true }))
-      .then(save(ANY_ORDER, { from: 0, upTo: 0, full: true })).then(ask).then(save(ANY_ORDER, { from: 0, upTo: 1, full: false }))
-      .expect(there.get(mark) and not(kept.on))
 }

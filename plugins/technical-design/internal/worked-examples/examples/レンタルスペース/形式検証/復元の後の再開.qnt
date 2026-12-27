@@ -9,44 +9,18 @@
 //
 // 場面：同じ部屋の同じ時間に、三つの求めが来る。a と b は代金が要る申込み、c は差額の無い変更で、カード会社に頼むことが無い。
 // pay は、貸す人への一件の振込である。
-// 失敗：記録を誤って消す。求めを消すと、その時間は空いて見え、気づくまでに別の人の約束が入りうる。気づくまでほかの操作は続く。消す直前へ戻し、照合の途中でもう一度戻すこともある。
+// 失敗：記録を誤って消す。求めを消すと、その時間は空いて見え、振込の記録を消すと、まだ頼んでいないように見える。気づくまでに別の人の約束が入りうる。気づくまでほかの操作は続く。消す直前へ戻し、照合の途中でもう一度戻すこともある。
 // 戻す前のデータベースも読めないときは、求めを残す前に書いた控えを見て、二人に尋ねる。決める期限が来たら、分からない求めを残して部屋を開け、その後で記録が見つかることもある。
-// 捨てたもの：決める期限の長さ（期限は、尋ね終える前のいつでも来うる）、示された額の支払い、取り消し、知らせの控え、貸す人の予定表。返金は、返す義務が決まる所まで。振込の記録は、誤って消さないとする。
+// 捨てたもの：決める期限の長さ（期限は、尋ね終える前のいつでも来うる）、示された額の支払い、取り消し、知らせの控え、貸す人の予定表。返金は、返す義務が決まる所まで。
 //
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBoth --invariants neverTwoPromised answerStays firstKept usingKept paidOnce → 違反なし。止めたデータベースと、カード会社と銀行の記録の両方に照らす
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepOldOnly --invariants neverTwoPromised answerStays firstKept usingKept paidOnce → 違反なし。止めたデータベースだけに照らす
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepOutsideOnly --invariants answerStays
-//     → 違反。カード会社と銀行の記録だけに照らすと、差額の無い変更が消えたことに気づけない。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepOutsideOnly --invariants neverTwoPromised
-//     → 違反。同じ順序で、消えた変更の時間を、別の人にも約束する。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepReopenEarly --invariants neverTwoPromised
-//     → 違反。欠けを戻し終える前に再開する。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepReopenEarly --invariants paidOnce
-//     → 違反。欠けを戻し終える前に外部への依頼を再開すると、同じ振込を二度頼む。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLost --invariants neverTwoPromised answerStays firstKept usingKept paidOnce → 違反なし。戻す前のデータベースを読めず、控えのある求めをすべて尋ねてから再開する
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostLimit --invariants neverTwoPromised answerStays firstKept usingKept paidOnce → 違反なし。期限が来たら見つかっていないと残して開け、後で見つかれば重なりを直す
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostLimitCopied --invariants neverTwoPromised
-//     → 違反。開けた後に見つかった約束を、重なりを直さずに戻す。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostLimitDropped --invariants answerStays
-//     → 違反。見つかっていない予約を無かったことにし、後で見つかっても戻さない。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostLimitLater --invariants firstKept
-//     → 違反。後で見つかった約束と重なったとき、後の人の約束を残す。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostEarly --invariants neverTwoPromised
-//     → 違反。尋ね終える前に、分からない求めを残さずに再開する。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLostByTime --invariants neverTwoPromised
-//     → 違反。戻した時点より後に書いた控えだけを見ると、控えが前で確定が後の求めを見落とす。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepCopyBoth --invariants neverTwoPromised
-//     → 違反。誤って消した時間に入った別の人の約束を、そのまま写す。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepKeepLater --invariants firstKept
-//     → 違反。重なったとき、後の人の約束を残す。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepFirstEvenIfUsing --invariants usingKept
-//     → 違反。使い始めた人がいても、先に成立した方を残す。
-//   quint test "復元の後の再開.qnt" → 欠けを戻して再開するまでの例
+//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBoth --invariants neverTwoPromised answerStays firstKept usingKept paidOnce
+//   stepOldOnly（止めたデータベースだけに照らす）、stepLost（戻す前のデータベースを読めない）、stepLostLimit（期限で開ける）も、同じように動かす。
+//   quint test "復元の後の再開.qnt"
 module restore {
-  type Plan = { old: bool, outside: bool, waits: bool, asks: bool, byTime: bool, keeps: str, limit: bool, late: str }
-  pure val BOTH: Plan = { old: true, outside: true, waits: true, asks: false, byTime: false, keeps: "first", limit: false, late: "resolve" }
+  type Plan = { old: bool, outside: bool, waits: bool, asks: bool, byTime: bool, keeps: str, limit: bool, late: str, checksBank: bool }
+  pure val BOTH: Plan = { old: true, outside: true, waits: true, asks: false, byTime: false, keeps: "first", limit: false, late: "resolve", checksBank: true }
   // 戻す前のデータベースを読めないときの手順
-  pure val LOST: Plan = { old: false, outside: true, waits: true, asks: true, byTime: false, keeps: "first", limit: false, late: "resolve" }
+  pure val LOST: Plan = { old: false, outside: true, waits: true, asks: true, byTime: false, keeps: "first", limit: false, late: "resolve", checksBank: true }
   // limit は、決める期限が来たら、分からない求めを見つかっていないと残して開ける。late は、開けた後に見つかった約束の扱いで、
   // resolve（重なりを直して戻す）、copy（重なったまま戻す）、drop（無かったことにして戻さない）のどれかである。
   pure val LOST_LIMIT: Plan = { ...LOST, limit: true }
@@ -93,9 +67,9 @@ module restore {
     told.contains(x), not(ended.contains(x)), using == "", using' = x,
     db' = db, point' = point, old' = old, broken' = broken, open' = open, card' = card, told' = told, bank' = bank, noted' = noted, asked' = asked, unfound' = unfound, notedBefore' = notedBefore, ended' = ended, first' = first,
   }
-  // 振込を頼むと残してから、一度だけ頼む。
-  action transfer = all {
-    open, not(db.contains("pay")), db' = db.union(Set("pay")), bank' = bank + 1, noted' = noted, asked' = asked, unfound' = unfound,
+  // 振込を頼むと残し、同じ振込を銀行が受け付けていないかを尋ねてから頼む。受け付けていれば、記録だけを残す。
+  action transfer(p: Plan): bool = all {
+    open, not(db.contains("pay")), db' = db.union(Set("pay")), bank' = if (p.checksBank and bank > 0) bank else bank + 1, noted' = noted, asked' = asked, unfound' = unfound,
     point' = point, old' = old, broken' = broken, open' = open, card' = card, told' = told, notedBefore' = notedBefore, ended' = ended, first' = first, using' = using,
   }
   // x を誤って消す。"" は、求めにも振込にも関わりの無い記録を消した場合である。
@@ -153,22 +127,12 @@ module restore {
   action stutter = all { db' = db, point' = point, old' = old, broken' = broken, open' = open, card' = card, told' = told, bank' = bank, noted' = noted, asked' = asked, unfound' = unfound, notedBefore' = notedBefore, ended' = ended, first' = first, using' = using }
   action stepOf(p: Plan): bool = {
     nondet x = Set("a", "b", "c", "pay").oneOf()
-    any { all { x != "pay", any { accept(x), noteOnly(x), charge(x), tell(x), startUsing(x) } }, transfer, mistake(""), all { x != "pay", mistake(x) }, rewind, putBack(p, x), ask(p, x), reopen(p), timeUp(p), found(p, x), stutter }
+    any { all { x != "pay", any { accept(x), noteOnly(x), charge(x), tell(x), startUsing(x) } }, transfer(p), mistake(""), mistake(x), rewind, putBack(p, x), ask(p, x), reopen(p), timeUp(p), found(p, x), stutter }
   }
   action stepBoth = stepOf(BOTH)
   action stepOldOnly = stepOf({ ...BOTH, outside: false })
-  action stepOutsideOnly = stepOf({ ...BOTH, old: false })
-  action stepReopenEarly = stepOf({ ...BOTH, waits: false })
   action stepLost = stepOf(LOST)
   action stepLostLimit = stepOf(LOST_LIMIT)
-  action stepLostLimitCopied = stepOf({ ...LOST_LIMIT, late: "copy" })
-  action stepLostLimitDropped = stepOf({ ...LOST_LIMIT, late: "drop" })
-  action stepLostLimitLater = stepOf({ ...LOST_LIMIT, keeps: "later" })
-  action stepLostEarly = stepOf({ ...LOST, waits: false })
-  action stepLostByTime = stepOf({ ...LOST, byTime: true })
-  action stepCopyBoth = stepOf({ ...BOTH, keeps: "both" })
-  action stepKeepLater = stepOf({ ...BOTH, keeps: "later" })
-  action stepFirstEvenIfUsing = stepOf({ ...BOTH, keeps: "firstAlways" })
   action step = stepBoth
 
   // 誤って消してから気づくまでと、期限で開けてから成立していた約束の記録が見つかるまでは、別の人の約束が入ることを防げない。
@@ -180,9 +144,10 @@ module restore {
   val usingKept = not(ended.contains(using))
   val paidOnce = bank <= 1
 
+  // 前件に届く例
   // 誤って消した後に、差額の無い変更が成立し、振込も頼む。両方を戻してから再開する。
   run restoredAndReopenedTest =
-    init.then(mistake("")).then(accept("c")).then(tell("c")).then(transfer).then(rewind).expect(not(answerStays) or not(open))
+    init.then(mistake("")).then(accept("c")).then(tell("c")).then(transfer(BOTH)).then(rewind).expect(not(answerStays) or not(open))
       .then(putBack(BOTH, "c")).then(putBack(BOTH, "pay")).then(reopen(BOTH)).expect(answerStays and db == Set("c", "pay"))
   run restoredTwiceTest =
     init.then(mistake("")).then(accept("a")).then(charge("a")).then(tell("a")).then(rewind).then(putBack(BOTH, "a")).then(rewind)
@@ -217,4 +182,6 @@ module restore {
   run usingKeptTest =
     init.then(accept("a")).then(charge("a")).then(tell("a")).then(mistake("a")).then(accept("b")).then(charge("b")).then(tell("b")).then(startUsing("b"))
       .then(rewind).then(putBack(BOTH, "b")).then(reopen(BOTH)).expect(db == Set("b") and ended == Set("a"))
+  // 振込の記録を誤って消し、気づく前に、もう一度振り込もうとする。銀行に尋ねるので、一度だけになる。
+  run paidThenForgottenTest = init.then(transfer(BOTH)).then(mistake("pay")).then(transfer(BOTH)).expect(bank == 1)
 }

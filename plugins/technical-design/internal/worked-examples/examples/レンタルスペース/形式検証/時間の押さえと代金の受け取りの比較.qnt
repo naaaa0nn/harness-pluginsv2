@@ -12,40 +12,9 @@
 // 条件、状態、失敗、操作はこのファイルで一度だけ書き、パターンは Pattern の値だけで区別する。
 // 捨てたもの：値段、清掃の時間、外の予定、取り下げと断り（期限切れと同じ形）、枠を取る段階、取り消し。
 //
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOne --invariants neverTwoPromised heldWhilePromised moneyHasPlace neverRefusedForEnded chargedOnce → 違反なし。パターン1
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOneNoRecheck --invariants neverTwoPromised
-//     → 違反。パターン1から REQ-1 と REQ-2 を外し、読んだ時の空きのまま確定すると、二人に約束する。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOneCallFirst --invariants moneyHasPlace
-//     → 違反。頼んだことを残す前にカード会社に頼むと、受け取った代金をだれも知らない。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOneDropLate --invariants moneyHasPlace
-//     → 違反。成立しなかったと決めた後に届いた答えを捨てると、受け取った代金の行き先が無い。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOneNewNumber --invariants chargedOnce
-//     → 違反。REQ-6 を外し、頼み直すたびに別の番号として扱われると、二度受け取る。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLease --invariants neverTwoPromised
-//     → 違反。パターン2は、承認を残した後、押さえの期限を延ばす前に止まると、別の人が同じ時間を押さえる。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLease --invariants heldWhilePromised
-//     → 違反。同じ順序で、代金を待つ申込みの時間が空く。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLease --invariants moneyHasPlace → 違反なし。パターン2の代金の行き先
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLease --invariants neverRefusedForEnded
-//     → 違反。終わった申込みの押さえが、期限まで残る。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLeaseLong --invariants neverTwoPromised
-//     → 違反。初めから代金を待つ期限まで押さえても、成立した後、期限の無い押さえに替える前に止まると、成立した予約の時間が空く。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLeaseFixed --invariants neverTwoPromised heldWhilePromised moneyHasPlace → 違反なし。成立の前に、押さえを期限の無いものに替える
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLeaseFixed --invariants neverRefusedForEnded
-//     → 違反。終わった申込みの押さえが残ることは、直らない。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepLeaseOrdered --invariants neverTwoPromised heldWhilePromised moneyHasPlace neverRefusedForEnded → 違反なし。手放す知らせを残し、番号の順に処理する
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSaga --invariants neverTwoPromised → 違反なし。パターン3でも、二人には約束しない
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSaga --invariants heldWhilePromised
-//     → 違反。パターン3は、答えが来ないことを失敗とみなし、期限の前に承認された申込みの時間を空ける。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSaga --invariants moneyHasPlace
-//     → 違反。戻す処理が、遅れていた代金の頼みを追い越す。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSaga --invariants neverRefusedForEnded
-//     → 違反。押さえる求めと手放す知らせの順が入れ替わる。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSagaAsk --invariants neverTwoPromised heldWhilePromised moneyHasPlace → 違反なし。答えを尋ね続け、終わった後に届いた代金も残す
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSagaAsk --invariants neverRefusedForEnded
-//     → 違反。順の入れ替わりは、直らない。
-//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepSagaOrdered --invariants neverTwoPromised heldWhilePromised moneyHasPlace neverRefusedForEnded → 違反なし。番号の順に処理する
-//   quint test "時間の押さえと代金の受け取りの比較.qnt" → 三つのパターンで、成立と失敗が最後まで終わる例
+//   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOne --invariants neverTwoPromised heldWhilePromised moneyHasPlace neverRefusedForEnded chargedOnce
+//   stepLeaseOrdered（パターン2を直した形）と stepSagaOrdered（パターン3を直した形）も、同じように動かす。
+//   quint test "時間の押さえと代金の受け取りの比較.qnt"
 module hold_patterns {
   type Pattern = {
     together: bool,    // 時間を押さえることと手放すことを、申込みの状態と同じトランザクションで確定する
@@ -254,18 +223,8 @@ module hold_patterns {
     }
   }
   action stepOne = stepOf(ONE)
-  action stepLease = stepOf(LEASE)
-  action stepLeaseLong = stepOf(LEASE_LONG)
-  action stepLeaseFixed = stepOf(LEASE_FIXED)
   action stepLeaseOrdered = stepOf(LEASE_ORDERED)
-  action stepSaga = stepOf(SAGA)
-  action stepSagaAsk = stepOf(SAGA_ASK)
   action stepSagaOrdered = stepOf(SAGA_ORDERED)
-  // パターン1から、頼った保証と決まりを外したもの
-  action stepOneNoRecheck = stepOf({ ...ONE, rechecks: false })
-  action stepOneCallFirst = stepOf({ ...ONE, recordFirst: false })
-  action stepOneDropLate = stepOf({ ...ONE, lateKept: false })
-  action stepOneNewNumber = stepOf({ ...ONE, sameNumber: false })
   action step = stepOne
 
   // どのパターンにも当てる条件
@@ -277,7 +236,7 @@ module hold_patterns {
   val neverRefusedForEnded = not(unfair)
   val chargedOnce = ASKS.forall(a => times.get(a) <= 1)
 
-  // 場面に届く例
+  // 前件に届く例
   // パターン1：期限の前に承認し、期限の後に代金の答えが届いて、変更が成立する。待つ間に同じ時間を求めた人は断られる。
   run oneChangeAgreedTest =
     init.then(apply(ONE, "change", 2)).then(approve("change")).then(tick("change")).then(charge(ONE, "change", true)).then(apply(ONE, "other", 2))

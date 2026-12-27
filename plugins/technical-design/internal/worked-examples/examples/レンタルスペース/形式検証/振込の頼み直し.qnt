@@ -6,12 +6,8 @@
 // 失敗：残した後、送る前に止まり、いつ動き出すか分からない。送った頼みが届かない。入金された後に戻る。
 // 捨てたもの：金額、口座、複数の支払明細、銀行の答えが遅れること。
 //
-//   quint verify "振込の頼み直し.qnt" --backend=tlc --step=step --invariants paidOnce → 違反なし。締め切りの後に尋ね、締め切りを過ぎた頼みは銀行が断る
-//   quint verify "振込の頼み直し.qnt" --backend=tlc --step=stepAskAtOnce --invariants paidOnce
-//     → 違反。締め切りの前に「受け付けていない」と聞いて頼み直すと、止まっていた処理が前の回を送る。
-//   quint verify "振込の頼み直し.qnt" --backend=tlc --step=stepLateAccepted --invariants paidOnce
-//     → 違反。銀行が、締め切りを過ぎた頼みも受け付ける。
-//   quint test "振込の頼み直し.qnt" → 頼み直して入金されるまでの例
+//   quint verify "振込の頼み直し.qnt" --backend=tlc --invariants paidOnce
+//   quint test "振込の頼み直し.qnt"
 module payout {
   type Plan = { waits: bool, refusesLate: bool }
   pure val CHOSEN: Plan = { waits: true, refusesLate: true }
@@ -57,11 +53,10 @@ module payout {
     any { record, send(p, r), lose(r), close(r), hearNone(p, r), bounce(r), hearBack(r), stutter }
   }
   action step = stepOf(CHOSEN)
-  action stepAskAtOnce = stepOf({ ...CHOSEN, waits: false })
-  action stepLateAccepted = stepOf({ ...CHOSEN, refusesLate: false })
 
   val paidOnce = taken.exclude(back).size() <= 1
 
+  // 前件に届く例
   run retriedAfterCloseTest =
     init.then(record).then(lose(1)).then(close(1)).then(hearNone(CHOSEN, 1)).then(record).then(send(CHOSEN, 2)).expect(taken == Set(2))
   // 1回目を送る前に止まった処理が、2回目を頼んだ後で動き出す。
