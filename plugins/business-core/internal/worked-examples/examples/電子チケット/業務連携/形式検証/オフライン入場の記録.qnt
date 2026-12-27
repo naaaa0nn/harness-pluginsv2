@@ -9,6 +9,7 @@
 //   everyEntryCounted     入れた回数 ＝ 使い終えた ＋ まだ決めていない（届いていない、締めていない） ＋ 調べている ＋ 持ち主が負う ＋ 主催者が負う
 //   excessOnlyWhenOver    調べている入場があるのは、発行した回数をすべて使い終えた時だけである
 //   organizerOnlyWhenOver 主催者が負う入場があるのも、発行した回数をすべて使い終えた時だけである
+//   chargedOnlyWithAllRecords 持ち主が負う入場があるのは、記録がそろって締めた日だけである
 //   settles               まだ決めていない回数と、調べている回数が、いつか0になり、そのまま変わらない
 module offline_admission {
   type Entry = (str, int)   // 入口の名前と、通し番号
@@ -23,6 +24,7 @@ module offline_admission {
   var onTheWay: Set[Entry]
   var arrived: Set[Entry]     // 届いたが、まだ締めていない
   var closed: bool
+  var whole: bool             // 締めた時に、すべての記録がそろっていた
   var used: Set[Entry]
   var checking: Set[Entry]
   var holder: Set[Entry]     // 持ち主が負うと決めた
@@ -33,7 +35,7 @@ module offline_admission {
     initWith(n)
   }
   action initWith(n: int): bool = all {
-    issued' = n, open' = true, admitted' = GATES.mapBy(_ => 0), closed' = false,
+    issued' = n, open' = true, admitted' = GATES.mapBy(_ => 0), closed' = false, whole' = false,
     onTheWay' = Set(), arrived' = Set(), used' = Set(), checking' = Set(), holder' = Set(), organizer' = Set(),
   }
   action keepGates = all { issued' = issued, open' = open, admitted' = admitted }
@@ -43,16 +45,16 @@ module offline_admission {
     open, admitted.get(g) < issued,
     admitted' = admitted.setBy(g, n => n + 1),
     onTheWay' = onTheWay.union(Set((g, admitted.get(g) + 1))),
-    issued' = issued, open' = open, arrived' = arrived, closed' = closed, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
+    issued' = issued, open' = open, arrived' = arrived, closed' = closed, whole' = whole, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
   }
   action closeGates = all {
     open, open' = false, issued' = issued, admitted' = admitted,
-    onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
+    onTheWay' = onTheWay, arrived' = arrived, closed' = closed, whole' = whole, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
   }
 
   // 精算の側。締めるまでは、届いた記録を置くだけである。期限に締めた後に届けば、残りがあれば使い終え、無ければ主催者が負う。
   action receive(e: Entry): bool = all {
-    onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking, holder' = holder,
+    onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, whole' = whole, checking' = checking, holder' = holder,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
     used' = if (closed and used.size() < issued) used.union(Set(e)) else used,
     organizer' = if (closed and used.size() >= issued) organizer.union(Set(e)) else organizer,
@@ -61,26 +63,29 @@ module offline_admission {
   action receiveAgain(e: Entry): bool = all {
     arrived.union(used).union(checking).union(holder).union(organizer).contains(e), same,
   }
-  // 閉場の後に締める。記録がそろったかは見ないので、期限に締める場合も含む。そろうまで待つ決まりは、ここでは調べない。
-  // 発行した回数までを使い終えたとし、残りを調べる。
+  // 閉場の後に締める。発行した回数までを使い終えたとし、残りを調べる。
+  // 記録がそろわないまま期限になって締めたら、残りは調べずに、主催者が負う。
   action settleDay = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived.size() < issued) arrived.size() else issued)).oneOf()
+    val over = arrived.exclude(chosen)
     all {
-      not(open), not(closed), closed' = true, keepGates, onTheWay' = onTheWay,
-      arrived' = Set(), used' = chosen, checking' = arrived.exclude(chosen), holder' = holder, organizer' = organizer,
+      not(open), not(closed), closed' = true, whole' = (onTheWay == Set()), keepGates, onTheWay' = onTheWay,
+      arrived' = Set(), used' = chosen, holder' = holder,
+      checking' = if (onTheWay == Set()) over else Set(),
+      organizer' = if (onTheWay == Set()) organizer else organizer.union(over),
     }
   }
   action putAway(e: Entry): bool = all {
     checking.contains(e), checking' = checking.exclude(Set(e)), holder' = holder, organizer' = organizer.union(Set(e)),
-    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used,
+    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, whole' = whole, used' = used,
   }
   // 持ち主が一回分を負う。発行した回数にも、使い終えた回数にも加えない。
   action chargeHolder(e: Entry): bool = all {
     checking.contains(e), checking' = checking.exclude(Set(e)), holder' = holder.union(Set(e)), organizer' = organizer,
-    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used,
+    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, whole' = whole, used' = used,
   }
   action same = all {
-    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
+    keepGates, onTheWay' = onTheWay, arrived' = arrived, closed' = closed, whole' = whole, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
   }
 
   action receiveAny = all { onTheWay != Set(), nondet e = onTheWay.oneOf() receive(e) }
@@ -99,10 +104,12 @@ module offline_admission {
     GATES.fold(0, (sum, g) => sum + admitted.get(g)) == used.size() + (onTheWay.size() + arrived.size()) + checking.size() + holder.size() + organizer.size()
 
   // 疑い。残りのある権利の入場を、超えたとはしない。
-  val excessOnlyWhenOver = checking != Set() implies used.size() == issued
+  val excessOnlyWhenOver = checking != Set() implies used.size() >= issued
 
+  // 記録がそろわないまま締めた日の入場を、持ち主に負わせない。
+  val chargedOnlyWithAllRecords = holder != Set() implies whole
   // 残りのある権利の入場を、主催者が負うことにしない。
-  val organizerOnlyWhenOver = organizer != Set() implies used.size() == issued
+  val organizerOnlyWhenOver = organizer != Set() implies used.size() >= issued
 
   // 収束。前提は四つである。
   //   前提1 いつか閉場する。
@@ -140,6 +147,10 @@ module offline_admission {
   run foundLateTest =
     initWith(1).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receive(("up", 1)))
       .expect(used == Set(("down", 1)) and organizer == Set(("up", 1)))
+  // BDD-OFFLINE-ADMISSION-004：記録がそろわないまま期限に締めると、超えた一件は、調べずに主催者が負う。
+  run missingAtDeadlineTest =
+    initWith(1).then(admit("down")).then(admit("up")).then(admit("third")).then(closeGates).then(receive(("down", 1))).then(receive(("up", 1))).then(settleDay)
+      .expect(used.size() == 1 and checking == Set() and organizer.size() == 1 and holder == Set())
   // 三つの入口が、1回の権利で一人ずつ入れる。二件が、発行した回数を超える。
   run threeGatesTest =
     initWith(1).then(admit("down")).then(admit("up")).then(admit("third")).then(closeGates)
