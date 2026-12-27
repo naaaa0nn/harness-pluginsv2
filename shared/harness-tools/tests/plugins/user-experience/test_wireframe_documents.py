@@ -384,21 +384,31 @@ stateDiagram-v2
     none --> some: 項目を作る
 ```
 """
-        sections = ('\n## 状態ごとの区画と操作\n\n### 項目がある\n\n### 項目が無い\n\n'
-                    '| 操作 | 誰ができるか | 変わること |\n|---|---|---|\n| 項目を作る | 本人 | 一件増える |\n')
+        sections = '\n## 状態ごとの画面\n\n### 項目がある\n\n### 項目が無い\n'
+        head = '\n## 操作\n\n| 操作 | 出る状態 | いつ押せるか | 押すと |\n|---|---|---|---|\n'
+        create = '| 項目を作る | 項目が無い | この状態の間 | 一件増える |\n'
+        leave = '| 項目を開く | 項目がある（読めるものだけ） | この状態の間 | 項目の詳細へ移る |\n'
+        back = '| 戻る | どの状態にも | この状態の間 | 一覧へ戻る |\n'
+        operations = head + create + leave
         cases = {
-            'そろう': (diagram + sections, None),
-            '状態が一つなら図は要らない': (sections.split('### 項目が無い')[0], None),
-            '状態が複数で図も理由も無い': (sections, '状態図も'),
-            '図が要らない理由がある': ('\n## 状態の移り\n\n該当なし。利用者の種類で状態が決まり、開いた後は移らない。\n' + sections, None),
-            '理由が空': ('\n## 状態の移り\n\n該当なし。\n' + sections, '状態図も'),
-            '理由が雛形のまま': ('\n## 状態の移り\n\n該当なし。<理由>\n' + sections, '状態図も'),
-            '別の節の該当なし': (sections + '\n## 置かないもの\n\n該当なし。出さない項目は無い。\n', '状態図も'),
-            '見出しだけの状態': (diagram + sections + '\n### 読み込めない\n', '状態図に無い'),
-            '図だけの状態': (diagram + sections.replace('### 項目が無い\n', ''), '見出しが'),
-            '図に無い操作': (diagram + sections.replace('| 項目を作る', '| 項目を消す'), '矢印に無い'),
-            '宣言の無い状態': (diagram.replace('none --> some', 'nome --> some') + sections, '宣言されていない'),
-            '入れない状態': (diagram.replace('    found --> none: 0件\n', '') + sections, '入る矢印が無い'),
+            'そろう': (diagram + sections + operations, None),
+            'どの状態にも出る操作で出られる': (diagram + sections + head + create + back, None),
+            '名前に読点がある状態を並べる': ((diagram + sections + head + create + back.replace('どの状態にも', '項目が無い（読めた時だけ）、項目がある')).replace('項目が無い', '項目が無く、作れる'), None),
+            '状態が一つなら図は要らない': (sections.split('### 項目が無い')[0] + head + leave, None),
+            '状態が複数で図も理由も無い': (sections + operations, '状態図も'),
+            '図が要らない理由がある': ('\n## 状態の移り\n\n該当なし。利用者の種類で状態が決まり、開いた後は移らない。\n' + sections + operations, None),
+            '理由が空': ('\n## 状態の移り\n\n該当なし。\n' + sections + operations, '状態図も'),
+            '理由が雛形のまま': ('\n## 状態の移り\n\n該当なし。<理由>\n' + sections + operations, '状態図も'),
+            '別の節の該当なし': (sections + operations + '\n## 置かないもの\n\n該当なし。出さない項目は無い。\n', '状態図も'),
+            '見出しだけの状態': (diagram + sections + '\n### 読み込めない\n' + operations, '状態図に無い'),
+            '図だけの状態': (diagram + sections.replace('### 項目が無い\n', '') + operations, '見出しが'),
+            '宣言の無い状態': (diagram.replace('none --> some', 'nome --> some') + sections + operations, '宣言されていない'),
+            '入れない状態': (diagram.replace('    found --> none: 0件\n', '') + sections + operations, '入る矢印が無い'),
+            '出られない状態': (diagram + sections + head + create, '「項目がある」から出る矢印も'),
+            '見出しに無い状態に出る操作': (diagram + sections + operations.replace('| 項目が無い |', '| 項目が空 |'), '「項目が空」が'),
+            '図が無くても出る状態を照合する': (sections.split('### 項目が無い')[0] + operations, '「項目が無い」が'),
+            '出る状態が空': (diagram + sections + operations.replace('| 項目が無い |', '|  |'), '「出る状態」が空'),
+            '出る状態の列が無い': (diagram + sections + operations.replace(' 出る状態 |', ' 誰ができるか |'), '列が無い'),
         }
         for name, (body, diagnostic) in cases.items():
             with self.subTest(name=name):
