@@ -1,7 +1,7 @@
 // 同じ人の申込みが同時に届き、部屋の値段や、受け付けてよいかが途中で変わっても、三件までに収まり、確かめた額で受け付けるか。
 // 確かめる決まりと、性質の名前：
-//   申込みと成立の業務知識 状態不変条件4「一人の借りる人が返事を待つ申込みは、三件までである」、BDD-BOOKING-AGREEMENT-033  atMostThree
-//   申込みと成立の業務知識「判定時点」、BDD-BOOKING-AGREEMENT-034                                                      priceConfirmed
+//   申込みと成立の業務知識 状態不変条件4「一人の借りる人が返事を待つ申込みは、三件までである」、「状態不変条件4」  atMostThree
+//   申込みと成立の業務知識「判定時点」、「申し込む」                                                      priceConfirmed
 //   申込みと成立の業務知識「申し込む」の事後条件                                                                      onceEach
 //   申込みと成立の業務知識「予約の記録が失われたら、確かめ終わるまで、その部屋の新しい申込みを受けない」                    notWhileChecking
 //   申込みと成立の業務知識「申し込む」の拒否条件                                                                      refusedRightly
@@ -78,9 +78,9 @@ module submissions {
   val refusedRightly = not(wrongRefusal)
 
   // 前件に届く例
-  // 二件が待つ人の、同時の二件。一件だけを受け付ける（BDD-BOOKING-AGREEMENT-033）。
+  // 二件が待つ人の、同時の二件。一件だけを受け付ける（「状態不変条件4」）。
   run twoAtOnceTest = init.then(read(1, 1)).then(read(2, 2)).then(commit(1)).expect(waitingCount(rows) == 3).then(commit(2)).expect(rows.length() == 3)
-  // 読んだ後に値段が上がる（BDD-BOOKING-AGREEMENT-034）。
+  // 読んだ後に値段が上がる（「申し込む」）。
   run priceRisesTest = init.then(read(1, 1)).then(changePrice).then(commit(1)).expect(rows.length() == 2)
   // 同じ申込みが二度届いて重なる。
   run sentTwiceTest = init.then(read(1, 1)).then(read(2, 1)).then(commit(1)).then(commit(2)).expect(rows.length() == 3)

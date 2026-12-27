@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前：
 //   将来の義務「返金の結果が分からない間は、別の返し方を始めない」（変更と延長の業務知識）        neverTwice
 //   将来の義務「減った代金を返す」、返すお金の「返せなくても、義務は終わらない」（同上）          dutyRemains
-//   永続化の BDD-BOOKING-AGREEMENT-038、「返すお金を二度返さない」                              neverTwice、traced、resolves
+//   永続化の 「返すお金を二度返さない」、「返すお金を二度返さない」                              neverTwice、traced、resolves
 //
 // 一つの操作を、読む（read）、試みの行を残す（note）、カード会社か銀行に頼む（send）に分ける。どこで止まってもよい。
 // 止まったと見えた操作が、後から動き出してもよい。結果の分からないカードへの返金は、ほかの操作が同じ番号で頼み直す（ask）。
@@ -85,7 +85,7 @@ module refund_once {
   // 出来事8：カードへの返金が失敗し、銀行への振込が届く。
   run cardThenBankTest = init.then(read("x")).then(noteBy("x", "card")).then(send("x")).then(settle(1, "failed")).then(learn(1))
     .then(read("x")).then(noteBy("x", "bank")).then(send("x")).then(settle(2, "done")).then(learn(2)).expect(rows.get(2) == "done" and arrived == Set(2) and not(canStart(rows)))
-  // BDD-BOOKING-AGREEMENT-038：二つの操作がどちらも読んだ後、一つ目だけが試みを残す。
+  // 「返すお金を二度返さない」：二つの操作がどちらも読んだ後、一つ目だけが試みを残す。
   run twoOperatorsTest = init.then(read("x")).then(read("y")).then(noteBy("x", "card")).then(noteBy("y", "card")).expect(rows.keys() == Set(1) and stage.get("y") == IDLE)
   // 試みを残した後、頼む前に止まる。同じ番号で頼み直すと、失敗と分かり、次の試みを始められる。
   run stoppedBeforeSendTest = init.then(read("x")).then(noteBy("x", "card")).then(stop("x")).expect(not(canStart(rows)))

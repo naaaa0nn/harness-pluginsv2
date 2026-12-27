@@ -107,14 +107,14 @@ module answer_once {
   run paidAfterDeadlineTest = start(false).then(doIt("approve")).then(tick).then(card("taken")).then(doIt("paid")).expect(row.ending == "agreed" and row.consentAt == 0)
   // 永続化「操作が重なったとき」の1行目：取り下げが読んだ後に、承認が先に確定する。
   run approveBeforeWithdrawTest = start(false).then(read("x", "withdraw")).then(doIt("approve")).then(commit("x")).expect(row.ending == "" and asked(row))
-  // BDD-BOOKING-AGREEMENT-004：取り下げが先なら、承認は通らない。
+  // 「出来事の順序」：取り下げが先なら、承認は通らない。
   run withdrawBeforeApproveTest = start(false).then(read("x", "approve")).then(doIt("withdraw")).then(commit("x")).expect(row.ending == "withdrawn" and not(asked(row)))
-  // BDD-BOOKING-AGREEMENT-002：期限の前に読んだ承認も、確定が期限の後なら通らない。
+  // 「有効期間」：期限の前に読んだ承認も、確定が期限の後なら通らない。
   run approveAtDeadlineTest = start(false).then(read("x", "approve")).then(tick).then(commit("x")).expect(not(asked(row))).then(doIt("expire")).expect(row.ending == "expired")
-  // BDD-BOOKING-AGREEMENT-029：打ち切りが読んだ後に、代金の答えが先に確定する。
+  // 「代金の答えを受け取る」：打ち切りが読んだ後に、代金の答えが先に確定する。
   run paidBeforeGiveUpTest = start(false).then(doIt("approve")).then(card("taken")).then(tick).then(tick).then(read("x", "giveUp")).then(doIt("paid")).then(commit("x"))
     .expect(row.ending == "agreed" and not(row.released))
-  // BDD-BOOKING-AGREEMENT-030：代金の答えが読んだ後に、打ち切りが先に確定する。
+  // 「状態不変条件3」：代金の答えが読んだ後に、打ち切りが先に確定する。
   run giveUpBeforePaidTest = start(false).then(doIt("approve")).then(card("taken")).then(tick).then(tick).then(read("x", "paid")).then(doIt("giveUp")).then(commit("x"))
     .expect(row.ending == "unpaid" and row.refund)
   // すぐ成立する部屋で、代金の答えより前に外の予定が重なる。後から受け取れていたと分かった代金は、返す義務になる。

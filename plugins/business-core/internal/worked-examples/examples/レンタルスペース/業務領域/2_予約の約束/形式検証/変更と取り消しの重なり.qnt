@@ -7,7 +7,7 @@
 //   「取り消す」の拒否条件（申込みと成立の業務知識）                                         cancelsWhatWasSeen、feeIsKnown
 //   「変更を求める」の拒否条件（変更と延長の業務知識）                                         asksWhatWasSeen
 //   出来事の順序「先に受け付けた一つだけが有効」（同上）                                      consentStands
-//   永続化の BDD-BOOKING-AGREEMENT-031、032                                                 oneWaiting、cancelsWhatWasSeen
+//   永続化の 「状態不変条件3」、BDD-BOOKING-AGREEMENT-032                                                 oneWaiting、cancelsWhatWasSeen
 //
 // どの操作も、読んで判定する一歩（read）と、確定する一歩（commit）に分け、確定する時に判定し直す。
 // 代金は1から3の整数で表す。最初の中身の代金は2で、もう受け取っている。変更は、どちらが求めても同じ形である。
@@ -114,13 +114,13 @@ module change_and_cancel {
   // 出来事8：増やす変更が成立し、その後で元に減らす変更が成立する。減った分は返す義務になる。
   run upThenDownTest = init.then(doIt(ask(1, 3))).then(doIt(on("consent", 1))).then(doIt(on("paid", 1))).expect(b.terms.amount == 3 and b.received == 3)
     .then(doIt(ask(2, 2))).then(doIt(on("consent", 2))).expect(b.terms.amount == 2 and b.owed == 1 and b.held == Set(2))
-  // BDD-BOOKING-AGREEMENT-015：代金を受け取れなければ、元の中身が残る。
+  // 「変更を求める」：代金を受け取れなければ、元の中身が残る。
   run failedKeepsOriginalTest = init.then(doIt(ask(1, 3))).then(doIt(on("consent", 1))).then(doIt(on("failed", 1))).expect(b.terms.no == 1 and b.held == Set(0))
-  // BDD-BOOKING-AGREEMENT-031：借りる人と貸す人が、同時に変更を求める。
+  // 「状態不変条件3」：借りる人と貸す人が、同時に変更を求める。
   run twoAsksTest = init.then(read("x", ask(1, 1))).then(doIt(ask(1, 3))).then(commit("x")).expect(b.changes.size() == 1 and b.used == 1)
   // BDD-BOOKING-AGREEMENT-032：取り消しが読んだ後に、減らす変更が成立する。
   run cancelOldTermsTest = init.then(doIt(ask(1, 1))).then(read("x", cancel(1))).then(doIt(on("consent", 1))).then(commit("x")).expect(not(b.cancelled) and b.terms.no == 2)
-  // BDD-BOOKING-AGREEMENT-022：返事を待つ変更は、取り消しと一緒に終わり、後の同意は通らない。
+  // 「状態不変条件4」：返事を待つ変更は、取り消しと一緒に終わり、後の同意は通らない。
   run cancelEndsChangeTest = init.then(doIt(ask(1, 3))).then(read("x", on("consent", 1))).then(doIt(cancel(1))).then(commit("x")).expect(b.cancelled and b.asked == Set() and b.held == Set())
   // BDD-BOOKING-AGREEMENT-023：取り消しが読んだ後に、代金を確かめ始める。取り消しは通らない。
   run cancelWhilePayingTest = init.then(doIt(ask(1, 3))).then(read("x", cancel(1))).then(doIt(on("consent", 1))).then(commit("x")).expect(not(b.cancelled) and isPaying(b))

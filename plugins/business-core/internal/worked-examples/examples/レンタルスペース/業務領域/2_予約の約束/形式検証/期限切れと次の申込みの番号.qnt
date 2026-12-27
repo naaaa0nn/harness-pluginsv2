@@ -1,6 +1,6 @@
 // 期限切れと新しい申込みが重なっても、知らせに付ける番号が重ならず、もう待っていない人のために次の人を断らないか。
 // 確かめる決まりと、性質の名前：
-//   予約の約束の永続化「時間の知らせには部屋ごとに受け付けた順の番号を付ける」、BDD-BOOKING-AGREEMENT-035  numbersOneByOne
+//   予約の約束の永続化「時間の知らせには部屋ごとに受け付けた順の番号を付ける」、「出来事の順序」  numbersOneByOne
 //   申込みと成立の業務知識「出来事の順序」、「有効期間」                                                  noFalseRefusal
 //
 // 三人が、同じ部屋の同じ時間を申し込む。返事の期限は、受け付けてから2の後である。期限ちょうどは、過ぎたものとする。
@@ -90,7 +90,7 @@ module notice_numbers {
 
   // 前件に届く例
   action submits(id: int): bool = read(1, true, id).then(submit(1))
-  // 期限切れの判定が読んだ後に、次の人の申込みが確定する。期限切れは、先の番号で一度だけ残る（BDD-BOOKING-AGREEMENT-035）。
+  // 期限切れの判定が読んだ後に、次の人の申込みが確定する。期限切れは、先の番号で一度だけ残る（「出来事の順序」）。
   run crossedTest = init.then(submits(1)).then(tick).then(tick).then(read(1, false, 1)).then(read(2, true, 2)).then(submit(2))
     .expect(requests.get(2).state == "waiting" and notices.length() == 3).then(expire(1)).expect(notices.length() == 3)
   // 期限の直前なら、まだ待っている人がいるので断る。
