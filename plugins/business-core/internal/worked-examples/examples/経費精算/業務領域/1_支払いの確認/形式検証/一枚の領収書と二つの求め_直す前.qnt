@@ -18,7 +18,7 @@ module shared_receipt_before {
   pure val REQUESTS: Set[int] = Set(1, 2)
   pure val RECEIPT = 4
   pure val BOUGHT: int -> int = Map(1 -> 2, 2 -> 1)
-  // state    求めの状態。waiting、accepted、declined、receipt（領収書がそろった）
+  // state    求めの状態。none（まだ求めていない）、waiting、accepted、declined、receipt（領収書がそろった）
   // approved 槙野が最後に認めた額
   // home     求めの支払い。0 は無い。3 は、槙野が一件にまとめた支払い
   // part     領収書のうち、この求めの支払いの分として書いた額。0 は、まだ書いていない
@@ -47,9 +47,11 @@ module shared_receipt_before {
   pure def total(x: Facts): int = Set(1, 2, 3, 4).fold(0, (a, p) => a + amount(x, p)) + x.extraPay
 
   action init = all {
-    f' = { state: REQUESTS.mapBy(i => "waiting"), approved: REQUESTS.mapBy(i => 0), home: REQUESTS.mapBy(i => 0), part: REQUESTS.mapBy(i => 0), whole: 0, extraPay: 0 },
+    f' = { state: REQUESTS.mapBy(i => "none"), approved: REQUESTS.mapBy(i => 0), home: REQUESTS.mapBy(i => 0), part: REQUESTS.mapBy(i => 0), whole: 0, extraPay: 0 },
     drafts' = SCREENS.mapBy(s => EMPTY), blind' = false, said' = REQUESTS.mapBy(i => 0),
   }
+  // 払った人が求める。一つ目の領収書を出した後に、残りの買い物に気づいて求めることもある。
+  action ask(i: int): bool = all { f.state.get(i) == "none", f' = { ...f, state: f.state.set(i, "waiting") }, drafts' = drafts, blind' = blind, said' = said }
   action accept(i: int, a: int): bool = all {
     Set("waiting", "declined").contains(f.state.get(i)),
     f' = { ...f, state: f.state.set(i, "accepted"), approved: f.approved.set(i, a), home: f.home.set(i, if (f.home.get(i) > 0) f.home.get(i) else i) },
@@ -64,7 +66,7 @@ module shared_receipt_before {
   }
   // 求めた人が、求めを一つ選び、領収書のうち、その支払いの分を書く。前に書いた分も書き直せる。
   action write(s: str, i: int, n: int): bool = all {
-    not(drafts.get(s).on), drafts' = drafts.set(s, { on: true, of: i, part: n, seenPart: f.part.get(i), seenOther: f.part.get(other(i)) }), f' = f, blind' = blind, said' = said,
+    f.state.get(i) != "none", not(drafts.get(s).on), drafts' = drafts.set(s, { on: true, of: i, part: n, seenPart: f.part.get(i), seenOther: f.part.get(other(i)) }), f' = f, blind' = blind, said' = said,
   }
   // 出す。again が真なら、応答が届かず、同じ入力がもう一度届く。
   action submit(r: Rule, s: str, again: bool): bool = {
@@ -91,6 +93,7 @@ module shared_receipt_before {
   }
   action stutter = all { f' = f, drafts' = drafts, blind' = blind, said' = said }
   action stepBy(r: Rule): bool = any {
+    { nondet i = REQUESTS.oneOf() ask(i) },
     { nondet i = REQUESTS.oneOf() nondet a = Set(1, 2).oneOf() accept(i, a) },
     { nondet i = REQUESTS.oneOf() decline(i) }, merge, record,
     { nondet p = Set(1, 2, 3).oneOf() join(p) },

@@ -20,7 +20,7 @@ module shared_receipt {
   pure val REQUESTS: Set[int] = Set(1, 2)
   pure val RECEIPT = 4
   pure val BOUGHT: int -> int = Map(1 -> 2, 2 -> 1)
-  // state    求めの状態。waiting、accepted、declined、receipt（領収書がそろった）
+  // state    求めの状態。none（まだ求めていない）、waiting、accepted、declined、receipt（領収書がそろった）
   // approved 槙野が最後に認めた額
   // home     求めの支払い。0 は無い。3 は、槙野が一件にまとめた支払い
   // part     領収書のうち、この求めの支払いの分として書いた額。0 は、まだ書いていない
@@ -49,9 +49,11 @@ module shared_receipt {
   pure def total(x: Facts): int = Set(1, 2, 3, 4).fold(0, (a, p) => a + amount(x, p)) + x.extraPay
 
   action init = all {
-    f' = { state: REQUESTS.mapBy(i => "waiting"), approved: REQUESTS.mapBy(i => 0), home: REQUESTS.mapBy(i => 0), part: REQUESTS.mapBy(i => 0), whole: 0, extraPay: 0 },
+    f' = { state: REQUESTS.mapBy(i => "none"), approved: REQUESTS.mapBy(i => 0), home: REQUESTS.mapBy(i => 0), part: REQUESTS.mapBy(i => 0), whole: 0, extraPay: 0 },
     drafts' = SCREENS.mapBy(s => EMPTY), blind' = false, said' = REQUESTS.mapBy(i => 0),
   }
+  // 払った人が求める。一つ目の領収書を出した後に、残りの買い物に気づいて求めることもある。
+  action ask(i: int): bool = all { f.state.get(i) == "none", f' = { ...f, state: f.state.set(i, "waiting") }, drafts' = drafts, blind' = blind, said' = said }
   action accept(i: int, a: int): bool = all {
     Set("waiting", "declined").contains(f.state.get(i)),
     f' = { ...f, state: f.state.set(i, "accepted"), approved: f.approved.set(i, a), home: f.home.set(i, if (f.home.get(i) > 0) f.home.get(i) else i) },
@@ -66,7 +68,7 @@ module shared_receipt {
   }
   // 求めた人が、求めを一つ選び、領収書のうち、その支払いの分を書く。前に書いた分も書き直せる。
   action write(s: str, i: int, n: int): bool = all {
-    not(drafts.get(s).on), drafts' = drafts.set(s, { on: true, of: i, part: n, seenPart: f.part.get(i), seenOther: f.part.get(other(i)) }), f' = f, blind' = blind, said' = said,
+    f.state.get(i) != "none", not(drafts.get(s).on), drafts' = drafts.set(s, { on: true, of: i, part: n, seenPart: f.part.get(i), seenOther: f.part.get(other(i)) }), f' = f, blind' = blind, said' = said,
   }
   // 出す。again が真なら、応答が届かず、同じ入力がもう一度届く。
   action submit(r: Rule, s: str, again: bool): bool = {
@@ -93,6 +95,7 @@ module shared_receipt {
   }
   action stutter = all { f' = f, drafts' = drafts, blind' = blind, said' = said }
   action stepBy(r: Rule): bool = any {
+    { nondet i = REQUESTS.oneOf() ask(i) },
     { nondet i = REQUESTS.oneOf() nondet a = Set(1, 2).oneOf() accept(i, a) },
     { nondet i = REQUESTS.oneOf() decline(i) }, merge, record,
     { nondet p = Set(1, 2, 3).oneOf() join(p) },
@@ -120,19 +123,22 @@ module shared_receipt {
   val evenIfForgotten = total(f) <= RECEIPT
 
   // 認めた二つの求めに、同じ領収書を、順に出す。支払いは二件のままで、残りの 1 は数えない。
-  run bothTest = init.then(accept(1, 2)).then(accept(2, 1)).then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).expect(total(f) == 3)
+  run bothTest = init.then(ask(1)).then(ask(2)).then(accept(1, 2)).then(accept(2, 1)).then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).expect(total(f) == 3)
     .then(write("PC", 2, 1)).then(submit(ALL, "PC", false)).expect(total(f) == 3 and amount(f, 1) == 2 and amount(f, 2) == 1)
   // 一つ目だけに領収書を出し、二つ目は認めたままにする。合計は同じである。
-  run oneOnlyTest = init.then(accept(1, 1)).then(accept(2, 1)).then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).expect(total(f) == 3 and f.state.get(2) == "accepted")
+  run oneOnlyTest = init.then(ask(1)).then(ask(2)).then(accept(1, 1)).then(accept(2, 1)).then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).expect(total(f) == 3 and f.state.get(2) == "accepted")
   // 領収書の全額を一つ目の分だと書いた後で気づき、書き直す。
-  run rewriteTest = init.then(accept(1, 2)).then(accept(2, 1)).then(write("PC", 1, 4)).then(submit(ALL, "PC", false)).expect(total(f) == 5)
+  run rewriteTest = init.then(ask(1)).then(ask(2)).then(accept(1, 2)).then(accept(2, 1)).then(write("PC", 1, 4)).then(submit(ALL, "PC", false)).expect(total(f) == 5)
     .then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).expect(total(f) == 3)
   // 二つの画面から、別々の求めの分を書く。合わせて領収書を超える後の方は、受けない。
-  run twoScreensTest = init.then(write("PC", 1, 3)).then(write("電話", 2, 2)).then(submit(ALL, "PC", false)).then(submit(ALL, "電話", false)).expect(f.part.get(1) == 3 and f.part.get(2) == 0)
+  run twoScreensTest = init.then(ask(1)).then(ask(2)).then(write("PC", 1, 3)).then(write("電話", 2, 2)).then(submit(ALL, "PC", false)).then(submit(ALL, "電話", false)).expect(f.part.get(1) == 3 and f.part.get(2) == 0)
   // 書き直した後に、前の入力がもう一度届く。
-  run lateAgainTest = init.then(write("PC", 1, 4)).then(submit(ALL, "PC", true)).then(write("電話", 1, 2)).then(submit(ALL, "電話", false)).then(submit(ALL, "PC", false)).expect(f.part.get(1) == 2)
+  run lateAgainTest = init.then(ask(1)).then(ask(2)).then(write("PC", 1, 4)).then(submit(ALL, "PC", true)).then(write("電話", 1, 2)).then(submit(ALL, "電話", false)).then(submit(ALL, "PC", false)).expect(f.part.get(1) == 2)
   // 書いている間に、槙野が二つを一件にまとめる。分は求めに付くので、まとまった支払いの金額になる。
-  run mergedWhileWritingTest = init.then(accept(1, 2)).then(accept(2, 2)).then(write("PC", 1, 2)).then(merge).then(submit(ALL, "PC", false)).expect(total(f) == 2 and amount(f, 3) == 2)
+  run mergedWhileWritingTest = init.then(ask(1)).then(ask(2)).then(accept(1, 2)).then(accept(2, 2)).then(write("PC", 1, 2)).then(merge).then(submit(ALL, "PC", false)).expect(total(f) == 2 and amount(f, 3) == 2)
   // 求めを選ばずに領収書を記録した。槙野が一つ目と同じ支払いだと答え、二つ目を認めないと決める。
-  run recordedAloneTest = init.then(accept(1, 2)).then(accept(2, 1)).then(record).expect(total(f) == 7).then(join(1)).then(decline(2)).expect(total(f) == 4)
+  run recordedAloneTest = init.then(ask(1)).then(ask(2)).then(accept(1, 2)).then(accept(2, 1)).then(record).expect(total(f) == 7).then(join(1)).then(decline(2)).expect(total(f) == 4)
+  // 一つ目の分を書いた後で、残りの買い物に気づく。求めて、認められる前に、同じ領収書の分を書く。
+  run askedLaterTest = init.then(ask(1)).then(accept(1, 2)).then(write("PC", 1, 2)).then(submit(ALL, "PC", false)).then(ask(2)).expect(total(f) == 2)
+    .then(write("PC", 2, 1)).then(submit(ALL, "PC", false)).expect(total(f) == 3 and amount(f, 2) == 1 and f.state.get(2) == "receipt")
 }
