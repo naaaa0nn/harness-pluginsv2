@@ -134,7 +134,7 @@ class ExampleLayoutTest(unittest.TestCase):
             (reason, "", "「無い。<理由>」も無い"),
             (reason, "[動線](動線/存在しない動線の動線.md)", "「無い。<理由>」も無い"),
             (screen, "該当なし", "支払明細の画面.md: どの動線からも"),
-            ("[動線](動線/壊していないと思う請求に答えるの動線.md)", reason, "同じ名前の動線を指していない"),
+            ("[動線](動線/入れない部屋の前で待つか使わずに終えるかを決めるの動線.md)", reason, "同じ名前の動線を指していない"),
         ):
             with self.subTest(new=new, old=old):
                 self.assertEqual(text.count(old), 1)
