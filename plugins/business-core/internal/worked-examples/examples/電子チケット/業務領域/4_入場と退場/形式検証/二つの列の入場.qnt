@@ -22,7 +22,7 @@ module two_columns {
   var listed: str -> int     // 名簿の残りの回数。発行した回数も同じ
   var log: List[Entry]       // 端末にある入場の記録。並びが通し番号
   var outAt: int             // 最後の退場の時点で、何番までの入場があったか
-  var handed: int            // 入場の精算から受領確認を得た入場の数
+  var handed: int            // 入場の集計から受領確認を得た入場の数
   var reading: str -> Seen   // 列ごとに、読んだ値
   var going: List[Entry]     // 入場が確定し、まだ入口を通っていない人
   var stopped: List[Entry]   // 入場は確定したが、答えが届かず、入口の外にいる人
@@ -111,7 +111,7 @@ module two_columns {
     reading' = COLUMNS.mapBy(_ => IDLE), going' = List(), stopped' = stopped.concat(going), inside' = inside, entered' = entered,
     keepRecords, keepRest, turnedAway' = turnedAway,
   }
-  // 入場の精算に渡し、受領確認を得る。渡しても、閉場までは消さない。
+  // 入場の集計に渡し、受領確認を得る。渡しても、閉場までは消さない。
   action handOver = all {
     not(cleared), handed < used, handed' = used, log' = log, outAt' = outAt,
     confirmed' = confirmed, cleared' = cleared, keepPeople, keepRest, reading' = reading, turnedAway' = turnedAway,

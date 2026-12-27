@@ -1,22 +1,22 @@
 // 記録が届くことと、その日を締めることが重なっても、届いた記録がどれも一度だけ数えられるか（直した後）。
 // 確かめる決まりと、性質の名前：
-//   入場の精算の業務知識 状態不変条件1「使い終えた回数は、発行した回数以下である」       usedWithinIssued
-//   入場の精算の業務知識 状態不変条件2「数え方の決まった入場は、どれも無くならない」     everyRecordCounted
-//   入場の精算の業務知識 遷移制約「使い終えたと、主催者が負うと決めたからは、移らない」     decidedStays
-//   入場の精算の永続化 BDD-ADMISSION-SETTLEMENT-008「確定の時点の記録で数え直す」       everyRecordCounted、countedByTime
-//   入場の精算の永続化 BDD-ADMISSION-SETTLEMENT-009「もう届いていると返す」             oneRowEach
-//   入場の精算の永続化 BDD-ADMISSION-SETTLEMENT-016「受け取りの確定前にその日が締まったら、残りの有無で決める」  everyRecordCounted、leftOutOnlyWhenFull
-//   入場の精算の永続化 BDD-ADMISSION-SETTLEMENT-017「締めた後の二件が同じ残り1回を使わない」  usedWithinIssued、leftOutOnlyWhenFull
-//   入場の精算の業務知識 BDD-ADMISSION-SETTLEMENT-004、「その日を締める」の拒否条件           closesCompleteOrLate
+//   入場の集計の業務知識 状態不変条件1「使い終えた回数は、発行した回数以下である」       usedWithinIssued
+//   入場の集計の業務知識 状態不変条件2「分類が決まった入場はすべて記録に残る」     everyRecordCounted
+//   入場の集計の業務知識 遷移制約「使い終えたと超えたからは、どこへも移らない」     decidedStays
+//   入場の集計の永続化 BDD-ADMISSION-COUNT-008「確定の時点の記録で数え直す」       everyRecordCounted、countedByTime
+//   入場の集計の永続化 BDD-ADMISSION-COUNT-009「もう届いていると返す」             oneRowEach
+//   入場の集計の永続化 BDD-ADMISSION-COUNT-016「受け取りの確定前にその日が締まったら、残りの有無で決める」  everyRecordCounted、leftOutOnlyWhenFull
+//   入場の集計の永続化 BDD-ADMISSION-COUNT-017「締めた後の二件が同じ残り1回を使わない」  usedWithinIssued、leftOutOnlyWhenFull
+//   入場の集計の業務知識 BDD-ADMISSION-COUNT-004、「その日を締める」の拒否条件           closesCompleteOrLate
 //
 // どの処理も、判定に使う事実を読む一歩と、確定する一歩に分けた。間に、ほかの処理が先に確定できる。
 // 重なる受け取りは二つまで、重なる締める処理も二つまでである。同じ記録は、何度でも届く。
 // 「直す前」には、確定の時点での確かめ直しか、決まりを、一つずつ外した案を並べる。
 //
-//   leftOutOnlyWhenFull    調べている、主催者が負うと決めたになる記録があるのは、発行した回数をすべて使い終えた時だけである
+//   leftOutOnlyWhenFull    超えたになる記録があるのは、発行した回数をすべて使い終えた時だけである
 //   closesCompleteOrLate   締めた時には、記録がそろっていたか、期限を過ぎていた
 //
-// 捨てたもの：来場者の名、認証手段、代金、持ち主が負うという決定。権利は一つで、発行した回数は1回か2回、入場の記録は3件である。
+// 捨てたもの：来場者の名、認証手段。権利は一つで、発行した回数は1回か2回、入場の記録は3件である。
 // 記録は、時刻の早い順に1、2、3とした。届く順はすべて試すので、時刻と届く順の食い違いはすべて現れる。
 //
 //   quint verify "記録の到着と締めの重なり.qnt" --backend=tlc --invariants usedWithinIssued oneRowEach everyRecordCounted countedByTime decidedStays leftOutOnlyWhenFull closesCompleteOrLate → 違反なし
@@ -38,10 +38,9 @@ module arrival_and_closing {
   var atClose: Set[int]              // 締めた時に残っていた記録（検査のためだけに持つ）
   var lateAtClose: bool              // 締めた時に、期限を過ぎていた（検査のためだけに持つ）
   var used: Set[int]
-  var checking: Set[int]
-  var organizer: Set[int]
+  var excess: Set[int]               // 発行した回数を超えた
   var everUsed: Set[int]             // 一度でも使い終えたになった記録（検査のためだけに持つ）
-  var everOrganizer: Set[int]       // 一度でも主催者が負うと決めた記録（検査のためだけに持つ）
+  var everExcess: Set[int]           // 一度でも超えたになった記録（検査のためだけに持つ）
   var arrivals: int -> Arrival       // 読み終えて、まだ確定していない、記録の受け取り
   var closings: int -> Closing       // 読み終えて、まだ確定していない、締める処理
 
@@ -50,14 +49,14 @@ module arrival_and_closing {
   action init = { nondet n = Set(1, 2).oneOf() initWith(n) }
   action initWith(n: int): bool = all {
     issued' = n, late' = false, rows' = ENTRIES.mapBy(e => 0), closed' = false, atClose' = Set(), lateAtClose' = false,
-    used' = Set(), checking' = Set(), organizer' = Set(), everUsed' = Set(), everOrganizer' = Set(),
+    used' = Set(), excess' = Set(), everUsed' = Set(), everExcess' = Set(),
     arrivals' = PAIR.mapBy(p => NO_ARRIVAL), closings' = PAIR.mapBy(p => NO_CLOSING),
   }
   action keepDay = all { issued' = issued, late' = late, closed' = closed, atClose' = atClose, lateAtClose' = lateAtClose }
-  action count(u: Set[int], c: Set[int], n: Set[int]): bool = all {
-    used' = u, checking' = c, organizer' = n, everUsed' = everUsed.union(u), everOrganizer' = everOrganizer.union(n),
+  action count(u: Set[int], x: Set[int]): bool = all {
+    used' = u, excess' = x, everUsed' = everUsed.union(u), everExcess' = everExcess.union(x),
   }
-  action keepCount = count(used, checking, organizer)
+  action keepCount = count(used, excess)
 
   // 受け取りの、読む一歩。同じ記録は何度でも届く。
   action readArrival(p: int, e: int): bool = all {
@@ -75,9 +74,9 @@ module arrival_and_closing {
       else all {
         rows' = rows.set(e, 1),
         if (not(closed)) keepCount
-        // 締めた後に見つかった記録は、残りがあれば使い終え、無ければ主催者が負う。
-        else if (used.size() < issued) count(used.union(Set(e)), checking, organizer)
-        else count(used, checking, organizer.union(Set(e))),
+        // 締めた後に見つかった記録は、残りがあれば使い終え、無ければ超えたとする。
+        else if (used.size() < issued) count(used.union(Set(e)), excess)
+        else count(used, excess.union(Set(e))),
       },
     }
   }
@@ -95,7 +94,7 @@ module arrival_and_closing {
     if (closed or (stored != ENTRIES and not(late))) all { keepDay, keepCount }
     else all {
       closed' = true, atClose' = stored, lateAtClose' = late, issued' = issued, late' = late,
-      count(earliest(stored, issued), stored.exclude(earliest(stored, issued)), organizer),
+      count(earliest(stored, issued), stored.exclude(earliest(stored, issued))),
     },
   }
 
@@ -114,47 +113,47 @@ module arrival_and_closing {
   val usedWithinIssued = used.size() <= issued
   val oneRowEach = ENTRIES.forall(e => rows.get(e) <= 1)
   val everyRecordCounted = and {
-    used.intersect(checking) == Set(), used.intersect(organizer) == Set(), checking.intersect(organizer) == Set(),
-    closed implies used.union(checking).union(organizer) == stored,
+    used.intersect(excess) == Set(),
+    closed implies used.union(excess) == stored,
   }
   // 右の答えは、届いた順をどこにも使わない。
   val countedByTime = closed implies used.intersect(atClose) == earliest(atClose, issued)
-  val leftOutOnlyWhenFull = checking.union(organizer) != Set() implies used.size() == issued
+  val leftOutOnlyWhenFull = excess != Set() implies used.size() == issued
   val closesCompleteOrLate = closed implies atClose == ENTRIES or lateAtClose
-  val decidedStays = everUsed.subseteq(used) and everOrganizer.subseteq(organizer)
+  val decidedStays = everUsed.subseteq(used) and everExcess.subseteq(excess)
 
   // 重なりが起きる例
   action arrive(p: int, e: int): bool = readArrival(p, e).then(commitArrival(p))
   // 重なりの無い一日。三件が時刻と違う順に届き、そろって締める。
   run ordinaryDayTest =
     initWith(2).then(arrive(1, 3)).then(arrive(1, 1)).then(arrive(1, 2)).then(readClosing(1)).then(commitClosing(1))
-      .expect(closed and not(late) and used == Set(1, 2) and checking == Set(3))
-  // BDD-ADMISSION-SETTLEMENT-008：締める処理が2だけだと読んだ後に、時刻の早い1が届く。
+      .expect(closed and not(late) and used == Set(1, 2) and excess == Set(3))
+  // BDD-ADMISSION-COUNT-008：締める処理が2だけだと読んだ後に、時刻の早い1が届く。
   run arrivedWhileClosingTest =
     initWith(1).then(arrive(1, 3)).then(arrive(1, 2)).then(readClosing(1)).then(arrive(1, 1)).then(commitClosing(1))
-      .expect(closed and used == Set(1) and checking == Set(2, 3))
-  // BDD-ADMISSION-SETTLEMENT-009：同じ記録の二つの受け取りが、どちらも「まだ無い」と読む。
+      .expect(closed and used == Set(1) and excess == Set(2, 3))
+  // BDD-ADMISSION-COUNT-009：同じ記録の二つの受け取りが、どちらも「まだ無い」と読む。
   run sameRecordTwiceTest =
     initWith(1).then(readArrival(1, 1)).then(readArrival(2, 1)).then(commitArrival(1)).then(commitArrival(2))
       .expect(rows.get(1) == 1 and arrivals.get(2) == NO_ARRIVAL)
-  // BDD-ADMISSION-SETTLEMENT-016：締める前だと読んだ受け取りが、期限に締めた後で確定する。残りが無いので、主催者が負う。
+  // BDD-ADMISSION-COUNT-016：締める前だと読んだ受け取りが、期限に締めた後で確定する。残りが無いので、超えたになる。
   run closedWhileArrivingTest =
     initWith(1).then(arrive(1, 2)).then(passDeadline).then(readArrival(1, 1)).then(readClosing(1)).then(commitClosing(1)).then(commitArrival(1))
-      .expect(used == Set(2) and organizer == Set(1))
-  // BDD-ADMISSION-SETTLEMENT-016：同じ重なりで、残りがあれば、使い終えたになる。
+      .expect(used == Set(2) and excess == Set(1))
+  // BDD-ADMISSION-COUNT-016：同じ重なりで、残りがあれば、使い終えたになる。
   run closedWhileArrivingWithRoomTest =
     initWith(2).then(arrive(1, 2)).then(passDeadline).then(readArrival(1, 1)).then(readClosing(1)).then(commitClosing(1)).then(commitArrival(1))
-      .expect(used == Set(1, 2) and organizer == Set())
-  // BDD-ADMISSION-SETTLEMENT-017：2回のうち1回を使い終えて締めた後に見つかった二件が、どちらも「残りが1回ある」と読む。
+      .expect(used == Set(1, 2) and excess == Set())
+  // BDD-ADMISSION-COUNT-017：2回のうち1回を使い終えて締めた後に見つかった二件が、どちらも「残りが1回ある」と読む。
   run twoLateRecordsTest =
     initWith(2).then(arrive(1, 1)).then(passDeadline).then(readClosing(1)).then(commitClosing(1)).then(readArrival(1, 2)).then(readArrival(2, 3))
-      .then(commitArrival(1)).then(commitArrival(2)).expect(used == Set(1, 2) and organizer == Set(3))
-  // BDD-ADMISSION-SETTLEMENT-004：期限の前に、一件が足りないまま締めようとする。締まらず、届いた記録はまだ決めていないままである。
+      .then(commitArrival(1)).then(commitArrival(2)).expect(used == Set(1, 2) and excess == Set(3))
+  // BDD-ADMISSION-COUNT-004：期限の前に、一件が足りないまま締めようとする。締まらず、届いた記録はまだ決めていないままである。
   run closeBeforeCompleteTest =
     initWith(1).then(arrive(1, 1)).then(arrive(1, 2)).then(readClosing(1)).then(commitClosing(1))
-      .expect(not(closed) and used == Set() and checking == Set() and stored == Set(1, 2))
+      .expect(not(closed) and used == Set() and excess == Set() and stored == Set(1, 2))
   // 二人が続けて締めても、先に決まった数え方は変わらない。
   run closedTwiceTest =
     initWith(1).then(passDeadline).then(arrive(1, 2)).then(readClosing(1)).then(readClosing(2)).then(commitClosing(1)).then(arrive(1, 1))
-      .then(commitClosing(2)).expect(used == Set(2) and organizer == Set(1))
+      .then(commitClosing(2)).expect(used == Set(2) and excess == Set(1))
 }

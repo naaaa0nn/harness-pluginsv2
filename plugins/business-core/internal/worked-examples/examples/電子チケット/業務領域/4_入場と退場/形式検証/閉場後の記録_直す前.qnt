@@ -5,7 +5,7 @@ module after_closing_before {
 
   var gate: Device          // 入口の端末
   var window: Device        // 窓口の端末
-  var received: Set[int]    // 入場の精算が受け取った記録
+  var received: Set[int]    // 入場の集計が受け取った記録
   var cleared: Set[int]     // どちらかの端末から消した記録
 
   action init = all {

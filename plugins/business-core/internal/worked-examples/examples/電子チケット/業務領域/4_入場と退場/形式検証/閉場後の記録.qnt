@@ -2,18 +2,18 @@
 // 決まり：入場と退場の業務知識の「保証」、永続化の「残す事実と時点」。
 //
 // 入口の端末から窓口の端末へ記録を写し、全部写せたと確かめてから、二つを別々に運ぶ。
-// どちらからでも、入場の精算が受け取れる。受領確認を得た端末から消す。
+// どちらからでも、入場の集計が受け取れる。受領確認を得た端末から消す。
 // 写さないもの：入口がいくつあるか。入口ごとに、同じことを別々に行う。記録の中身。写し間違いは、件数と番号で見つけて写し直す。
 // 無くすのは、運び始めてから本部に着くまでの間で、二つの端末のうち一つまでとする。
-//   nothingLost        閉場までに入れた入場は、どれも、入口の端末、窓口の端末、精算のどこかに残る
-//   clearedOnlyReceived 端末から消した入場は、精算が受け取っている
+//   nothingLost        閉場までに入れた入場は、どれも、入口の端末、窓口の端末、集計のどこかに残る
+//   clearedOnlyReceived 端末から消した入場は、集計が受け取っている
 module after_closing {
   pure val ENTRIES: Set[int] = Set(1, 2, 3)      // 閉場までに入れた入場
   type Device = { records: Set[int], place: str } // place は venue（会場）、moving（運んでいる）、office（本部）、lost（無くした）
 
   var gate: Device          // 入口の端末
   var window: Device        // 窓口の端末
-  var received: Set[int]    // 入場の精算が受け取った記録
+  var received: Set[int]    // 入場の集計が受け取った記録
   var cleared: Set[int]     // どちらかの端末から消した記録
 
   action init = all {

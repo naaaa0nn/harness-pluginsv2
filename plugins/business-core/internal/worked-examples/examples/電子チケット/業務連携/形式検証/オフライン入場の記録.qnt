@@ -20,7 +20,7 @@ module offline_admission {
   // 入口の側
   var open: bool
   var admitted: str -> int    // 入口ごとに、入れた回数
-  // 届く途中と、精算の側
+  // 届く途中と、集計の側
   var onTheWay: Set[Entry]
   var arrived: Set[Entry]     // 届いたが、まだ締めていない
   var closed: bool
@@ -52,7 +52,7 @@ module offline_admission {
     onTheWay' = onTheWay, arrived' = arrived, closed' = closed, whole' = whole, used' = used, checking' = checking, holder' = holder, organizer' = organizer,
   }
 
-  // 精算の側。締めるまでは、届いた記録を置くだけである。期限に締めた後に届けば、残りがあれば使い終え、無ければ主催者が負う。
+  // 集計の側。締めるまでは、届いた記録を置くだけである。期限に締めた後に届けば、残りがあれば使い終え、無ければ主催者が負う。
   action receive(e: Entry): bool = all {
     onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, whole' = whole, checking' = checking, holder' = holder,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
@@ -99,7 +99,7 @@ module offline_admission {
 
   // 安全性
   val usedWithinIssued = used.size() <= issued
-  // 保存。左は入口の側が、右は精算の側と届く途中が持つ。
+  // 保存。左は入口の側が、右は集計の側と届く途中が持つ。
   val everyEntryCounted =
     GATES.fold(0, (sum, g) => sum + admitted.get(g)) == used.size() + (onTheWay.size() + arrived.size()) + checking.size() + holder.size() + organizer.size()
 
