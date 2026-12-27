@@ -4,7 +4,7 @@
 検証の記録.md（確かめ直す人のための記録）を探し、次を判定する。
   形式モデルか資料のあるディレクトリに、記録がある。動かした検証があれば、資料も一つある。
 記録
-  1 から続く「検証N　…」の節があり、欄がすべて書かれている。まだ動かしていない検証は、モデルが「まだ検証していない。」である。
+  「確かめていないこと」のほかは、どの節も一つの検証である。見出しは場面の名前で、番号を付けない。欄がすべて書かれている。まだ動かしていない検証は、モデルが「まだ検証していない。」である。
   道具に Alloy か Quint があり、その道具のモデルを挙げている。形式検証/ の直下のモデルは、どれかの検証に挙がっている。
   二つの例と、違反とみなすことが挙げる名前と、コマンドが使うファイルと名前が、モデルの中にある。
   条件の表の結果が、決めた三つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
@@ -14,7 +14,7 @@
   六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」がある。
   「確かめた範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
-  「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。「検証N　…」の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
+  「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。検証の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
 どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -45,7 +45,7 @@ TABLES = {
     BEFOREHAND: ["前提にしたこと", "何を見れば確かめられるか", "だれが、いつ確かめるか", "成り立たないと起きること"],
 }
 RULE_FIELDS = ("変えると", "確かめた範囲")
-VERIFICATION = re.compile(r"検証([1-9][0-9]*)\u3000(\S.*)")
+NUMBERED = re.compile(r"検証\s*[0-9]+(?:\s.*)?")
 FIELD = re.compile(r"(?:-\s+)?\*\*(.+?)\*\*：\s*(.*)")
 COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件。")
 OMITTED = re.compile(r"省いた：[^\s、。：][^。：]*?が、?[0-9]{4}年[0-9]{1,2}月[0-9]{1,2}日に引き受けた。\s*\S.*")
@@ -59,7 +59,6 @@ CODE = re.compile(r"^```[^\n]*\n(.*?)^```", re.DOTALL | re.MULTILINE)
 HEADING = re.compile(r"^(#{1,6})\s+(\S.*?)\s*$")
 # 空欄、横線だけ、だれも決めていないこと、テンプレートの <…> を残したもの。
 BLANK = re.compile(r"[-‐–—―ー－\s]*|決まっていない。?|.*<[^<>`]*[^\x00-\x7f][^<>`]*>.*", re.DOTALL)
-NUMBERED = re.compile(r"検証([1-9][0-9]*)(?![0-9])")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
 
@@ -134,7 +133,7 @@ def anchor(title):
 
 def cited_verifications(path, record, text):
     """文章のリンクが指す、記録の検証のアンカーを返す。"""
-    return {fragment for target, fragment in targets(path, text) if target == record.resolve() and NUMBERED.match(fragment)}
+    return {fragment for target, fragment in targets(path, text) if target == record.resolve() and fragment and fragment != UNCHECKED}
 
 
 def field_problems(path, number, title, found, names):
@@ -220,15 +219,14 @@ def command_problems(path, number, title, commands, models):
 
 
 def verifications(path):
-    """記録の検証を (行番号, 見出し, 番号, 欄, 行, コマンド) で返す。"""
+    """記録の検証を (行番号, 見出し, 欄, 行, コマンド) で返す。"""
     raw = path.read_text(encoding="utf-8").splitlines()
     sections = [(number, title, inner) for number, title, inner in parts(prose(path), 2)]
     starts = [number for number, _, _ in sections] + [len(raw) + 1]
     for index, (number, title, inner) in enumerate(sections):
-        if title.startswith("検証"):
+        if title != UNCHECKED:
             text = "\n".join(raw[number:starts[index + 1] - 1]) + "\n"
-            match = VERIFICATION.fullmatch(title)
-            yield number, title, int(match[1]) if match and not BLANK.fullmatch(match[2]) else None, fields(inner), inner, "".join(CODE.findall(text))
+            yield number, title, fields(inner), inner, "".join(CODE.findall(text))
 
 
 def pending(found):
@@ -259,12 +257,10 @@ def record_problems(path, unlisted):
             yield f"{path}:{number}: 省いたのに、引き受けた損が書かれていない"
     unexplained = [row[2] for _, row in unchecked if not (row[2].startswith("省いた") or EXCLUDED.fullmatch(row[2]))]
     if not items and (not unchecked or unexplained):
-        yield f"{path}:1: 「検証N　<場面>」の節が無い（どの候補も検証しないなら、根拠を「順序でも組み合わせでも変わらない：<理由>」か「省いた：…」と書く）"
-    for expected, (number, title, index, found, inner, commands) in enumerate(items, 1):
-        if index is None:
-            yield f"{path}:{number}: 見出しが「検証N　<場面>」でない: {title}"
-        elif index != expected:
-            yield f"{path}:{number}: 検証の番号が 1 からの連番でない: {title}"
+        yield f"{path}:1: 検証の節が無い（どの候補も検証しないなら、根拠を「順序でも組み合わせでも変わらない：<理由>」か「省いた：…」と書く）"
+    for number, title, found, inner, commands in items:
+        if BLANK.fullmatch(title) or NUMBERED.fullmatch(title):
+            yield f"{path}:{number}: 検証の見出しが、場面の名前でない: {title}"
         yield from field_problems(path, number, title, found, PLANNED_FIELDS if pending(found) else PLANNED_FIELDS + RUN_FIELDS)
         subjects.append(found.get(RULE, ""))
         suffixes = {suffix for tool, suffix in TOOLS.items() if tool in found.get(TOOL, "")}
@@ -342,12 +338,12 @@ def document_problems(path, record):
         if name in chapters:
             yield from table_problems(path, chapters[name][0], name, chapters[name][1], columns)
     cited = cited_verifications(path, record, text)
-    known = {anchor(title): title for _, title, _, _, _, _ in verifications(record)}
+    known = {anchor(title): title for _, title, _, _, _ in verifications(record)}
     for name in sorted(known.keys() - cited):
         yield f"{path}:1: 資料のどこからもリンクされていない検証が、記録にある: {known[name]}"
     for name in sorted(cited - known.keys()):
         yield f"{path}:1: 資料がリンクする検証が、記録に無い: {name}"
-    for name in sorted({match[0] for match in NUMBERED.finditer(LINK.sub(lambda link: link[1], text))}):
+    for name in sorted(set(re.findall(r"検証\s*[0-9]+(?![0-9])", LINK.sub(lambda link: link[1], text)))):
         yield f"{path}:1: 判断する人に渡す資料の読む文に、検証の番号がある: {name}"
     if (record.resolve(), "") not in set(targets(path, text)):
         yield f"{path}:1: {RECORD} へのリンクが無い"
@@ -374,7 +370,7 @@ def problems(root, unlisted):
         yield f"{directory}: 形式検証の資料が二つ以上ある"
     for path in records:
         yield from record_problems(path, unlisted)
-        if path.parent not in places and any(not pending(found) for _, _, _, found, _, _ in verifications(path)):
+        if path.parent not in places and any(not pending(found) for _, _, found, _, _ in verifications(path)):
             yield f"{path.parent}: 動かした検証があるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
     for path in documents:
         if path.parent in recorded:

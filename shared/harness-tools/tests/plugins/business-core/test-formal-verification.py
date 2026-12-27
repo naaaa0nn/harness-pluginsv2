@@ -45,7 +45,7 @@ TEXT = """# 予約の形式検証
 
 **変えると**：二人が残り1を読み、二人とも確定する。
 
-**確かめた範囲**：申込者2人、定員1人。（[記録](検証の記録.md#検証1二人が同時に予約する)）
+**確かめた範囲**：申込者2人、定員1人。（[記録](検証の記録.md#二人が同時に予約する)）
 
 ## この決まりでも残る危険
 
@@ -69,7 +69,7 @@ RECORDED = """# 予約の検証の記録
 
 **条件**：3件。見つかった1件、ほかの条件か前提が防ぐ1件、未確認1件。
 
-## 検証1　二人が同時に予約する
+## 二人が同時に予約する
 
 - **確かめる決まり**：[状態不変条件1](../予約の業務知識.md#状態不変条件1予約の合計は定員以下である)、[BDD-BOOKING-001](../予約の永続化.md#bdd-booking-001-二人が同時に予約しても定員を超えない)
 - **検証する根拠**：席が無い人が来場する。
@@ -224,11 +224,11 @@ class FormalVerificationTest(unittest.TestCase):
                 for blank in ("", "—", "<後で書く>", "<!-- 後で書く -->"):
                     self.expect_record(line, f"- **{name}**：{blank}", f"「{name}」が書かれていない")
 
-    def test_verifications_are_numbered(self):
-        heading = "## 検証1　二人が同時に予約する"
-        self.expect_record(heading, "## 検証1", "「検証N　<場面>」でない")
-        self.expect_record(heading, heading.replace("検証1", "検証2"), "連番でない")
-        self.expect_record(heading, "## 二人が同時に予約する", "の節が無い")
+    def test_a_verification_is_named_by_its_scene(self):
+        heading = "## 二人が同時に予約する"
+        self.expect_record(heading, "## <困ることが起こりうる場面>", "場面の名前でない")
+        self.expect_record(heading, "## 検証1", "場面の名前でない")
+        self.expect_record(heading, "## 検証1　二人が同時に予約する", "場面の名前でない")
 
     def test_every_rule_must_be_linked(self):
         for link, name in (
@@ -305,11 +305,11 @@ class FormalVerificationTest(unittest.TestCase):
             with self.subTest(name):
                 self.expect_text(line, "", f"「{name}」の欄が無い")
                 self.expect_text(line, f"**{name}**：", f"「{name}」が書かれていない")
-        link = "（[記録](検証の記録.md#検証1二人が同時に予約する)）"
+        link = "（[記録](検証の記録.md#二人が同時に予約する)）"
         self.expect_text(link, "", "検証の見出しへのリンクが無い")
         self.expect_text(link, "（[記録](検証の記録.md)）", "検証の見出しへのリンクが無い")
-        self.expect_text(link, "", "リンクされていない検証が、記録にある: 検証1")
-        self.expect_text("検証1二人が同時に予約する", "検証1一人が予約する", "資料がリンクする検証が、記録に無い: 検証1一人が予約する")
+        self.expect_text(link, "", "リンクされていない検証が、記録にある: 二人が同時に予約する")
+        self.expect_text("#二人が同時に予約する", "#一人が予約する", "資料がリンクする検証が、記録に無い: 一人が予約する")
         self.expect_text(link, link + "（検証1）", "読む文に、検証の番号がある: 検証1")
         self.expect_text("[記録]", "[検証1]", "読む文に、検証の番号がある: 検証1")
 
