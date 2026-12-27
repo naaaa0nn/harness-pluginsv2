@@ -4,7 +4,7 @@
 使い方:
   python3 -I use_case.py check <保存した資料のパス>
   python3 -I use_case.py check-names <資料のディレクトリ>...
-check-names は、ユースケースの名前を、ほかのユースケース、業務連携、業務領域も使っていないかを判定する。
+check-names は、ユースケースの名前を、ほかの資料か業務領域も使っていないかを判定する。
 業務領域、業務連携、ユースケースの資料のディレクトリをすべて渡す。
 違反があれば終了コード 1、資料かディレクトリを読めなければ 2。
 """
@@ -18,6 +18,7 @@ sys.dont_write_bytecode = True
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
 sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts"), str(INTERNAL / "diagrams/scripts")]
 from bdd_format import (
+    KIND_CODES,
     bdd_key,
     document_bdd_counts,
     heading_pattern,
@@ -33,6 +34,8 @@ from sections import name_of, not_applicable, parse, section_problems
 from sequence_diagram import heading_titles, sequence_diagrams, sequence_problems
 
 
+# ユースケースの資料を表す略号も、ID の語として受けない。
+KIND_CODES.add("UJ")
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journey-bdd.md"]
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(3)

@@ -56,6 +56,13 @@ class BddIdsTest(unittest.TestCase):
         self.write("docs/cases/c.md", "ユースケースID: `SHOP`\n### [BDD-SHOP-002] 三\n")
         self.assertIn("重複 0 / 宣言の重なり 2", run(self.root / "docs").stdout)
 
+    def test_word_without_declaration_is_listed(self):
+        self.write("docs/shop/README.md", "業務領域ID: `SHOP`\n")
+        self.write("docs/shop/rules.md", "## [BDD-SHOP-001] 一\n## [BDD-SHOP-UJ-001] 種別の入った形\n")
+        result = run(self.root / "docs")
+        self.assertIn("形が違う見出し 1", result.stdout)
+        self.assertIn("- BDD-SHOP-UJ-001 ", result.stdout)
+
     def test_without_tests_reports_only_documents(self):
         self.write("docs/README.md", "業務領域ID: `SHOP`\n")
         self.write("docs/a.md", "## [BDD-SHOP-001] 一\n")

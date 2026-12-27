@@ -9,7 +9,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 [答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って確定した答えと根拠を集める。事実の意味や制約を定義した資料があれば参照し、状態不変条件は番号と名前で指す。
 
-**残す事実が利用者の観測で変わる箇所は、利用者が何をいつの時点で知る必要があるかを確かめてから確定する。** 再開位置、過去の時点の答え、履歴などである。分からない箇所の扱いは[資料の関係](../../internal/document-boundaries/references/relations.md)に従う。
+**後で何を答える必要があるかで残す事実が変わる箇所は、だれが、いつの時点の何を知る必要があるかを確かめてから確定する。** 再開位置、過去の時点の答え、履歴などである。分からない箇所の扱いは[資料の関係](../../internal/document-boundaries/references/relations.md)に従う。
 
 ## 確定した保存の保証を変更前後で確かめる
 
@@ -41,7 +41,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 列の型は標準 SQL の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
+BDD は固定の `## BDD` の節に置く。ふつうに進む一件は業務知識に任せ、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
 成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の文が結果を決めているかを探す観点であり、BDD の一覧ではない。書くのは、どの順で破れるかが文だけでは伝わらない一件だけにし、順序の網羅は形式検証に任せる。
 

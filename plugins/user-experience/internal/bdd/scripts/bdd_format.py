@@ -14,11 +14,10 @@ BDD_HEADING_START = re.compile(r"^#{1,6}\s+\[BDD-")
 DOMAIN = r"[A-Z]+(?:-[A-Z]+)*"
 BDD_ID = re.compile(rf"BDD-({DOMAIN})-([0-9]{{3,}})")
 # 資料の種類を表す略号は ID に入れないので、業務領域の語としても受けない。
-KIND_CODES = {"BK", "BC", "UJ", "CDM"}
+KIND_CODES = {"BK", "BC", "CDM"}
 DOMAIN_LINE = re.compile(rf"^業務領域ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
-# 業務領域に属さず、自分の名前で番号を付ける資料。
-OWN_NAMES = ("ユースケース", "業務連携")
-OWN_NAME_LINES = {kind: re.compile(rf"^{kind}ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE) for kind in OWN_NAMES}
+# 業務領域をまたぐ資料が、自分の名前を「<資料の種類>ID: `<語>`」で宣言する行。
+OWN_NAME_LINE = re.compile(rf"^(?!業務領域ID:)([^\s:`]+)ID:[ \t]*`({DOMAIN})`[ \t]*$", re.MULTILINE)
 STEP = re.compile(r"(Given|When|Then|And):\s*\S")
 NOTE = re.compile(r"(?:NOTE|Reason):")
 
@@ -45,9 +44,14 @@ def domain_lines(text, pattern=DOMAIN_LINE):
     return set(pattern.findall("\n".join(line for _, line in prose)))
 
 
+def declared_names(text):
+    """コードブロックとコメントの外にある、業務領域ID のほかの宣言を (資料の種類, 語) で返す。"""
+    return domain_lines(text, OWN_NAME_LINE)
+
+
 def own_names(text, kind):
-    """コードブロックとコメントの外にある、ユースケースID か業務連携ID の宣言。"""
-    return domain_lines(text, OWN_NAME_LINES[kind])
+    """kind の資料が宣言した語。"""
+    return {word for declared, word in declared_names(text) if declared == kind}
 
 
 def own_name_problems(path, text, kind):

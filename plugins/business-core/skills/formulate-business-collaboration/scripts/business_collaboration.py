@@ -4,8 +4,8 @@
 使い方:
   python3 -I business_collaboration.py check <保存した資料のパス>
   python3 -I business_collaboration.py check-names <資料のディレクトリ>...
-check-names は、業務連携の名前を、ほかの業務連携、ユースケース、業務領域も使っていないかを判定する。
-業務領域、業務連携、ユースケースの資料のディレクトリをすべて渡す。
+check-names は、業務連携の名前を、ほかの資料か業務領域も使っていないかを判定する。
+BDD の ID を持つ資料のディレクトリをすべて渡す。
 違反があれば終了コード 1、資料かディレクトリを読めなければ 2。
 """
 

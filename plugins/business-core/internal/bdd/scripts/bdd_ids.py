@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""資料の集まりの BDD の ID を語（業務領域、ユースケース、業務連携の名前）ごとにまとめ、重複と、指定したテストとの食い違いを一覧にする。
+"""資料の集まりの BDD の ID を語（業務領域か、業務領域をまたぐ資料の名前）ごとにまとめ、重複と、指定したテストとの食い違いを一覧にする。
 
 使い方: python3 -I bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...
 定義は資料のディレクトリの下（下の階層を含む）の *.md の BDD の見出しを読む。ID は渡したすべてのディレクトリを通して一意とする。
@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bdd_format import OWN_NAMES, bdd_key, own_names, readme_declaration
+from bdd_format import bdd_key, declared_names, readme_declaration
 from markdown_text import split_fences
 
 HEADING = re.compile(r"^#{1,6}\s+\[(BDD-[^\]]*)\]")
@@ -35,18 +35,16 @@ def files(roots, pattern):
 
 
 def definitions(roots):
-    """(ID ごとの定義, 語ごとの宣言の場所, 種類ごとのユースケースと業務連携の名前, 形が違う見出し) を返す。"""
-    found, declared, malformed = {}, {}, []
-    named = {kind: set() for kind in OWN_NAMES}
+    """(ID ごとの定義, 語ごとの宣言の場所, 資料の種類ごとの名前, 形が違うか宣言の無い語の見出し) を返す。"""
+    found, declared, named, malformed = {}, {}, {}, []
     for path in files(roots, "*.md"):
         text = path.read_text(encoding="utf-8")
         readme, words = readme_declaration(path)
         for word in words:
             declared.setdefault(word, set()).add(readme)
-        for kind in OWN_NAMES:
-            for word in own_names(text, kind):
-                declared.setdefault(word, set()).add(path.resolve())
-                named[kind].add(word)
+        for kind, word in declared_names(text):
+            declared.setdefault(word, set()).add(path.resolve())
+            named.setdefault(kind, set()).add(word)
         text = re.sub(r"<!--.*?(?:-->|\Z)", lambda m: "\n" * m[0].count("\n"), text, flags=re.DOTALL)
         for number, line in split_fences(text.splitlines())[0]:
             if match := HEADING.match(line):
@@ -55,11 +53,12 @@ def definitions(roots):
                     found.setdefault(key, []).append((match[1], place))
                 else:
                     malformed.append(f"{match[1]} {place}")
+    malformed += [f"{identifier} {place}" for (word, _), places in found.items() if word not in declared for identifier, place in places]
     return found, declared, named, malformed
 
 
 def name_overlaps(declared):
-    """二つ以上の業務領域、ユースケース、業務連携が使う語を、宣言の場所と返す。"""
+    """二つ以上の業務領域か資料が使う語を、宣言の場所と返す。"""
     for word, places in sorted(declared.items()):
         if len(places) > 1:
             yield word, sorted(places)
@@ -74,7 +73,7 @@ def check_names(parser, roots, kind):
         _, declared, named, _ = definitions(roots)
     except (OSError, UnicodeError) as error:
         parser.exit(2, f"読めない: {error}\n")
-    if not named[kind]:
+    if kind not in named:
         parser.exit(2, f"{kind}ID を宣言した資料が無い: {' '.join(map(str, roots))}\n")
     overlaps = [(word, places) for word, places in name_overlaps(declared) if word in named[kind]]
     for word, places in overlaps:

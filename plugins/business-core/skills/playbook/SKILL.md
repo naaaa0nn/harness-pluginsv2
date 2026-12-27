@@ -41,9 +41,9 @@ description: 業務がある理由と実際の一件から業務領域を分け�
 1. [`formulate-business-purpose`](../formulate-business-purpose/SKILL.md)（業務領域ごとに一度）：何をする業務かと、確かめた問題と定めから、目的、優先、責任の範囲を定める。
 2. [`formulate-business-knowledge`](../formulate-business-knowledge/SKILL.md)（業務領域ごと）：目的を根拠に、一つの責任が単独で果たせる判断を定める。
 3. [`formulate-business-collaboration`](../formulate-business-collaboration/SKILL.md)（横断）：つながる業務領域の業務知識がそろってから書く。業務連携が要る境界もここで判断する。
-4. [`formulate-persistence`](../formulate-persistence/SKILL.md)（業務領域ごと）：業務知識と業務連携から、残す必要と期間を受け取る。残す事実が利用者の観測で変わる箇所だけは、その観測を渡された資料か利用者の答えから確かめ、確かめられなければ[要照合にする](../../internal/document-boundaries/references/relations.md)。
+4. [`formulate-persistence`](../formulate-persistence/SKILL.md)（業務領域ごと）：業務知識と業務連携から、残す必要と期間を受け取る。後で何を答える必要があるかで残す事実が変わる箇所だけは、それを業務知識と業務連携か、業務を決める人の答えから確かめ、確かめられなければ[要照合か未決にする](../../internal/document-boundaries/references/relations.md)。
 
-一つの資料だけを直す依頼では、この順をなぞらない。直した答えを根拠にしている資料だけを、体験と技術設計の資料も含めて探し、同じ一件で再確認する。
+一つの資料だけを直す依頼では、この順をなぞらない。直した答えを根拠にしている資料だけを、設計の資料も含めて探し、同じ一件で再確認する。
 
 ## 反例の戻り先は、何が欠けていたかで決まる
 
