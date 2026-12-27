@@ -13,7 +13,8 @@
     "./skills/verify-implementation",
     "./skills/check-code-against-rules",
     "./skills/design-verification-strategy",
-    "./skills/review-needless-logic"
+    "./skills/review-needless-logic",
+    "./skills/build-static-checks"
   ],
   "interface": {
     "displayName": "実装コア",
