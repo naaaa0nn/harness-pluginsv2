@@ -1,9 +1,9 @@
 // 外の予定の書き換えが入れ替わって届いても、貸す人が重なりを知り、重なると分かっている約束を増やさないか。
 // 確かめる決まりと性質：
-//   貸し出せる時間の業務知識「出来事の順序」、BDD-SPACE-AVAILABILITY-015、026、029、030、031 → latestUsed
-//   同「状態不変条件3」、BDD-SPACE-AVAILABILITY-004、011、012、014 → hostKnows
-//   同「塞いでいる時間」「予定で塞がないと答える」、BDD-SPACE-AVAILABILITY-012、025 → answerFitsTime
-//   同「約束してよいか」、BDD-SPACE-AVAILABILITY-010、011 → noAddedDouble
+//   貸し出せる時間の業務知識「出来事の順序」、「取り直して載っていない外の予定は、消えたとみなし、最後の番号の次の番号を付ける」 → latestUsed
+//   同「状態不変条件3」、「予定で塞がないと答える」、「塞いでいる時間」、BDD-SPACE-AVAILABILITY-014 → hostKnows
+//   同「塞いでいる時間」「予定で塞がないと答える」→ answerFitsTime
+//   同「約束してよいか」、「予定で塞がないと答える」 → noAddedDouble
 //
 // 貸す人は、一つの予定を四度まで書き換える。書き換えは、どの順でも、何度でも届き、届かないこともある。
 // 運営は、いつでも、予定表にある予定をすべて取り直せる。
@@ -101,25 +101,25 @@ module calendar_entry {
   val noAddedDouble = not(s.addedDouble)
 
   // 前件に届く例
-  // BDD-SPACE-AVAILABILITY-010、011 を縮めた例：変更を待つ間に届いた予定が、塞いでいる間は同意できず、塞がないと答えると同意できる。
+  // 「約束してよいか」、「予定で塞がないと答える」を縮めた例：変更を待つ間に届いた予定が、塞いでいる間は同意できず、塞がないと答えると同意できる。
   run blockedUntilAnsweredTest =
     init.then(hold("a2")).then(write(Set(3))).then(arrive(1)).then(all { newly(s, "a2").intersect(blockingIn(s)) == Set(3), look })
       .then(answer).then(agree).expect(s.held == Set("a2") and noAddedDouble)
   run cannotAgreeTest = init.then(hold("a2")).then(write(Set(3))).then(arrive(1)).then(agree).fail()
-  // BDD-SPACE-AVAILABILITY-012 を縮めた例：塞がないと答えた予定の時間が変わると、もう一度塞ぎ、重なりを知らせる。
+  // 「塞いでいる時間」を縮めた例：塞がないと答えた予定の時間が変わると、もう一度塞ぎ、重なりを知らせる。
   run blocksAgainTest =
     init.then(write(Set(3))).then(arrive(1)).then(look).then(answer).then(write(Set(2))).then(arrive(2))
       .expect(blocking == Set(2) and s.notified.get("a1") == Set(2))
-  // BDD-SPACE-AVAILABILITY-015 を縮めた例：2番目の書き換えが先に届き、1番目が後から届く。
+  // 「出来事の順序」を縮めた例：2番目の書き換えが先に届き、1番目が後から届く。
   run olderArrivesLaterTest =
     init.then(write(Set(2))).then(write(Set(3))).then(arrive(2)).then(arrive(1)).expect(s.current == 2 and blocking == Set(3))
-  // BDD-SPACE-AVAILABILITY-025 を縮めた例：見た後に時間が変わると、答えは断られる。
+  // 「予定で塞がないと答える」を縮めた例：見た後に時間が変わると、答えは断られる。
   run answerAfterChangeTest =
     init.then(write(Set(3))).then(arrive(1)).then(look).then(write(Set(2))).then(arrive(2)).then(answer).expect(blocking == Set(2))
   // BDD-SPACE-AVAILABILITY-014 を縮めた例：すでに約束した時間だけに予定が重なる変更を押さえ、その重なりを知らせる。
   run changedOverEntryTest =
     init.then(write(Set(2))).then(arrive(1)).then(hold("a2")).expect(s.notified.get("a2") == Set(2))
-  // BDD-SPACE-AVAILABILITY-029、031 を縮めた例：取り直して消えた予定は、取り直しより前の書き換えが後から届いても戻らない。
+  // 「取り直して載っていない外の予定は、消えたとみなし、最後の番号の次の番号を付ける」を縮めた例：取り直して消えた予定は、取り直しより前の書き換えが後から届いても戻らない。
   run refetchedThenOldTest =
     init.then(write(Set(2))).then(arrive(1)).then(write(Set(3))).then(write(Set(2))).then(write(Set())).then(refetch)
       .then(arrive(3)).expect(blocking == Set() and s.notified.get("a1") == Set())

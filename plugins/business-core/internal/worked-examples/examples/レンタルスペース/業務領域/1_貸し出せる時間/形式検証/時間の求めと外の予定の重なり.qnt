@@ -1,13 +1,13 @@
 // 求め、手放し、外の予定、設定の変更が重なっても、別々の予約の範囲を重ねず、外の予定との重なりを見落とさないか。
 // 確かめる決まりと性質：
 //   貸し出せる時間の業務知識「状態不変条件1」、BDD-SPACE-AVAILABILITY-018 → rangesDisjoint
-//   同「状態不変条件2」、BDD-SPACE-AVAILABILITY-019 → releasedNotHeld
+//   同「状態不変条件2」、「続きの番号の順に、一度だけ処理する」 → releasedNotHeld
 //   同「保証」「外の予定が届く」 → heldUntilReleased
-//   同「遷移制約」、BDD-SPACE-AVAILABILITY-005 → refusedStays
+//   同「遷移制約」→ refusedStays
 //   同「状態不変条件3」、BDD-SPACE-AVAILABILITY-020 → overlapsNotified
-//   同「有効期間」「出来事の順序」、BDD-SPACE-AVAILABILITY-008、021 → noneAfterArrival
-//   貸し出せる時間の永続化「操作が重なったとき」、BDD-SPACE-AVAILABILITY-022 → refusedOnlyForCause
-//   貸し出せる時間の業務知識「判定時点」、BDD-SPACE-AVAILABILITY-024 → cleaningAsOfAccept
+//   同「有効期間」「出来事の順序」、BDD-SPACE-AVAILABILITY-008、「押さえられるか」 → noneAfterArrival
+//   貸し出せる時間の永続化「操作が重なったとき」、「続きの番号の順に、一度だけ処理する」 → refusedOnlyForCause
+//   貸し出せる時間の業務知識「判定時点」→ cleaningAsOfAccept
 //
 // 番号を付けることと、その番号を処理して確定することを分け、間に外の予定と設定の変更が入るようにする。
 // 確定する時は、その時の記録で判定する。読んだ事実は確定に使わないので、「読む」一歩は「_直す前」だけに置く。
@@ -140,11 +140,11 @@ module overlap {
   run extendedOverEntryTest =
     (s' = start(0)).then(accept("a")).then(confirm(1)).then(entryArrives(Set(2))).then(accept("c")).then(confirm(2))
       .expect(holds(s.now, "c") and s.notices == Set("a", "c"))
-  // BDD-SPACE-AVAILABILITY-005 を縮めた例：断った延長 c は、断る理由だった b を手放しても、断ったままである。
+  // 「遷移制約」を縮めた例：断った延長 c は、断る理由だった b を手放しても、断ったままである。
   run refusedThenFreedTest =
     (s' = start(1)).then(accept("a")).then(confirm(1)).then(accept("b")).then(accept("c")).then(confirm(2)).then(confirm(3))
       .then(giveUp("b")).then(confirm(4)).expect(not(holds(s.now, "b")) and not(holds(s.now, "c")) and "c".in(s.refused))
-  // BDD-SPACE-AVAILABILITY-024 を縮めた例：受け付けた後に清掃の時間が変わる。
+  // 「判定時点」を縮めた例：受け付けた後に清掃の時間が変わる。
   run cleaningChangedTest =
     (s' = start(1)).then(accept("b")).then(changeCleaning).then(confirm(1)).expect(s.now.held.get("b") == 1 and s.cleaning == 0)
 }

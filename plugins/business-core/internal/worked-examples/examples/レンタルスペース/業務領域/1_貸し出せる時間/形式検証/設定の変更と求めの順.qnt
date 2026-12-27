@@ -1,6 +1,6 @@
 // 貸す人が清掃の時間を変えるのと、求めの受け付けと処理が、どの順で重なっても、受け付けた時刻の設定で判定するか。
 // 確かめる決まりと、性質の名前：
-//   貸し出せる時間の業務知識「判定時点」、「部屋の設定を変える」、BDD-SPACE-AVAILABILITY-024  settingOfAcceptedTime
+//   貸し出せる時間の業務知識「判定時点」、「部屋の設定を変える」 settingOfAcceptedTime
 //   貸し出せる時間の永続化「受け付けた時刻の設定で判定する」                                  changesInOrder
 //
 // 「予約の約束」が求めを受け付けてから、届いて処理されるまでは、いくらでも遅れる。処理は、番号の順である。
@@ -43,7 +43,7 @@ module room_settings {
   val changesInOrder = settings.indices().forall(i => i > 0 implies settings[i - 1].since < settings[i].since)
 
   // 前件に届く例
-  // 受け付けた後に変わっても、受け付けた時刻の長さを使う（BDD-SPACE-AVAILABILITY-024）。
+  // 受け付けた後に変わっても、受け付けた時刻の長さを使う（「判定時点」）。
   run changedAfterAcceptTest = init.then(accept).then(tick).then(ask).then(change).then(process).expect(used[0] == 30)
   // 変更を求めた後、確定する前に、後の求めを処理する。変えた時刻は、その求めより後になる。
   run processedBeforeChangeTest = init.then(ask).then(tick).then(accept).then(process).then(change).expect(used[0] == 30 and settings[1].since == 3)
