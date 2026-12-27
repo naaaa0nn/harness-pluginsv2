@@ -22,7 +22,8 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "product-judgments": "./internal/product-judgments"
+        "product-judgments": "./internal/product-judgments",
+        "worked-examples": "./internal/worked-examples"
       }
     }
   }
