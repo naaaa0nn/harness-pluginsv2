@@ -77,8 +77,8 @@ module corrected_filings {
       else if (r.keepsPlace) entries.replaceAt(i, fixed)
       else entries.replaceAt(i, { ...e, dropped: true }).append(fixed)
     all {
-      i < entries.length(), wrong(e),
-      usable(es).length() == 0 or usable(es)[0].kind == "申告",
+      wrong(e),
+      if (usable(es).length() == 0) true else usable(es)[0].kind == "申告",
       entries' = es, now' = now, last' = last, mistakes' = mistakes, office' = office, submitted' = submitted,
     }
   }
@@ -93,15 +93,14 @@ module corrected_filings {
   action stepBy(r: Rules): bool = {
     nondet c = CONTENTS.oneOf()
     nondet t = CONTENTS.oneOf()
-    nondet kind = Set("申告", "答え").oneOf()
     nondet lines = LINES.powerset().oneOf()
     nondet trueLines = LINES.powerset().oneOf()
     nondet real = Set(true, false).oneOf()
-    nondet i = Set(0, 1, 2).oneOf()
     nondet choice = Set("直す", "直さない").oneOf()
     any {
-      change(c), add(kind, c, t, lines, trueLines, real),
-      all { i < entries.length(), correct(r, i) }, decide(r, choice), stutter,
+      // 申告では使った締めた内容を、答えでは認められた行を、書き間違えうる。
+      change(c), add("申告", c, t, LINES, LINES, real), add("答え", c, c, lines, trueLines, real),
+      { nondet i = entries.indices().oneOf() correct(r, i) }, decide(r, choice), stutter,
     }
   }
 
