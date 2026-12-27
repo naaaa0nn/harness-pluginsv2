@@ -155,9 +155,12 @@ module offline_admission_before {
   // 締める時に、二度目からの入場を、すべて超えたとみなす。
   action settleOnlyFirst = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived == Set()) 0 else 1)).oneOf()
+    val over = arrived.exclude(chosen)
     all {
       not(open), not(closed), closed' = true, whole' = (onTheWay == Set()), keepGates, onTheWay' = onTheWay,
-      arrived' = Set(), used' = chosen, checking' = arrived.exclude(chosen), holder' = holder, organizer' = organizer,
+      arrived' = Set(), used' = chosen, holder' = holder,
+      checking' = if (onTheWay == Set()) over else Set(),
+      organizer' = if (onTheWay == Set()) organizer else organizer.union(over),
     }
   }
   action stepSecondIsExcess = {

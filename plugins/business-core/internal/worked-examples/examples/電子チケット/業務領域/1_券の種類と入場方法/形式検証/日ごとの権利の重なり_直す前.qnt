@@ -69,5 +69,13 @@ module one_day_rights_before {
     any { readForOffline(o), confirmOfflineStale, readForDays(n), confirmDays, readForStart, confirmStart, stutter }
   }
 
+  // 売り始めを読む時に、使える日が一日だけかを確かめない。
+  action readForStartUnchecked = all { not(s.onSale), s.starting == Set(), s' = { ...s, starting: Set((s.offline, s.days)) } }
+  action stepStartWithoutCheck = {
+    nondet o = Set(true, false).oneOf()
+    nondet n = Set(1, 2).oneOf()
+    any { readForOffline(o), confirmOffline, readForDays(n), confirmDays, readForStartUnchecked, confirmStart, stutter }
+  }
+
   val offlineRightsForOneDay = s.onSale implies oneDay(s.offline, s.days)
 }
