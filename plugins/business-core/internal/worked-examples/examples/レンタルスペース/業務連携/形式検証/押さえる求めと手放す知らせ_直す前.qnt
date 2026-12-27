@@ -1,21 +1,6 @@
-// 押さえる求めと手放す知らせが、遅れ、入れ替わり、もう一度届く（直す前）。
-// 確かめる決まり：時間を押さえて手放すまでの業務連携の「業務領域間で満たす不変条件」。
-// 区画と申込みの意味、捨てたものは「押さえる求めと手放す知らせ.qnt」と同じである。違うのは、下の五つの形だけである。
-//
-//   既定の step             番号を見ず、届いた順に処理する
-//   stepSpaceExpires        貸し出せる時間が、返事の期限を自分で数えて空ける
-//   stepReleaseWhilePaying  代金を受け取れたか分からないうちに、時間を手放す
-//   stepReleaseByTime       手放す時に、申込みではなく時間を伝える
-//   stepForgetRelease       申込みが成立しなかったことを、貸し出せる時間に伝えない
-//
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --invariants deniedWithReason → 違反。先に受け付けた人が断られる
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --invariants everyHoldExplained → 違反。手放した時間を、もう一度押さえる
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --step=stepSpaceExpires --invariants noDoublePromise → 違反
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --step=stepReleaseWhilePaying --invariants noDoublePromise → 違反
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --step=stepReleaseByTime --invariants noDoublePromise → 違反
-//   quint verify "押さえる求めと手放す知らせ_直す前.qnt" --backend=tlc --step=stepForgetRelease --invariants everyHoldExplained → 違反
-//   同じ四つの step で、--invariants activeIsHeld も調べる。stepForgetRelease のほかは違反する
-module time_hold {
+// 押さえる求めと手放す知らせが、遅れ、入れ替わり、もう一度届くとき、条件を一つずつ外すと何が起きるか。
+// 性質、前提、捨てたものは「押さえる求めと手放す知らせ.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
+module time_hold_before {
   type Msg = { n: int, kind: str, app: str, cells: Set[int] }
   pure val APPS: Set[str] = Set("base", "change", "other")
   pure val ACTIVE: Set[str] = Set("waiting", "paying", "agreed")
@@ -103,10 +88,11 @@ module time_hold {
       else answer.set(m.app, if (blockers(m) == Set()) "yes" else "no"),
     unfair' = (unfair or (m.kind == "hold" and blockers(m) != Set() and not(blockers(m).exists(b => goodReason(b, m))))),
   }
-  // 番号を見ずに、届いたものをそのまま処理する。同じ知らせがもう一度届いても、処理し直す。
-  action receiveAsArrived = all { sent != Set(), nondet m = sent.oneOf() process(m) }
-  // ここから下の四つの形では、番号の順に処理する。
-  action receiveInOrder = all { sent.exists(m => m.n == done + 1), nondet m = sent.oneOf() all { m.n == done + 1, process(m) } }
+  // 番号の順に一件ずつ処理する。先の番号が届けば待ち、処理し終えた番号がもう一度届けば何も変えない。
+  action receive(m: Msg): bool = all { sent.contains(m), m.n == done + 1, process(m) }
+  action receiveAgain(m: Msg): bool = all { sent.contains(m), m.n <= done, same }
+  action receiveAny = all { sent != Set(), nondet m = sent.oneOf() any { receive(m), receiveAgain(m) } }
+  action receiveNext = all { sent.exists(m => m.n == done + 1), nondet m = sent.oneOf() receive(m) }
   action bookingStep = {
     nondet a = APPS.oneOf()
     nondet cells = Set(Set(1), Set(2), Set(3)).oneOf()
@@ -115,34 +101,8 @@ module time_hold {
       moneyFails(a), moneyComes(a), cancel(a), same,
     }
   }
-  action step = any { bookingStep, receiveAsArrived }
-  // 貸し出せる時間は、承認を受け付けたかを知らずに、押さえた時間を空ける。
-  action spaceExpires(a: str): bool = all {
-    a != "base", holds.get(a) != Set(), holds' = holds.set(a, Set()), done' = done, answer' = answer, unfair' = unfair, keepBooking,
-  }
-  action stepSpaceExpires = any { bookingStep, receiveInOrder, spaceExpires("change"), spaceExpires("other") }
-  // 期限が来たので、代金を待つ申込みの時間を手放すと伝える。申込みは終わらせない。
-  action releaseWhilePaying(a: str): bool = all {
-    status.get(a) == "paying", not(sent.exists(m => m.app == a and m.kind == "release")),
-    status' = status, wants' = wants, upcoming' = upcoming + 1,
-    sent' = sent.union(Set({ n: upcoming, kind: "release", app: a, cells: wants.get(a) })), keepSpace,
-  }
-  action stepReleaseWhilePaying = any { bookingStep, receiveInOrder, releaseWhilePaying("change"), releaseWhilePaying("other") }
-  // 伝えられた時間を、その人のどの申込みからも外す。
-  action processByTime(m: Msg): bool = all {
-    m.kind == "release", keepBooking, done' = m.n, answer' = answer, unfair' = unfair,
-    holds' = holds.keys().mapBy(b => if (b == m.app or sameBooking(b, m.app)) holds.get(b).exclude(m.cells) else holds.get(b)),
-  }
-  action receiveByTime = all {
-    sent.exists(m => m.n == done + 1),
-    nondet m = sent.oneOf()
-    all { m.n == done + 1, any { processByTime(m), all { m.kind == "hold", process(m) } } }
-  }
-  action stepReleaseByTime = any { bookingStep, receiveByTime }
-  action forget(a: str): bool = all {
-    status.get(a) == "waiting", status' = status.set(a, "ended"), wants' = wants, upcoming' = upcoming, sent' = sent, keepSpace,
-  }
-  action stepForgetRelease = any { bookingStep, receiveInOrder, forget("change"), forget("other") }
+  action step = stepAsAgreed
+  action stepAsAgreed = any { bookingStep, receiveAny }
 
   val active = APPS.filter(a => ACTIVE.contains(status.get(a)))
   val activeIsHeld = active.forall(a => holds.get(a) == wants.get(a))
@@ -155,4 +115,69 @@ module time_hold {
   val releaseOnTheWay = APPS.filter(a => answer.get(a) == "yes" and status.get(a) == "ended"
     and sent.exists(m => m.app == a and m.kind == "release" and m.n > done))
   val everyHoldExplained = held.size() == active.size() + answerOnTheWay.size() + releaseOnTheWay.size()
+
+  // 収束。前提は四つである。
+  //   前提1 次の番号の知らせは、いつか届く。届いたと分かるまで伝え、5分たてば丹羽が確かめることが支える。
+  //   前提2 答えを待つ申込みは、いつか終わる。答えが届くか、5分であきらめることが支える。
+  //   前提3 返事を待つ申込みは、いつか終わる。返事の期限が支える。
+  //   前提4 代金を待つ申込みは、いつか終わる。1時間か始まりの時刻であきらめることが支える。
+  val settled = done == upcoming - 1 and held == APPS.filter(a => status.get(a) == "agreed")
+    and APPS.forall(a => Set("none", "agreed", "ended").contains(status.get(a)))
+  action giveUpAny = any { giveUp("change"), giveUp("other") }
+  action lapseAny = any { lapse("change"), lapse("other") }
+  action moneyFailsAny = any { moneyFails("change"), moneyFails("other") }
+  temporal arrives = weakFair(receiveNext, done)
+  temporal answersEnd = weakFair(giveUpAny, status)
+  temporal waitingEnds = weakFair(lapseAny, status)
+  temporal moneyEnds = weakFair(moneyFailsAny, status)
+  temporal settles = (arrives and answersEnd and waitingEnds and moneyEnds) implies eventually(always(settled))
+  temporal settlesWithoutArrival = (answersEnd and waitingEnds and moneyEnds) implies eventually(always(settled))
+  temporal settlesWithoutGivingUp = (arrives and waitingEnds and moneyEnds) implies eventually(always(settled))
+  temporal settlesWithoutDeadline = (arrives and answersEnd and moneyEnds) implies eventually(always(settled))
+  temporal settlesWithoutMoneyLimit = (arrives and answersEnd and waitingEnds) implies eventually(always(settled))
+  // settles が空でないことを確かめるための、誤った主張である。
+  temporal neverReleased = (arrives and answersEnd and waitingEnds and moneyEnds) implies always(not(sent.exists(m => m.kind == "release")))
+
+  // 番号を見ずに、届いた順に処理する。同じ知らせがもう一度届けば、処理し直す。
+  action receiveAsArrived = all { sent != Set(), nondet m = sent.oneOf() process(m) }
+  action stepAsArrived = any { bookingStep, receiveAsArrived }
+  // 貸し出せる時間が、承認を受け付けたかを知らずに、返事の期限を自分で数えて空ける。
+  action spaceExpires(a: str): bool = all {
+    a != "base", holds.get(a) != Set(), holds' = holds.set(a, Set()), done' = done, answer' = answer, unfair' = unfair, keepBooking,
+  }
+  action stepSpaceExpires = any { bookingStep, receiveAny, spaceExpires("change"), spaceExpires("other") }
+  // 期限が来たら、代金を待つ申込みの時間を手放すと伝える。申込みは終わらせない。
+  action releaseWhilePaying(a: str): bool = all {
+    status.get(a) == "paying", not(sent.exists(m => m.app == a and m.kind == "release")),
+    status' = status, wants' = wants, upcoming' = upcoming + 1,
+    sent' = sent.union(Set({ n: upcoming, kind: "release", app: a, cells: wants.get(a) })), keepSpace,
+  }
+  action stepReleaseWhilePaying = any { bookingStep, receiveAny, releaseWhilePaying("change"), releaseWhilePaying("other") }
+  // どの申込みかではなく、時間を伝えて手放す。その人のどの申込みからも、その時間が抜ける。
+  action processByTime(m: Msg): bool = all {
+    m.kind == "release", keepBooking, done' = m.n, answer' = answer, unfair' = unfair,
+    holds' = holds.keys().mapBy(b => if (b == m.app or sameBooking(b, m.app)) holds.get(b).exclude(m.cells) else holds.get(b)),
+  }
+  action receiveByTime = all {
+    sent.exists(m => m.n == done + 1),
+    nondet m = sent.oneOf()
+    all { m.n == done + 1, any { processByTime(m), all { m.kind == "hold", process(m) } } }
+  }
+  action stepReleaseByTime = any { bookingStep, receiveByTime }
+  // 申込みが成立しなかったことを、貸し出せる時間に伝えない。
+  action forget(a: str): bool = all {
+    status.get(a) == "waiting", status' = status.set(a, "ended"), wants' = wants, upcoming' = upcoming, sent' = sent, keepSpace,
+  }
+  action stepForgetRelease = any { bookingStep, receiveAny, forget("change"), forget("other") }
+  // 5分であきらめた後に「押さえた」と届いたら、申込みを生き返らせる。
+  action revive(a: str): bool = all {
+    status.get(a) == "ended", answer.get(a) == "yes", status' = status.set(a, "waiting"), wants' = wants, upcoming' = upcoming, sent' = sent, keepSpace,
+  }
+  action stepReviveLate = any { bookingStep, receiveAny, revive("other") }
+  // 変更を求める時に、元の時間を先に手放す。
+  action applyAfterRelease = all {
+    status.get("change") == "none", status.get("base") == "agreed", status' = status.set("change", "asked"), wants' = wants, upcoming' = upcoming + 2,
+    sent' = sent.union(Set({ n: upcoming, kind: "release", app: "base", cells: wants.get("base") }, { n: upcoming + 1, kind: "hold", app: "change", cells: wants.get("change") })), keepSpace,
+  }
+  action stepReleaseOldFirst = any { bookingStep, receiveAny, applyAfterRelease }
 }

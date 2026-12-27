@@ -1,4 +1,4 @@
-// 押さえる求めと手放す知らせが、遅れ、入れ替わり、もう一度届く（直した後）。
+// 押さえる求めと手放す知らせが、遅れ、入れ替わり、もう一度届く。
 // 確かめる決まり：時間を押さえて手放すまでの業務連携の「業務領域間で満たす不変条件」。
 //
 // 部屋は一つ、時間は連続する三つの区画 1、2、3 である。区画には清掃の時間も含める。
@@ -15,11 +15,11 @@
 //   内訳   everyHoldExplained 押さえている件数の等式が合う
 //   収束   settles           途中の件数がいつか0になり、押さえているのは成立した予約だけになる
 //
-//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --invariants activeIsHeld noDoublePromise deniedWithReason everyHoldExplained → 違反なし
-//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --temporal settles → 違反なし
-//   前提を一つずつ外した settlesWithoutArrival、settlesWithoutGivingUp、settlesWithoutDeadline、settlesWithoutMoneyLimit → どれも違反
-//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --temporal neverReleased → 違反。前提がすべて成り立っても、手放す場面は起きる
-//   quint test "押さえる求めと手放す知らせ.qnt" → 場面に届く例
+//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --invariants activeIsHeld noDoublePromise deniedWithReason everyHoldExplained
+//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --temporal settles
+//   前提を一つずつ外したもの：settlesWithoutArrival、settlesWithoutGivingUp、settlesWithoutDeadline、settlesWithoutMoneyLimit
+//   quint verify "押さえる求めと手放す知らせ.qnt" --backend=tlc --temporal neverReleased
+//   quint test "押さえる求めと手放す知らせ.qnt"
 module time_hold {
   type Msg = { n: int, kind: str, app: str, cells: Set[int] }
   pure val APPS: Set[str] = Set("base", "change", "other")
@@ -157,6 +157,7 @@ module time_hold {
   // settles が空でないことを確かめるための、誤った主張である。
   temporal neverReleased = (arrives and answersEnd and waitingEnds and moneyEnds) implies always(not(sent.exists(m => m.kind == "release")))
 
+  // 前件に届く例
   pure def hold(k: int, a: str, c: Set[int]): Msg = { n: k, kind: "hold", app: a, cells: c }
   pure def release(k: int, a: str, c: Set[int]): Msg = { n: k, kind: "release", app: a, cells: c }
   // 11月3日の鷲尾：変更が成立し、元の予約を手放しても、重なる区画2は空かない。

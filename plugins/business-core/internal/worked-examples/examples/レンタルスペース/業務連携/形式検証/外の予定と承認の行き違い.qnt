@@ -1,4 +1,4 @@
-// 外の予定との重なりの知らせと、承認が行き違う（直した後）。
+// 外の予定との重なりの知らせと、承認が行き違う。
 // 確かめる決まり：時間を押さえて手放すまでの業務連携の「外の予定との重なりを伝える」と「許さない状態の組み合わせ」の四つめ。
 //
 // 捨てたもの：ほかの申込み、返事の期限の時刻、代金を待つ間。成立は一歩で起きる。
@@ -9,12 +9,12 @@
 //   約束   promiseStays         外の予定が届いただけでは、成立した予約は消えない
 //   収束   everyoneLearns       成立する前の申込みは終わり、重なりは貸す人に伝わる
 //
-//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --invariants neverKnowinglyDouble overlapIsKnown promiseStays → 違反なし
-//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal everyoneLearns → 違反なし
-//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal learnsWithoutArrival → 違反。重なりを知らないまま残る
-//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal learnsWithoutDeadline → 違反。重なりが消えなければ、申込みが待ち続ける
-//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal neverOverlapped → 違反。前提がすべて成り立っても、成立した予約に外の予定は重なりうる
-//   quint test "外の予定と承認の行き違い.qnt" → 場面に届く例
+//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --invariants neverKnowinglyDouble overlapIsKnown promiseStays
+//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal everyoneLearns
+//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal learnsWithoutArrival
+//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal learnsWithoutDeadline
+//   quint verify "外の予定と承認の行き違い.qnt" --backend=tlc --temporal neverOverlapped
+//   quint test "外の予定と承認の行き違い.qnt"
 module outside_plan {
   type Notice = (int, bool)   // 何度目の知らせかと、重なっているか
   pure val LAST = 3           // 外の予定が変わる回数。探索のための上限で、業務の上限ではない
@@ -79,6 +79,7 @@ module outside_plan {
   temporal learnsWithoutDeadline = arrives implies eventually(always(learned))
   temporal neverOverlapped = (arrives and waitingEnds) implies always(not(status == "agreed" and overlap))
 
+  // 前件に届く例
   // 10月8日：成立した後に、城戸の予定が届く。予約は残り、日下部が取り消す。
   run foundAfterAgreedTest =
     init.then(agree).then(planChanges).expect(status == "agreed" and not(known)).then(receive((1, true)))

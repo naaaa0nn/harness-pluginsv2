@@ -1,4 +1,4 @@
-// 締める前後に売上が変わり、答えが遅れて届く（直した後）。
+// 締める前後に売上が変わり、答えが遅れて届く。
 // 確かめる決まり：売上の変更を締めに入れるまでの業務連携の「業務領域間で満たす不変条件」。
 //
 // 予約は一つで、約束どおりの売上は2である。1は、争いの対象になりうる分の一つに当たる。
@@ -11,12 +11,12 @@
 //   安全性 paidStaysUntilDecided 払った額が争いになっただけでは、引かない
 //   収束   everyMonthCloses   どの月の締めも、いつか終わる
 //
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --invariants disputedIsHeldBack billedOnce paidStaysUntilDecided → 違反なし
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal everyMonthCloses → 違反なし。知らせが届くことを前提にしない
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesWithoutTwentieth → 違反。答えが届かなければ、締めが終わらない
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesIfAllArrive → 違反なし。20日の決まりが無くても、知らせがすべて届けば終わる
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal neverSkipped → 違反。外して締める場面は起きる
-//   quint test "締めの前後の売上の変更.qnt" → 場面に届く例
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --invariants disputedIsHeldBack billedOnce paidStaysUntilDecided
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal everyMonthCloses
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesWithoutTwentieth
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesIfAllArrive
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal neverSkipped
+//   quint test "締めの前後の売上の変更.qnt"
 module sales_payout {
   // 何度目の答えか、売上、争っている額
   type Answer = { ver: int, sale: int, disputed: int }
@@ -123,6 +123,7 @@ module sales_payout {
   temporal closesIfAllArrive = (timePasses and readyIsClosed and answersArrive and listsArrive) implies eventually(allClosed)
   temporal neverSkipped = (timePasses and readyIsClosed and twentiethComes) implies always(skipped == Set())
 
+  // 前件に届く例
   pure def ans(v: int, s: int, d: int): Answer = { ver: v, sale: s, disputed: d }
   // 滝沢：争っている分を外して締め、決まった分を次の締めで足す。
   run decidedAfterClosingTest =
