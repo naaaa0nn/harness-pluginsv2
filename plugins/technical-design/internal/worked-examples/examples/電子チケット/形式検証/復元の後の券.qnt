@@ -1,16 +1,14 @@
+// 設計の参照先 [記録を失ったとき](../全体.md#記録を失ったとき)。
 // データベースを過去の時点へ戻した後、譲渡、発券、湯屋の入場、中止、返金の記録が欠けて、前に決めたことと違うことをしないか。
-// 確かめる手順：ソフトウェアアーキテクチャの FAIL-10 に続く復元。購入と、会場の入口の記録は、復元の後の再開.qnt で調べる。
-//
+// 購入と会場の入口の記録は、復元の後の再開.qnt で調べる。
 //   issuedIsFinal      発券した後に、券の持ち主が替わらない
 //   issuedToReceiver   受け取った人がいれば、その人の名で発券する
 //   usedOnce           1回の権利で、二度は入れない
 //   refundedOnce       同じ券の代金を返すと、二度は決めない
 //   refundOnlyUnused   使われた券の代金を、返すと決めない
 //   noneAfterCancel    中止を決めた後に、譲らず、発券せず、入れない
-//
 // 券は一枚、権利は湯屋の1回である。外にある事実は、成立したと返したことのすべてで、復元しても消えない。
 // 照合元がこの事実をすべて持ち、欠けがもう無いと分かることを前提にする。その照合元は、設計の未決である。
-//
 //   quint verify "復元の後の券.qnt" --backend=tlc --invariants issuedIsFinal issuedToReceiver usedOnce refundedOnce refundOnlyUnused noneAfterCancel → 違反なし
 //   quint test "復元の後の券.qnt"
 module restore_tickets {

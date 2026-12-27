@@ -1,15 +1,14 @@
+// 設計の参照先 [応答が届かないとき](../機能/湯屋の入場.md#応答が届かないとき)。
 // オンライン入場の尋ねや応答が、失われ、遅れ、二度届いても、使った1回と実際の入場が一対一に対応するか。設計の手順をすべて守る場合。
-// 確かめる失敗：ソフトウェアアーキテクチャの FAIL-9。破れうる業務の決まりと、性質の名前：
-//   RULE-18「使い終えた回数は、発行した回数を超えない」                          neverMoreThanIssued
-//   RULE-15「入場の記録一件は、人が一人、一度入ったことを表す」                    everyUseIsOneEntry
-//   RULE-10「残りのある持ち主を断らない」                                      neverTurnedAwayWithUsesLeft
-//
+// 確かめる決まりと性質の名前を以下に示す。
+//   「使い終えた回数は、発行した回数を超えない」                          neverMoreThanIssued
+//   「入場の記録一件は、人が一人、一度入ったことを表す」                    everyUseIsOneEntry
+//   「残りのある持ち主を断らない」                                      neverTurnedAwayWithUsesLeft
 // 業務の決まりに無く、設計にあるもの：冪等キー、途中にある尋ねと応答、係の答えに付ける最後の入場、尋ね直し、別の入口や電話への切り替え。
 // 尋ねる、本部が確定する、応答を受け取る、人を通すことを、別の一歩にした。尋ねは、持ち主が入って出た後にも届く。
-// 別の人が先に入っていた場合も、同じ手順で調べる。残りが無ければ、窓口係の決定を付けて入れる（RULE-12、RULE-14）。
+// 別の人が先に入っていた場合も、同じ手順で調べる。残りが無ければ、窓口係の決定を付けて入れる（残りの回数と別人の入場、湯屋で本部に尋ねる）。
 // 捨てたもの：ほかの権利、時刻、中止。持ち主は一人で、発行した回数は1回から3回、冪等キーは3つ、別の人の入場は一件までである。
 // 顔の照合があるので、別の人が後から尋ねる場合は除いた。電話の応答が聞こえないことも、応答が失われることに含む。
-//
 //   quint verify "オンライン入場の応答の喪失.qnt" --backend=tlc --invariants neverMoreThanIssued everyUseIsOneEntry neverTurnedAwayWithUsesLeft → 違反なし
 //   quint test "オンライン入場の応答の喪失.qnt" → 尋ね直しと切り替えが最後まで終わる例と、拒む例
 module lost_answer {
@@ -126,7 +125,7 @@ module lost_answer {
   run twoVisitsTest =
     initWith(2, false).then(firstVisit).then(begin).then(answered(ask(2, 0, false), "prior", 1)).expect(log.length() == 1)
       .then(sayPassed(DESIGN)).then(answered(ask(2, 1, false), "yes", 0)).then(pass(DESIGN)).expect(entered == 2 and log.length() == 2)
-  // FAIL-9 の図。記録は確定したが、応答だけが失われる。同じ冪等キーで尋ね直して入る。
+  // 湯屋の応答喪失。記録は確定したが、応答だけが失われる。同じ冪等キーで尋ね直して入る。
   run lostAnswerTest =
     initWith(1, false).then(begin).then(handle(DESIGN, ask(1, 0, false))).expect(log.length() == 1 and entered == 0 and told.says == "")
       .then(retry).then(answered(ask(1, 0, false), "yes", 0)).then(pass(DESIGN)).expect(log.length() == 1 and entered == 1)

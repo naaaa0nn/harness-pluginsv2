@@ -1,3 +1,4 @@
+// 設計の参照先 [端末と媒体の故障](../機能/会場の入場.md#端末と媒体の故障)。
 // 端末と媒体の故障.qnt の手順か保証を、一つずつ外す。Rules の値が、外したものを表す。stepAsAgreed は、今の設計と同じに動く。
 // 状態、操作、性質の意味は、端末と媒体の故障.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 // everyEntryKept と oneEntryPerNumber は、交換した媒体を除いて集めた記録で判定する。oneEntryPerNumberWithOld だけは、交換した媒体も含める。
@@ -13,7 +14,7 @@ module terminal_failure_before {
     fullCopyOnly: bool,    // 新しい媒体は、写し終えて件数と最後の番号が一致してから使う
     oldRemoved: bool,      // 壊れて交換した媒体を、引き継ぎに使わない
     oldNotCollected: bool, // 壊れて交換した媒体から、本部に取り込まない
-    durable: bool,         // REQ-4。確定した記録は、電源が切れても残る
+    durable: bool,         // 二か所への記録。確定した記録は、電源が切れても残る
   }
   pure val DESIGN: Rules = {
     mediumFirst: true, bothBeforeShow: true, mediumNeeded: true, readsMedium: true, copiesInside: true,
