@@ -1,9 +1,10 @@
 // 時間を押さえてから代金を受け取るまでを、どこで、何回に分けて確定するか。三つのパターンに、同じ条件と同じ失敗を当てて比べる。
+// 設計の参照先 [どのパターンも満たすこと](../設計パターンの比較.md#どのパターンも満たすこと)
 // 条件（どのパターンも同じ性質で判定する）と、もとになる業務の決まり：
-//   neverTwoPromised      RULE-1「別々の予約が押さえる範囲を重ねない」
-//   heldWhilePromised     RULE-4。返事か代金を待つか、成立した申込みの時間は、空いていない
-//   moneyHasPlace         RULE-11「受け取った代金には、成立した約束か、返す義務がある」
-//   neverRefusedForEnded  RULE-3。終わった申込みや、後から来た申込みを理由に断らない
+//   neverTwoPromised      時間の重なり「別々の予約が押さえる範囲を重ねない」
+//   heldWhilePromised     空けない時間。返事か代金を待つか、成立した申込みの時間は、空いていない
+//   moneyHasPlace         代金の行き先「受け取った代金には、成立した約束か、返す義務がある」
+//   neverRefusedForEnded  終わった申込みの時間。終わった申込みや、後から来た申込みを理由に断らない
 // パターンの比較には使わず、カード会社に求める保証だけを見る性質：chargedOnce。一つの申込みの代金を、二度受け取らない
 //
 // 場面：base は成立している予約（時間1）。change は同じ人が求めた変更（時間2）。other は別の人の申込みで、時間1か2を求める。
@@ -13,30 +14,30 @@
 // 捨てたもの：値段、清掃の時間、外の予定、取り下げと断り（期限切れと同じ形）、枠を取る段階、取り消し。
 //
 //   quint verify "時間の押さえと代金の受け取りの比較.qnt" --backend=tlc --step=stepOne --invariants neverTwoPromised heldWhilePromised moneyHasPlace neverRefusedForEnded chargedOnce
-//   stepLeaseOrdered（パターン2を直した形）と stepSagaOrdered（パターン3を直した形）も、同じように動かす。
+//   stepLeaseOrdered（期限付きの案を直した形）と stepSagaOrdered（段ごとに確定する案を直した形）も、同じように動かす。
 //   quint test "時間の押さえと代金の受け取りの比較.qnt"
 module hold_patterns {
   type Pattern = {
     together: bool,    // 時間を押さえることと手放すことを、申込みの状態と同じトランザクションで確定する
-    rechecks: bool,    // 確定する時点の空きで、重なりを拒む（REQ-1、REQ-2）
+    rechecks: bool,    // 確定する時点の空きで、重なりを拒む（主系の行ロック、範囲の排他制約）
     lease: int,        // 押さえが自然に終わる期限。1 返事の期限、2 代金を待つ期限、3 期限なし
     fixFirst: bool,    // 成立を確定する前に、押さえを期限の無いものに替える
     noted: bool,       // 手放す知らせを、申込みの終わりと同じトランザクションで残す
     numbered: bool,    // 求めと知らせに受け付けた順の番号を付け、番号の順に処理する
     recordFirst: bool, // カード会社に頼む前に、頼むことを残す
-    sameNumber: bool,  // カード会社は、同じ番号の頼みを一度しか受け取らない（REQ-6）
+    sameNumber: bool,  // カード会社は、同じ番号の頼みを一度しか受け取らない（カード会社の冪等キーと取りやめ）
     waits: bool,       // 代金の答えが来なければ、期限まで尋ね続ける。false なら、失敗とみなしてすぐ戻す
     lateKept: bool,    // 終わった後に受け取れたと分かった代金を、返す義務として残す
   }
-  // パターン1：一つのデータベースで、時間と申込みを一緒に確定する。
+  // 一緒に確定する案：一つのデータベースで、時間と申込みを一緒に確定する。
   pure val ONE: Pattern = { together: true, rechecks: true, lease: 3, fixFirst: false, noted: true, numbered: false,
     recordFirst: true, sameNumber: true, waits: true, lateKept: true }
-  // パターン2：別の置き場で、時間を期限付きで押さえ、後から申込みを確定する。
+  // 期限付きの案：別の置き場で、時間を期限付きで押さえ、後から申込みを確定する。
   pure val LEASE: Pattern = { ...ONE, together: false, lease: 1, noted: false }
   pure val LEASE_LONG: Pattern = { ...LEASE, lease: 2 }
   pure val LEASE_FIXED: Pattern = { ...LEASE_LONG, fixFirst: true }
   pure val LEASE_ORDERED: Pattern = { ...LEASE_FIXED, noted: true, numbered: true }
-  // パターン3：時間、申込み、代金を別々に確定し、失敗したら前の手順を戻す。
+  // 段ごとに確定する案：時間、申込み、代金を別々に確定し、失敗したら前の手順を戻す。
   pure val SAGA: Pattern = { ...ONE, together: false, waits: false, lateKept: false }
   pure val SAGA_ASK: Pattern = { ...SAGA, waits: true, lateKept: true }
   pure val SAGA_ORDERED: Pattern = { ...SAGA_ASK, numbered: true }
@@ -237,34 +238,34 @@ module hold_patterns {
   val chargedOnce = ASKS.forall(a => times.get(a) <= 1)
 
   // 前件に届く例
-  // パターン1：期限の前に承認し、期限の後に代金の答えが届いて、変更が成立する。待つ間に同じ時間を求めた人は断られる。
+  // 一緒に確定する案：期限の前に承認し、期限の後に代金の答えが届いて、変更が成立する。待つ間に同じ時間を求めた人は断られる。
   run oneChangeAgreedTest =
     init.then(apply(ONE, "change", 2)).then(approve("change")).then(tick("change")).then(charge(ONE, "change", true)).then(apply(ONE, "other", 2))
       .expect(status.get("other") == "ended").then(hearMoney(ONE, "change"))
       .expect(status.get("change") == "agreed" and status.get("base") == "ended" and holds == Set("change"))
-  // パターン1：変更の代金を受け取れず、元の予約が残る。空いた時間は、すぐに別の人が押さえられる。
+  // 一緒に確定する案：変更の代金を受け取れず、元の予約が残る。空いた時間は、すぐに別の人が押さえられる。
   run oneChangeFailedTest =
     init.then(apply(ONE, "change", 2)).then(approve("change")).then(charge(ONE, "change", false)).then(hearMoney(ONE, "change"))
       .expect(status.get("base") == "agreed" and holds == Set("base")).then(apply(ONE, "other", 2)).expect(holds == Set("base", "other"))
-  // パターン1：打ち切った後に代金が受け取られ、返す義務が残る。
+  // 一緒に確定する案：打ち切った後に代金が受け取られ、返す義務が残る。
   run oneLateMoneyTest =
     init.then(apply(ONE, "other", 2)).then(approve("other")).then(tick("other")).then(tick("other")).then(giveUpMoney(ONE, "other"))
       .then(charge(ONE, "other", true)).then(hearMoney(ONE, "other")).expect(duty == Set("other") and moneyHasPlace)
   // 二人が同じ時間を続けて求める。後の人は押さえられない。
   run oneSecondRefusedTest = init.then(apply(ONE, "other", 2)).then(apply(ONE, "change", 2)).expect(status.get("change") == "ended" and holds == Set("base", "other"))
-  // パターン2：押さえ、延ばし、成立の後に期限の無いものに替える。
+  // 期限付きの案：押さえ、延ばし、成立の後に期限の無いものに替える。
   run leaseAgreedTest =
     init.then(apply(LEASE, "other", 2)).then(handle(LEASE, { n: 0, hold: true, app: "other" })).then(hearHold("other")).then(approve("other")).then(extend("other"))
       .then(tick("other")).then(charge(LEASE, "other", true)).then(hearMoney(LEASE, "other")).then(fix(LEASE, "other")).expect(until.get("other") == 3 and heldWhilePromised)
-  // パターン2：延ばす前に期限が来て、別の人が同じ時間を押さえる。
+  // 期限付きの案：延ばす前に期限が来て、別の人が同じ時間を押さえる。
   run leaseLostTest =
     init.then(apply(LEASE, "other", 2)).then(handle(LEASE, { n: 0, hold: true, app: "other" })).then(hearHold("other")).then(approve("other")).then(tick("other"))
       .expect(not(heldWhilePromised)).then(apply(LEASE, "change", 2)).then(handle(LEASE, { n: 0, hold: true, app: "change" })).expect(answer.get("change") == "yes")
-  // パターン3：押さえ、代金、成立が別々に確定し、元の時間を手放す知らせが届く。
+  // 段ごとに確定する案：押さえ、代金、成立が別々に確定し、元の時間を手放す知らせが届く。
   run sagaAgreedTest =
     init.then(apply(SAGA, "change", 2)).then(handle(SAGA, { n: 0, hold: true, app: "change" })).then(hearHold("change")).then(approve("change"))
       .then(charge(SAGA, "change", true)).then(hearMoney(SAGA, "change")).then(handle(SAGA, { n: 0, hold: false, app: "base" })).expect(holds == Set("change"))
-  // パターン3：手放す知らせが先に届き、押さえる求めが後から届く。番号があれば、順に処理する。
+  // 段ごとに確定する案：手放す知らせが先に届き、押さえる求めが後から届く。番号があれば、順に処理する。
   run sagaReorderTest =
     init.then(apply(SAGA_ORDERED, "other", 2)).then(giveUpHold(SAGA_ORDERED, "other")).then(handle(SAGA_ORDERED, { n: 2, hold: false, app: "other" })).fail()
 }

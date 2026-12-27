@@ -1,4 +1,5 @@
 // 返金の頼み直しと締めの手順から、条件を一つずつ外すと何が起きるか。
+// 設計の参照先 [締めの前後で売上の差を一度だけ払う](../全体.md#締めの前後で売上の差を一度だけ払う)
 // 性質、前提、捨てたものは「返金の頼み直しと締め.qnt」と同じである。stepAsAgreed は今の手順のままで、ほかは条件を一つずつ外した形である。
 module refund_retry_and_close_before {
   type Plan = { rechecks: bool, sameKey: bool, subtracts: bool, paysStated: bool }

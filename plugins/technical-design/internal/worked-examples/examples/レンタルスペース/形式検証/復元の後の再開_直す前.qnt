@@ -1,4 +1,5 @@
 // 過去の時点へ戻した後の手順から、条件を一つずつ外すと何が起きるか。
+// 設計の参照先 [記録を失ったとき](../全体.md#記録を失ったとき)
 // 性質、前提、捨てたものは「復元の後の再開.qnt」と同じである。stepAsAgreed は今の手順のままで、ほかは条件を一つずつ外した形である。
 module restore_before {
   type Plan = { old: bool, outside: bool, waits: bool, confirms: bool, byTime: bool, keeps: str, holds: bool, checksBank: bool }
