@@ -48,7 +48,7 @@ module deduct_and_bill_before {
   }
   action stutter = all { cut' = cut, counted' = counted, waiting' = waiting, billOpen' = billOpen, paidIn' = paidIn, keepMoney }
   action steps(loadPayment: bool, keepInCarry: bool): bool = {
-    nondet s = Set(0, 2).oneOf()
+    nondet s = Set(0, 2, -1).oneOf()
     any { cutoff, hostPays, close(s, loadPayment, keepInCarry), stutter }
   }
   action step = stepAsAgreed
@@ -66,12 +66,12 @@ module deduct_and_bill_before {
   action stepBillLeavesCarry = steps(true, false)
   // 一度でも引き切れなければ、すぐに請求する。
   action stepBillAtOnce = {
-    nondet s = Set(0, 2).oneOf()
+    nondet s = Set(0, 2, -1).oneOf()
     any { cutoff, hostPays, closeWith(s, true, true, 1, rest => count + 1), stutter }
   }
   // 一部を引けたら、回数を数え直す。
   action stepPartResets = {
-    nondet s = Set(0, 2).oneOf()
+    nondet s = Set(0, 2, -1).oneOf()
     any { cutoff, hostPays, closeWith(s, true, true, 3, rest => if (s > 0) 1 else count + 1), stutter }
   }
   // 引き切れない額が残っていても、その月の売上を払う。
@@ -80,7 +80,7 @@ module deduct_and_bill_before {
     waiting' = waiting, counted' = 0, earned' = earned + s, sent' = sent + s, lastSent' = s, paidIn' = paidIn,
   }
   action stepPayFirst = {
-    nondet s = Set(0, 2).oneOf()
+    nondet s = Set(0, 2, -1).oneOf()
     any { cutoff, hostPays, payFirst(s), stutter }
   }
 }

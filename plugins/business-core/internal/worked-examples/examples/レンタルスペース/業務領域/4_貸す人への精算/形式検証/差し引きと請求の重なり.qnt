@@ -8,7 +8,7 @@
 //   noPayoutWhileOwing  返していない額が残る人には、振り込まない
 //
 // 締める日の0時に数える入金を決め、その後で締める。0時から締めるまでの入金は、次の月に数える。
-// 捨てたもの：仲介手数料、日付、振込の成否。貸す人は一人で、はじめに1か3を払いすぎている。月ごとの支払いは0か2、月は6つである。
+// 捨てたもの：仲介手数料、日付、振込の成否。貸す人は一人で、はじめに1か3を払いすぎている。月ごとの支払いは0か2である。渡した弁償を引く月は-1になる。月は6つである。
 // 請求された人は、請求の額を、いつでも一度払える。
 //
 //   quint verify "差し引きと請求の重なり.qnt" --backend=tlc --invariants oneSideIsZero nothingTakenTwice noPayoutWhileOwing billedAfterThree
@@ -61,7 +61,7 @@ module deduct_and_bill {
   }
   action stutter = all { cut' = cut, counted' = counted, waiting' = waiting, billOpen' = billOpen, paidIn' = paidIn, keepMoney }
   action steps(loadPayment: bool, keepInCarry: bool): bool = {
-    nondet s = Set(0, 2).oneOf()
+    nondet s = Set(0, 2, -1).oneOf()
     any { cutoff, hostPays, close(s, loadPayment, keepInCarry), stutter }
   }
   action step = steps(true, true)
