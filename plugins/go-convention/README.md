@@ -31,7 +31,7 @@
 
 ## 対象の技術構成と入力
 
-対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成とする。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使う。
+対象は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1 を使う構成とする。テストは testify を使い、差し替えに gomock、実 DB に dockertest、操作列の検証に rapid を、必要に応じて使う。変えた行を壊してテストが気づくかは、Gremlins で確かめる。
 
 業務判断の持ち主、確定範囲、保存と取得の保証、公開する結果は、ここでは決めず、Go の型、依存、トランザクション、テストに写す。表の「受け取るもの」は、資料になっていなくてもよい。依頼、コード、スキーマ、利用者の答えから分かれば進め、分からない結果に関わる部分だけを保留する。
 
