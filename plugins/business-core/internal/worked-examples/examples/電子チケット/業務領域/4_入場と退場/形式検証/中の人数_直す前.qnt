@@ -54,6 +54,9 @@ module headcount_before {
   action stepRecountIgnored = any { admit, leave, rest, recountIgnored }
   // 前提：人数計は、出た人より多く数えない。
   action stepMeterCountsMore = any { admit, leave, rest, recountAny, fillWrongly }
+  // 前提：数え直す二人のうち一人は、実際より少なく数えない。
+  action recountBothLow = all { waiting == 0, inside > 0, count' = inside - 1, fresh' = true, inside' = inside, waiting' = waiting }
+  action stepBothCountLow = any { admit, leave, rest, recountBothLow }
   // 前提：入場を記録せずに、人を通さない。
   action passUnrecorded = all { inside + waiting <= CAP, inside' = inside + 1, count' = count, waiting' = waiting, fresh' = false }
   action stepUnrecorded = any { admit, leave, rest, recountAny, passUnrecorded }
