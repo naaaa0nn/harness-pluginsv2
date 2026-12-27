@@ -1,5 +1,5 @@
 // 一分に二つの事情が重なっても、借りる人が払わされず、二度引かれず、貸す人が他人のせいで売上を失わないか。
-// 確かめる決まり：負担額と売上の業務知識「使えなかった原因」「使えなかった分の額」「状態不変条件2」「状態不変条件3」、BDD-REFUND-AND-CHARGE-014、BDD-REFUND-AND-CHARGE-015。
+// 確かめる決まり：負担額と売上の業務知識「使えなかった原因」「使えなかった分の額」「状態不変条件2」「状態不変条件3」。
 //
 // 捨てたもの：分ごとの値段、端数、料金。引く一分がどれかだけを調べる。
 //
@@ -41,9 +41,9 @@ check hostLosesOnlyOwn for 5 expect 0
 check hostBearsOwn for 5 expect 0
 check guestPaysUsable for 5 expect 0
 
-// BDD-REFUND-AND-CHARGE-014：居残りと、貸す人の古い番号が重なり、番号の方が長く続く。
+// 「使えなかった原因」：居残りと、貸す人の古い番号が重なり、番号の方が長く続く。
 run overstayThenHost { some disj a, b: Incident | a.cause = Overstay and b.cause = Host and began/lt[a, b] and a.covers in b.covers and some b.covers - a.covers and some hostLost and some deductedMinutes - hostLost } for 3 expect 1
-// BDD-REFUND-AND-CHARGE-015：照明の分が決まっていない間に、停電が重なる。
+// 「使えなかった原因」：照明の分が決まっていない間に、停電が重なる。
 run externalDuringOpen { some disj a, b: Incident | a.cause = Open and a in Entered and b.cause = External and began/lt[a, b] and b.covers in a.covers and some a.covers - b.covers } for 3 expect 1
 // 三つの事情が、一分に重なる。
 run threeOnOneMinute { some m: Minute | #(covers.m & deducting) = 3 } for 4 expect 1

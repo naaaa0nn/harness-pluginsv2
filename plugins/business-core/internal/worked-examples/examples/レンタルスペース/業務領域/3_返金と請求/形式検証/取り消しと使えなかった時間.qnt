@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前：
 //   負担額と売上の業務知識 状態不変条件1「取消料は、約束した状態で使えた時間の代金を超えない」  feeWithinUsable
 //   負担額と売上の業務知識 状態不変条件2「同じ一分を、二度引かない」、「出来事の順序」            chargeFromAllFacts
-//   返金と請求の永続化 BDD-REFUND-AND-CHARGE-053、状態不変条件4                                  gapMovedOnce
+//   返金と請求の永続化 「取り消したときの負担額を決める」、状態不変条件4                                  gapMovedOnce
 //   返金と請求の永続化「操作が重なったとき」の、先に決まった原因                                  causeStays、hostPartIsFirstAnswer
 //
 // 約束は4つの時間で、一つの代金は2である。知らせは二件で、時間1と2、時間2と3が使えなかったとする。時間2は重なる。どちらも、部屋に入れなかった。
@@ -70,7 +70,7 @@ module cancel_and_unusable {
   // 取り消した後に、使えなかったと分かる。先に分かった時と同じ額になる。
   run cancelThenUnusableTest = init.then(done("cancel", "open")).expect(charge == 4).then(done("first", "open")).expect(charge == 2 and moved == 6)
   run unusableThenCancelTest = init.then(done("first", "open")).expect(charge == 4).then(done("cancel", "open")).expect(charge == 2 and moved == 6)
-  // 同じ取り消しの知らせが二度届いて重なる（BDD-REFUND-AND-CHARGE-053）。
+  // 同じ取り消しの知らせが二度届いて重なる（「取り消したときの負担額を決める」）。
   run cancelTwiceTest = init.then(read(1, "cancel", "open")).then(read(2, "cancel", "open")).then(commit(1)).then(commit(2)).expect(moved == 4)
   // 重なる時間の二件。時間2は一度だけ引く。
   run overlappingTest = init.then(done("first", "open")).then(done("second", "open")).expect(charge == 2)

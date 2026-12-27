@@ -1,7 +1,7 @@
 // 変更をはさんで取り消すと、取消料を免れたり、覚えの無い取消料がかかったりしないか。
 // 確かめる決まりと、性質の名前：
-//   負担額と売上の業務知識「引き継いだ取消料」「取消料」、BDD-REFUND-AND-CHARGE-004、BDD-REFUND-AND-CHARGE-006、BDD-REFUND-AND-CHARGE-008  noEscape
-//   負担額と売上の業務知識「引き継いだ取消料」、BDD-REFUND-AND-CHARGE-005                      noSurprise
+//   負担額と売上の業務知識「引き継いだ取消料」「取消料」、BDD-REFUND-AND-CHARGE-004  noEscape
+//   負担額と売上の業務知識「引き継いだ取消料」                     noSurprise
 //
 // 捨てたもの：時刻の分、サービス料、部屋の空き。一日を一歩とし、利用料は5時間分と2時間分の二つにした。
 //
@@ -89,11 +89,11 @@ module carried_fee {
 
   // BDD-REFUND-AND-CHARGE-004：前の日に先へ移し、翌日に取り消す。
   run moveThenCancelTest = init.then(wait7).then(apply(true, 16, 5)).then(accept).then(cancel).expect(fee == 250 and noEscape)
-  // BDD-REFUND-AND-CHARGE-006：二度移しても、一度目に引き継いだ分が残る。
+  // 「引き継いだ取消料」：二度移しても、一度目に引き継いだ分が残る。
   run moveTwiceTest = init.then(wait7).then(apply(true, 16, 5)).then(accept).then(apply(true, 16, 5)).then(accept).then(cancel).expect(fee == 250)
-  // BDD-REFUND-AND-CHARGE-005：貸す人が移したなら、かからない。
+  // 「引き継いだ取消料」：貸す人が移したなら、かからない。
   run hostMoveTest = init.then(wait7).then(apply(false, 16, 5)).then(accept).then(cancel).expect(fee == 0)
-  // BDD-REFUND-AND-CHARGE-008：縮めた後の負担額を超えない。
+  // 「取消料」：縮めた後の負担額を超えない。
   run shortenTest = init.then(wait7).then(apply(true, 16, 2)).then(accept).then(cancel).expect(fee == 200)
   // 無料の間に申し込んだ変更は、返事が遅れても、取消料を引き継がない。
   run slowReplyTest = init.then(apply(true, 16, 5)).then(wait7).then(accept).then(cancel).expect(fee == 0)

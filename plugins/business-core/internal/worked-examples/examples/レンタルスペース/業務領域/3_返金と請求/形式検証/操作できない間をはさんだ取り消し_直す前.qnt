@@ -22,19 +22,14 @@ module blocked_cancel_before {
   def close(s: Set[Gap]): Set[Gap] = s.map(g => if (g.to == OPEN) { from: g.from, to: now } else g)
   val canAct = not(isOpen(outages)) and not(isOpen(waits))
 
-  // 重なる間をたどり、一続きの間の始まりを求める。
-  pure def firstOf(gs: Set[Gap], g: Gap): Gap = gs.fold(g, (acc, x) => if (x.from < acc.to and acc.from < x.to) { from: smaller(acc.from, x.from), to: acc.to } else acc)
-  pure def headOf(gs: Set[Gap], g: Gap): int = firstOf(gs, firstOf(gs, firstOf(gs, g))).from
-  // t から end までのうち、操作できた時間だけを数える。
-  pure def usable(gs: Set[Gap], t: int, end: int): int = t.to(end - 1).filter(i => not(gs.exists(x => x.from <= i and i < x.to))).size()
-  // paused なら、1時間は、操作できない間は進まない。
-  def recentBy(gs: Set[Gap], paused: bool): Set[Gap] = gs.filter(g => g.to != OPEN and (if (paused) usable(gs, g.to, now) else now - g.to) <= GRACE)
-  def recent(gs: Set[Gap]): Set[Gap] = recentBy(gs, true)
+  // 再び操作できるようになってから1時間以内にまた操作できなくなった間と、重なる間は、一続きとみなす。
+  pure def near(a: Gap, b: Gap): bool = a.from <= b.to + GRACE and b.from <= a.to + GRACE
+  pure def joinOnce(gs: Set[Gap], g: Gap): Gap = gs.fold(g, (acc, x) => if (near(acc, x)) { from: smaller(acc.from, x.from), to: acc.to } else acc)
+  pure def headOf(gs: Set[Gap], g: Gap): int = joinOnce(gs, joinOnce(gs, joinOnce(gs, g))).from
+  def recent(gs: Set[Gap]): Set[Gap] = gs.filter(g => g.to != OPEN and now - g.to <= GRACE)
 
-  // 記録から率を決める。当てられる率のうち、いちばん低いものを採る。
-  def ruleRate(gs: Set[Gap], joined: bool): int = ruleRateBy(gs, joined, true)
-  def ruleRateBy(gs: Set[Gap], joined: bool, paused: bool): int =
-    recentBy(gs, paused).fold(rate(now), (acc, g) => smaller(acc, rate(if (joined) headOf(gs, g) else g.from)))
+  // 記録から率を決める。一続きの間の、初めの時刻の率を採る。
+  def ruleRate(gs: Set[Gap], joined: bool): int = recent(gs).fold(rate(now), (acc, g) => smaller(acc, rate(if (joined) headOf(gs, g) else g.from)))
 
   action init = all {
     now' = 0, nondet j = 1.to(LAST).oneOf() jump' = j,
@@ -72,11 +67,11 @@ module blocked_cancel_before {
 
   // 取り消した時刻は now - 1 である。取り消した後は、時刻は進まない。
   val at = now - 1
-  val lately = stuck.filter(g => usable(stuck, g.to, at) <= GRACE)
-  // 操作できなかった人は、操作できなくなった時刻の率より高い率を負わない。
-  val noExtraCharge = guestRate >= 0 implies lately.forall(g => guestRate <= rate(g.from))
+  val lately = stuck.filter(g => at - g.to <= GRACE)
+  // 操作できなかった人は、一続きの間の初めに操作できなくなった時刻の率より、高い率を負わない。
+  val noExtraCharge = guestRate >= 0 implies lately.forall(g => guestRate <= rate(headOf(stuck, g)))
   // 操作できない間に関わりが無ければ、受け付けた時刻の率になる。率が下がるのは、操作できなくなった時刻の分だけである。
-  val noEscape = guestRate >= 0 implies (guestRate == rate(at) or lately.exists(g => guestRate == rate(g.from)))
+  val noEscape = guestRate >= 0 implies (guestRate == rate(at) or lately.exists(g => guestRate == rate(headOf(stuck, g))))
   // 貸す人が受け取る率は、いつも受け付けた時刻の率である。
   val hostUnchanged = guestRate >= 0 implies hostRate == rate(at)
 
@@ -85,15 +80,10 @@ module blocked_cancel_before {
 
   // 代金の答えを待つ間には、受け付けた時刻の率を当てる。
   action stepOutageOnly = stepWith(ruleRate(outages, true))
-  // 1時間を、また操作できなくなった間も進める。
-  action stepClockRuns = stepWith(ruleRateBy(outages.union(waits), true, false))
-  // 重なった二つの間を、別々に数える。
+  // 続くか重なる間を、一つずつ別に数える。
   action stepSeparate = stepWith(ruleRate(outages.union(waits), false))
   // 1時間を過ぎても、操作できなくなった時刻の率を当てる。
   action stepNoLimit = stepWith(outages.union(waits).fold(rate(now), (acc, g) => smaller(acc, rate(g.from))))
-  // 続けて操作できなくなった時に、いちばん新しい間だけを見る。
-  def newest(gs: Set[Gap]): Set[Gap] = gs.filter(g => gs.forall(x => x.to <= g.to))
-  action stepNewestOnly = stepWith(newest(recent(outages.union(waits))).fold(rate(now), (acc, g) => smaller(acc, rate(headOf(outages.union(waits), g)))))
   // 貸す人が受け取る額にも、借りる人と同じ率を当てる。
   action stepHostToo = stepAs(ruleRate(outages.union(waits), true), ruleRate(outages.union(waits), true))
 }

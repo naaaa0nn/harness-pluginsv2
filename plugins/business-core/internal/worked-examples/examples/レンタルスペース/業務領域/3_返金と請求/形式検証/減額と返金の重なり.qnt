@@ -1,7 +1,7 @@
 // 二つの減額、返金の答えの遅れ、延長の成立が重なっても、返す額が多すぎも少なすぎもしないか。
 // 確かめる決まりと、性質の名前：
-//   返金と請求の永続化 業務制約「負担額と売上は、確定している事実のすべてから計算した額である」、BDD-REFUND-AND-CHARGE-049  chargeFromAllFacts
-//   返金と請求の永続化 業務制約「同じ差を、二度動かさない」、BDD-REFUND-AND-CHARGE-051、BDD-REFUND-AND-CHARGE-052                        neverTooMuch
+//   返金と請求の永続化 業務制約「負担額と売上は、確定している事実のすべてから計算した額である」 chargeFromAllFacts
+//   返金と請求の永続化 業務制約「同じ差を、二度動かさない」                       neverTooMuch
 //   負担額と売上の業務知識「状態不変条件4」                                                              exactWhenSettled、gapHasOwner
 //   負担額と売上の業務知識 前提「約束と変更と取り消しの記録」（代金は、成立した中身の一部として知らせる）      neverTooMuch
 //
@@ -110,10 +110,10 @@ module cuts_and_refunds {
 
   // 前件に届く例
 
-  // BDD-REFUND-AND-CHARGE-049：どちらも元の額を読んだ後に、続けて確定する。
+  // 「負担額と売上は、確定している事実のすべてから計算した額である」：どちらも元の額を読んだ後に、続けて確定する。
   run bothReadFirstTest = init.then(read("A")).then(read("B")).then(commit("B", true)).then(commit("A", true))
     .expect(charge == 6 and moves.length() == 2 and counted == 4)
-  // BDD-REFUND-AND-CHARGE-052：答えが無い間は、振込を拒む。
+  // 「同じ差を、二度動かさない」：答えが無い間は、振込を拒む。
   run bankWhileWaitingTest = init.then(read("A")).then(commit("A", true)).then(ask(0)).then(bank(true)).fail()
   // できなかったと分かれば、振り込める。
   run failedThenBankTest = init.then(read("B")).then(commit("B", true))
