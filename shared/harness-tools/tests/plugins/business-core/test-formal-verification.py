@@ -314,5 +314,28 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect(2, "ディレクトリが無い", self.root / "無い")
 
 
+    def test_omission_needs_who_accepted_what(self):
+        reason, accepted = "変える操作が一つも無い | 無い", "省いた：槙野が2026年11月2日に引き受けた。件数が少ない。 | 席が一つ余る"
+        self.assertIn(reason, RECORDED)
+        self.write(RECORD, RECORDED.replace(reason, accepted))
+        self.expect(0)
+        self.expect_record(reason, "省いた：件数が少ない | 席が一つ余る", "省いた根拠が")
+        self.expect_record(reason, accepted.replace("席が一つ余る", "無い"), "引き受けた損が書かれていない")
+
+    def test_everything_may_be_omitted_only_with_a_record(self):
+        """すべて省いた記録は、引き受けた人があれば通り、無ければ落ちる。"""
+        links = RECORDED.split("- **確かめる決まり**：", 1)[1].split("\n", 1)[0]
+        head, table = RECORDED.split("\n**条件**", 1)[0], RECORDED.split("## 確かめていないこと", 1)[1]
+        row = f"| 重なり | {links} | REASON | 席が無い人が来場する |\n"
+        for name in (DOCUMENT, f"{PLACE}/定員.qnt", f"{PLACE}/定員_直す前.qnt"):
+            (self.root / name).unlink()
+        for reason, status, message in (("省いた：槙野が2026年11月2日に引き受けた。件数が少ない。", 0, ""), ("手間が損失に見合わない", 1, "の節が無い")):
+            with self.subTest(reason):
+                self.write(RECORD, head + "\n## 確かめていないこと" + table + row.replace("REASON", reason))
+                self.expect(status, message)
+        (self.root / RECORD).unlink()
+        self.expect(1)
+
+
 if __name__ == "__main__":
     unittest.main()
