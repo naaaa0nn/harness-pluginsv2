@@ -45,17 +45,17 @@ module replyDeadline_before {
   }
   // 途切れていれば、先に印を残してから判定する。
   action approve(p: Plan): bool = all {
-    up, ended == "", p.marksFirst implies now - mark < 2, now <= due(p), ended' = "approved", endedAt' = now, refusedAt' = refusedAt,
+    up, ended == "", p.marksFirst implies now - mark < 2, now < due(p), ended' = "approved", endedAt' = now, refusedAt' = refusedAt,
     now' = now, up' = up, since' = since, stopped' = stopped, mark' = mark, found' = found,
   }
   // 期限を過ぎたとして、承認を断る。
   action refuse(p: Plan): bool = all {
-    up, ended == "", refusedAt < 0, p.marksFirst implies now - mark < 2, now > due(p), refusedAt' = now, ended' = ended, endedAt' = endedAt,
+    up, ended == "", refusedAt < 0, p.marksFirst implies now - mark < 2, now >= due(p), refusedAt' = now, ended' = ended, endedAt' = endedAt,
     now' = now, up' = up, since' = since, stopped' = stopped, mark' = mark, found' = found,
   }
   // 裏の処理は、予約サービスが止まっていても動く。
   action expire(p: Plan): bool = all {
-    ended == "", now > due(p), p.waits implies mark >= due(p), ended' = "expired", endedAt' = now, refusedAt' = refusedAt,
+    ended == "", now >= due(p), p.waits implies mark >= due(p), ended' = "expired", endedAt' = now, refusedAt' = refusedAt,
     now' = now, up' = up, since' = since, stopped' = stopped, mark' = mark, found' = found,
   }
   action stutter = all { now' = now, up' = up, since' = since, stopped' = stopped, mark' = mark, found' = found, ended' = ended, endedAt' = endedAt, refusedAt' = refusedAt }
@@ -63,11 +63,18 @@ module replyDeadline_before {
   action step = stepAsAgreed
   action stepAsAgreed = stepOf(CHOSEN)
 
-  val deadlineKept = ended == "expired" implies endedAt > dueAt(stopped, true)
-  val notPastStart = ended == "approved" implies endedAt <= START
+  val deadlineKept = ended == "expired" implies endedAt >= dueAt(stopped, true)
+  val notPastStart = ended == "approved" implies endedAt < START
+  // 期限ちょうどに受け付けた承認は、期限切れである。印が途切れていた間は、動いていても、止まっていたものとして延ばす。
+  val neverApprovedLate = ended == "approved" implies endedAt < dueAt(stopped.union(found), true)
 
-  val neverRefusedInTime = refusedAt >= 0 implies refusedAt > dueAt(stopped, true)
+  val neverRefusedInTime = refusedAt >= 0 implies refusedAt >= dueAt(stopped, true)
 
+  // 期限ちょうどに受け付けた承認も、通す。
+  action stepAcceptAtDeadline = any { stepOf(CHOSEN), all {
+    up, ended == "", now - mark < 2, now == due(CHOSEN), ended' = "approved", endedAt' = now, refusedAt' = refusedAt,
+    now' = now, up' = up, since' = since, stopped' = stopped, mark' = mark, found' = found,
+  } }
   // 期限より後の印を待たずに、残っている停止だけで期限切れにする。
   action stepNoWait = stepOf({ ...CHOSEN, waits: false })
   // 初めに決めた期限を延ばさない。
