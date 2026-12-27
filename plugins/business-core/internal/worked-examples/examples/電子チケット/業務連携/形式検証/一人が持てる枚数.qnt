@@ -1,5 +1,5 @@
 // 購入と、譲渡の受け取りと、リセールでの購入が重なっても、一人が上限より多く持たないか。
-// 決まり：一人が持てる枚数の業務連携の「業務領域間で満たす不変条件」と BDD-TICKET-HOLDING-LIMIT-001 から 004。
+// 決まり：一人が持てる枚数の業務連携の「業務領域間で満たす不変条件」と BDD-TICKET-HOLDING-LIMIT-001、003。
 //   譲渡と発券の BDD-TICKET-ISSUING-023。
 //
 // 一人の、一つの種類の枚数だけを写す。上限は、三日月谷音楽祭と同じ5枚である。
@@ -88,7 +88,7 @@ module holding_limit {
   run receivedFirstTest =
     init.then(read(1, "buy", 4)).then(commit(1)).then(read(2, "buy", 1)).then(read(3, "receive", 1)).then(commit(3)).then(commit(2))
       .expect(ops.get(3).state == "done" and ops.get(2).state == "refused" and truth == 5)
-  // BDD-TICKET-HOLDING-LIMIT-002：購入が先に確定すると、受け取りが断られる。券をまだ渡していなくても、同じである。
+  // 購入が先に確定すると、受け取りが断られる。券をまだ渡していなくても、同じである。
   run boughtFirstTest =
     init.then(read(1, "buy", 4)).then(commit(1)).then(read(2, "buy", 1)).then(read(3, "receive", 1)).then(commit(2)).then(commit(3))
       .expect(ops.get(2).state == "done" and ops.get(3).state == "refused" and pending.get(2) == 1 and truth == 5)
@@ -97,7 +97,7 @@ module holding_limit {
     init.then(read(1, "buy", 5)).then(commit(1)).then(read(2, "receive", 1)).fail()
   run handedOverTest =
     init.then(read(1, "buy", 5)).then(commit(1)).expect(held == 5).then(handOver(1)).expect(held == 5 and tickets == 5)
-  // BDD-TICKET-HOLDING-LIMIT-004：一枚を譲れば、また一枚買える。
+  // 一枚を譲れば、また一枚買える。
   run boughtAgainTest =
     init.then(read(1, "buy", 5)).then(commit(1)).then(handOver(1)).then(giveAway).then(read(2, "buy", 1)).then(commit(2))
       .expect(ops.get(2).state == "done" and truth == 5)

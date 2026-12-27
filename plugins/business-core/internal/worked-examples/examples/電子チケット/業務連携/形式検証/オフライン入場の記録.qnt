@@ -126,7 +126,7 @@ module offline_admission {
   run foundLateTest =
     initWith(1).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receive(("up", 1)))
       .expect(used == Set(("down", 1)) and excess == Set(("up", 1)))
-  // BDD-OFFLINE-ADMISSION-004：記録がそろわないまま、期限に締める。届いた記録だけで数える。
+  // 記録がそろわないまま、期限に締める。届いた記録だけで数える。
   run missingAtDeadlineTest =
     initWith(1).then(admit("down")).then(admit("up")).then(admit("third")).then(closeGates).then(receive(("down", 1))).then(receive(("up", 1))).then(settleDay)
       .expect(used.size() == 1 and excess.size() == 1 and onTheWay == Set(("third", 1)))
