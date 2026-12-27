@@ -26,7 +26,7 @@
     {
       "name": "development-convention",
       "source": "./plugins/development-convention",
-      "description": "責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性を扱う",
+      "description": "責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性、変更を受け入れられるかの判定を扱う",
       "version": "10.0.0"
     },
     {
@@ -58,12 +58,6 @@
       "source": "./plugins/technical-design",
       "version": "1.0.0",
       "description": "業務と体験の要件を受け取り、非機能要件、コンポーネントの分割と連携、クラウドの構成と費用を、案を比べ、形式検証で反例を探しながら往復して決め、満たせない要件と残る損失を、その要件を決めた人へ返す"
-    },
-    {
-      "name": "verification",
-      "source": "./plugins/verification",
-      "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した要件に照らして、要件ごとの証拠とその限界、受入の判定を示す",
-      "version": "4.0.0"
     },
     {
       "name": "explore-essence",

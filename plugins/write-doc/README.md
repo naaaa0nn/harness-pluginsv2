@@ -19,7 +19,7 @@
 
 | 組み合わせる plugin | 受け取るもの、渡すもの | 良くなること | 無いとき |
 |---|---|---|---|
-| `product-core`、`business-core`、`user-experience`、`technical-design`、`security-design`、`verification` | 受け取る：資料の下書き。渡す：読み手に伝わる文章 | 何を決めて書くかは相手が、伝わる文章にすることはここが受け持ち、読み手が取り違えにくくなる | 渡された素材から書く |
+| `product-core`、`business-core`、`user-experience`、`technical-design`、`security-design` | 受け取る：資料の下書き。渡す：読み手に伝わる文章 | 何を決めて書くかは相手が、伝わる文章にすることはここが受け持ち、読み手が取り違えにくくなる | 渡された素材から書く |
 
 ## 導入
 

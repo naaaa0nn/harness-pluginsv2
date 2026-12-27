@@ -54,7 +54,7 @@ git -C "$repo" diff --check
 
 ### 資料を書くときは、`write-doc` を一緒に使うと伝わりやすくなる
 
-何を作るか、業務、ユーザー体験、技術設計、安全、検証のどの資料でも、書くときと直すときに [`write-doc`](plugins/write-doc/README.md) を組み合わせられる。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
+何を作るか、業務、ユーザー体験、技術設計、安全のどの資料でも、書くときと直すときに [`write-doc`](plugins/write-doc/README.md) を組み合わせられる。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
 
 ### 上流で確かめた要件を、設計と実装へ渡す
 
@@ -77,11 +77,10 @@ flowchart TD
         EF -->|揺らいだ原則への答え| B
     end
     TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
-    I["development-convention<br/>API と DB のスキーマ、実装の進め方、層と集約の境界"]
+    I["development-convention<br/>API と DB のスキーマ、実装の進め方、層と集約の境界<br/>変更の受入の判定"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面"]
     F["react-convention<br/>表示と操作"]
-    E["verification<br/>観測の設計、対象の version の受入、検査の効き目"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
     A -->|なぜやるのかの問い| W
@@ -95,17 +94,13 @@ flowchart TD
     B -->|業務領域の境界| TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
     S -->|画面のワイヤーフレームと動線| F
-    S -->|利用者が見る区画と操作| E
     B -->|永続化| G
     TD -->|コンポーネント分割と、<br/>非機能要件を満たす仕組み| I
-    E -->|受入条件と観測する場面| I
     I -->|実装パターンと進め方| G
-    E -->|API テストシナリオ| G
-    E -->|API テストシナリオと<br/>E2E テストの経路| F
-    B -->|合意した決まりと業務例| E
-    G -->|実装とテストの証拠| E
-    F -->|実装とテストの証拠| E
-    E -->|決まりと食い違う一件と根拠| BDD
+    I -->|API のスキーマと、作る場面| F
+    B -->|合意した決まりと業務例| I
+    G & F -->|実装とテストの証拠| I
+    I -->|決まりと食い違う一件と根拠| BDD
     B -->|業務の問題と目的の番号と一文| SE
     SE -->|成立する経路と塞ぐ順| I
 ```
@@ -120,9 +115,8 @@ flowchart TD
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面のワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決め、設計の壊れ方を形式検証する |
-| [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を要件に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
-| [`development-convention`](plugins/development-convention/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性 |
+| [`development-convention`](plugins/development-convention/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性、変更を受け入れられるかの判定 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |
