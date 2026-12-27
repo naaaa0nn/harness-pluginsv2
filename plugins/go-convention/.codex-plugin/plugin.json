@@ -37,7 +37,11 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "runtime-contracts": "./internal/runtime-contracts",
-        "test-conventions": "./internal/test-conventions"
+        "test-conventions": "./internal/test-conventions",
+        "verification-principles": "./internal/verification-principles",
+        "implementation-principles": "./internal/implementation-principles",
+        "check-placement": "./internal/check-placement",
+        "design-choices": "./internal/design-choices"
       }
     }
   }

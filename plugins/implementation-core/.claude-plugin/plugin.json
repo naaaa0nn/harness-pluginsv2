@@ -12,6 +12,7 @@
     "./skills/define-db-schema",
     "./skills/develop-inside-out",
     "./skills/fix-root-cause",
+    "./skills/review-needless-logic",
     "./skills/verify-implementation",
     "./skills/write-readable-code"
   ],
@@ -36,12 +37,12 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "public-surface": "./internal/public-surface",
         "design-choices": "./internal/design-choices",
         "responsibility-placement": "./internal/responsibility-placement",
-        "test-feedback": "./internal/test-feedback",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "verification-principles": "./internal/verification-principles"
+        "verification-principles": "./internal/verification-principles",
+        "implementation-principles": "./internal/implementation-principles",
+        "check-placement": "./internal/check-placement"
       }
     }
   }
