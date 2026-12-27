@@ -4,7 +4,7 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/document-boundaries/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/document-consistency/scripts"))
 from markdown_text import Problem, cells
 
 CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根拠"]

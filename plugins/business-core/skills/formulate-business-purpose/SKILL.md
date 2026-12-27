@@ -22,4 +22,4 @@ description: 業務領域に一つ、業務知識の決まりを導くための�
 - 目的ごとに、導ける決まりと、退けられる案を一つずつ挙げられる。
 - 定めごとに、どの箇所が何を要求しているかを示した。示せない定めは要照合にした。
 
-保存先の絶対パスを [業務の目的の検査](scripts/business_purpose.py) の `check` に渡し、[業務領域ID を宣言したディレクトリ](../../internal/business-documents/references/directory-layout.md)に置かれていることと、固定節が抜けていないことを検査する。[資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。
+保存先の絶対パスを [業務の目的の検査](scripts/business_purpose.py) の `check` に渡し、[業務領域ID を宣言したディレクトリ](../../internal/business-documents/references/directory-layout.md)に置かれていることと、固定節が抜けていないことを検査する。[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

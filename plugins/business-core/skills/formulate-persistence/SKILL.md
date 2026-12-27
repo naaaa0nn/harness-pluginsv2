@@ -41,7 +41,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 列の型は標準 SQL の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-BDD は固定の `## BDD` の節に置く。ふつうに進む一件は業務知識に任せ、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
+BDD は固定の `## BDD` の節に置く。ふつうに進む一件は業務知識に任せ、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
 成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の文が結果を決めているかを探す観点であり、BDD の一覧ではない。書くのは、どの順で破れるかが文だけでは伝わらない一件だけにし、順序の網羅は形式検証に任せる。
 
@@ -63,4 +63,4 @@ BDD は固定の `## BDD` の節に置く。ふつうに進む一件は業務知
 
 保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、固定節の抜け、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、ER 図の関係と FK の対応、重なりの表が指す BDD、シーケンス図が指す BDD か見出し、BDD の構造と値、参照先の資料を検査する。決まりと業務の目的を双方向に参照できることは[双方向のトレーサビリティ](../../internal/business-documents/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
 
-[資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。
+[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

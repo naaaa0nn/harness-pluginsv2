@@ -5,7 +5,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "document-boundaries/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "document-consistency/scripts"))
 from markdown_text import split_fences
 
 

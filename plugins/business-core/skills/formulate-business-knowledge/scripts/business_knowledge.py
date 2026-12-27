@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
-sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts"), str(INTERNAL / "business-documents/scripts")]
+sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-consistency/scripts"), str(INTERNAL / "business-documents/scripts")]
 from bdd_format import (
     bdd_key,
     domain_problem,

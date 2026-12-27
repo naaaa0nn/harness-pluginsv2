@@ -11,7 +11,7 @@ description: 合意した利用者の目的とやりとりを、観測できる�
 
 **人とシステム、人どうしのやりとりは、シーケンス図で示す。** BDD は一場面ずつ書くので、それだけでは、次に誰が動き、誰が何を待つかを読み取りにくいからである。**一枚の図には一つの流れだけを描き、`alt` で分岐をまとめない。** どの流れも一往復で終わるなら置かない。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。
 
-やりとりと「未達と回復」の文だけでは結果を取り違える場面を BDD にする。次にできることや結果が変わる所のすべてには書かない。BDD の ID は `BDD-<ユースケース>-<番号>` で、ユースケースの名前を `ユースケースID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
+やりとりと「未達と回復」の文だけでは結果を取り違える場面を BDD にする。次にできることや結果が変わる所のすべてには書かない。BDD の ID は `BDD-<ユースケース>-<番号>` で、ユースケースの名前を `ユースケースID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
 ## 複数の業務領域にまたがる
 
@@ -27,7 +27,7 @@ description: 合意した利用者の目的とやりとりを、観測できる�
 
 ## 満たせない答えを決め直す
 
-鮮度や達成の観測など、この資料が決めた答えを満たせないという具体例が返ったら、試した案だけで満たせないのか、どの案でも満たせないのかを確かめる。別の案なら満たせるなら、答えは変えずに返す。どの案でも満たせないときは、[食い違いの扱い](../../internal/document-boundaries/references/resolve-mismatches.md)に従い、体験を変えるか損失を引き受けるかを、利用者と業務を決める人に問う。
+鮮度や達成の観測など、この資料が決めた答えを満たせないという具体例が返ったら、試した案だけで満たせないのか、どの案でも満たせないのかを確かめる。別の案なら満たせるなら、答えは変えずに返す。どの案でも満たせないときは、[食い違いの扱い](../../internal/document-consistency/references/resolve-mismatches.md)に従い、体験を変えるか損失を引き受けるかを、利用者と業務を決める人に問う。引き受けた損失は、業務の目的の資料が無ければ、この資料の「目的と達成条件」に書く。
 
 ## 残す事実や設計が変わる答えを返す
 
@@ -43,4 +43,4 @@ description: 合意した利用者の目的とやりとりを、観測できる�
 
 目的と達成条件が対応し、達成、未達、回復のどれについても、だれが何を観測するかを、やりとりか文か場面から読めることを確かめる。関連資料がある場合は、各場面に必要な操作と観測の根拠を照合する。
 
-[資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。
+[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

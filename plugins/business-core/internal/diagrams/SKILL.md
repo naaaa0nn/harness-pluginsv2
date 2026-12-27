@@ -9,7 +9,6 @@ description: 図の形式の選び方と、描き方の規約を示す内部判�
 
 | 表すもの | 形式 |
 |---|---|
-| テーブルの定義 | Mermaid の `erDiagram`。テーブルが一つでも置く |
 | 状態遷移 | Mermaid の `stateDiagram-v2` |
 | 当事者間で続くやり取りや、順序で結果が変わる出来事 | Mermaid の `sequenceDiagram` |
 | ワイヤーフレームなど、位置が意味を持つもの | draw.io |

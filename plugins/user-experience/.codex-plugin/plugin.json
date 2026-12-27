@@ -27,7 +27,7 @@
         "worked-examples": "./internal/worked-examples",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "bdd": "./internal/bdd",
-        "document-boundaries": "./internal/document-boundaries",
+        "document-consistency": "./internal/document-consistency",
         "diagrams": "./internal/diagrams"
       }
     }

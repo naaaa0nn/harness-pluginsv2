@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "document-boundaries/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "document-consistency/scripts"))
 from markdown_text import Problem, anchor, cells, local_reference, split_fences
 
 COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)

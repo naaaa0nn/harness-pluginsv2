@@ -26,7 +26,7 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 一往復を超えるやり取りは、次に行動する人と、不達時に引き継ぐ人が分かるシーケンス図で示す。引き受けの条件による分岐だけを示すならフロー図を使う。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。
 
-取り決めの文だけでは結果を取り違える場面を BDD にする。引き受けや結果が切り替わる所のすべてには書かない。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
+取り決めの文だけでは結果を取り違える場面を BDD にする。引き受けや結果が切り替わる所のすべてには書かない。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
 主体、前提、結果、期限が根拠から確定しない箇所は、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って返す。
 
@@ -67,4 +67,4 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 確定した取り決めから BDD の結果を導けることを確かめる。
 
-[資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。
+[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

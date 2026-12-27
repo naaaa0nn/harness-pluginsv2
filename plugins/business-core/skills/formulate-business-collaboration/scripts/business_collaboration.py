@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
-sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts")]
+sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-consistency/scripts")]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     bdd_key,

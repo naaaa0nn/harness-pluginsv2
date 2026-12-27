@@ -1,7 +1,7 @@
 {
   "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "implementation-core"],
   "bdd": ["business-core", "user-experience"],
-  "document-boundaries": ["business-core", "user-experience"],
+  "document-consistency": ["business-core", "user-experience"],
   "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design"],
   "verification-principles": ["business-core", "technical-design", "implementation-core"]

@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
-sys.path[:0] = [str(INTERNAL / "formal-model/scripts"), str(INTERNAL / "document-boundaries/scripts")]
+sys.path[:0] = [str(INTERNAL / "formal-model/scripts"), str(INTERNAL / "document-consistency/scripts")]
 from markdown_text import anchor, cells
 from verification_record import HEADING, LINK, main, parts, prose, targets
 

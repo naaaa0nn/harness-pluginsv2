@@ -11,7 +11,7 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 2. 決まりを守らない形で違反が見つかり、決まりどおりの形で見つからないことを示す。書き方、実行、高速化は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
 3. [モデル自体を検証する](../../internal/formal-model/SKILL.md#モデル自体を検証する)。
 4. 違反かどうかを[合意が定める結果](../../internal/decisions-and-mismatches/references/return-mismatches.md#合意が定める結果)で判定する。範囲の外で見つけた違反も扱う。
-5. **[見つけたことを、元の資料へ返して直し](../../internal/verification-principles/references/process.md#見つけたことをそのままにしない)、直した決まりで確かめ直す。** 直すときは[決まりの直し方](../../internal/document-boundaries/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#期待との不一致を返す)を決める人に渡し、元の決まりに「未決」を残す。
+5. **[見つけたことを、元の資料へ返して直し](../../internal/verification-principles/references/process.md#見つけたことをそのままにしない)、直した決まりで確かめ直す。** 直すときは[決まりの直し方](../../internal/document-consistency/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#期待との不一致を返す)を決める人に渡し、元の決まりに「未決」を残す。
 6. 結果を `検証の記録.md` に、決まりを採るかを決める人に渡すことを `<名前>の形式検証.md` に、[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で書き、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。
 
 問いの種類ごとの小さなモデルは[見本](assets/examples/README.md)にある。
