@@ -49,12 +49,6 @@ module after_closing_before {
   // 全部写せたかを確かめずに運ぶ。
   action carryUnchecked = all { gate.place == "venue", gate' = { ...gate, place: "moving" }, window' = window, keepRest }
   action stepCarryUnchecked = any { copy, carryUnchecked, carryWindow, arriveGate, arriveWindow, loseGate, loseWindow, receive(gate), receive(window), clearGate, clearWindow, stutter }
-  // 二つを一緒に運び、一緒に無くす。
-  action loseBoth = all {
-    gate.place == "moving", window.place == "moving",
-    gate' = { records: Set(), place: "lost" }, window' = { records: Set(), place: "lost" }, keepRest,
-  }
-  action stepCarryTogether = any { copy, carryGate, carryWindow, arriveGate, arriveWindow, loseGate, loseWindow, receive(gate), receive(window), clearGate, clearWindow, stutter, loseBoth }
   // 運び始めた後、窓口の端末の写しを、受領確認を待たずに消す。
   action clearCopyEarly = {
     nondet e = ENTRIES.oneOf()

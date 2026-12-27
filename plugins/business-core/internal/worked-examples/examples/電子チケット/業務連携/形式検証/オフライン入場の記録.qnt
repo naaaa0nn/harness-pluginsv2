@@ -100,7 +100,7 @@ module offline_admission {
 
   // 収束。前提は三つである。
   //   前提1 いつか閉場する。
-  //   前提2 届く途中の記録は、いつか届く。翌日の正午までに端末を運ぶことが支える。
+  //   前提2 届く途中の記録は、いつか届く。翌日の正午までに渡すことが支える。
   //   前提3 閉場した日は、いつか締める。記録がそろうか、三日後の17時になることが支える。
   val settled = onTheWay == Set() and arrived == Set()
   temporal gatesClose = weakFair(closeGates, open)

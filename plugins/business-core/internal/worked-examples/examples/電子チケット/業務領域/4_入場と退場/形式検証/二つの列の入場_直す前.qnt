@@ -139,12 +139,6 @@ module two_columns_before {
   action passerShowsCopy = all {
     plan == "exitOfAnyone", used > 0, outAt' = used, log' = log, handed' = handed, confirmed' = confirmed, cleared' = cleared, keepPeople, keepRest, reading' = reading, turnedAway' = turnedAway,
   }
-  // 一度入って出た人を、まだ入っていないと見て、前の記録で通す。
-  action passAgain(who: str): bool = all {
-    plan == "passAgain", not(closed), recordedInside, isLast(who), inside.get(who) == 0, standsOutside(who, "none"), not(has(going, who)), not(has(stopped, who)),
-    inside' = inside.setBy(who, n => n + 1), entered' = entered.setBy(log[used - 1].right, n => n + 1), going' = going, stopped' = stopped,
-    keepRecords, keepRest, reading' = reading, turnedAway' = turnedAway,
-  }
   // まだ入っていない持ち主の記録で、券の写しを持つ別の人を通す。
   action passOther = all {
     plan == "recordForAnyone", has(stopped, "holder"), inside' = inside.setBy("other", n => n + 1), entered' = entered.setBy(log[used - 1].right, n => n + 1),
@@ -167,7 +161,7 @@ module two_columns_before {
     nondet kept = Set(true, false).oneOf()
     any {
       read(c, who, r), confirm(c), letIn, letInByRecord(who), leave(who, kept), addExit(who), halt, handOver, close, clear,
-      enterFirst(c), recordLater(c), passerShowsCopy, passAgain(who), passOther, refuseStopped(who), rewrite,
+      enterFirst(c), recordLater(c), passerShowsCopy, passOther, refuseStopped(who), rewrite,
     }
   }
 
@@ -182,7 +176,7 @@ module two_columns_before {
   val neverStranded = not(stranded)
 
   // 変えた決まり。どの検査も、--step で一つを選ぶ。
-  pure val PLANS: Set[str] = Set("asAgreed", "asRead", "usesOnly", "insideOnly", "rejectIfChanged", "insidePerTicket", "helpByRegisteredPhoto", "helpWithoutUses", "exitOfAnyone", "exitForOnce", "enterFirst", "giveBack", "deleteHanded", "clearUnreceived", "rewrite", "recordAgain", "passAgain", "recordForAnyone", "refuseStopped", "haltLosesLast", "replaceEmpty")
+  pure val PLANS: Set[str] = Set("asAgreed", "asRead", "usesOnly", "insideOnly", "rejectIfChanged", "insidePerTicket", "helpByRegisteredPhoto", "helpWithoutUses", "exitOfAnyone", "exitForOnce", "enterFirst", "giveBack", "deleteHanded", "clearUnreceived", "rewrite", "recordAgain", "recordForAnyone", "refuseStopped", "haltLosesLast", "replaceEmpty")
   action stepAsAgreed = all { plan == "asAgreed", step }                             // 決まりを変えない。どの性質も通る
   action stepAsRead = all { plan == "asRead", step }                                 // 読んだ時の判定のまま確定する
   action stepUsesOnly = all { plan == "usesOnly", step }                             // 残りだけを判定し直す
@@ -199,7 +193,6 @@ module two_columns_before {
   action stepClearUnreceived = all { plan == "clearUnreceived", step }               // 閉場の後、受領確認を待たずに消す
   action stepRewrite = all { plan == "rewrite", step }                               // 渡した入場を、書き換える
   action stepRecordAgain = all { plan == "recordAgain", step }                       // 記録が残ったのに入っていない人の退場を補い、もう一度記録する
-  action stepPassAgain = all { plan == "passAgain", step }                           // 入って出た人を、まだ入っていないと見て、前の記録で通す
   action stepRecordForAnyone = all { plan == "recordForAnyone", step }               // まだ入っていない持ち主の記録で、別の人を通す
   action stepRefuseStopped = all { plan == "refuseStopped", step }                   // 記録が残ったのに入っていない人を、断る
   action stepHaltLosesLast = all { plan == "haltLosesLast", step }                   // 端末が止まると、最後の記録が失われる

@@ -1,10 +1,10 @@
-// 閉場した後、入口の端末を運ぶ途中で無くしても、入場の記録が一件も失われないか。
+// 閉場した後、入口の端末を無くしても、入場の記録が一件も失われないか。
 // 決まり：入場と退場の業務知識の「保証」、永続化の「残す事実と時点」。
 //
-// 入口の端末から窓口の端末へ記録を写し、全部写せたと確かめてから、二つを別々に運ぶ。
+// 入口の端末から窓口の端末へ記録を写し、件数が同じになった時に、写し終えたとする。その後に、二つの端末は会場を離れる。
 // どちらからでも、入場の集計が受け取れる。受領確認を得た端末から消す。
 // 写さないもの：入口がいくつあるか。入口ごとに、同じことを別々に行う。記録の中身。写し間違いは、件数と番号で見つけて写し直す。
-// 無くすのは、運び始めてから本部に着くまでの間で、二つの端末のうち一つまでとする。
+// 無くすのは、会場を離れてから本部に着くまでの間で、二つの端末のうち一つまでとする。
 //   nothingLost        閉場までに入れた入場は、どれも、入口の端末、窓口の端末、集計のどこかに残る
 //   clearedOnlyReceived 端末から消した入場は、集計が受け取っている
 module after_closing {
@@ -27,7 +27,7 @@ module after_closing {
     all { gate.place == "venue", window.place == "venue", gate.records.contains(e), window' = { ...window, records: window.records.union(Set(e)) }, gate' = gate, keepRest }
   }
   def copied: bool = gate.records.subseteq(window.records)
-  // 全部写せたと確かめてから、それぞれを運び始める。
+  // 写し終えたと示してから、それぞれが会場を離れる。
   action carryGate = all { gate.place == "venue", copied, gate' = { ...gate, place: "moving" }, window' = window, keepRest }
   action carryWindow = all { window.place == "venue", copied, window' = { ...window, place: "moving" }, gate' = gate, keepRest }
   action arriveGate = all { gate.place == "moving", gate' = { ...gate, place: "office" }, window' = window, keepRest }

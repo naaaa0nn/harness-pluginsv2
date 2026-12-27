@@ -60,7 +60,7 @@ module other_first_before {
     val left = leftWith(t, decided) > 0
     val direct = left and not(insideWith(t, decided))
     val help = not(direct) and left and (plan == "helpByRegisteredPhoto" or isLast(t, "holder"))
-    val others = ofTicket(t).filter(i => (plan == "misjudge" or isOther(i)) and not(i.in(decided)))
+    val others = ofTicket(t).filter(i => isOther(i) and not(i.in(decided)))
     val all_ = decided.union(others)
     // 残りは、別の人の入場を除いて数え直す。その上で、本人の退場の記録が落ちていれば、窓口係が補う。
     val deskHelp = insideWith(t, all_) and isLast(t, "holder") and plan != "deskNoHelp"
@@ -108,7 +108,7 @@ module other_first_before {
   val withinCapacity = crowded implies bodies <= CAP
 
   // 変えた決まり。どの検査も、--step で一つを選ぶ。
-  pure val PLANS: Set[str] = Set("asAgreed", "countsAll", "skipsCount", "decidedStillInside", "deletesEntry", "changesEntry", "decideTwice", "decisionOnly", "entryOnly", "deskNoHelp", "misjudge", "helpByRegisteredPhoto", "exitOfAnyone", "countInsideOnly", "noRoomCheck")
+  pure val PLANS: Set[str] = Set("asAgreed", "countsAll", "skipsCount", "decidedStillInside", "deletesEntry", "changesEntry", "decideTwice", "decisionOnly", "entryOnly", "deskNoHelp", "helpByRegisteredPhoto", "exitOfAnyone", "countInsideOnly", "noRoomCheck")
   action stepAsAgreed = all { plan == "asAgreed", step }                             // 決まりを変えない。どの性質も通る
   action stepCountsAll = all { plan == "countsAll", step }                           // 別の人だったと決めた入場も、残りから引く
   action stepSkipsCount = all { plan == "skipsCount", step }                         // 一度決めたら、残りを確かめない
@@ -119,7 +119,6 @@ module other_first_before {
   action stepDecisionOnly = all { plan == "decisionOnly", step }                     // 決定だけが残り、新しい入場が残らない
   action stepEntryOnly = all { plan == "entryOnly", step }                           // 新しい入場だけが残り、決定が残らない
   action stepDeskNoHelp = all { plan == "deskNoHelp", step }                         // 残りを数え直した後に、本人の落ちた退場を補わない
-  action stepMisjudge = all { plan == "misjudge", step }                             // 窓口係が、持ち主の入場を、別の人のものと見誤る
   action stepHelpByRegisteredPhoto = all { plan == "helpByRegisteredPhoto", step }   // 登録写真だけを照らし、最後の入場で入った人かを見ずに、退場を補う
   action stepExitOfAnyone = all { plan == "exitOfAnyone", step }                     // 券を見せれば、だれが出ても、持ち主の退場として記録する
   action stepCountInsideOnly = all { plan == "countInsideOnly", step }               // いま中にいる人数だけを見て、これから入る人の分を空けない

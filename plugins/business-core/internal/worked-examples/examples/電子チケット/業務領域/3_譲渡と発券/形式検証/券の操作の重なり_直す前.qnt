@@ -5,7 +5,7 @@ module ticket_overlap_before {
   pure val PEOPLE: Set[str] = Set("a", "b", "c")
   pure val PRICES: Set[int] = Set(1, 2)
   pure val SLOTS: Set[str] = Set("x", "y")
-  type Row = { holder: str, recipient: str, price: int, ending: str, late: bool }   // 相手が "" で値段が 0 なら、offers の行は無い。late は、期限の21時を過ぎたことである
+  type Row = { holder: str, recipient: str, price: int, ending: str, clock: int }   // 相手が "" で値段が 0 なら、offers の行は無い。clock は、期限の21時より前が0、21時ちょうどが1、その後が2である
   type Request = { op: str, who: str, to: str, price: int }
   pure val IDLE: Request = { op: "none", who: "", to: "", price: 0 }
   // 求めの一覧。持ち主がする操作の who は、読んだ時の持ち主である。
@@ -31,6 +31,8 @@ module ticket_overlap_before {
   var tookBackOther: bool       // 取り下げか、断ることが成立した時に、対象の申し出や出品は、もう無かった
   var movedLate: bool           // 期限の21時を過ぎた後に、券が移ったか、出された
 
+  // 21時ちょうどから後は、期限を過ぎたものとする。
+  pure def isLate(r: Row): bool = r.clock >= 1
   pure def noOffer(r: Row): bool = r.recipient == "" and r.price == 0
   pure def stateOf(r: Row): str =
     if (r.ending != "") r.ending else if (r.recipient != "") "giving" else if (r.price != 0) "selling" else "before"
@@ -40,12 +42,12 @@ module ticket_overlap_before {
   // その操作ができるか。業務知識の事前条件と、永続化の「満たすべき条件」である。
   pure def allowed(q: Request, r: Row): bool = {
     val mine = q.who == r.holder
-    if (q.op == "take") r.ending == "" and not(r.late) and r.recipient == q.who
+    if (q.op == "take") r.ending == "" and not(isLate(r)) and r.recipient == q.who
     else if (q.op == "decline") r.ending == "" and hasTarget(q, r)
-    else if (q.op == "buy") r.ending == "" and not(r.late) and r.price == q.price and not(mine)
+    else if (q.op == "buy") r.ending == "" and not(isLate(r)) and r.price == q.price and not(mine)
     else if (q.op == "takeBack") r.ending == "" and hasTarget(q, r) and mine
-    else if (q.op == "deadline") r.ending == "" and r.late
-    else r.ending == "" and noOffer(r) and mine and (q.op == "issue" or not(r.late))    // give、sell、issue
+    else if (q.op == "deadline") r.ending == "" and isLate(r)
+    else r.ending == "" and noOffer(r) and mine and (q.op == "issue" or not(isLate(r)))    // give、sell、issue
   }
   pure def result(plan: str, q: Request, r: Row): Row = {
     val cleared = r.with("recipient", "").with("price", 0)
@@ -58,7 +60,7 @@ module ticket_overlap_before {
   }
 
   action init = all {
-    row' = { holder: "a", recipient: "", price: 0, ending: "", late: false }, reading' = SLOTS.mapBy(_ => IDLE), issuedTo' = "", was' = "before",
+    row' = { holder: "a", recipient: "", price: 0, ending: "", clock: 0 }, reading' = SLOTS.mapBy(_ => IDLE), issuedTo' = "", was' = "before",
     movedUnoffered' = false, paidOther' = false, strangerActed' = false, tookBackOther' = false, movedLate' = false, ended' = Set(),
   }
   action keepRow = all {
@@ -69,7 +71,7 @@ module ticket_overlap_before {
   action read(s: str, q: Request): bool = all { reading.get(s) == IDLE, allowed(q, row), reading' = reading.set(s, q), ended' = ended, keepRow }
   // 期限の21時を過ぎる。窓口係が発券を終えるまでは、券は「発券の前」のことがある。
   action passDeadline = all {
-    not(row.late), row' = row.with("late", true), ended' = ended, reading' = reading, issuedTo' = issuedTo, was' = stateOf(row), movedUnoffered' = movedUnoffered,
+    row.clock < 2, row' = row.with("clock", row.clock + 1), ended' = ended, reading' = reading, issuedTo' = issuedTo, was' = stateOf(row), movedUnoffered' = movedUnoffered,
     paidOther' = paidOther, strangerActed' = strangerActed, tookBackOther' = tookBackOther, movedLate' = movedLate,
   }
   // 途中で止まる。何も確定しない。
@@ -81,20 +83,21 @@ module ticket_overlap_before {
     plan == "offerAsRead" and Set("give", "sell").contains(q.op),
     plan == "issueAsRead" and q.op == "issue" and r.ending == "",
     // 条件を一つだけ外す。
-    plan == "takeAnyone" and q.op == "take" and not(r.late) and r.ending == "" and r.recipient != "",
-    plan == "takeAfterEnd" and q.op == "take" and not(r.late) and r.recipient == q.who,
-    plan == "buyOwn" and q.op == "buy" and not(r.late) and r.ending == "" and r.price == q.price,
+    plan == "takeAnyone" and q.op == "take" and not(isLate(r)) and r.ending == "" and r.recipient != "",
+    plan == "takeAfterEnd" and q.op == "take" and not(isLate(r)) and r.recipient == q.who,
+    plan == "buyOwn" and q.op == "buy" and not(isLate(r)) and r.ending == "" and r.price == q.price,
     plan == "takeBackAfterEnd" and q.op == "takeBack" and hasTarget(q, r) and q.who == r.holder,
-    plan == "buyAnyPrice" and q.op == "buy" and not(r.late) and r.ending == "" and r.price != 0 and q.who != r.holder,
-    plan == "offerAfterEnd" and not(r.late) and Set("give", "sell").contains(q.op) and noOffer(r) and q.who == r.holder,
-    plan == "offerOverOffer" and not(r.late) and Set("give", "sell").contains(q.op) and r.ending == "" and q.who == r.holder,
+    plan == "buyAnyPrice" and q.op == "buy" and not(isLate(r)) and r.ending == "" and r.price != 0 and q.who != r.holder,
+    plan == "offerAfterEnd" and not(isLate(r)) and Set("give", "sell").contains(q.op) and noOffer(r) and q.who == r.holder,
+    plan == "offerOverOffer" and not(isLate(r)) and Set("give", "sell").contains(q.op) and r.ending == "" and q.who == r.holder,
     plan == "issueOverOffer" and q.op == "issue" and r.ending == "" and q.who == r.holder,
-    plan == "giveByFormer" and not(r.late) and Set("give", "sell").contains(q.op) and r.ending == "" and noOffer(r),
+    plan == "giveByFormer" and not(isLate(r)) and Set("give", "sell").contains(q.op) and r.ending == "" and noOffer(r),
     plan == "takeBackByFormer" and q.op == "takeBack" and r.ending == "" and hasTarget(q, r),
     plan == "takeBackAnyOffer" and q.op == "takeBack" and r.ending == "" and not(noOffer(r)) and q.who == r.holder,
     plan == "takeBackAsRead" and q.op == "takeBack",
     plan == "declineAsRead" and q.op == "decline",
-    plan == "lateUnchecked" and allowed(q, r.with("late", false)),
+    plan == "lateUnchecked" and allowed(q, r.with("clock", 0)),
+    plan == "exactStillOpen" and r.clock == 1 and allowed(q, r.with("clock", 0)),
     plan == "issueByFormer" and q.op == "issue" and r.ending == "" and noOffer(r),
     // 券の行だけを確かめ、求めた人がいまも持ち主かを確かめない。
     plan == "holderUnchecked" and Set("give", "sell", "takeBack", "issue").contains(q.op) and allowed(q.with("who", r.holder), r),
@@ -111,7 +114,7 @@ module ticket_overlap_before {
       paidOther' = (paidOther or (ok and q.op == "buy" and row.price != q.price)),
       strangerActed' = (strangerActed or (ok and Set("give", "sell", "takeBack", "issue").contains(q.op) and row.holder != q.who)),
       tookBackOther' = (tookBackOther or (ok and Set("takeBack", "decline").contains(q.op) and (ended.contains(s) or not(hasTarget(q, row))))),
-      movedLate' = (movedLate or (ok and row.late and Set("take", "buy", "give", "sell").contains(q.op))),
+      movedLate' = (movedLate or (ok and row.clock >= 1 and Set("take", "buy", "give", "sell").contains(q.op))),
     }
   }
   action actions(plan: str): bool = {
@@ -141,6 +144,7 @@ module ticket_overlap_before {
   action stepTakeBackAnyOffer = actions("takeBackAnyOffer")   // 取り下げる時に、対象の申し出や出品のままかを確かめない
   action stepTargetByValue = actions("targetByValue")         // 申し出や出品を、番号でなく、相手と値段で見分ける
   action stepTakeBackAfterEnd = actions("takeBackAfterEnd")   // 取り下げる時に、発券していないことを確かめない
+  action stepExactStillOpen = actions("exactStillOpen")       // 21時ちょうどには、まだ譲れるとする
   action stepLateUnchecked = actions("lateUnchecked")         // 21時を過ぎたかを、どの操作でも確かめない
 
   val issuedIsFinal = issuedTo != "" implies row.ending == "issued" and row.holder == issuedTo and noOffer(row)
