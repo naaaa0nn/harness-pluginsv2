@@ -68,7 +68,7 @@ module ready_for_sale {
   val refusedOnlyWhenNotReady = not(needless)
 
   // 前件に届く例
-  // 前方エリア：定員を決め、端末の機種が確かめに通ると、売り始められる。
+  // 前方エリア：定員を決めると、売り始められる。
   run frontAreaReadyTest =
     init.then(change({ ...now, limit: 1 })).then(readForStart).then(confirmStart).expect(onSale and soldOnlyWhenReady)
   // 定員が決まっていなければ、売り始められない。
