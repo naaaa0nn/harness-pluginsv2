@@ -1,4 +1,4 @@
-// 下見の記録、入場方法、定員、端末と人数計の機種を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
+// 下見の記録、入場方法、定員、端末の機種を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
 // 決まりと性質：
 //   入場方法の業務知識「売り始められる条件」、BDD-EVENT-SETTINGS-023、024、025 → soldOnlyWhenReady、refusedOnlyWhenNotReady
 //
@@ -20,7 +20,6 @@ module ready_for_sale {
     stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
     terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
-    meter: bool,          // 人数計の機種を試した結果：通った
     system: bool,         // 本部のシステムを試した結果：通った
   }
   var now: Facts
@@ -34,12 +33,11 @@ module ready_for_sale {
     f.offline implies not(f.stamp),
     f.crowded implies (not(f.stamp) and not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
     f.offline implies f.terminal,
-    f.stamp implies f.meter,
     f.system,
   }
 
   action init = all {
-    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false, meter: false, system: true },
+    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false, system: true },
     reading' = Set(), onSale' = false, soldWith' = Set(), needless' = false,
   }
   // どの記録も、売り始めるまでは、一つずつ直せる。
@@ -51,7 +49,7 @@ module ready_for_sale {
     nondet n = Set(1, 2).oneOf()
     any {
       change({ ...now, offlineGate: b }), change({ ...now, manyGates: b }), change({ ...now, crowded: b }), change({ ...now, safe: n }),
-      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }), change({ ...now, meter: b }), change({ ...now, system: b }),
+      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }), change({ ...now, system: b }),
       all { n > now.limit, change({ ...now, limit: n }) },
     }
   }
