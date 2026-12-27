@@ -1,13 +1,13 @@
 // 入口の端末か媒体が、どの一歩の間に壊れても、同じ1回で二人を入れず、入場の記録を失わないか。設計の手順をすべて守る場合。
-// 確かめる失敗：ソフトウェアアーキテクチャの FAIL-3。破れうる業務の決まりと、性質の名前：
-//   RULE-12「この入口で使った回数は、名簿の残りの回数以下である。別の人だったと決めた入場は数えない」  neverMoreThanListed
-//   RULE-16「入場は、入口の名前と通し番号の組で見分け、同じ組は一件である」                          oneEntryPerNumber
-//   RULE-17「入口が入れた入場を、一件も失わない」                                                    everyEntryKept
+// 確かめる失敗：ソフトウェアアーキテクチャの FAIL-2。破れうる業務の決まりと、性質の名前：
+//   RULE-12「この入口で使った回数は、名簿の残りの回数以下である。別の人だったという決定で入れた入場は数えない」  neverMoreThanListed
+//   RULE-15「入場は、入口の名前と通し番号の組で見分け、同じ組は一件である」                          oneEntryPerNumber
+//   RULE-16「入口が入れた入場を、一件も失わない」                                                    everyEntryKept
 //       入口が入れた入場の記録は、いつ閉場しても、残った端末か媒体から本部へ取り込める。別の人だったという決定も、一件の中身として残る
 //
 // 業務の決まりに無く、設計にあるもの：媒体、端末の中の記録、表示、予備の端末、最後の一件の確認、媒体の交換、本部への取り込み、別の人だったという決定を新しい入場と同じ一件に書くこと。
 // 一か所に書くごと、表示するごと、人を通すごとに一歩を分けた。どの一歩の間でも、端末も媒体も壊れる。
-// 捨てたもの：退場、入場時の顔写真、時刻、係の人数。途中まで書けた一件は、端末が検出して無かったものとする（FAIL-3 の手順）。
+// 捨てたもの：時刻、係の人数。途中まで書けた一件は、端末が検出して無かったものとする（FAIL-2 の手順）。
 // 先の入場が別の人だったかは、窓口係が決めるので、いつでもどちらにも決まりうるとした。入場は、番号3までである。
 // 権利は二つで、名簿の残りは1回ずつである。同じ権利の券は、画面と紙で何度でも見せられる。本部への取り込みは、端末二台と今の媒体から、すべてを集めることとした。
 // 端末と媒体を同時に失う場合（bothLost）は、入口を閉じる。その入口の記録が無くなることは、設計が受け入れた損失なので everyEntryKept から除く。
@@ -15,7 +15,7 @@
 //   quint verify "端末と媒体の故障.qnt" --backend=tlc --invariants neverMoreThanListed oneEntryPerNumber everyEntryKept → 違反なし
 //   quint test "端末と媒体の故障.qnt" → 引き継ぎと交換が最後まで終わる例と、拒む例
 module terminal_failure {
-  type Entry = { seq: int, right: str, over: int }  // over は、入ったのが別の人だったと窓口係が決めた、先の入場の番号。0 は、決めていない
+  type Entry = { seq: int, right: str, over: bool }  // over は、残りが無く、先の入場は別の人だったと窓口係が決めて入れた
   type Rules = {
     mediumFirst: bool,     // 媒体、端末の中の順に書く
     bothBeforeShow: bool,  // 両方に残ってから「入れてよい」と表示する
@@ -26,19 +26,18 @@ module terminal_failure {
     fullCopyOnly: bool,    // 新しい媒体は、写し終えて件数と最後の番号が一致してから使う
     oldRemoved: bool,      // 壊れて交換した媒体を、引き継ぎに使わない
     oldNotCollected: bool, // 壊れて交換した媒体から、本部に取り込まない
-    countsOnce: bool,      // 同じ入場を別の人だったと二度決めても、一件として数える
     durable: bool,         // REQ-4。確定した記録は、電源が切れても残る
   }
   pure val DESIGN: Rules = {
     mediumFirst: true, bothBeforeShow: true, mediumNeeded: true, readsMedium: true, copiesInside: true,
-    asksLast: true, fullCopyOnly: true, oldRemoved: true, oldNotCollected: true, countsOnce: true, durable: true,
+    asksLast: true, fullCopyOnly: true, oldRemoved: true, oldNotCollected: true, durable: true,
   }
   pure val TERMINALS: Set[str] = Set("main", "spare")
   pure val RIGHTS: Set[str] = Set("A", "B")          // 名簿の残りは、どちらも1回
-  pure val ENTRIES: Set[Entry] = tuples(1.to(MAX_SEQ), RIGHTS, 0.to(MAX_SEQ - 1)).filter(((n, r, o)) => o < n).map(((n, r, o)) => { seq: n, right: r, over: o })
+  pure val ENTRIES: Set[Entry] = tuples(1.to(MAX_SEQ), RIGHTS, Set(true, false)).map(((n, r, o)) => { seq: n, right: r, over: o })
   pure val MAX_SEQ: int = 3
   type Job = { stage: str, e: Entry }                // stage は none、first（片方に書いた）、firstShown（片方に書いただけで表示した）、both（両方に書いた）
-  pure val NO_JOB: Job = { stage: "none", e: { seq: 0, right: "", over: 0 } }
+  pure val NO_JOB: Job = { stage: "none", e: { seq: 0, right: "", over: false } }
 
   // 端末の状態：ready（入場を受け付ける）、copied（媒体と突き合わせた）、on（動いているが、媒体と突き合わせていない）、off（止まった）、dead（中の記録も読めない）
   var term: str -> str
@@ -74,22 +73,17 @@ module terminal_failure {
     job' = job.set(t, if (stage == "none") NO_JOB else { stage: stage, e: e }),
     mediumAt' = mediumAt, mediumState' = mediumState, old' = old, term' = term, keepPeople, keepEnd,
   }
-  // 残りから引く入場の件数。別の人だったと決めた入場は引かない。
-  def used(rules: Rules, s: Set[Entry], r: str): int = {
-    val mine = s.filter(e => e.right == r)
-    val decided = mine.filter(e => e.over != 0)
-    mine.size() - (if (rules.countsOnce) decided.map(e => e.over).size() else decided.size())
-  }
-  // over は、窓口係が、残りが無いと出た券について、別の人だったと決めた入場である。決定は、新しい入場と同じ一件に書く。
-  action start(rules: Rules, t: str, r: str, over: int): bool = {
+  // この入口で持ち主が使った回数。別の人だったという決定で入れた入場は、残りから引かない。
+  def used(s: Set[Entry], r: str): int = s.filter(e => e.right == r and not(e.over)).size()
+  // over は、残りが無いと出た券について、先の入場は別の人だったと窓口係が決めたことである。決定は、新しい入場と同じ一件に書く。
+  action start(rules: Rules, t: str, r: str, over: bool): bool = {
     val seen = view(rules, t)
     val e = { seq: seen.size() + 1, right: r, over: over }
     val alone = not(hasMedium(t))
     all {
       not(closed), job.get(t).stage == "none",
       if (alone) not(rules.mediumNeeded) and term.get(t) == "on" and mediumAt != t else term.get(t) == "ready",
-      seen.size() < MAX_SEQ, over == 0 or (used(rules, seen, r) >= 1 and seen.exists(x => x.seq == over and x.right == r)),
-      used(rules, seen.union(Set(e)), r) <= 1,
+      seen.size() < MAX_SEQ, if (over) used(seen, r) >= 1 else used(seen, r) < 1,
       writeAt(t, not(alone) and rules.mediumFirst, e, if (alone) "both" else "first"),
     }
   }
@@ -183,7 +177,7 @@ module terminal_failure {
     nondet t = TERMINALS.oneOf()
     any {
       { nondet r = RIGHTS.oneOf()
-        nondet over = 0.to(MAX_SEQ - 1).oneOf()
+        nondet over = Set(true, false).oneOf()
         start(rules, t, r, over) },
       writeSecond(rules, t), show(rules, t), restart(t), reconcile(rules, t), breakMedium, startCopy, finishCopy, stutter,
       all { shown != Set(), nondet e = shown.oneOf() pass(e) },
@@ -197,11 +191,9 @@ module terminal_failure {
   }
   action step = stepWith(DESIGN)
 
-  // 通した人数から、別の人だったと決めた入場の件数を引くと、名簿の残り以下である。
-  val neverMoreThanListed = RIGHTS.forall(r => {
-    val mine = ENTRIES.filter(e => e.right == r and passed.get(e) > 0)
-    mine.fold(0, (sum, e) => sum + passed.get(e)) - mine.filter(e => e.over != 0).map(e => e.over).size() <= 1
-  })
+  // 持ち主が使った回数は、名簿の残り以下である。別の人だったという決定で入れた分も、一件で通すのは一人である。
+  val neverMoreThanListed = RIGHTS.forall(r => ENTRIES.filter(e => e.right == r and not(e.over)).fold(0, (sum, e) => sum + passed.get(e)) <= 1)
+    and ENTRIES.forall(e => passed.get(e) <= 1)
   // 今すぐ閉場したときに、本部が取り込む記録。壊れて交換した媒体は、取り込む案だけで加わる。
   def collectable(rules: Rules): Set[Entry] =
     mem.get("main").union(mem.get("spare")).union(if (mediumState == "full") medium else Set()).union(if (rules.oldNotCollected) Set() else old)
@@ -212,30 +204,30 @@ module terminal_failure {
   // 前件に届く例
   action admit(t: str, r: str, e: Entry): bool = start(DESIGN, t, r, e.over).then(writeSecond(DESIGN, t)).then(show(DESIGN, t)).then(pass(e))
   action takeOver(answer: str): bool = moveMedium(DESIGN, "spare", false).then(reconcile(DESIGN, "spare")).then(askLast(DESIGN, "spare", answer))
-  pure val A1: Entry = { seq: 1, right: "A", over: 0 }
-  pure val B1: Entry = { seq: 1, right: "B", over: 0 }
-  pure val B2: Entry = { seq: 2, right: "B", over: 0 }
+  pure val A1: Entry = { seq: 1, right: "A", over: false }
+  pure val B1: Entry = { seq: 1, right: "B", over: false }
+  pure val B2: Entry = { seq: 2, right: "B", over: false }
   // 壊れずに二人が入り、端末と媒体の両方から取り込んでも二件のままである。
   run normalDayTest = init.then(admit("main", "A", A1)).then(admit("main", "B", B2)).expect(collectable(DESIGN) == Set(A1, B2))
-  // FAIL-3 の図。媒体に書いた後、端末の中に書く前に止まる。予備の端末で、同じ番号のまま入れる。
+  // FAIL-2 の図。媒体に書いた後、端末の中に書く前に止まる。予備の端末で、同じ番号のまま入れる。
   run crashBetweenWritesTest =
-    init.then(start(DESIGN, "main", "A", 0)).then(crash(DESIGN, "main", false, false, false))
+    init.then(start(DESIGN, "main", "A", false)).then(crash(DESIGN, "main", false, false, false))
       .expect(medium == Set(A1) and mem.get("main") == Set())
       .then(takeOver("通していない")).then(pass(A1)).then(admit("spare", "B", B2))
       .expect(collectable(DESIGN) == Set(A1, B2))
   // 客甲を通した直後に壊れる。予備の端末は、同じ権利の紙の QR を拒む。
   run usedRightRefusedTest =
-    init.then(admit("main", "A", A1)).then(crash(DESIGN, "main", true, false, false)).then(takeOver("通した")).then(start(DESIGN, "spare", "A", 0)).fail()
-  // 先に入った A1 を別の人だったと決めて持ち主を入れ、端末が壊れる。決定も引き継がれ、同じ決定では、もう一人は入れない。
+    init.then(admit("main", "A", A1)).then(crash(DESIGN, "main", true, false, false)).then(takeOver("通した")).then(start(DESIGN, "spare", "A", false)).fail()
+  // 先に入った A1 を別の人だったと決めて持ち主を入れ、端末が壊れる。決定も引き継がれ、残りは無いままである。
   run notHolderTest =
-    init.then(admit("main", "A", A1)).then(admit("main", "A", { seq: 2, right: "A", over: 1 })).then(crash(DESIGN, "main", true, false, false)).then(takeOver("通した"))
-      .expect(neverMoreThanListed and collectable(DESIGN) == Set(A1, { seq: 2, right: "A", over: 1 })).then(start(DESIGN, "spare", "A", 1)).fail()
+    init.then(admit("main", "A", A1)).then(admit("main", "A", { seq: 2, right: "A", over: true })).then(crash(DESIGN, "main", true, false, false)).then(takeOver("通した"))
+      .expect(neverMoreThanListed and collectable(DESIGN) == Set(A1, { seq: 2, right: "A", over: true })).then(start(DESIGN, "spare", "A", false)).fail()
   // 通したか分からなければ、もう一度は表示しない。
   run unknownNotShownTest =
     init.then(admit("main", "A", A1)).then(crash(DESIGN, "main", true, false, false)).then(takeOver("不明")).expect(shown == Set()).then(pass(A1)).fail()
   // 媒体に書いた直後に、媒体が壊れる。古い媒体の1番は客甲、新しい媒体の1番は客乙になる。古い媒体まで取り込むと、同じ番号が二件になる。
   run replacedMediumTest =
-    init.then(start(DESIGN, "main", "A", 0)).then(breakMedium).then(startCopy).then(finishCopy).then(askLast(DESIGN, "main", "不明"))
+    init.then(start(DESIGN, "main", "A", false)).then(breakMedium).then(startCopy).then(finishCopy).then(askLast(DESIGN, "main", "不明"))
       .then(admit("main", "B", B1)).expect(old == Set(A1) and collectable(DESIGN) == Set(B1))
 
   // 端末を替えた後で、媒体も替える。壊れる前の入場も、予備の端末の中にある。
@@ -249,5 +241,5 @@ module terminal_failure {
       .then(moveMedium(DESIGN, "spare", false)).fail()
   // 媒体を抜かれた端末が動き出しても、判定を始められない。
   run revivedWithoutMediumTest =
-    init.then(crash(DESIGN, "main", false, false, false)).then(takeOver("通していない")).then(restart("main")).then(start(DESIGN, "main", "A", 0)).fail()
+    init.then(crash(DESIGN, "main", false, false, false)).then(takeOver("通していない")).then(restart("main")).then(start(DESIGN, "main", "A", false)).fail()
 }
