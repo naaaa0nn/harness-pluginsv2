@@ -14,6 +14,8 @@
   六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」がある。
   「確かめた範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
+検証を省けると決めた側が main に may_omit を渡すと、「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損があるかを見る。
+  その行が一つでもあれば、「検証N　…」の節が無い記録を認める。
 どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -47,6 +49,7 @@ RULE_FIELDS = ("変えると", "確かめた範囲")
 VERIFICATION = re.compile(r"検証([1-9][0-9]*)\u3000(\S.*)")
 FIELD = re.compile(r"(?:-\s+)?\*\*(.+?)\*\*：\s*(.*)")
 COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件。")
+OMITTED = re.compile(r"省いた：[^\s、。：][^。：]*?が、?[0-9]{4}年[0-9]{1,2}月[0-9]{1,2}日に引き受けた。\s*\S.*")
 NONE = re.compile(r"該当なし。\s*(\S.*)")
 NAME = re.compile(r"`([^`]+)`")
 MODEL = re.compile(r"[^\s`\"'/]+\.(?:als|qnt)")
@@ -232,12 +235,28 @@ def pending(found):
     return found.get(MODELS, "").strip() == PENDING
 
 
-def record_problems(path, unlisted):
+def omitted_rows(path):
+    """「確かめていないこと」の表で、検証を省いたと書いた行を (行番号, 行) で返す。"""
+    for _, title, inner in parts(prose(path), 2):
+        if title == UNCHECKED:
+            for table in tables(inner):
+                for number, row in table[1:]:
+                    if len(row) == len(UNCHECKED_COLUMNS) and row[2].startswith("省いた"):
+                        yield number, row
+
+
+def record_problems(path, unlisted, may_omit):
     models = {model.name: model for model in path.parent.rglob("*") if model.suffix in TOOLS.values()}
     direct = {model.name for model in path.parent.iterdir() if model.suffix in TOOLS.values()}
     subjects, used, results = [], set(), []
     items = list(verifications(path))
-    if not items:
+    omitted = list(omitted_rows(path)) if may_omit else []
+    for number, row in omitted:
+        if not OMITTED.fullmatch(row[2]):
+            yield f"{path}:{number}: 省いた根拠が「省いた：<だれ>が<年月日>に引き受けた。<理由>」でない: {row[2]}"
+        if re.fullmatch(r"(?:無い|該当なし)。?", row[3]):
+            yield f"{path}:{number}: 省いたのに、引き受けた損が書かれていない"
+    if not items and not omitted:
         yield f"{path}:1: 「検証N　<場面>」の節が無い"
     for expected, (number, title, index, found, inner, commands) in enumerate(items, 1):
         if index is None:
@@ -339,7 +358,7 @@ def place(model):
     return next((parent for parent in model.parents if parent.name == DIRECTORY), model.parent)
 
 
-def problems(root, unlisted):
+def problems(root, unlisted, may_omit):
     documents = sorted(path for path in root.rglob(f"*{SUFFIX}") if path.parent.name == DIRECTORY)
     records = sorted(path for path in root.rglob(RECORD) if path.parent.name == DIRECTORY)
     models = sorted(path for path in root.rglob("*") if path.suffix in TOOLS.values() and path.is_file())
@@ -352,7 +371,7 @@ def problems(root, unlisted):
     for directory in sorted({item for item in places if places.count(item) > 1}):
         yield f"{directory}: 形式検証の資料が二つ以上ある"
     for path in records:
-        yield from record_problems(path, unlisted)
+        yield from record_problems(path, unlisted, may_omit)
         if path.parent not in places and any(not pending(found) for _, _, _, found, _, _ in verifications(path)):
             yield f"{path.parent}: 動かした検証があるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
     for path in documents:
@@ -360,7 +379,7 @@ def problems(root, unlisted):
             yield from document_problems(path, path.parent / RECORD)
 
 
-def main(description, unlisted):
+def main(description, unlisted, may_omit=False):
     """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。"""
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check"])
@@ -371,7 +390,7 @@ def main(description, unlisted):
         print(f"{root}: ディレクトリが無い", file=sys.stderr)
         return 2
     try:
-        found = list(problems(root, unlisted))
+        found = list(problems(root, unlisted, may_omit))
     except (OSError, UnicodeError) as error:
         print(f"{root}: 資料を読めない: {error}", file=sys.stderr)
         return 2

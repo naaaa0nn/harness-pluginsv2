@@ -105,5 +105,32 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect(RECORDED.replace("`lostTest`", "`lost`"), 1, "モデルに無い: lost")
 
 
+    def test_omission_needs_who_accepted_what(self):
+        row = "| 二つの失敗 | {link} の FAIL-1、FAIL-2 | {reason} | {loss} |"
+        accepted, loss = "省いた：遠野が2026年11月2日に引き受けた。自分だけが使う。", "一日分のメモが消える"
+        head = "# 予約の検証の記録\n\n## 確かめていないこと\n\n| 確かめていないこと | 対象の決まり | 確かめない根拠 | 分からないまま残ること |\n|---|---|---|---|\n"
+
+        def check(reason, loss, status, message=""):
+            (self.root / "形式検証/検証の記録.md").write_text(head + row.format(link=LINK, reason=reason, loss=loss) + "\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, "-I", str(CHECK), "check", str(self.root)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, status, result.stderr)
+            self.assertIn(message, result.stderr)
+
+        check(accepted, loss, 1, "どの検証にも挙がっていないモデル")
+        (self.root / "形式検証/再送.qnt").unlink()
+        check(accepted, loss, 0)
+        check("小さい道具である", loss, 1, "の節が無い")
+        check("省いた：小さい道具である", loss, 1, "省いた根拠が")
+        check("省いた：<だれ>が2026年11月2日に引き受けた。急ぐ。", loss, 1, "書かれていない")
+        check(accepted, "無い", 1, "引き受けた損が書かれていない")
+        (self.root / "形式検証/検証の記録.md").unlink()
+        result = subprocess.run([sys.executable, "-I", str(CHECK), "check", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+
+    def test_omission_beside_a_run_verification(self):
+        self.expect(RECORDED.replace("一つのトランザクションで確定する | 無い", "省いた：遠野が2026年11月2日に引き受けた。件数が少ない。 | 席が一つ余る"), 0)
+        self.expect(RECORDED.replace("一つのトランザクションで確定する", "省いた：件数が少ない"), 1, "省いた根拠が")
+
+
 if __name__ == "__main__":
     unittest.main()

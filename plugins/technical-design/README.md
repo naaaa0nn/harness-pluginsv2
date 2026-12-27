@@ -52,7 +52,7 @@ sequenceDiagram
 | skill | 受け取るもの | 返すもの |
 |---|---|---|
 | [`playbook`](skills/playbook/SKILL.md)（全工程） | 業務とUXの資料、既存の構成・運用・予算の制約 | 非機能要件、分割と構成、費用、満たせない要件と、決めた人へ返した具体例 |
-| [`explore-technical-design`](skills/explore-technical-design/SKILL.md)（案を出して詰める） | 作りたいものと、分かっている制約。今のコードや構成があれば、それ | パターンの比較の資料（形式検証の結果、費用、失うもの、推奨）と、話し合って選んだ一つ |
+| [`explore-technical-design`](skills/explore-technical-design/SKILL.md)（案を出して詰める） | 作りたいものと、分かっている制約。今のコードや構成があれば、それ | パターンの比較の資料（形式検証の結果か、省いて引き受けた損失、費用、失うもの、推奨）と、話し合って選んだ一つ |
 | [`formulate-non-functional-requirements`](skills/formulate-non-functional-requirements/SKILL.md) | 対象、業務の結果、利用者が待てる時間、利用規模と制約 | 非機能要件の番号と目標値、優先、未決 |
 | [`formulate-software-architecture`](skills/formulate-software-architecture/SKILL.md) | 業務とUXの資料、非機能要件、構成と運用の制約、防御設計 | 分割と連携、要件を満たす仕組み、検知と復旧、プラットフォームに求める保証 |
 | [`formulate-cloud-architecture`](skills/formulate-cloud-architecture/SKILL.md) | 指定したクラウド、業務の結果と非機能要件、分割と要求する保証、運用・予算の制約 | 構成図、要求した保証ごとに満たせるかの答え、障害時の振る舞い、費用と選定理由 |
@@ -61,7 +61,7 @@ sequenceDiagram
 
 `explore-technical-design` は、パターンを比べて提案する資料を作る。決める人が一つを選んでから、非機能要件、ソフトウェアアーキテクチャ、クラウドの構成の `formulate-*` が、採用した設計の資料を書く。
 
-**形式検証だけを頼むなら、`run-formal-verification` を使う。** 何を確かめるかを先に決めたいなら `formulate-formal-verification` を使う。どちらも、設計が足した操作が、受け取った業務の決まりを破らないかを確かめる。業務の決まりが正しいか、実物が負荷や停止に耐えるか、攻撃者がわざと破れるかは、ここでは答えない。
+**形式検証だけを頼むなら、`run-formal-verification` を使う。** 何を確かめるかを先に決めたいなら `formulate-formal-verification` を使う。どちらも、設計が足した操作が、受け取った業務の決まりを破らないかを確かめる。業務の決まりが正しいか、実物が負荷や停止に耐えるか、攻撃者がわざと破れるかは、ここでは答えない。検証を省けるのは、決める人が失うものを言葉にして引き受けた時だけで、省いたことを記録に残す。
 
 ## どこまでを決め、どこから渡すか
 

@@ -5,6 +5,7 @@
 資料の形とモデルとの対応は、internal/formal-model の verification_record.py が判定する。
 加えて、一つ上のディレクトリのソフトウェアアーキテクチャの「壊れ方」にある FAIL-<番号> が、
 検証の記録の「確かめる決まり」か「対象の決まり」に、「壊れ方」へのリンクと番号の両方で挙がっているかを判定する。
+検証を省いた失敗には、引き受けた人と日と理由、残る損があるかも見る。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
 """
 
@@ -33,4 +34,4 @@ def unlisted(document, subjects):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(__doc__, unlisted))
+    raise SystemExit(main(__doc__, unlisted, may_omit=True))
