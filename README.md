@@ -81,7 +81,7 @@ flowchart TD
     TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
     I["implementation-core<br/>決まりの置き場、API と DB のスキーマ、動く機能<br/>変更の受入の判定"]
     G["go-convention<br/>業務処理と保存・取得"]
-    S["user-experience<br/>達成の観測、動線、画面"]
+    S["user-experience<br/>達成の観測、果たす方法、動線"]
     F["react-convention<br/>表示と操作"]
     SE["security-design<br/>許さない損失と入口の保護"]
 
@@ -95,7 +95,7 @@ flowchart TD
     B -->|業務知識・判定規則・確定済みの事実| S
     B -->|業務領域の境界| TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
-    S -->|画面のワイヤーフレームと動線| F
+    S -->|動線と、画面のワイヤーフレーム| F
     B -->|業務知識と永続化| G
     TD -->|コンポーネント分割と、<br/>非機能要件を満たす仕組み| I
     I -->|決まりの置き場と、作る場面| G
@@ -115,7 +115,7 @@ flowchart TD
 |---|---|
 | [`product-core`](plugins/product-core/README.md) | 何を作るかを本人と一緒に見つけ、コンセプトと世界観を定め、現実の人で確かめ、それに賭けるかを決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
-| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面のワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
+| [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、果たす方法と動線、画面を使うならワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決め、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`implementation-core`](plugins/implementation-core/README.md) | 業務の決まりを、置き場の設計から動く機能までコードにする。API と DB のスキーマ、不具合の修正、変更を受け入れられるかの判定、要らないロジックのレビュー |
