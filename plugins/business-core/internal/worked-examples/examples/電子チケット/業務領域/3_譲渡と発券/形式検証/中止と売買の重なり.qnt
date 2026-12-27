@@ -2,12 +2,12 @@
 // 確かめる決まりと、性質の名前：
 //   有効期間、BDD-TICKET-ISSUING-035（永続化「中止を決めていないこと」）             noSaleAfterCancel、refundToPayer
 //   チケットの購入 BDD-TICKET-PURCHASE-014（永続化「中止を決めていないこと」）         noSaleAfterCancel
-//   中止の代金を返す、BDD-TICKET-ISSUING-034（業務知識。その日を締めてから返す）       refundOnlyUnused
+//   中止の代金を返すと決める、BDD-TICKET-ISSUING-034（業務知識。その日を締めてから返す）       refundOnlyUnused
 //   入場の集計 BDD-ADMISSION-COUNT-035（永続化「その日の中止を決めていないこと」）   noOnlineEntryAfterCancel
 //   一部の権利だけの中止では、額が決まるまで返さない（業務知識）                       refundOnlyWhenAllLost
 //   BDD-TICKET-ISSUING-031（永続化「中止の代金を、まだ返していないこと」）             refundOnce
 //   中止になった時に返す額（業務知識。相手は代金を払った人）                           refundToPayer
-//   中止の代金を返す（業務知識。どの券にも返し漏れない）                               everyoneRefunded
+//   中止の代金を返すと決める（業務知識。どの券にも返し漏れない）                               everyoneRefunded
 //
 // どの処理も、読んで判定する一歩と、確定する一歩に分けた。間に、中止の決定も、ほかの処理も確定できる。
 // 捨てたもの：額、一人の上限、定員、譲渡の申し出の段、発券。券は2枚で、それぞれ、オンライン入場だけの券かどうかと、中止にならない日の権利も持つかどうかを、すべての組み合わせで試す。人は三人、中止は一日の一度だけである。
