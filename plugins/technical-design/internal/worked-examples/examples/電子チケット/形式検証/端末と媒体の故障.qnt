@@ -1,17 +1,16 @@
+// 設計の参照先 [端末と媒体の故障](../機能/会場の入場.md#端末と媒体の故障)。
 // 入口の端末か媒体が、どの一歩の間に壊れても、同じ1回で二人を入れず、入場の記録を失わないか。設計の手順をすべて守る場合。
-// 確かめる失敗：ソフトウェアアーキテクチャの FAIL-2。破れうる業務の決まりと、性質の名前：
-//   RULE-12「この入口で使った回数は、名簿の残りの回数以下である。別の人だったという決定で入れた入場は数えない」  neverMoreThanListed
-//   RULE-15「入場は、入口の名前と通し番号の組で見分け、同じ組は一件である」                          oneEntryPerNumber
-//   RULE-16「入口が入れた入場を、一件も失わない」                                                    everyEntryKept
+// 確かめる決まりと性質の名前を以下に示す。
+//   「この入口で使った回数は、名簿の残りの回数以下である。別の人だったという決定で入れた入場は数えない」  neverMoreThanListed
+//   「入場は、入口の名前と通し番号の組で見分け、同じ組は一件である」                          oneEntryPerNumber
+//   「入口が入れた入場を、一件も失わない」                                                    everyEntryKept
 //       入口が入れた入場の記録は、いつ閉場しても、残った端末か媒体から本部へ取り込める。別の人だったという決定も、一件の中身として残る
-//
 // 業務の決まりに無く、設計にあるもの：媒体、端末の中の記録、表示、予備の端末、最後の一件の確認、媒体の交換、本部への取り込み、別の人だったという決定を新しい入場と同じ一件に書くこと。
 // 一か所に書くごと、表示するごと、人を通すごとに一歩を分けた。どの一歩の間でも、端末も媒体も壊れる。
-// 捨てたもの：時刻、係の人数。途中まで書けた一件は、端末が検出して無かったものとする（FAIL-2 の手順）。
+// 捨てたもの：時刻、係の人数。途中まで書けた一件は、端末が検出して無かったものとする（引き継ぎの手順）。
 // 先の入場が別の人だったかは、窓口係が決めるので、いつでもどちらにも決まりうるとした。入場は、番号3までである。
 // 権利は二つで、名簿の残りは1回ずつである。同じ権利の券は、画面と紙で何度でも見せられる。本部への取り込みは、端末二台と今の媒体から、すべてを集めることとした。
 // 端末と媒体を同時に失う場合（bothLost）は、入口を閉じる。その入口の記録が無くなることは、設計が受け入れた損失なので everyEntryKept から除く。
-//
 //   quint verify "端末と媒体の故障.qnt" --backend=tlc --invariants neverMoreThanListed oneEntryPerNumber everyEntryKept → 違反なし
 //   quint test "端末と媒体の故障.qnt" → 引き継ぎと交換が最後まで終わる例と、拒む例
 module terminal_failure {
@@ -26,7 +25,7 @@ module terminal_failure {
     fullCopyOnly: bool,    // 新しい媒体は、写し終えて件数と最後の番号が一致してから使う
     oldRemoved: bool,      // 壊れて交換した媒体を、引き継ぎに使わない
     oldNotCollected: bool, // 壊れて交換した媒体から、本部に取り込まない
-    durable: bool,         // REQ-4。確定した記録は、電源が切れても残る
+    durable: bool,         // 二か所への記録。確定した記録は、電源が切れても残る
   }
   pure val DESIGN: Rules = {
     mediumFirst: true, bothBeforeShow: true, mediumNeeded: true, readsMedium: true, copiesInside: true,
@@ -209,7 +208,7 @@ module terminal_failure {
   pure val B2: Entry = { seq: 2, right: "B", over: false }
   // 壊れずに二人が入り、端末と媒体の両方から取り込んでも二件のままである。
   run normalDayTest = init.then(admit("main", "A", A1)).then(admit("main", "B", B2)).expect(collectable(DESIGN) == Set(A1, B2))
-  // FAIL-2 の図。媒体に書いた後、端末の中に書く前に止まる。予備の端末で、同じ番号のまま入れる。
+  // 端末と媒体の故障。媒体に書いた後、端末の中に書く前に止まる。予備の端末で、同じ番号のまま入れる。
   run crashBetweenWritesTest =
     init.then(start(DESIGN, "main", "A", false)).then(crash(DESIGN, "main", false, false, false))
       .expect(medium == Set(A1) and mem.get("main") == Set())

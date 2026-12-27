@@ -1,27 +1,26 @@
+// 設計の参照先 [判定方式の比較](../設計パターンの比較.md#パターン)。
 // 会場の入口で「入れてよい」をどこで判定するか。三つのパターンに、同じ条件と同じ失敗を当てて比べる。
 // 条件（どのパターンも同じ性質で判定する）と、もとになる業務の決まりか要件：
-//   neverMoreThanListed  RULE-12「一つの入口で使った回数は、名簿の残りの回数以下である」
-//   everyEntryKept       RULE-16「入口が入れた入場を、一件も失わない」。記録が、どこかに残る
-//   sameAnswerWhenCut    NFR-3。同じ状況の人への答えが、通信の有無で変わらない
+//   neverMoreThanListed  「一つの入口で使った回数は、名簿の残りの回数以下である」
+//   everyEntryKept       「入口が入れた入場を、一件も失わない」。記録が、どこかに残る
+//   sameAnswerWhenCut    同じ状況の人への答えが、通信の有無で変わらない
 // 条件にしないもの：
 //   neverUsedAtBothGates 同じ1回を二つの入口で使えない。業務は、後で片付ければよいと決めている。パターンの違いとして見る
-//
 // 失敗：通信が切れる、応答だけが失われる、同じ尋ねがもう一度届く、入口の端末が書き込みの途中で壊れる、判定する相手の機器が壊れる。
 // 条件、状態、失敗、操作はこのファイルで一度だけ書き、パターンは Pattern の値だけで区別する。
 // 捨てたもの：窓口係が券を探して入れること、先の入場は別の人だったと決めて入れること、時刻、別の権利、本部への最後の取り込み。入口は二つ、権利は一つで名簿の残りは1回、入口ごとに券を2回まで見せる。
-//
-//   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepTerminal --invariants neverMoreThanListed everyEntryKept sameAnswerWhenCut → 違反なし。パターン1
+//   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepTerminal --invariants neverMoreThanListed everyEntryKept sameAnswerWhenCut → 違反なし。端末方式
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepTerminal --invariants neverUsedAtBothGates
-//     → 違反。パターン1は、同じ1回を二つの入口で使える。
+//     → 違反。端末方式は、同じ1回を二つの入口で使える。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepTerminalNoCopy --invariants neverMoreThanListed
-//     → 違反。パターン1から REQ-4 の媒体への控えを外すと、端末が壊れた後、同じ入口で二度入れる。
-//   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepHq --invariants neverMoreThanListed everyEntryKept neverUsedAtBothGates → 違反なし。パターン2
+//     → 違反。端末方式から媒体への控えを外すと、端末が壊れた後、同じ入口で二度入れる。
+//   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepHq --invariants neverMoreThanListed everyEntryKept neverUsedAtBothGates → 違反なし。本部方式
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepHq --invariants sameAnswerWhenCut
-//     → 違反。パターン2は、通信が切れると、残りのある人が入れずに待つ。
+//     → 違反。本部方式は、通信が切れると、残りのある人が入れずに待つ。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepHqNotDurable --invariants neverMoreThanListed
-//     → 違反。パターン2から REQ-2 を外すと、本部の機器が壊れた後、同じ1回で二度入れる。
+//     → 違反。本部方式から確定記録の保護を外すと、本部の機器が壊れた後、同じ1回で二度入れる。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenue --invariants neverMoreThanListed
-//     → 違反。パターン3は、端末が、通信の切れている間に入れた人を、つながった後のサーバーが知らずにもう一度入れる。サーバーが壊れて記録を失った後も同じである。
+//     → 違反。会場内サーバー方式は、端末が、通信の切れている間に入れた人を、つながった後のサーバーが知らずにもう一度入れる。サーバーが壊れて記録を失った後も同じである。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenueKept --invariants neverMoreThanListed
 //     → 違反。サーバーが記録を一度も失わなくても、通信が切れるだけで起きる。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenueKept --invariants everyEntryKept
@@ -31,7 +30,7 @@
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenueKeptCopied --invariants neverMoreThanListed
 //     → 違反。サーバーが記録を一度も失わず、端末と媒体に控えがあっても残る。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenue --invariants everyEntryKept
-//     → 違反。パターン3は、サーバーが壊れると、入れた人の記録が無くなる。
+//     → 違反。会場内サーバー方式は、サーバーが壊れると、入れた人の記録が無くなる。
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenueCopied --invariants everyEntryKept → 違反なし。端末と媒体に控えを足した
 //   quint verify "入口での判定の比較.qnt" --backend=tlc --step=stepVenueCopied --invariants neverMoreThanListed
 //     → 違反。控えを足しても、切れている間の入場を渡す前や、サーバーを替えた後は、サーバーが知らずに入れる。
@@ -51,15 +50,15 @@ module gate_patterns {
     copies: bool,         // 「入れてよい」と表示する前に、媒体と端末の両方へ書く
     ownFirst: bool,       // 相手に尋ねる前に、端末の中の自分の記録でも残りを確かめる
     othersUsed: bool,     // 判定に、もう一つの入口の記録も使う
-    centerDurable: bool,  // 相手の機器が壊れても、確定した記録が残る（本部では REQ-2）
+    centerDurable: bool,  // 相手の機器が壊れても、確定した記録が残る
   }
-  // パターン1：入口の端末が、名簿と自分の記録だけで判定する。
+  // 端末方式：入口の端末が、名簿と自分の記録だけで判定する。
   pure val TERMINAL: Pattern = { center: "none", whenCut: "own", copies: true, ownFirst: false, othersUsed: false, centerDurable: true }
-  // パターン2：すべてを本部で判定する。入口の端末は、読み取って尋ねるだけである。
+  // 本部方式：すべてを本部で判定する。入口の端末は、読み取って尋ねるだけである。
   pure val HQ: Pattern = { center: "hq", whenCut: "wait", copies: false, ownFirst: false, othersUsed: true, centerDurable: true }
-  // パターン3：会場のサーバーが判定する。切れた時は、入口の端末が自分の記録で判定する。
+  // 会場内サーバー方式：会場のサーバーが判定する。切れた時は、入口の端末が自分の記録で判定する。
   pure val VENUE: Pattern = { center: "venue", whenCut: "own", copies: false, ownFirst: false, othersUsed: true, centerDurable: false }
-  // パターン3に、仕組みを一つずつ足したもの。端末と媒体への控え、端末の記録での確認、もう一つの入口の記録を使わないこと、の順に足す。
+  // 会場内サーバー方式に、仕組みを一つずつ足したもの。端末と媒体への控え、端末の記録での確認、もう一つの入口の記録を使わないこと、の順に足す。
   pure val VENUE_COPIED: Pattern = { ...VENUE, copies: true }
   pure val VENUE_CHECKED: Pattern = { ...VENUE_COPIED, ownFirst: true }
   pure val VENUE_OWN: Pattern = { ...VENUE_CHECKED, othersUsed: false }
@@ -192,23 +191,23 @@ module gate_patterns {
   // 前件に届く例
   action admitHere(p: Pattern, g: str): bool = read(g).then(judgeHere(p, g)).then(writeMedium(g)).then(writeDevice(g)).then(pass(g))
   action admitAtCenter(p: Pattern, g: str): bool = read(g).then(judgeAtCenter(p, g, false)).then(pass(g))
-  // パターン1：同じ入口の二度目は断り、本部との通信が切れても、もう一つの入口で入れる。後で取り込むと二件になる。
+  // 端末方式：同じ入口の二度目は断り、本部との通信が切れても、もう一つの入口で入れる。後で取り込むと二件になる。
   run terminalDayTest =
     init.then(admitHere(TERMINAL, "down")).then(read("down")).then(judgeHere(TERMINAL, "down")).expect(entered("down") == 1 and stage.get("down") == "none")
       .then(changeLink("up")).then(admitHere(TERMINAL, "up")).expect(not(neverUsedAtBothGates) and everyEntryKept)
-  // パターン1：媒体に書いた後に端末が壊れ、予備の端末が同じ番号で続ける。
+  // 端末方式：媒体に書いた後に端末が壊れ、予備の端末が同じ番号で続ける。
   run terminalReplacedTest =
     init.then(read("down")).then(judgeHere(TERMINAL, "down")).then(writeMedium("down")).then(replaceDevice("down")).then(pass("down"))
       .then(read("down")).then(judgeHere(TERMINAL, "down")).expect(entered("down") == 1 and stage.get("down") == "none")
-  // パターン2：応答が失われても同じ番号で尋ね直して入る。もう一つの入口では断られる。
+  // 本部方式：応答が失われても同じ番号で尋ね直して入る。もう一つの入口では断られる。
   run hqDayTest =
     init.then(read("down")).then(judgeAtCenter(HQ, "down", true)).then(replaceDevice("down")).then(judgeAtCenter(HQ, "down", false)).then(pass("down"))
       .then(read("up")).then(judgeAtCenter(HQ, "up", false)).expect(entered("down") == 1 and stage.get("up") == "none")
-  // パターン2：通信が切れると、残りのある人が待つ。
+  // 本部方式：通信が切れると、残りのある人が待つ。
   run hqCutTest = init.then(read("down")).then(changeLink("down")).then(judgeAtCenter(HQ, "down", false)).fail()
-  // パターン3：つながっていれば、もう一つの入口で断れる。
+  // 会場内サーバー方式：つながっていれば、もう一つの入口で断れる。
   run venueLinkedTest = init.then(admitAtCenter(VENUE, "down")).then(read("up")).then(judgeAtCenter(VENUE, "up", false)).expect(stage.get("up") == "none")
-  // パターン3：通信が切れている間も入り、つながった後に記録を渡す。
+  // 会場内サーバー方式：通信が切れている間も入り、つながった後に記録を渡す。
   run venueCutTest =
     init.then(changeLink("up")).then(admitHere(VENUE_OWN, "up")).then(changeLink("up")).then(send(VENUE_OWN, "up"))
       .expect(center == Set({ gate: "up", seq: 1 }) and entered("up") == 1)
