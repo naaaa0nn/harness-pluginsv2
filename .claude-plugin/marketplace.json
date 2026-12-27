@@ -72,6 +72,12 @@
       "version": "6.0.0"
     },
     {
+      "name": "work-while-away",
+      "source": "./plugins/work-while-away",
+      "description": "寝ている間など、利用者に質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻ったときに何が進み何を決めればよいかを短い時間で判断できる報告を返す",
+      "version": "1.0.0"
+    },
+    {
       "name": "skill-authoring",
       "source": "./plugins/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",

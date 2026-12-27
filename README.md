@@ -121,5 +121,6 @@ flowchart TD
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |
 | [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
+| [`work-while-away`](plugins/work-while-away/README.md) | 寝ている間など、質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻った利用者が短い時間で決められる報告を返す |
 | [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
 | [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆と、読み手に読ませる添削 |
