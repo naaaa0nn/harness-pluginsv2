@@ -1,4 +1,4 @@
-// 立替を返す前後に、誰のお金で払ったかの答えが変わる（直す前）。
+// 立替を返す前後に、誰のお金で払ったかの答えが変わる（条件を外したもの）。
 // 確かめる決まり、性質、捨てたものは「立替の払い元.qnt」と同じである。そこから、決まりを一つずつ外した形を並べる。
 //
 //   quint verify "立替の払い元_直す前.qnt" --backend=tlc --step=stepClosedOncePaid --invariants claimMatchesAnswer
