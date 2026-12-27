@@ -37,6 +37,7 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "public-surface": "./internal/public-surface",
+        "design-choices": "./internal/design-choices",
         "responsibility-placement": "./internal/responsibility-placement",
         "test-feedback": "./internal/test-feedback",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
