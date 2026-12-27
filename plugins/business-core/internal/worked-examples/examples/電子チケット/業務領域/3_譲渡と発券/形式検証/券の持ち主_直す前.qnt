@@ -37,7 +37,6 @@ module ticket_holder_before {
     state == "before",
     plan == "takeAfterIssue" and state == "issued",
     plan == "trustPhone" and state == "issued" and says == "before",
-    plan == "offerAfterWithdraw" and state == "withdrawn",
     plan == "switchDirectly" and isOffered,
   }
   action give(p: str, says: str): bool = all { mayOffer(says), plan == "giveToSelf" or p != holder, offerAs("giving", p, holder), keepHolder }
@@ -56,7 +55,7 @@ module ticket_holder_before {
     believes' = (if (plan == "notTold") believes else believes.exclude(Set(holder))).union(Set(p)),
   }
   action take(p: str): bool = all {
-    plan != "eachRight", plan != "releaseFirst", asking.contains(p), mayTake(p) or plan == "takeUnchecked" and state != "issued" and state != "withdrawn", offerAs("before", "", ""), moveTo(p),
+    plan != "eachRight", plan != "releaseFirst", asking.contains(p), mayTake(p) or plan == "takeUnchecked" and state != "issued", offerAs("before", "", ""), moveTo(p),
     plan' = plan, taken' = (taken or offeredBy != holder), wrongPerson' = (wrongPerson or (state == "giving" and p != chosen)), was' = state,
   }
   action issue = all {
@@ -66,8 +65,6 @@ module ticket_holder_before {
   action issueAtDeadline = all {
     state == "before" or isOffered, offerAs("issued", "", ""), keepPast, hasTicket' = Set(holder), rightHolder' = rightHolder, asking' = asking, believes' = believes,
   }
-  action withdraw = all { state == "before" or isOffered or plan == "withdrawAfterIssue" and state == "issued", holder == "a", offerAs("withdrawn", "", ""), keepHolder }
-  action restore = all { state == "withdrawn", offerAs("before", "", ""), keepHolder }
 
   // showTicket：発券した券を写して渡すだけで、受け取った人も持ち主とする。
   action showTicket(p: str): bool = all {
@@ -95,7 +92,7 @@ module ticket_holder_before {
     nondet r = RIGHTS.oneOf()
     nondet says = Set("before", "issued").oneOf()
     any {
-      give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw, restore,
+      give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline,
       showTicket(p), takeRight(r, p), release, attach(p), sellApart, buyApart(p),
     }
   }
@@ -106,11 +103,11 @@ module ticket_holder_before {
   val givenAsChosen = not(wrongPerson)
   val neverSkips = and {
     not(was == "giving" and state == "selling"), not(was == "selling" and state == "giving"),
-    was == "issued" implies state == "issued", was == "withdrawn" implies Set("withdrawn", "before").contains(state),
+    was == "issued" implies state == "issued",
   }
 
   // 変えた決まり。どの検査も、--step で一つを選ぶ。
-  pure val PLANS: Set[str] = Set("asAgreed", "showTicket", "eachRight", "releaseFirst", "bothWays", "takeUnchecked", "takeAnyone", "notTold", "giveToSelf", "takeAfterIssue", "trustPhone", "withdrawAfterIssue", "issueWhileOffered", "switchDirectly", "offerAfterWithdraw")
+  pure val PLANS: Set[str] = Set("asAgreed", "showTicket", "eachRight", "releaseFirst", "bothWays", "takeUnchecked", "takeAnyone", "notTold", "giveToSelf", "takeAfterIssue", "trustPhone", "issueWhileOffered", "switchDirectly")
   action stepAsAgreed = all { plan == "asAgreed", step }                       // 決まりを変えない。どの性質も通る
   action stepShowTicket = all { plan == "showTicket", step }                   // 券を写して渡すだけで、譲ったことになる
   action stepEachRight = all { plan == "eachRight", step }                     // 権利ごとに、一つずつ持ち主を替える
@@ -122,8 +119,6 @@ module ticket_holder_before {
   action stepGiveToSelf = all { plan == "giveToSelf", step }                   // 自分に申し出て、自分で受け取れる
   action stepTakeAfterIssue = all { plan == "takeAfterIssue", step }           // 発券した後も、譲れる
   action stepTrustPhone = all { plan == "trustPhone", step }                   // 発券したかを、持ち主の端末が示す状態で決める
-  action stepWithdrawAfterIssue = all { plan == "withdrawAfterIssue", step }   // 発券した券も、取り上げる
   action stepIssueWhileOffered = all { plan == "issueWhileOffered", step }     // 申し出や出品が続いていても、持ち主が発券できる
   action stepSwitchDirectly = all { plan == "switchDirectly", step }           // 取り下げずに、譲渡とリセールを切り替える
-  action stepOfferAfterWithdraw = all { plan == "offerAfterWithdraw", step }   // 取り上げた券も、譲れる
 }

@@ -10,7 +10,7 @@
 //   中止の代金を返す（業務知識。どの券にも返し漏れない）                               everyoneRefunded
 //
 // どの処理も、読んで判定する一歩と、確定する一歩に分けた。間に、中止の決定も、ほかの処理も確定できる。
-// 捨てたもの：額、一人の上限、定員、譲渡の申し出の段、発券、取り上げ。券は2枚で、それぞれ、オンライン入場だけの券かどうかと、中止にならない日の権利も持つかどうかを、すべての組み合わせで試す。人は三人、中止は一日の一度だけである。
+// 捨てたもの：額、一人の上限、定員、譲渡の申し出の段、発券。券は2枚で、それぞれ、オンライン入場だけの券かどうかと、中止にならない日の権利も持つかどうかを、すべての組み合わせで試す。人は三人、中止は一日の一度だけである。
 //
 //   quint verify "中止と売買の重なり.qnt" --backend=tlc --invariants noSaleAfterCancel noOnlineEntryAfterCancel refundToPayer refundOnce refundOnlyUnused refundOnlyWhenAllLost → 違反なし
 //   quint verify "中止と売買の重なり.qnt" --backend=tlc --temporal everyoneRefunded → 違反なし

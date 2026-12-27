@@ -8,9 +8,9 @@ module ticket_overlap_before {
   type Row = { holder: str, recipient: str, price: int, ending: str, late: bool }   // 相手が "" で値段が 0 なら、offers の行は無い。late は、期限の21時を過ぎたことである
   type Request = { op: str, who: str, to: str, price: int }
   pure val IDLE: Request = { op: "none", who: "", to: "", price: 0 }
-  // 求めの一覧。持ち主がする操作の who は、読んだ時の持ち主である。取り上げと、券を戻すことの who は、不正な出品をしたとされた人である。
+  // 求めの一覧。持ち主がする操作の who は、読んだ時の持ち主である。
   pure val REQUESTS: Set[Request] = Set(
-    Set("take", "decline", "issue", "withdraw", "restore").map(o => PEOPLE.map(p => { op: o, who: p, to: "", price: 0 })).flatten(),
+    Set("take", "decline", "issue").map(o => PEOPLE.map(p => { op: o, who: p, to: "", price: 0 })).flatten(),
     Set("buy", "sell").map(o => tuples(PEOPLE, PRICES).map(((p, n)) => { op: o, who: p, to: "", price: n })).flatten(),
     tuples(PEOPLE, PEOPLE).filter(((p, t)) => p != t).map(((p, t)) => { op: "give", who: p, to: t, price: 0 }),
     // 取り下げは、対象の申し出（相手）か出品（値段）を持つ。
@@ -27,9 +27,9 @@ module ticket_overlap_before {
   var was: str                  // 一つ前の券の状態
   var movedUnoffered: bool      // 券が移った時に、持ち主は、その人に渡すとも、リセールに出すともしていなかった
   var paidOther: bool           // 買った人が払った額が、その時に出ていた値段と違った
-  var strangerActed: bool       // もう持ち主でない人の求めで、出す、取り下げる、発券する、取り上げるのどれかが起きた
+  var strangerActed: bool       // もう持ち主でない人の求めで、出す、取り下げる、発券するのどれかが起きた
   var tookBackOther: bool       // 取り下げか、断ることが成立した時に、対象の申し出や出品は、もう無かった
-  var movedLate: bool           // 期限の21時を過ぎた後に、券が移ったか、出されたか、戻された
+  var movedLate: bool           // 期限の21時を過ぎた後に、券が移ったか、出された
 
   pure def noOffer(r: Row): bool = r.recipient == "" and r.price == 0
   pure def stateOf(r: Row): str =
@@ -45,8 +45,6 @@ module ticket_overlap_before {
     else if (q.op == "buy") r.ending == "" and not(r.late) and r.price == q.price and not(mine)
     else if (q.op == "takeBack") r.ending == "" and hasTarget(q, r) and mine
     else if (q.op == "deadline") r.ending == "" and r.late
-    else if (q.op == "withdraw") r.ending == "" and mine
-    else if (q.op == "restore") r.ending == "withdrawn" and not(r.late) and mine
     else r.ending == "" and noOffer(r) and mine and (q.op == "issue" or not(r.late))    // give、sell、issue
   }
   pure def result(plan: str, q: Request, r: Row): Row = {
@@ -55,8 +53,6 @@ module ticket_overlap_before {
     else if (q.op == "give") cleared.with("recipient", q.to)
     else if (q.op == "sell") cleared.with("price", q.price)
     else if (q.op == "takeBack" or q.op == "decline") cleared
-    else if (q.op == "withdraw") cleared.with("ending", "withdrawn")
-    else if (q.op == "restore") cleared.with("ending", "")
     else if (q.op == "deadline") (if (plan == "deadlineKeepsOffer") r else cleared).with("ending", "issued")
     else r.with("ending", "issued")
   }
@@ -78,7 +74,7 @@ module ticket_overlap_before {
   }
   // 途中で止まる。何も確定しない。
   action stop(s: str): bool = all { reading.get(s) != IDLE, reading' = reading.set(s, IDLE), ended' = ended.exclude(Set(s)), keepRow }
-  // plan ごとに、読んだ時の判定のまま確定する操作。発券と取り上げの行は、一枚の券に一つしか足せない。
+  // plan ごとに、読んだ時の判定のまま確定する操作。発券の行は、一枚の券に一つしか足せない。
   pure def asRead(plan: str, q: Request, r: Row): bool = or {
     plan == "takeAsRead" and q.op == "take",
     plan == "buyAsRead" and q.op == "buy",
@@ -93,19 +89,15 @@ module ticket_overlap_before {
     plan == "offerAfterEnd" and not(r.late) and Set("give", "sell").contains(q.op) and noOffer(r) and q.who == r.holder,
     plan == "offerOverOffer" and not(r.late) and Set("give", "sell").contains(q.op) and r.ending == "" and q.who == r.holder,
     plan == "issueOverOffer" and q.op == "issue" and r.ending == "" and q.who == r.holder,
-    plan == "deadlineAfterEnd" and q.op == "deadline",
-    plan == "withdrawAfterEnd" and q.op == "withdraw" and q.who == r.holder,
     plan == "giveByFormer" and not(r.late) and Set("give", "sell").contains(q.op) and r.ending == "" and noOffer(r),
     plan == "takeBackByFormer" and q.op == "takeBack" and r.ending == "" and hasTarget(q, r),
     plan == "takeBackAnyOffer" and q.op == "takeBack" and r.ending == "" and not(noOffer(r)) and q.who == r.holder,
     plan == "takeBackAsRead" and q.op == "takeBack",
     plan == "declineAsRead" and q.op == "decline",
-    plan == "restoreAsRead" and q.op == "restore",
     plan == "lateUnchecked" and allowed(q, r.with("late", false)),
     plan == "issueByFormer" and q.op == "issue" and r.ending == "" and noOffer(r),
-    plan == "withdrawFromNext" and q.op == "withdraw" and r.ending == "",
     // 券の行だけを確かめ、求めた人がいまも持ち主かを確かめない。
-    plan == "holderUnchecked" and Set("give", "sell", "takeBack", "issue", "withdraw").contains(q.op) and allowed(q.with("who", r.holder), r),
+    plan == "holderUnchecked" and Set("give", "sell", "takeBack", "issue").contains(q.op) and allowed(q.with("who", r.holder), r),
   }
   action commit(plan: str, s: str): bool = {
     val q = reading.get(s)
@@ -117,9 +109,9 @@ module ticket_overlap_before {
       issuedTo' = if (ok and q.op == "issue" and plan != "holderUnchecked") q.who else if (ok and Set("issue", "deadline").contains(q.op)) row.holder else issuedTo,
       movedUnoffered' = (movedUnoffered or (ok and ((q.op == "take" and row.recipient != q.who) or (q.op == "buy" and row.price == 0)))),
       paidOther' = (paidOther or (ok and q.op == "buy" and row.price != q.price)),
-      strangerActed' = (strangerActed or (ok and Set("give", "sell", "takeBack", "issue", "withdraw").contains(q.op) and row.holder != q.who)),
+      strangerActed' = (strangerActed or (ok and Set("give", "sell", "takeBack", "issue").contains(q.op) and row.holder != q.who)),
       tookBackOther' = (tookBackOther or (ok and Set("takeBack", "decline").contains(q.op) and (ended.contains(s) or not(hasTarget(q, row))))),
-      movedLate' = (movedLate or (ok and row.late and Set("take", "buy", "give", "sell", "restore").contains(q.op))),
+      movedLate' = (movedLate or (ok and row.late and Set("take", "buy", "give", "sell").contains(q.op))),
     }
   }
   action actions(plan: str): bool = {
@@ -134,25 +126,21 @@ module ticket_overlap_before {
   action stepIssueAsRead = actions("issueAsRead")             // 持ち主の発券
   action stepTakeBackAsRead = actions("takeBackAsRead")       // 取り下げ
   action stepDeclineAsRead = actions("declineAsRead")         // 断ること
-  action stepRestoreAsRead = actions("restoreAsRead")         // 取り上げた券を戻すこと
   action stepTakeAnyone = actions("takeAnyone")               // 受け取る人が、申し出の相手かを確かめない
-  action stepTakeAfterEnd = actions("takeAfterEnd")           // 受け取る時に、発券も取り上げもされていないことを確かめない
+  action stepTakeAfterEnd = actions("takeAfterEnd")           // 受け取る時に、発券していないことを確かめない
   action stepBuyAnyPrice = actions("buyAnyPrice")             // 買う人が見た値段のままかを確かめない
   action stepBuyOwn = actions("buyOwn")                       // 買う人が、持ち主自身でないことを確かめない
-  action stepOfferAfterEnd = actions("offerAfterEnd")         // 出す時に、発券も取り上げもされていないことを確かめない
+  action stepOfferAfterEnd = actions("offerAfterEnd")         // 出す時に、発券していないことを確かめない
   action stepOfferOverOffer = actions("offerOverOffer")       // 出す時に、ほかの申し出や出品が無いことを確かめない
   action stepIssueOverOffer = actions("issueOverOffer")       // 持ち主が発券する時に、申し出や出品が無いことを確かめない
   action stepDeadlineKeepsOffer = actions("deadlineKeepsOffer")// 期限の発券で、申し出や出品を一緒に終わらせない
-  action stepDeadlineAfterEnd = actions("deadlineAfterEnd")   // 期限の発券で、取り上げた券かを確かめない
-  action stepWithdrawAfterEnd = actions("withdrawAfterEnd")   // 取り上げる時に、発券した券かを確かめない
   action stepHolderUnchecked = actions("holderUnchecked")     // 求めた人がいまも持ち主かを、どの操作でも確かめない
   action stepGiveByFormer = actions("giveByFormer")           // そのうち、出す時だけ
   action stepTakeBackByFormer = actions("takeBackByFormer")   // そのうち、取り下げる時だけ
   action stepIssueByFormer = actions("issueByFormer")         // そのうち、発券する時だけ
-  action stepWithdrawFromNext = actions("withdrawFromNext")   // 取り上げる時に、出品した人がいまも持ち主かを確かめない
   action stepTakeBackAnyOffer = actions("takeBackAnyOffer")   // 取り下げる時に、対象の申し出や出品のままかを確かめない
   action stepTargetByValue = actions("targetByValue")         // 申し出や出品を、番号でなく、相手と値段で見分ける
-  action stepTakeBackAfterEnd = actions("takeBackAfterEnd")   // 取り下げる時に、発券も取り上げもされていないことを確かめない
+  action stepTakeBackAfterEnd = actions("takeBackAfterEnd")   // 取り下げる時に、発券していないことを確かめない
   action stepLateUnchecked = actions("lateUnchecked")         // 21時を過ぎたかを、どの操作でも確かめない
 
   val issuedIsFinal = issuedTo != "" implies row.ending == "issued" and row.holder == issuedTo and noOffer(row)
@@ -164,6 +152,6 @@ module ticket_overlap_before {
   val neverSkips = {
     val now = stateOf(row)
     not(was == "giving" and now == "selling") and not(was == "selling" and now == "giving")
-      and (was == "issued" implies now == "issued") and (was == "withdrawn" implies Set("withdrawn", "before").contains(now))
+      and (was == "issued" implies now == "issued")
   }
 }
