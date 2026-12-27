@@ -1,4 +1,4 @@
-// 確定の条件を一つずつ外すと、何が起きるか。ほかの行は、直した形と同じである。
+// 確定の条件を一つずつ外すと、何が起きるか。ほかの行は、今の決まりのモデルと同じである。
 module refund_move {
   type Rule = { movesFresh: bool, capsFresh: bool, together: bool, sumsUp: bool, settledFirst: bool }
   // どの決まりを当てるか。
@@ -94,6 +94,8 @@ module refund_move {
     { nondet j = 3.to(5).oneOf() nondet p = PAYMENTS.oneOf() attach(r, j, p) },
     reimbursed, stutter,
   }
+  // 今の決まり
+  action stepAsAgreed = stepBy(ALL)
   // 読んだ時点の返金だけを移す
   action stepOldMove = stepBy({ ...ALL, movesFresh: false })
   // 返金の残りを、読んだ時点の値で確かめる

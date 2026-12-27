@@ -1,4 +1,4 @@
-// 決まりを一つずつ外すと、どの順序で数え誤るか。ほかの行は、直した形と同じである。
+// 決まりを一つずつ外すと、どの順序で数え誤るか。ほかの行は、今の決まりのモデルと同じである。
 module notice_order {
   // どの決まりを当てるか。すべて真の ALL が、業務知識の決まりである。
   //   asksDate         日付が違えば尋ねる
@@ -156,8 +156,8 @@ module notice_order {
     { nondet n = NOTICES.oneOf() answer(r, n) },
     stutter,
   }
-  // 直した形の決まり
-  action stepAll = stepBy(ALL)
+  // 今の決まり
+  action stepAsAgreed = stepBy(ALL)
   // 日付が違えば、尋ねずに別の支払いとする
   action stepDateApart = stepBy({ ...ALL, asksDate: false })
   // 払い方が食い違っても、自動でまとめる
@@ -170,6 +170,8 @@ module notice_order {
   action stepHeldIsNew = stepBy({ ...ALL, asksHeld: false })
   // 「別の支払い」という答えを使わない
   action stepForgetsApart = stepBy({ ...ALL, keepsApart: false })
+  // 確認待ちのほかの知らせが、同じ支払いを候補にしていても、尋ねずに結び付ける
+  action stepNoRival = stepBy({ ...ALL, asksRival: false })
   // 分けた後に残った知らせを、そのままにする
   action stepRemainsStay = stepBy({ ...ALL, asksRemains: false })
 
@@ -182,7 +184,7 @@ module notice_order {
   val proved = arrived(book).filter(n => isReceipt(n) or isPosted(n)).map(purchase)
   def neverTwiceBy(r: Rule): bool = countedBy(r).size() <= bought.size()
   val neverTwice = neverTwiceBy(ALL)
-  // 速報だけの支払いも合計に入れて、数える。step は、直した形のままでよい。
+  // 速報だけの支払いも合計に入れて、数える。step は、今の決まりのままでよい。
   val neverTwiceWithPending = neverTwiceBy({ ...ALL, postedOnly: false })
   val finished = waiting(book) == Set() and NOTICES.forall(n => (sent(world, n) and n != 6) implies book.place.get(n) != ABSENT)
   // 全部届いて答え終われば、証拠のある買い物は、どれも合計に入っている。

@@ -1,4 +1,4 @@
-// 確定の条件を一つずつ外すと、何が起きるか。ほかの行は、直した形と同じである。
+// 確定の条件を一つずつ外すと、何が起きるか。ほかの行は、今の決まりのモデルと同じである。
 module overlap {
   // どの決まりを当てるか。すべて真の ALL が、永続化の条件である。
   //   linksFresh     知らせの行き先を、確定する時点の事実で決める
@@ -134,6 +134,8 @@ module overlap {
     { nondet j = 1.to(4).oneOf() receive(r, j) },
     coverFirst(r), answerPayer(r), answerSame(r), stutter,
   }
+  // 今の決まり
+  action stepAsAgreed = stepBy(ALL)
   // 読んだ時点の事実で、行き先を決める
   action stepOldLinks = stepBy({ ...ALL, linksFresh: false })
   // 候補が変わっていても、槙野の答えを受け入れる
