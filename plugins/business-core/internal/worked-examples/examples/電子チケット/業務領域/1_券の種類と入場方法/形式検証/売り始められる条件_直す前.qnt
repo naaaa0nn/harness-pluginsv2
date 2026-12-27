@@ -10,6 +10,7 @@ module ready_for_sale_before {
     limit: int,           // 定員。0 は、決まっていない
     terminal: bool,       // 端末を試した結果：どの入口にも、通った端末がある
     meter: bool,          // 人数計を試した結果：通った人数計がある
+    system: bool,         // 本部のシステムを試した結果：通った
   }
   var now: Facts
   var reading: Set[Facts]   // 確定を待つ売り始めが読んだ記録
@@ -23,10 +24,11 @@ module ready_for_sale_before {
     f.crowded implies (not(f.stamp) and not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
     f.offline implies f.terminal,
     f.stamp implies f.meter,
+    f.system,
   }
 
   action init = all {
-    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false, meter: false },
+    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false, meter: false, system: true },
     reading' = Set(), onSale' = false, soldWith' = Set(), needless' = false,
   }
   // どの記録も、売り始めるまでは、一つずつ直せる。
@@ -38,7 +40,7 @@ module ready_for_sale_before {
     nondet n = Set(1, 2).oneOf()
     any {
       change({ ...now, offlineGate: b }), change({ ...now, manyGates: b }), change({ ...now, crowded: b }), change({ ...now, safe: n }),
-      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }), change({ ...now, meter: b }),
+      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }), change({ ...now, meter: b }), change({ ...now, system: b }),
       all { n > now.limit, change({ ...now, limit: n }) },
     }
   }
@@ -97,6 +99,10 @@ module ready_for_sale_before {
   // 人数計が確かめに通ったかを見ない。
   action stepNoMeter = {
     any { changeAny, readWithout(ready({ ...now, meter: true })), confirmStart, stutter }
+  }
+  // 本部のシステムが試しに通ったかを見ない。
+  action stepNoSystem = {
+    any { changeAny, readWithout(ready({ ...now, system: true })), confirmStart, stutter }
   }
 
   val soldOnlyWhenReady = soldWith.forall(f => ready(f))
