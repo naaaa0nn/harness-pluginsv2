@@ -9,7 +9,7 @@ module closings_in_a_row_before {
   pure val IDLE: Work = { busy: false, month: 0, last: 0, loaded: 0, payments: Set() }
 
   var now: int
-  var sales: List[int]             // 月ごとの、締める日の0時までに決まった売上の合計
+  var sales: List[int]             // 月ごとの、締める日の0時より前に決まった売上の合計
   var payments: List[Payment]
   var statements: List[Statement]
   var works: int -> Work

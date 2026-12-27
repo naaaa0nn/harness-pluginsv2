@@ -7,7 +7,7 @@
 // 月は3つで、三つの月の締めがどれも止まっていて、まとめて動くことがある。時刻 m は、m 番目の月を締める日の0時である。
 // 0時ちょうどに受け取った入金は、次の月に入れる。入金は二件までで、受け取ってから記録されるまで、いくらでも遅れる。
 // 締めは、読む一歩と確定する一歩に分け、二つまで重なる。最初の一枚は、どの月でもよい。それまでの月の予約は、その一枚に入る。
-// 捨てたもの：仲介手数料、繰り越し、まだ決まっていない額、答えの遅れ（ほかのモデルで調べる）。売上は、締める日の0時までに決まった額の合計で表した。
+// 捨てたもの：仲介手数料、繰り越し、まだ決まっていない額、答えの遅れ（ほかのモデルで調べる）。売上は、締める日の0時より前に決まった額の合計で表した。
 //
 //   quint verify "続く月の締めの重なり.qnt" --backend=tlc --invariants monthsInOrder loadedOnce paymentOnce paymentOnTime
 //   quint test "続く月の締めの重なり.qnt"
@@ -20,7 +20,7 @@ module closings_in_a_row {
   pure val IDLE: Work = { busy: false, month: 0, last: 0, loaded: 0, payments: Set() }
 
   var now: int
-  var sales: List[int]             // 月ごとの、締める日の0時までに決まった売上の合計
+  var sales: List[int]             // 月ごとの、締める日の0時より前に決まった売上の合計
   var payments: List[Payment]
   var statements: List[Statement]
   var works: int -> Work
