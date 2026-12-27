@@ -15,13 +15,12 @@ EXAMPLES = PACKAGE / "internal/worked-examples/examples"
 
 class SectionsTest(SharedRowChecks, unittest.TestCase):
     worked = {
-        kind: (PACKAGE / "skills" / template, sorted(EXAMPLES.glob(f"*/{kind}.md")))
-        for kind, template in {
-            "設計パターンの比較": "explore-technical-design/assets/templates/design-comparison.md",
-            "非機能要件": "formulate-non-functional-requirements/assets/templates/non-functional-requirements.md",
-            "ソフトウェアアーキテクチャ": "formulate-software-architecture/assets/templates/software-architecture.md",
-            "クラウドの構成": "formulate-cloud-architecture/assets/templates/cloud-architecture.md",
-        }.items()
+        kind: (PACKAGE / "skills" / template, sorted(EXAMPLES.glob(place)))
+        for kind, place, template in (
+            ("設計パターンの比較", "*/設計パターンの比較.md", "explore-technical-design/assets/templates/design-comparison.md"),
+            ("全体の一枚", "*/全体.md", "formulate-system-design/assets/templates/system-design.md"),
+            ("機能の一枚", "*/機能/*.md", "formulate-feature-design/assets/templates/feature-design.md"),
+        )
     }
 
 

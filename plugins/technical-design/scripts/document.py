@@ -1,13 +1,10 @@
-#!/usr/bin/env python3
 """本文が指すローカル画像と、編集に必要な draw.io の定義を検査する。"""
 
 from __future__ import annotations
 
 import base64
-import json
 from itertools import groupby
 import re
-import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
@@ -119,10 +116,8 @@ def check_definition(path: Path, link: str) -> None:
         raise ContractError(f"図の draw.io の定義を読めない: {link}: {error}") from error
 
 
-def check(path_text: str, *, leading_diagram: bool) -> dict:
-    path = Path(path_text)
-    if not path.is_absolute() or not path.is_file():
-        raise ContractError(f"実在する資料を絶対パスで渡す: {path_text}")
+def check(path: Path) -> list[str]:
+    """本文が指すローカルの図がすべて表示でき、編集できる構成図が一つはあることを確かめ、その図の一覧を返す。"""
     assets = path.with_suffix(".assets").resolve()
     diagrams = []
     for line in markdown_lines(path.read_text(encoding="utf-8")):
@@ -145,22 +140,6 @@ def check(path_text: str, *, leading_diagram: bool) -> dict:
                     raise ContractError(f"図の代替テキストが空: {link}")
                 check_definition(target, link)
                 diagrams.append(link)
-    if leading_diagram and not diagrams:
+    if not diagrams:
         raise ContractError("編集できるローカルの構成図が無い")
-    return {"verified": True, "diagrams": diagrams}
-
-def main(*, leading_diagram: bool = False) -> int:
-    if len(sys.argv) != 2:
-        print(f"usage: {Path(sys.argv[0]).name} <資料の絶対パス>", file=sys.stderr)
-        return 2
-    try:
-        result = check(sys.argv[1], leading_diagram=leading_diagram)
-    except (ValueError, OSError) as error:
-        print(f"FAIL: {error}", file=sys.stderr)
-        return 2
-    print(json.dumps(result, ensure_ascii=False))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    return diagrams

@@ -78,7 +78,7 @@ flowchart TD
         V -->|不一致の一件| B
         EF -->|揺らいだ原則への答え| B
     end
-    TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
+    TD["technical-design<br/>機能ごとの作り方と戻し方<br/>機能をまたぐ約束と部品の分割<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
     I["implementation-core<br/>決まりの置き場、API と DB のスキーマ、動く機能<br/>変更の受入の判定"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、果たす方法、動線"]
@@ -97,7 +97,7 @@ flowchart TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
     S -->|動線と、画面のワイヤーフレーム| F
     B -->|業務知識と永続化| G
-    TD -->|コンポーネント分割と、<br/>非機能要件を満たす仕組み| I
+    TD -->|部品の分割と、<br/>約束を満たす仕組みと戻し方| I
     I -->|決まりの置き場と、作る場面| G
     I -->|API のスキーマと、作る場面| F
     B -->|業務知識と永続化| I
@@ -116,7 +116,7 @@ flowchart TD
 | [`product-core`](plugins/product-core/README.md) | 何を作るかを本人と一緒に見つけ、コンセプトと世界観を定め、現実の人で確かめ、それに賭けるかを決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、果たす方法と動線、画面を使うならワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
-| [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決め、設計の壊れ方を形式検証する |
+| [`technical-design`](plugins/technical-design/README.md) | 機能ごとに、何を約束し、どう作り、壊れたらどう戻すかを一枚に書き、機能をまたぐ約束、部品の分割、クラウドの構成と費用を全体の一枚に書く。頼る保証を予算内で得られるまで往復し、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`implementation-core`](plugins/implementation-core/README.md) | 業務の決まりを、置き場の設計から動く機能までコードにする。API と DB のスキーマ、不具合の修正、変更を受け入れられるかの判定、要らないロジックのレビュー |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
