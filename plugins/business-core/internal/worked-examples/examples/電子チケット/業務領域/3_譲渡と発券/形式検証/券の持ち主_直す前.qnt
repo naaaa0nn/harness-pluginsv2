@@ -1,91 +1,129 @@
-// 譲渡、リセール、発券が重なっても、途中で止まっても、券の持ち主が一人に決まり、発券した人がそのまま使えるか（直す前）。
-// 数と捨てたものは「券の持ち主.qnt」と同じである。決め方だけが違う七つの案を並べる。
-// 案1、4、5、6 は状態不変条件1、案2、3 は状態不変条件2、案7 は遷移制約を取り違えた形である。
-//
-//   quint run "券の持ち主_直す前.qnt" --step=stepShowTicket --invariant=oneHolder
-//     → 違反。券を写して渡すだけで譲れると、受け取った人が何人でも生まれる。
-//   quint run "券の持ち主_直す前.qnt" --step=stepTakeAfterIssue --invariant=ticketIsHolders
-//     → 違反。発券した後も譲れると、譲った人の手元に、入れる券が残る。
-//   quint run "券の持ち主_直す前.qnt" --step=stepTakeAfterIssue --invariant=oneHolder
-//     → 違反なし。持ち主が一人であることだけを見ていると、手元に残った券に気づけない。
-//   quint run "券の持ち主_直す前.qnt" --step=stepTrustPhone --invariant=ticketIsHolders
-//     → 違反。発券の後は譲れないと決めても、発券したかを持ち主の端末に尋ねると、偽って譲れる。
-//   quint run "券の持ち主_直す前.qnt" --step=stepEachRight --invariant=oneHolder
-//     → 違反。権利ごとに持ち主を替えると、途中で止まった時に、会場と前方エリアが別の人のものになる。
-//   quint run "券の持ち主_直す前.qnt" --step=stepReleaseFirst --invariant=oneHolder
-//     → 違反。先に譲る人から外すと、途中で止まった時に、誰のものでもなくなる。
-//   quint run "券の持ち主_直す前.qnt" --step=stepBothWays --invariant=neverTaken
-//     → 違反。譲渡とリセールを別々に残すと、譲渡で受け取った人の券が、前に出したリセールで売れてしまう。
-//   quint run "券の持ち主_直す前.qnt" --step=stepSwitchDirectly --invariant=neverSkips
-//     → 違反。取り下げずに出し方を替えられると、受け取れると思って待つ相手がいるまま、券がリセールに出る。
+// 券の持ち主.qnt の決まりを、一つずつ変える。plan が、変えた決まりの名前である。変えない plan は asAgreed で、今の決まりと同じに動く。
+// 性質の意味は、券の持ち主.qnt と同じである。どの plan でどの性質が落ちるかは、検証の記録.md にある。
 module ticket_holder_before {
   pure val PEOPLE: Set[str] = Set("a", "b", "c")
   pure val RIGHTS: Set[str] = Set("grounds", "front")
-  var state: str
-  var rightHolder: str -> str  // 権利ごとの持ち主。"" は、誰のものでもない
+  var plan: str
+  var state: str               // 券の持ち主.qnt と同じ。"released" は、releaseFirst だけが使う。だれのものでもない
+  var chosen: str
+  var offeredBy: str
+  var apart: str               // bothWays だけが使う。譲渡とは別に残した、リセールの出品者。無ければ ""
+  var taken: bool
+  var wrongPerson: bool
+  var rightHolder: str -> str  // 権利ごとの持ち主。"" は、だれのものでもない
+  var asking: Set[str]
   var believes: Set[str]
   var hasTicket: Set[str]
-  var giving: bool             // 案6だけが使う
-  var sellingBy: str           // 案6だけが使う。リセールに出した人。無ければ ""
-  var taken: bool              // 自分では出していない人から、券が移った
-  var was: str                 // 一つ前の券の状態
+  var was: str
 
   def holder: str = rightHolder.get("grounds")
-  action init = all { state' = "before", rightHolder' = RIGHTS.mapBy(_ => "a"), believes' = Set("a"), hasTicket' = Set(), giving' = false, sellingBy' = "", taken' = false, was' = "before" }
-  action keepNew(g: bool, s: str, x: bool): bool = all { giving' = g, sellingBy' = s, taken' = x, was' = state }
-  action same = keepNew(giving, sellingBy, taken)
-  action issue = all { hasTicket == Set(), hasTicket' = Set(holder), state' = state, rightHolder' = rightHolder, believes' = believes, same }
+  def isOffered: bool = Set("giving", "selling").contains(state)
 
-  // 案1：持ち主が券を写して渡す。渡したことを、誰も確かめない。
-  action showTicket(p: str): bool = all {
-    hasTicket != Set(), p != holder, believes' = believes.union(Set(p)), hasTicket' = hasTicket.union(Set(p)), state' = state, rightHolder' = rightHolder, same,
+  action init = {
+    nondet p = PLANS.oneOf()
+    initWith(p)
   }
-  // 案2：発券しても、譲ることを止めない。
-  action offer = all { state == "before", state' = "offered", rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket, same }
+  action initWith(p: str): bool = all {
+    plan' = p, state' = "before", chosen' = "", offeredBy' = "", apart' = "", taken' = false, wrongPerson' = false,
+    rightHolder' = RIGHTS.mapBy(_ => "a"), asking' = Set(), believes' = Set("a"), hasTicket' = Set(), was' = "before",
+  }
+  action keepPast = all { plan' = plan, taken' = taken, wrongPerson' = wrongPerson, was' = state }
+  action keepHolder = all { rightHolder' = rightHolder, asking' = asking, believes' = believes, hasTicket' = hasTicket, keepPast }
+  action offerAs(s: str, p: str, by: str): bool = all { state' = s, chosen' = p, offeredBy' = by, apart' = apart }
+  action keepOffer = offerAs(state, chosen, offeredBy)
+
+  // 出してよいか。says は、持ち主の端末が示した状態である。
+  def mayOffer(says: str): bool = or {
+    state == "before",
+    plan == "takeAfterIssue" and state == "issued",
+    plan == "trustPhone" and state == "issued" and says == "before",
+    plan == "offerAfterWithdraw" and state == "withdrawn",
+    plan == "switchDirectly" and isOffered,
+  }
+  action give(p: str, says: str): bool = all { mayOffer(says), plan == "giveToSelf" or p != holder, offerAs("giving", p, holder), keepHolder }
+  action sell(says: str): bool = all { mayOffer(says), offerAs("selling", "", holder), keepHolder }
+  action takeBack = all { isOffered, offerAs("before", "", ""), keepHolder }
+  action decline(p: str): bool = all { state == "giving", p == chosen, offerAs("before", "", ""), keepHolder }
+  def mayTake(p: str): bool = (plan == "giveToSelf" or p != holder) and (state == "selling" or (state == "giving" and (plan == "takeAnyone" or p == chosen)))
+  action ask(p: str): bool = all {
+    mayTake(p), asking' = asking.union(Set(p)), keepOffer, keepPast, rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket,
+  }
+  action giveUp(p: str): bool = all {
+    asking.contains(p), asking' = asking.exclude(Set(p)), keepOffer, keepPast, rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket,
+  }
+  action moveTo(p: str): bool = all {
+    rightHolder' = RIGHTS.mapBy(_ => p), asking' = asking.exclude(Set(p)), hasTicket' = hasTicket,
+    believes' = (if (plan == "notTold") believes else believes.exclude(Set(holder))).union(Set(p)),
+  }
   action take(p: str): bool = all {
-    state == "offered", p != holder, state' = "before", rightHolder' = RIGHTS.mapBy(_ => p),
-    believes' = believes.exclude(Set(holder)).union(Set(p)), hasTicket' = hasTicket, same,
+    plan != "eachRight", plan != "releaseFirst", asking.contains(p), mayTake(p) or plan == "takeUnchecked" and state != "issued" and state != "withdrawn", offerAs("before", "", ""), moveTo(p),
+    plan' = plan, taken' = (taken or offeredBy != holder), wrongPerson' = (wrongPerson or (state == "giving" and p != chosen)), was' = state,
   }
-  // 案4：権利を一つずつ、受け取る人のものにする。
+  action issue = all {
+    state == "before" or plan == "issueWhileOffered" and isOffered, offerAs("issued", "", ""), keepPast,
+    hasTicket' = Set(holder), rightHolder' = rightHolder, asking' = asking, believes' = believes,
+  }
+  action issueAtDeadline = all {
+    state == "before" or isOffered, offerAs("issued", "", ""), keepPast, hasTicket' = Set(holder), rightHolder' = rightHolder, asking' = asking, believes' = believes,
+  }
+  action withdraw = all { state == "before" or isOffered or plan == "withdrawAfterIssue" and state == "issued", holder == "a", offerAs("withdrawn", "", ""), keepHolder }
+  action restore = all { state == "withdrawn", offerAs("before", "", ""), keepHolder }
+
+  // showTicket：発券した券を写して渡すだけで、受け取った人も持ち主とする。
+  action showTicket(p: str): bool = all {
+    plan == "showTicket", state == "issued", believes' = believes.union(Set(p)), hasTicket' = hasTicket.union(Set(p)), keepOffer, keepPast, rightHolder' = rightHolder, asking' = asking,
+  }
+  // eachRight：権利を一つずつ、受け取る人のものにする。
   action takeRight(r: str, p: str): bool = all {
-    state == "offered", p != rightHolder.get(r), rightHolder' = rightHolder.set(r, p),
-    believes' = RIGHTS.map(x => if (x == r) p else rightHolder.get(x)), state' = state, hasTicket' = hasTicket, same,
+    plan == "eachRight", asking.contains(p), isOffered, p != rightHolder.get(r), rightHolder' = rightHolder.set(r, p),
+    believes' = RIGHTS.map(x => if (x == r) p else rightHolder.get(x)), keepOffer, keepPast, asking' = asking, hasTicket' = hasTicket,
   }
-  // 案5：先に譲る人から外し、後から受け取る人のものにする。
-  action release = all { state == "offered", state' = "released", rightHolder' = RIGHTS.mapBy(_ => ""), believes' = Set(), hasTicket' = hasTicket, same }
-  action attach(p: str): bool = all { state == "released", state' = "before", rightHolder' = RIGHTS.mapBy(_ => p), believes' = Set(p), hasTicket' = hasTicket, same }
-  // 案6：譲渡とリセールを、別々の記録にする。片方が成立しても、もう片方は残る。
-  action giveApart = all { not(giving), keepNew(true, sellingBy, taken), keepTicket }
-  action sellApart = all { sellingBy == "", keepNew(giving, holder, taken), keepTicket }
-  action keepTicket = all { state' = state, rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket }
-  action moveTo(p: str): bool = all { p != holder, state' = state, rightHolder' = RIGHTS.mapBy(_ => p), believes' = Set(p), hasTicket' = hasTicket }
-  action receiveApart(p: str): bool = all { giving, moveTo(p), keepNew(false, sellingBy, taken) }
-  action buyApart(p: str): bool = all { sellingBy != "", moveTo(p), keepNew(giving, "", taken or sellingBy != holder) }
-
-  // 案7：譲渡を申し出たまま、取り下げずにリセールへ替える。
-  action switchToSell = all { state == "offered", state' = "selling", rightHolder' = rightHolder, believes' = believes, hasTicket' = hasTicket, same }
-
-  action step = stepShowTicket
-  action stepShowTicket = { nondet p = PEOPLE.oneOf() any { showTicket(p), issue } }
-  action stepTakeAfterIssue = { nondet p = PEOPLE.oneOf() any { offer, take(p), issue } }
-  // 案3：発券の前にだけ譲れることにする。ただし、発券の前かどうかは、持ち主の端末が示す値で決める。
-  action stepTrustPhone = {
-    nondet p = PEOPLE.oneOf()
-    nondet says = Set("before", "issued").oneOf()
-    any { all { says == "before", offer }, take(p), issue }
+  // releaseFirst：先に譲る人から外し、後から受け取る人のものにする。
+  action release = all {
+    plan == "releaseFirst", isOffered, asking != Set(), offerAs("released", chosen, offeredBy), keepPast, rightHolder' = RIGHTS.mapBy(_ => ""), believes' = Set(), asking' = asking, hasTicket' = hasTicket,
   }
-  action stepEachRight = {
+  action attach(p: str): bool = all { plan == "releaseFirst", state == "released", asking.contains(p), offerAs("before", "", ""), moveTo(p), keepPast }
+  // bothWays：譲渡を申し出たまま、別の記録としてリセールにも出す。片方が成立しても、もう片方は残る。
+  action sellApart = all { plan == "bothWays", state == "giving", apart == "", apart' = holder, state' = state, chosen' = chosen, offeredBy' = offeredBy, keepHolder }
+  action buyApart(p: str): bool = all {
+    plan == "bothWays", apart != "", p != holder, apart' = "", state' = state, chosen' = chosen, offeredBy' = offeredBy, moveTo(p),
+    plan' = plan, taken' = (taken or apart != holder), wrongPerson' = wrongPerson, was' = state,
+  }
+
+  action step = {
     nondet p = PEOPLE.oneOf()
     nondet r = RIGHTS.oneOf()
-    any { offer, takeRight(r, p) }
+    nondet says = Set("before", "issued").oneOf()
+    any {
+      give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw, restore,
+      showTicket(p), takeRight(r, p), release, attach(p), sellApart, buyApart(p),
+    }
   }
-  action stepReleaseFirst = { nondet p = PEOPLE.oneOf() any { offer, release, attach(p) } }
-  action stepBothWays = { nondet p = PEOPLE.oneOf() any { giveApart, sellApart, receiveApart(p), buyApart(p) } }
-
-  action stepSwitchDirectly = { nondet p = PEOPLE.oneOf() any { offer, take(p), switchToSell } }
 
   val oneHolder = PEOPLE.exists(p => RIGHTS.forall(r => rightHolder.get(r) == p) and believes == Set(p))
-  val ticketIsHolders = hasTicket.subseteq(Set(holder))
+  val ticketIsHolders = hasTicket.subseteq(Set(holder)) and (state == "issued") == (hasTicket != Set())
   val neverTaken = not(taken)
-  val neverSkips = not(was == "offered" and state == "selling")
+  val givenAsChosen = not(wrongPerson)
+  val neverSkips = and {
+    not(was == "giving" and state == "selling"), not(was == "selling" and state == "giving"),
+    was == "issued" implies state == "issued", was == "withdrawn" implies Set("withdrawn", "before").contains(state),
+  }
+
+  // 変えた決まり。どの検査も、--step で一つを選ぶ。
+  pure val PLANS: Set[str] = Set("asAgreed", "showTicket", "eachRight", "releaseFirst", "bothWays", "takeUnchecked", "takeAnyone", "notTold", "giveToSelf", "takeAfterIssue", "trustPhone", "withdrawAfterIssue", "issueWhileOffered", "switchDirectly", "offerAfterWithdraw")
+  action stepAsAgreed = all { plan == "asAgreed", step }                       // 決まりを変えない。どの性質も通る
+  action stepShowTicket = all { plan == "showTicket", step }                   // 券を写して渡すだけで、譲ったことになる
+  action stepEachRight = all { plan == "eachRight", step }                     // 権利ごとに、一つずつ持ち主を替える
+  action stepReleaseFirst = all { plan == "releaseFirst", step }               // 先に譲る人から外し、後から受け取る人のものにする
+  action stepBothWays = all { plan == "bothWays", step }                       // 譲渡の申し出とリセールを、別々に残す
+  action stepTakeUnchecked = all { plan == "takeUnchecked", step }             // 成立する時に、まだ受け取れるかを確かめない
+  action stepTakeAnyone = all { plan == "takeAnyone", step }                   // 譲渡を、決めた相手でない人も受け取れる
+  action stepNotTold = all { plan == "notTold", step }                         // 券が移ったことを、前の持ち主に知らせない
+  action stepGiveToSelf = all { plan == "giveToSelf", step }                   // 自分に申し出て、自分で受け取れる
+  action stepTakeAfterIssue = all { plan == "takeAfterIssue", step }           // 発券した後も、譲れる
+  action stepTrustPhone = all { plan == "trustPhone", step }                   // 発券したかを、持ち主の端末が示す状態で決める
+  action stepWithdrawAfterIssue = all { plan == "withdrawAfterIssue", step }   // 発券した券も、取り上げる
+  action stepIssueWhileOffered = all { plan == "issueWhileOffered", step }     // 申し出や出品が続いていても、持ち主が発券できる
+  action stepSwitchDirectly = all { plan == "switchDirectly", step }           // 取り下げずに、譲渡とリセールを切り替える
+  action stepOfferAfterWithdraw = all { plan == "offerAfterWithdraw", step }   // 取り上げた券も、譲れる
 }

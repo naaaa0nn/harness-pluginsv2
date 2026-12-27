@@ -1,58 +1,6 @@
-// 券の状態を読んでから確定するまでの間に、別の操作が先に確定しても、発券した券の持ち主が変わらず、出していない券が移らないか（直す前）。
-// 行、操作、数、捨てたもの、性質の意味は「券の操作の重なり.qnt」と同じである。確定の仕方だけが違う案を並べる。案1から案5と案19、案20、案22は、読んだ時の判定のまま確定するか、一緒に消す行を消さない形である。案6は、求めた人がいまも持ち主かを、どの操作でも確かめない形である。
-// 案7から案18と、案21は、確定の時点で確かめる条件を、一つだけ外した形である。
-// 無作為の実行（quint run）では出にくい違反は、すべての状態を調べる命令（quint verify）で出す。
-//
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeAsRead --invariants issuedIsFinal
-//     → 違反。BDD-TICKET-ISSUING-006。受け取りを読んだ時の判定のまま確定すると、発券した後に持ち主が替わり、券の名と食い違う。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeAsRead --invariants movesOnlyWhenOffered
-//     → 違反。取り下げた後でも、読んだ時の申し出で券が移る。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepBuyAsRead --invariant=movesOnlyWhenOffered
-//     → 違反。BDD-TICKET-ISSUING-012。買うことを読んだ時の判定のまま確定すると、譲渡に替えた券や、取り下げた券が売れる。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepBuyAsRead --invariant=paysShownPrice
-//     → 違反。BDD-TICKET-ISSUING-012。読んだ後に値段が変わると、出ている値段と違う額で買える。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepOfferAsRead --invariants issuedIsFinal
-//     → 違反。出すことを読んだ時の判定のまま上書きすると、発券した券が譲渡かリセールに出る。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepOfferAsRead --invariant=neverSkips
-//     → 違反。遷移制約。二つの求めが重なると、取り下げずに譲渡とリセールの間を移る。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepIssueAsRead --invariant=issuedIsFinal
-//     → 違反。発券を読んだ時の判定のまま確定すると、譲渡やリセールに出したままの券や、別の人のものになった券を発券する。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepDeadlineKeepsOffer --invariant=issuedIsFinal
-//     → 違反。期限の発券で、申し出の行を一緒に消さないと、発券した券が譲渡かリセールに出たまま残る。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepHolderUnchecked --invariants onlyHolderDecides
-//     → 違反。求めた人がいまも持ち主かを確かめず、券の行だけを確かめると、前の持ち主の求めで、いまの持ち主の券が出され、取り下げられ、発券される。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeAnyone --invariants movesOnlyWhenOffered
-//     → 違反。相手を決めた申し出かを確かめず、申し出があることだけを確かめると、決めた相手でない人が受け取る。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepBuyAnyPrice --invariants paysShownPrice
-//     → 違反。リセールに出ていることだけを確かめ、値段を確かめないと、出ている値段と違う額で買える。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepOfferAfterEnd --invariants issuedIsFinal
-//     → 違反。出す時に、発券していないことだけを確かめないと、発券した券が譲渡かリセールに出る。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepOfferOverOffer --invariants neverSkips
-//     → 違反。遷移制約。出す時に、ほかの申し出が無いことだけを確かめないと、取り下げずに譲渡とリセールの間を移る。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepIssueOverOffer --invariants issuedIsFinal
-//     → 違反。発券する時に、申し出が無いことだけを確かめないと、発券した券が譲渡かリセールに出たまま残る。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepDeadlineAfterEnd --invariants neverSkips
-//     → 違反。遷移制約。期限の発券が、取り上げた券かを確かめずに上書きすると、取り上げた券が発券した券になる。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepWithdrawAfterEnd --invariants neverSkips
-//     → 違反。遷移制約。取り上げが、発券した券かを確かめずに上書きすると、発券した券が取り上げられる。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepGiveByFormer --invariants onlyHolderDecides
-//     → 違反。出す時に、求めた人がいまも持ち主かだけを確かめないと、前の持ち主が、いまの持ち主の券を出す。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeBackByFormer --invariants onlyHolderDecides
-//     → 違反。取り下げる時に、同じことだけを確かめないと、前の持ち主が、いまの持ち主の申し出を取り下げる。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepIssueByFormer --invariants onlyHolderDecides
-//     → 違反。発券する時に、同じことだけを確かめないと、前の持ち主の求めで、いまの持ち主の券が発券される。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepWithdrawFromNext --invariants onlyHolderDecides
-//     → 違反。取り上げる時に、不正な出品をした人のままかだけを確かめないと、もう別の人のものになった券を取り上げる。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeBackAnyOffer --invariants takesBackOnlyTarget
-//     → 違反。取り下げる時に、対象の申し出や出品のままかだけを確かめないと、申し出直した別の相手への申し出を消す。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepTakeBackAsRead --invariants takesBackOnlyTarget
-//     → 違反。BDD-TICKET-ISSUING-014、015。取り下げを読んだ時の判定のまま確定すると、発券した券や取り上げた券について、取り下げたと答える。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepDeclineAsRead --invariants takesBackOnlyTarget
-//     → 違反。BDD-TICKET-ISSUING-024。断ることを読んだ時の判定のまま確定すると、取り下げた後に出し直したリセールや、別の相手への申し出が終わる。
-//   quint run "券の操作の重なり_直す前.qnt" --step=stepLateUnchecked --invariant=movesBeforeDeadline
-//     → 違反。BDD-TICKET-ISSUING-019。発券したかだけを確かめ、時刻を確かめないと、21時を過ぎても、発券の順番が来ていない券だけが譲れる。
-//   quint verify "券の操作の重なり_直す前.qnt" --backend=tlc --step=stepRestoreAsRead --invariants movesBeforeDeadline
-//     → 違反。BDD-TICKET-ISSUING-027。券を戻すことを読んだ時の判定のまま確定すると、21時を過ぎて、もう譲れない券が戻る。
+// 券の操作の重なり.qnt で、確定する時に確かめる条件を、一つずつ外す。plan が、外した条件の名前である。asAgreed は、今の決まりと同じに動く。
+// 行、操作、数、性質の意味は、券の操作の重なり.qnt と同じである。…AsRead は、読んだ時の判定のまま確定する形、ほかは、条件を一つだけ外した形である。
+// どの plan でどの性質が落ちるかは、検証の記録.md にある。無作為の実行（quint run）では出にくい違反があるので、すべての状態を調べる quint verify を使う。
 module ticket_overlap_before {
   pure val PEOPLE: Set[str] = Set("a", "b", "c")
   pure val PRICES: Set[int] = Set(1, 2)
@@ -128,7 +76,7 @@ module ticket_overlap_before {
   }
   // 途中で止まる。何も確定しない。
   action stop(s: str): bool = all { reading.get(s) != IDLE, reading' = reading.set(s, IDLE), keepRow }
-  // 案ごとに、読んだ時の判定のまま確定する操作。発券と取り上げの行は、一枚の券に一つしか足せない。
+  // plan ごとに、読んだ時の判定のまま確定する操作。発券と取り上げの行は、一枚の券に一つしか足せない。
   pure def asRead(plan: str, q: Request, r: Row): bool = or {
     plan == "takeAsRead" and q.op == "take",
     plan == "buyAsRead" and q.op == "buy",
@@ -136,6 +84,9 @@ module ticket_overlap_before {
     plan == "issueAsRead" and q.op == "issue" and r.ending == "",
     // 条件を一つだけ外す。
     plan == "takeAnyone" and q.op == "take" and not(r.late) and r.ending == "" and r.recipient != "",
+    plan == "takeAfterEnd" and q.op == "take" and not(r.late) and r.recipient == q.who,
+    plan == "buyOwn" and q.op == "buy" and not(r.late) and r.ending == "" and r.price == q.price,
+    plan == "takeBackAfterEnd" and q.op == "takeBack" and hasTarget(q, r) and q.who == r.holder,
     plan == "buyAnyPrice" and q.op == "buy" and not(r.late) and r.ending == "" and r.price != 0 and q.who != r.holder,
     plan == "offerAfterEnd" and not(r.late) and Set("give", "sell").contains(q.op) and noOffer(r) and q.who == r.holder,
     plan == "offerOverOffer" and not(r.late) and Set("give", "sell").contains(q.op) and r.ending == "" and q.who == r.holder,
@@ -172,40 +123,33 @@ module ticket_overlap_before {
     nondet s = SLOTS.oneOf()
     any { { nondet q = REQUESTS.filter(x => allowed(x, row)).oneOf() read(s, q) }, commit(plan, s), stop(s), passDeadline }
   }
-  action step = stepTakeAsRead
-  // 案1：譲渡の受け取りを、読んだ時の判定のまま確定する。
-  action stepTakeAsRead = actions("takeAsRead")
-  // 案2：買うことを、読んだ時の判定のまま確定する。
-  action stepBuyAsRead = actions("buyAsRead")
-  // 案3：譲渡の申し出とリセールを、読んだ時の判定のまま、行を上書きして確定する。
-  action stepOfferAsRead = actions("offerAsRead")
-  // 案4：持ち主の発券を、読んだ時の判定のまま確定する。
-  action stepIssueAsRead = actions("issueAsRead")
-  // 案5：期限の発券で、譲渡やリセールの行を消さない。
-  action stepDeadlineKeepsOffer = actions("deadlineKeepsOffer")
-  // 案6：確定の時点で、券の行だけを確かめる。
-  action stepHolderUnchecked = actions("holderUnchecked")
-  // 案7から案18：条件を一つだけ外す。
-  action stepTakeAnyone = actions("takeAnyone")
-  action stepBuyAnyPrice = actions("buyAnyPrice")
-  action stepOfferAfterEnd = actions("offerAfterEnd")
-  action stepOfferOverOffer = actions("offerOverOffer")
-  action stepIssueOverOffer = actions("issueOverOffer")
-  action stepDeadlineAfterEnd = actions("deadlineAfterEnd")
-  action stepWithdrawAfterEnd = actions("withdrawAfterEnd")
-  action stepGiveByFormer = actions("giveByFormer")
-  action stepTakeBackByFormer = actions("takeBackByFormer")
-  action stepIssueByFormer = actions("issueByFormer")
-  action stepWithdrawFromNext = actions("withdrawFromNext")
-  action stepTakeBackAnyOffer = actions("takeBackAnyOffer")
-  // 案19：取り下げを、読んだ時の判定のまま確定する。
-  action stepTakeBackAsRead = actions("takeBackAsRead")
-  // 案20：断ることを、読んだ時の判定のまま確定する。
-  action stepDeclineAsRead = actions("declineAsRead")
-  // 案21：期限の21時を過ぎたかを、確かめない。
-  action stepLateUnchecked = actions("lateUnchecked")
-  // 案22：券を戻すことを、読んだ時の判定のまま確定する。
-  action stepRestoreAsRead = actions("restoreAsRead")
+  action step = stepAsAgreed
+  action stepAsAgreed = actions("asAgreed")                   // 決まりを変えない。どの性質も通る
+  action stepTakeAsRead = actions("takeAsRead")               // 譲渡の受け取り
+  action stepBuyAsRead = actions("buyAsRead")                 // 買うこと
+  action stepOfferAsRead = actions("offerAsRead")             // 申し出とリセールへの出品。行を上書きする
+  action stepIssueAsRead = actions("issueAsRead")             // 持ち主の発券
+  action stepTakeBackAsRead = actions("takeBackAsRead")       // 取り下げ
+  action stepDeclineAsRead = actions("declineAsRead")         // 断ること
+  action stepRestoreAsRead = actions("restoreAsRead")         // 取り上げた券を戻すこと
+  action stepTakeAnyone = actions("takeAnyone")               // 受け取る人が、申し出の相手かを確かめない
+  action stepTakeAfterEnd = actions("takeAfterEnd")           // 受け取る時に、発券も取り上げもされていないことを確かめない
+  action stepBuyAnyPrice = actions("buyAnyPrice")             // 買う人が見た値段のままかを確かめない
+  action stepBuyOwn = actions("buyOwn")                       // 買う人が、持ち主自身でないことを確かめない
+  action stepOfferAfterEnd = actions("offerAfterEnd")         // 出す時に、発券も取り上げもされていないことを確かめない
+  action stepOfferOverOffer = actions("offerOverOffer")       // 出す時に、ほかの申し出や出品が無いことを確かめない
+  action stepIssueOverOffer = actions("issueOverOffer")       // 持ち主が発券する時に、申し出や出品が無いことを確かめない
+  action stepDeadlineKeepsOffer = actions("deadlineKeepsOffer")// 期限の発券で、申し出や出品を一緒に終わらせない
+  action stepDeadlineAfterEnd = actions("deadlineAfterEnd")   // 期限の発券で、取り上げた券かを確かめない
+  action stepWithdrawAfterEnd = actions("withdrawAfterEnd")   // 取り上げる時に、発券した券かを確かめない
+  action stepHolderUnchecked = actions("holderUnchecked")     // 求めた人がいまも持ち主かを、どの操作でも確かめない
+  action stepGiveByFormer = actions("giveByFormer")           // そのうち、出す時だけ
+  action stepTakeBackByFormer = actions("takeBackByFormer")   // そのうち、取り下げる時だけ
+  action stepIssueByFormer = actions("issueByFormer")         // そのうち、発券する時だけ
+  action stepWithdrawFromNext = actions("withdrawFromNext")   // 取り上げる時に、出品した人がいまも持ち主かを確かめない
+  action stepTakeBackAnyOffer = actions("takeBackAnyOffer")   // 取り下げる時に、対象の申し出や出品のままかを確かめない
+  action stepTakeBackAfterEnd = actions("takeBackAfterEnd")   // 取り下げる時に、発券も取り上げもされていないことを確かめない
+  action stepLateUnchecked = actions("lateUnchecked")         // 21時を過ぎたかを、どの操作でも確かめない
 
   val issuedIsFinal = issuedTo != "" implies row.ending == "issued" and row.holder == issuedTo and noOffer(row)
   val movesOnlyWhenOffered = not(movedUnoffered)

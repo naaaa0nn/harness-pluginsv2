@@ -97,11 +97,11 @@ module cancel_overlap {
       all { refunds' = refunds.setBy(k, l => l.append(payer.get(k))), keepDay, payer' = payer, holder' = holder, offered' = offered, lateSale' = lateSale, works' = works, keepKinds, lateEntry' = lateEntry },
     }
   }
-  action step = {
-    nondet s = SLOTS.oneOf()
-    nondet w = WORKS.oneOf()
-    nondet k = TICKETS.oneOf()
-    any { read(s, w), commit(s), cancel, open, enter(k), closeDay, refundNow, stutter }
+  action step = any {
+    { nondet s = SLOTS.oneOf() nondet w = WORKS.oneOf() read(s, w) },
+    { nondet s = SLOTS.oneOf() commit(s) },
+    { nondet k = TICKETS.oneOf() enter(k) },
+    cancel, open, closeDay, refundNow, stutter,
   }
 
   val noSaleAfterCancel = not(lateSale)

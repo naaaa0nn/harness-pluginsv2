@@ -1,20 +1,5 @@
-// 中止の決定が、購入、譲渡、返金と重なっても、使えない券を売らず、使われていない券の代金を、払った人へ一度だけ返すか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「中止と売買の重なり.qnt」と同じである。確かめることを一つだけ外した六つの案を並べる。
-//
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepBuyAsRead --invariants noSaleAfterCancel
-//     → 違反。購入が、中止を決めたかを読んだまま確定すると、使えない券を売る（BDD-TICKET-PURCHASE-014）。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepResaleAsRead --invariants refundToPayer
-//     → 違反。リセールが、中止を決めたかを読んだまま確定すると、前の人に返した後で代金を払った人が替わる（BDD-TICKET-ISSUING-035）。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepRefundBeforeClose --invariants refundOnlyUnused
-//     → 違反。その日を締めるのを待たずに返すと、通信できない入口で使われた券にも、全額を返す（BDD-TICKET-ISSUING-034）。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepRefundAsRead --invariants refundOnce
-//     → 違反。まだ返していないと読んだまま確定すると、二度返す（BDD-TICKET-ISSUING-031）。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepEnterAsRead --invariants noOnlineEntryAfterCancel
-//     → 違反。オンライン入場が、中止を決めたかを読んだまま確定すると、使えなくなった権利で入れる（BDD-ADMISSION-SETTLEMENT-035）。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepEnterAsRead --invariants refundOnlyUnused
-//     → 違反。同じ形で、代金を返した券で入れる。
-//   quint verify "中止と売買の重なり_直す前.qnt" --backend=tlc --step=stepRefundPartly --invariants refundOnlyWhenAllLost
-//     → 違反。一部の日だけの中止で、ほかの日に使える券にも、全額を返す。
+// 中止と売買の重なり.qnt で、確定する時に確かめる条件を、一つずつ外す。name が、外した条件の名前である。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、中止と売買の重なり.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module cancel_overlap_before {
   type Work = { op: str, t: int }                    // op は "none"、"buyNew"（新しく買う）、"resale"（リセールで買う）、"offer"（リセールに出す）、"give"（譲渡が成立する）、"refund"（代金を返す）、"enterOnline"（オンライン入場で入れる）
   pure val TICKETS: Set[int] = Set(1, 2)            // 1 は、客甲が買った券。2 は、まだ売れていない券
@@ -51,19 +36,23 @@ module cancel_overlap_before {
   action keepTickets = all { payer' = payer, holder' = holder, offered' = offered, refunds' = refunds, lateSale' = lateSale }
   action keepKinds = all { online' = online, partly' = partly }
 
-  // その処理ができるか。seesCancel が偽なら、中止を決めたかを見ない。waits が偽なら、その日を締めるのを待たない。seesRefund が偽なら、もう返したかを見ない。wholeOnly が偽なら、中止にならない日の権利が残るかを見ない。
-  // 締める前の本部は、使われた券を知らない。
-  def allowedIf(w: Work, seesCancel: bool, waits: bool, seesRefund: bool, wholeOnly: bool): bool =
+  // その処理ができるか。name が挙げる確かめだけを、外す。…AsRead は、読む時には確かめるが、確定する時には確かめ直さない。
+  // 締める前の本部は、オフライン入場で使われた券を知らない。
+  def allowedIf(w: Work, name: str, committing: bool): bool = {
+    val seesCancel = not(committing and or { name == "buyAsRead" and w.op == "buyNew", name == "resaleAsRead" and w.op == "resale", name == "offerAsRead" and w.op == "offer", name == "giveAsRead" and w.op == "give", name == "enterAsRead" and w.op == "enterOnline" })
     if (w.op == "refund") and {
-      cancelled, payer.get(w.t) != "", seesRefund implies refunds.get(w.t) == [], waits and opened and not(online.contains(w.t)) implies closed,
-      closed or online.contains(w.t) implies not(used.contains(w.t)), wholeOnly implies not(partly.contains(w.t)),
+      cancelled, payer.get(w.t) != "", (committing and name == "refundAsRead") or refunds.get(w.t) == [],
+      name != "refundBeforeClose" and opened and not(online.contains(w.t)) implies closed,
+      name != "refundUsed" and (closed or online.contains(w.t)) implies not(used.contains(w.t)),
+      name != "refundPartly" implies not(partly.contains(w.t)),
     }
     else (seesCancel implies not(cancelled)) and (
       if (w.op == "buyNew") payer.get(w.t) == ""
       else if (w.op == "enterOnline") opened and not(closed) and payer.get(w.t) != "" and online.contains(w.t) and not(used.contains(w.t))
       else not(opened) and payer.get(w.t) != "" and (if (w.op == "resale") (seesCancel implies offered.contains(w.t)) else not(offered.contains(w.t))))
-  action read(s: int, w: Work, waits: bool, wholeOnly: bool): bool = all { works.get(s) == IDLE, w != IDLE, allowedIf(w, true, waits, true, wholeOnly), works' = works.set(s, w), keepDay, keepTickets, keepKinds, lateEntry' = lateEntry }
-  action commitIf(s: int, ok: bool): bool = {
+  }
+  action read(s: int, w: Work, name: str): bool = all { works.get(s) == IDLE, w != IDLE, allowedIf(w, name, false), works' = works.set(s, w), keepDay, keepTickets, keepKinds, lateEntry' = lateEntry }
+  action commitIf(s: int, ok: bool, name: str): bool = {
     val w = works.get(s)
     all {
       w != IDLE, works' = works.set(s, IDLE), cancelled' = cancelled, opened' = opened, closed' = closed, keepKinds,
@@ -72,13 +61,13 @@ module cancel_overlap_before {
       payer' = if (ok and w.op == "buyNew") payer.set(w.t, "乙") else if (ok and w.op == "resale") payer.set(w.t, "丙") else payer,
       holder' = if (ok and w.op == "buyNew") holder.set(w.t, "乙") else if (ok and Set("resale", "give").contains(w.op)) holder.set(w.t, "丙") else holder,
       offered' = if (ok and w.op == "offer") offered.union(Set(w.t)) else if (ok and w.op == "resale") offered.exclude(Set(w.t)) else offered,
-      refunds' = if (ok and w.op == "refund") refunds.setBy(w.t, l => l.append(payer.get(w.t))) else refunds,
+      refunds' = if (ok and w.op == "refund") refunds.setBy(w.t, l => l.append(if (name == "refundToHolder") holder.get(w.t) else payer.get(w.t))) else refunds,
       lateSale' = (lateSale or (ok and cancelled and not(Set("refund", "enterOnline").contains(w.op)))),
     }
   }
   // 中止を決める。続いていた出品は終わる。開場の前にも、後にも決めうる。
-  action cancel = all {
-    not(cancelled), not(closed), cancelled' = true, offered' = Set(), opened' = opened, closed' = closed, used' = used,
+  action cancel(name: str): bool = all {
+    not(cancelled), not(closed), cancelled' = true, offered' = if (name == "offersStay") offered else Set(), opened' = opened, closed' = closed, used' = used,
     payer' = payer, holder' = holder, refunds' = refunds, lateSale' = lateSale, works' = works, keepKinds, lateEntry' = lateEntry,
   }
   action open = all { not(cancelled), not(opened), opened' = true, cancelled' = cancelled, closed' = closed, used' = used, keepTickets, works' = works, keepKinds, lateEntry' = lateEntry }
@@ -89,33 +78,25 @@ module cancel_overlap_before {
   action closeDay = all { opened, not(closed), closed' = true, cancelled' = cancelled, opened' = opened, used' = used, keepTickets, works' = works, keepKinds, lateEntry' = lateEntry }
   action stutter = all { keepDay, keepTickets, works' = works, keepKinds, lateEntry' = lateEntry }
 
-  // 案の名前ごとに、外す確かめを決める。
-  action plan(name: str): bool = {
-    nondet s = SLOTS.oneOf()
-    nondet w = WORKS.oneOf()
-    nondet k = TICKETS.oneOf()
-    val now = works.get(s)
-    val waits = name != "beforeClose"
-    val wholeOnly = name != "partly"
-    any {
-      read(s, w, waits, wholeOnly),
-      commitIf(s, allowedIf(now, not(name == now.op), waits, name != "refundAsRead", wholeOnly)),
-      cancel, open, enter(k), closeDay, stutter,
-    }
+  action plan(name: str): bool = any {
+    { nondet s = SLOTS.oneOf() nondet w = WORKS.oneOf() read(s, w, name) },
+    { nondet s = SLOTS.oneOf() commitIf(s, allowedIf(works.get(s), name, true), name) },
+    { nondet k = TICKETS.oneOf() enter(k) },
+    cancel(name), open, closeDay, stutter,
   }
-  action step = stepBuyAsRead
-  // 案1：購入だけが、中止を決めたかを、読んだままにする。
-  action stepBuyAsRead = plan("buyNew")
-  // 案2：リセールでの購入だけが、中止を決めたかと、出品が続いているかを、読んだままにする。
-  action stepResaleAsRead = plan("resale")
-  // 案3：返金が、その日を締めるのを待たない。
-  action stepRefundBeforeClose = plan("beforeClose")
-  // 案4：返金が、まだ返していないかを、読んだままにする。
-  action stepRefundAsRead = plan("refundAsRead")
-  // 案5：オンライン入場だけが、中止を決めたかを、読んだままにする。
-  action stepEnterAsRead = plan("enterOnline")
-  // 案6：返金が、中止にならない日の権利が残る券かを、見ない。
-  action stepRefundPartly = plan("partly")
+  action step = stepAsAgreed
+  action stepAsAgreed = plan("asAgreed")                      // 決まりを変えない。どの性質も通る
+  action stepBuyAsRead = plan("buyAsRead")                    // 購入が、中止を決めたかを確かめ直さない
+  action stepResaleAsRead = plan("resaleAsRead")              // リセールでの購入が、中止と、出品が続いているかを確かめ直さない
+  action stepOfferAsRead = plan("offerAsRead")                // リセールへの出品が、中止を決めたかを確かめ直さない
+  action stepGiveAsRead = plan("giveAsRead")                  // 譲渡が、中止を決めたかを確かめ直さない
+  action stepEnterAsRead = plan("enterAsRead")                // オンライン入場が、中止を決めたかを確かめ直さない
+  action stepOffersStay = plan("offersStay")                  // 中止を決めた時に、続いていた出品を終わらせない
+  action stepRefundBeforeClose = plan("refundBeforeClose")    // 返金が、その日を締めるのを待たない
+  action stepRefundUsed = plan("refundUsed")                  // 返金が、使われた券かを見ない
+  action stepRefundPartly = plan("refundPartly")              // 返金が、中止にならない日の権利が残るかを見ない
+  action stepRefundAsRead = plan("refundAsRead")              // 返金が、まだ返していないかを確かめ直さない
+  action stepRefundToHolder = plan("refundToHolder")          // 代金を払った人ではなく、いまの持ち主に返す
 
   val noSaleAfterCancel = not(lateSale)
   val refundToPayer = TICKETS.forall(k => refunds.get(k).indices().forall(i => refunds.get(k)[i] == payer.get(k)))

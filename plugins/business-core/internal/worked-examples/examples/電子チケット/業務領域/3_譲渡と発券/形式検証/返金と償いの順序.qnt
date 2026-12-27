@@ -11,11 +11,12 @@
 module repayment_order {
   pure val PRICE: int = 3                       // 最初に売れた時の値段
   pure val KINDS: Set[str] = Set("refund", "fault")   // 中止の返金、主催者の誤りの償い
+  pure val UNDECIDED: int = -9
   type Work = { busy: bool, before: int }       // before は、同じ人に先に払った額として読んだ値
 
   var paid: int                  // 代金を払った人が払った額。リセールでは最初の値段より安いことがある
   var same: bool                 // 代金を払った人と、いまの持ち主が同じ
-  var amounts: str -> int        // 決まった額。-1 は、まだ決まっていない
+  var amounts: str -> int        // 決まった額。UNDECIDED は、まだ決まっていない
   var works: str -> Work         // 読んで、まだ確定していない処理
 
   pure def other(k: str): str = if (k == "refund") "fault" else "refund"
@@ -26,10 +27,10 @@ module repayment_order {
 
   action init = { nondet p = 0.to(PRICE).oneOf() nondet s = Set(true, false).oneOf() initWith(p, s) }
   action initWith(p: int, s: bool): bool = all {
-    paid' = p, same' = s, amounts' = KINDS.mapBy(_ => -1), works' = KINDS.mapBy(_ => { busy: false, before: 0 }),
+    paid' = p, same' = s, amounts' = KINDS.mapBy(_ => UNDECIDED), works' = KINDS.mapBy(_ => { busy: false, before: 0 }),
   }
   action read(k: str): bool = all {
-    not(works.get(k).busy), amounts.get(k) == -1, works' = works.set(k, { busy: true, before: already(k) }), paid' = paid, same' = same, amounts' = amounts,
+    not(works.get(k).busy), amounts.get(k) == UNDECIDED, works' = works.set(k, { busy: true, before: already(k) }), paid' = paid, same' = same, amounts' = amounts,
   }
   action commitAs(k: str, minus: int): bool = all {
     works.get(k).busy, works' = works.set(k, { busy: false, before: 0 }), amounts' = amounts.set(k, floor(base(k, paid) - minus)), paid' = paid, same' = same,
@@ -39,9 +40,11 @@ module repayment_order {
   action stutter = all { paid' = paid, same' = same, amounts' = amounts, works' = works }
   action step = { nondet k = KINDS.oneOf() any { read(k), commit(k), stutter } }
 
-  val bothDecided = KINDS.forall(k => amounts.get(k) >= 0)
+  val bothDecided = KINDS.forall(k => amounts.get(k) != UNDECIDED)
   val sameTotal = same and bothDecided implies amounts.get("refund") + amounts.get("fault") == PRICE
-  val othersUntouched = not(same) implies (amounts.get("refund") >= 0 implies amounts.get("refund") == paid) and (amounts.get("fault") >= 0 implies amounts.get("fault") == PRICE)
+  // 先に払った償いを、取り戻さない。
+  val neverTakesBack = KINDS.forall(k => amounts.get(k) != UNDECIDED implies amounts.get(k) >= 0)
+  val othersUntouched = not(same) implies (amounts.get("refund") != UNDECIDED implies amounts.get("refund") == paid) and (amounts.get("fault") != UNDECIDED implies amounts.get("fault") == PRICE)
 
   // 前件に届く例
   run refundFirstTest =
