@@ -82,8 +82,8 @@ module reversed_damage {
   val neverTwice = total(s.rows) >= 0 and total(s.rows) <= AMOUNT
   // 早瀬が分けると決めていない締めでは、渡した額が、一覧にある答えと同じになる。引き忘れも、戻し忘れも無い。
   val loadedAsAnswered = s.last.full implies total(s.rows) == s.answers[s.last.listed - 1]
-  // 届いた知らせを貸す人に伝え終えていれば、最後の答えは、カード会社のいちばん後の知らせと、運営が負うかどうかで決まる額である。
-  val answerIsTrue = s.told == s.seen.fold(0, (a, n) => larger(a, n)) implies newest(s) == received(s.told, s.borne)
+  // 使っている知らせを貸す人に伝え終えていれば、最後の答えは、カード会社のいちばん後の知らせと、運営が負うかどうかで決まる額である。
+  val answerIsTrue = s.told == s.heard implies newest(s) == received(s.seen.fold(0, (a, n) => larger(a, n)), s.borne)
   val toldFirst = not(s.untold)
 
   // 前件に届く例
