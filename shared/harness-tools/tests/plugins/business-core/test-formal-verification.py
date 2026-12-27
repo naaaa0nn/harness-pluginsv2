@@ -45,7 +45,7 @@ TEXT = """# 予約の形式検証
 
 **変えると**：二人が残り1を読み、二人とも確定する。
 
-**確かめた範囲**：申込者2人、定員1人。（検証1）
+**確かめた範囲**：申込者2人、定員1人。（[記録](検証の記録.md#検証1二人が同時に予約する)）
 
 ## この決まりでも残る危険
 
@@ -285,9 +285,13 @@ class FormalVerificationTest(unittest.TestCase):
             with self.subTest(name):
                 self.expect_text(line, "", f"「{name}」の欄が無い")
                 self.expect_text(line, f"**{name}**：", f"「{name}」が書かれていない")
-        self.expect_text("（検証1）", "", "検証の番号が無い")
-        self.expect_text("（検証1）", "（検証2）", "記録の検証1が、資料に挙がっていない")
-        self.expect_text("（検証1）", "（検証1、2）", "資料が挙げる検証2が、記録に無い")
+        link = "（[記録](検証の記録.md#検証1二人が同時に予約する)）"
+        self.expect_text(link, "", "検証の見出しへのリンクが無い")
+        self.expect_text(link, "（[記録](検証の記録.md)）", "検証の見出しへのリンクが無い")
+        self.expect_text(link, "", "リンクされていない検証が、記録にある: 検証1")
+        self.expect_text("検証1二人が同時に予約する", "検証1一人が予約する", "資料がリンクする検証が、記録に無い: 検証1一人が予約する")
+        self.expect_text(link, link + "（検証1）", "読む文に、検証の番号がある: 検証1")
+        self.expect_text("[記録]", "[検証1]", "読む文に、検証の番号がある: 検証1")
 
     def test_risks_and_checks_have_no_blank(self):
         for cell in ("予約した人が座れない。席が壊れると起きる", "返金する", "当日の朝の点検", "席を数える", "係が、初日の朝に", "座れない |\n\n## この"):

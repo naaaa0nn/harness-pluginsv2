@@ -11,8 +11,9 @@
   どの検証にも「見つかった」が一つはあり、_直す前 のモデルにある step… は、どれも記録に挙がり、件数が表と合う。
   「確かめていないこと」の表に空欄が無い。無ければ「該当なし。<理由>」の一行がある。
 資料
-  六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」があり、記録のどの検証も挙がっている。
-  記録へのリンクがあり、モデルのファイル名が無い。
+  六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」がある。
+  「確かめた範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
+  記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
 どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -55,6 +56,7 @@ CODE = re.compile(r"^```[^\n]*\n(.*?)^```", re.DOTALL | re.MULTILINE)
 HEADING = re.compile(r"^(#{1,6})\s+(\S.*?)\s*$")
 # 空欄、横線だけ、だれも決めていないこと、テンプレートの <…> を残したもの。
 BLANK = re.compile(r"[-‐–—―ー－\s]*|決まっていない。?|.*<[^<>`]*[^\x00-\x7f][^<>`]*>.*", re.DOTALL)
+NUMBERED = re.compile(r"検証([1-9][0-9]*)(?![0-9])")
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
 
@@ -120,6 +122,16 @@ def targets(path, text):
         target = urlsplit(link)
         if not target.scheme and target.path:
             yield (path.parent / unquote(target.path)).resolve(), unquote(target.fragment)
+
+
+def anchor(title):
+    """見出しを指すアンカー。"""
+    return re.sub(r"[^\w\- ]", "", title.lower().replace("\u3000", "")).replace(" ", "-")
+
+
+def cited_verifications(path, record, text):
+    """文章のリンクが指す、記録の検証のアンカーを返す。"""
+    return {fragment for target, fragment in targets(path, text) if target == record.resolve() and NUMBERED.match(fragment)}
 
 
 def field_problems(path, number, title, found, names):
@@ -303,18 +315,20 @@ def document_problems(path, record):
         if BLANK.fullmatch(title):
             yield f"{path}:{number}: 決まりの見出しが書かれていない"
         yield from field_problems(path, number, title, fields(body), RULE_FIELDS)
-        if not re.search(r"（検証[0-9]", fields(body).get(RULE_FIELDS[1], "")):
-            yield f"{path}:{number}: 「{title}」の「{RULE_FIELDS[1]}」に、記録の検証の番号が無い"
+        if not cited_verifications(path, record, fields(body).get(RULE_FIELDS[1], "")):
+            yield f"{path}:{number}: 「{title}」の「{RULE_FIELDS[1]}」に、記録の検証の見出しへのリンクが無い"
     for name, columns in TABLES.items():
         if name in chapters:
             yield from table_problems(path, chapters[name][0], name, chapters[name][1], columns)
-    cited = {int(value) for group in re.findall(r"検証([0-9]+(?:、[0-9]+)*)", text) for value in group.split("、")}
-    known = {index for _, _, index, _, _, _ in verifications(record)}
-    for index in sorted(known - cited - {None}):
-        yield f"{path}:1: 記録の検証{index}が、資料に挙がっていない"
-    for index in sorted(cited - known):
-        yield f"{path}:1: 資料が挙げる検証{index}が、記録に無い"
-    if (record.resolve(), "") not in {(target, "") for target, _ in targets(path, text)}:
+    cited = cited_verifications(path, record, text)
+    known = {anchor(title): title for _, title, _, _, _, _ in verifications(record)}
+    for name in sorted(known.keys() - cited):
+        yield f"{path}:1: 資料のどこからもリンクされていない検証が、記録にある: {known[name]}"
+    for name in sorted(cited - known.keys()):
+        yield f"{path}:1: 資料がリンクする検証が、記録に無い: {name}"
+    for name in sorted({match[0] for match in NUMBERED.finditer(LINK.sub(lambda link: link[1], text))}):
+        yield f"{path}:1: 判断する人に渡す資料の読む文に、検証の番号がある: {name}"
+    if (record.resolve(), "") not in set(targets(path, text)):
         yield f"{path}:1: {RECORD} へのリンクが無い"
     for name in sorted(set(MODEL.findall(LINK.sub("", text)))):
         yield f"{path}:1: 判断する人に渡す資料に、モデルのファイル名がある: {name}"
