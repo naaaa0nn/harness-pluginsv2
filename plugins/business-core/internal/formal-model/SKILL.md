@@ -45,10 +45,6 @@ description: 形式モデルで反例を探すときの道具の選び方、モ�
 
 資料の形とモデルとの対応は [記録の検査](scripts/verification_record.py) が判定する。検証する決まりの漏れを加えて判定する検査は、使う側が持つ。
 
-## 実装があれば、同じ列を動かす
-
-モデルが正しくても、実装が同じに動くとは限らない。動く実装があれば、[モデルの操作の列を、実装で動かして比べる](references/replay-on-implementation.md)。
-
 ## 時間がかかるとき
 
 [確かめる強さを保って速くする](references/speed-up.md)と[形式モデルをファイルに分ける](references/model-split.md)に従う。

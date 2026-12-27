@@ -13,7 +13,6 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 4. 違反かどうかを[合意が定める結果](../../internal/decisions-and-mismatches/references/return-mismatches.md#合意が定める結果)で判定する。範囲の外で見つけた違反も扱う。
 5. **[見つけたことを、元の資料へ返して直し](../../internal/verification-principles/references/process.md#見つけたことをそのままにしない)、直した決まりで確かめ直す。** 直すときは[決まりの直し方](../../internal/document-boundaries/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#期待との不一致を返す)を決める人に渡し、元の決まりに「未決」を残す。
 6. 結果を `検証の記録.md` に、決まりを採るかを決める人に渡すことを `<名前>の形式検証.md` に、[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で書き、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。
-7. 動く実装があれば、[モデルの操作の列を実装で動かし、答えと状態を比べる](../../internal/formal-model/references/replay-on-implementation.md)。無ければ、ここで終える。
 
 問いの種類ごとの小さなモデルは[見本](assets/examples/README.md)にある。
 
@@ -33,4 +32,4 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 ## 変更を止める条件と、返すもの
 
-元の資料とモデルの改訂では[変更を止める条件](../../internal/decisions-and-mismatches/references/return-mismatches.md#変更を止める条件)に従う。直した決まりと確かめ直した結果、答えを待つ一件、未確認を返す。動く実装が無いか、同時に動く処理のように列を流しても分からない場面には、初期条件、操作と割り込みの順序、応答、確定後の観測、モデルから省いた条件を返す。
+元の資料とモデルの改訂では[変更を止める条件](../../internal/decisions-and-mismatches/references/return-mismatches.md#変更を止める条件)に従う。直した決まりと確かめ直した結果、答えを待つ一件、未確認を返す。実装で確かめる必要がある場面には、初期条件、操作と割り込みの順序、応答、確定後の観測、モデルから省いた条件を返す。
