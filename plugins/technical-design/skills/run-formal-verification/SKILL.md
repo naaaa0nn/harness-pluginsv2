@@ -5,7 +5,7 @@ description: 技術設計の失敗と操作の順序を Alloy か Quint のモ�
 
 # 設計のモデルを動かし、業務の決まりを破る順序を探す
 
-確かめる問い、破れてはならない条件、試す失敗と範囲を、渡された資料、モデル、コード、依頼、決める人の答えから集める。検証の記録に無い問いは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) に従って記録に加えてから始める。
+確かめる問い、破れてはならない条件、試す失敗と範囲を、渡された資料、モデル、コード、依頼、決める人の答えから集める。何を検証し、何をほかの方法で確かめるかは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の先頭の二つの表が定める。検証の記録に無い問いは、それに従って記録に加えてから始める。
 
 ## モデルにする
 
