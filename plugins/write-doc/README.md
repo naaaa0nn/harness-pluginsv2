@@ -24,3 +24,7 @@
 ## 導入
 
 `write-doc` を指定し、[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従う。
+
+## 謝辞
+
+文の組み立ての考え方は、coji/natural-japanese（MIT License）に学んだ。
