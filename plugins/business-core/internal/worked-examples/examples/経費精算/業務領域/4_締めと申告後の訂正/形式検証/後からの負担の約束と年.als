@@ -65,5 +65,5 @@ run promisedNextYear { shown[Y2026] = 3 and shown[Y2027] = -3 } for 6 but 2 Year
 run promisedBefore { not later and shown[Y2026] = 0 and shown[Y2027] = 0 } for 6 but 2 Year, 5 Int expect 1
 // 一部が返金された後の、翌年に約束する。
 run refundedThenPromised { Cost.refund = 1 and shown[Y2026] = 2 and shown[Y2027] = -2 } for 6 but 2 Year, 5 Int expect 1
-// 約束した日が決まらず、どちらの年からも引く（BDD-YEAR-CLOSING-044）。
+// 約束した日が決まらず、どちらの年からも引く。
 run unknownBothYears { Cost.refund = 0 and shownUnknown[Y2026] = 0 and shownUnknown[Y2027] = -3 } for 6 but 2 Year, 5 Int expect 1

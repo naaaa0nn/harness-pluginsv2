@@ -54,7 +54,7 @@ check changeIsShown for 5 but 4 Int expect 0
 assert untouchedIsShown { all p: Filed & live | (no became.p and #(p.yen & FiledShare) != #(p.yen & NowShare)) implies differs[p] }
 check untouchedIsShown for 5 but 4 Int expect 0
 
-// 一件が二件に分かれ、事業分は同じである（BDD-YEAR-CLOSING-031）。
+// 一件が二件に分かれ、事業分は同じである。
 run split { some p: Filed | #p.became = 2 and some FiledShare and FiledShare = NowShare } for 5 but 4 Int expect 1
 // 二件が一件にまとまる。
 run merged { some p: live | #(became.p & Filed) = 2 and FiledShare = NowShare and #FiledShare > 1 } for 5 but 4 Int expect 1

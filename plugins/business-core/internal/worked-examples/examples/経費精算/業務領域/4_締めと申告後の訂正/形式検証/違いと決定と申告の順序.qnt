@@ -149,7 +149,7 @@ module differences_and_filings {
   // 少なすぎたまま「直さない」と決めても、片付かない。
   run underpaidKeptTest =
     initWith(true).then(submit(FIRST)).then(pass).then(change({ prop: 0, rent: 1 })).then(decide("直さない")).expect(not(settled) and kept.now == now)
-  // 片付いた年を、税務署が小道具だけ決め直す。家賃は変わらず、違いが片付いていないものとして現れる。BDD-YEAR-CLOSING-032。
+  // 片付いた年を、税務署が小道具だけ決め直す。家賃は変わらず、違いが片付いていないものとして現れる。
   run reassessedTest =
     initWith(true).then(submit({ prop: 1, rent: 2 })).then(change({ prop: 1, rent: 2 })).then(pass).expect(settled)
       .then(reassess({ prop: 0, rent: 3 }, Set("小道具"))).expect(filed == { prop: 0, rent: 2 } and not(settled))

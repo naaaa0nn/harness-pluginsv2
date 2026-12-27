@@ -103,9 +103,9 @@ check openIsShown for 6 but 2 Year, 3 Goods, 2 Rule expect 0
 run unknownAcrossYears { some r: Rule, g: Unknown | g.started.year = Y2026 and g.returned.year = Y2027 and yearOpen[r, g] and shownYears[r, g] = Year } for 6 but 2 Year expect 1
 // 2027年に使い始め、2027年にお金が戻る。決まった日が分からなくても、年は一つに決まる。
 run unknownSameYear { some r: Rule, g: Unknown - Supply | g.started.year = Y2027 and not yearOpen[r, g] and shownYears[r, g] = Y2027 } for 6 but 2 Year expect 1
-// 2026年に使い始め、2027年に返金が決まる（椅子、BDD-YEAR-CLOSING-004）。
+// 2026年に使い始め、2027年に返金が決まる（椅子）。
 run refundNextYear { some r: Rule, g: Goods - Supply | g.started.year = Y2026 and g.refunded.year = Y2027 and paidYear[r, g] = Y2026 and refundYear[r, g] = Y2027 } for 6 but 2 Year expect 1
-// 2026年に届き、使い始める前の2027年に返す。どちらの年にも入らない（BDD-YEAR-CLOSING-005）。
+// 2026年に届き、使い始める前の2027年に返す。どちらの年にも入らない。
 run refundBeforeUse { some r: Rule, g: Goods - Supply | g.arrived.year = Y2026 and no g.started and g.refunded.year = Y2027 and no paidYear[r, g] and no refundYear[r, g] } for 6 but 2 Year expect 1
 // 2026年に届き、2027年に使い始める。
 run startedNextYear { some r: Rule, g: Goods - Supply | g.arrived.year = Y2026 and g.started.year = Y2027 and paidYear[r, g] = Y2027 } for 6 but 2 Year expect 1
@@ -113,9 +113,9 @@ run startedNextYear { some r: Rule, g: Goods - Supply | g.arrived.year = Y2026 a
 run notStarted { some r: Rule, g: Goods - Supply | some g.arrived and undecided[r, g] } for 6 but 2 Year expect 1
 // 2026年に届いた消耗品を、2027年に使い始める。届いた2026年に入る（BDD-YEAR-CLOSING-038）。
 run supplyUsedNextYear { some r: Rule, g: Supply | r.by[Y2026] = Arrived and g.arrived.year = Y2026 and g.started.year = Y2027 and paidYear[r, g] = Y2026 } for 6 but 2 Year expect 1
-// 2026年に届いた消耗品を、開けないまま2027年に返す。代金は2026年に入り、返金は2027年に引く（BDD-YEAR-CLOSING-039）。
+// 2026年に届いた消耗品を、開けないまま2027年に返す。代金は2026年に入り、返金は2027年に引く。
 run supplyRefundNextYear { some r: Rule, g: Supply | r.by[Y2026] = Arrived and g.arrived.year = Y2026 and no g.started and g.refunded.year = Y2027 and paidYear[r, g] = Y2026 and refundYear[r, g] = Y2027 } for 6 but 2 Year expect 1
-// 消耗品を、届く前に取り消す。どちらの年にも入らない（BDD-YEAR-CLOSING-040）。
+// 消耗品を、届く前に取り消す。どちらの年にも入らない。
 run supplyCancelled { some r: Rule, g: Supply | no g.arrived and some g.refunded and no paidYear[r, g] and no refundYear[r, g] } for 6 but 2 Year expect 1
 // 2027年に届いた消耗品の年が、決め方を変えると変わる。
 run ruleChanged { some r, n: Rule, g: Supply | r.by[Y2026] = n.by[Y2026] and g.arrived.year = Y2027 and some paidYear[r, g] and no paidYear[n, g] } for 6 but 2 Year expect 1
