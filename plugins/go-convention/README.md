@@ -25,7 +25,7 @@
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリまたは手順のポートと、PostgreSQL を通すテスト |
 | [`develop-query-service`](skills/develop-query-service/SKILL.md) | API のスキーマ、画面のワイヤーフレームとユースケース、業務知識、永続化と DB のスキーマ、クエリのポート | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
 | [`develop-usecase`](skills/develop-usecase/SKILL.md) | 対象の処理・クエリ、業務・保存や取得の設計、接続する実装。設計が定めていれば、非機能要件と業務制約を満たす仕組みの持ち主と、呼んではいけない相手 | 変更の指示、処理の手順、クエリのいずれか一つの実装と、手順・確定範囲のテスト |
-| [`develop-handler`](skills/develop-handler/SKILL.md) | API 契約、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
+| [`develop-handler`](skills/develop-handler/SKILL.md) | API の約束、つなぐ処理、組み立てや保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 
 層ごとの入口は、対象の振る舞いを確かめるテストを先に置き、失敗を観測してから実装する。保存と取得では、実物の PostgreSQL で資料の前後の状態や取得結果を照合する。
 
