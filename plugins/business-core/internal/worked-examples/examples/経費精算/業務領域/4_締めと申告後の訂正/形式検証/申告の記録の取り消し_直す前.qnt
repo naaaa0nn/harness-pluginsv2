@@ -79,18 +79,17 @@ module corrected_filings_before {
   }
   action stutter = all { now' = now, entries' = entries, last' = last, mistakes' = mistakes, office' = office, submitted' = submitted }
 
-  action stepBy(r: Rules): bool = {
-    nondet c = CONTENTS.oneOf()
-    nondet t = CONTENTS.oneOf()
-    nondet lines = LINES.powerset().oneOf()
-    nondet trueLines = LINES.powerset().oneOf()
-    nondet real = Set(true, false).oneOf()
-    nondet choice = Set("直す", "直さない").oneOf()
-    any {
-      // 申告では使った締めた内容を、答えでは認められた行を、書き間違えうる。
-      change(c), add("申告", c, t, LINES, LINES, real), add("答え", c, c, lines, trueLines, real),
-      { nondet i = entries.indices().oneOf() correct(r, i) }, decide(r, choice), stutter,
-    }
+  // 「直す」と決めただけでは片付かず、何も決めていない時と同じなので、「直さない」だけを写す。
+  // 申告では使った締めた内容を、答えでは認められた行を、書き間違えうる。
+  action stepBy(r: Rules): bool = any {
+    { nondet c = CONTENTS.oneOf() change(c) },
+    { nondet c = CONTENTS.oneOf() nondet t = CONTENTS.oneOf() nondet real = Set(true, false).oneOf()
+      add("申告", c, t, LINES, LINES, real) },
+    { nondet c = CONTENTS.oneOf() nondet lines = LINES.powerset().oneOf() nondet trueLines = LINES.powerset().oneOf()
+      nondet real = Set(true, false).oneOf()
+      all { replaced(c, FIRST, lines.union(trueLines)) == FIRST, add("答え", c, c, lines, trueLines, real) } },
+    { nondet i = entries.indices().oneOf() correct(r, i) },
+    decide(r, "直さない"), stutter,
   }
 
   // 決めた後に届いた答えがあれば、決定は効かない。取り消した答えは、届かなかったものとして数える。
