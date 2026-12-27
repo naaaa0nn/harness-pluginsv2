@@ -2,7 +2,7 @@
 // 確かめる決まりと、性質の名前（どれも譲渡と発券の業務知識）：
 //   状態不変条件1「一つの券の持ち主は、いつも一人である」      oneHolder、neverTaken、givenAsChosen
 //   状態不変条件2「発券した券の持ち主は、変わらない」          ticketIsHolders
-//   遷移制約（申し出とリセールの間は発券の前を通る。発券した後と取り上げた後は動かない）  neverSkips
+//   遷移制約（申し出とリセールの間は発券の前を通る。発券した後は動かず、取り上げた後は発券の前へ戻すだけ）  neverSkips
 // 読んだ後にほかの操作が先に確定する場面（BDD-TICKET-ISSUING-006、012）は「券の操作の重なり.qnt」で調べる。
 //
 // 捨てたもの：値段、回数、ほかの券。券は一枚で、中の権利は二つ、人は三人である。
@@ -16,7 +16,7 @@
 //   ticketIsHolders  入れる券を持つ人は、いまの持ち主だけである
 //   neverTaken       自分では出していない人から、券が移ったことが無い
 //   givenAsChosen    譲渡で受け取ったのは、持ち主が決めた相手だけである
-//   neverSkips       譲渡の申し出とリセールの間を直に移らず、発券した後と取り上げた後は、どの状態へも移らない
+//   neverSkips       譲渡の申し出とリセールの間を直に移らず、発券した後は動かず、取り上げた後は、発券の前へ戻るだけである
 //
 //   quint verify "券の持ち主.qnt" --backend=tlc --invariants oneHolder ticketIsHolders neverTaken givenAsChosen neverSkips → 違反なし
 //   quint test "券の持ち主.qnt"                                                      → 前件に届く例
@@ -75,10 +75,13 @@ module ticket_holder {
   // 不正な転売と決めたのは、a が出した一件である。もう a のものでなければ、取り上げない。
   action withdraw = all { state == "before" or isOffered, holder == "a", notOffered("withdrawn"), keepHolder }
 
+  // 異議で、取り上げが誤りと分かり、券を戻す。期限の21時を過ぎたかは「券の操作の重なり.qnt」で調べる。
+  action restore = all { state == "withdrawn", notOffered("before"), keepHolder }
+
   action step = {
     nondet p = PEOPLE.oneOf()
     nondet says = Set("before", "issued").oneOf()
-    any { give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw }
+    any { give(p, says), sell(says), takeBack, decline(p), ask(p), giveUp(p), take(p), issue, issueAtDeadline, withdraw, restore }
   }
 
   val oneHolder = PEOPLE.exists(p => RIGHTS.forall(r => rightHolder(r) == p) and believes == Set(p))
@@ -87,7 +90,7 @@ module ticket_holder {
   val givenAsChosen = not(wrongPerson)
   val neverSkips = and {
     not(was == "giving" and state == "selling"), not(was == "selling" and state == "giving"),
-    Set("issued", "withdrawn").contains(was) implies state == was,
+    was == "issued" implies state == "issued", was == "withdrawn" implies Set("withdrawn", "before").contains(state),
   }
 
   // 前件に届く例
@@ -105,7 +108,11 @@ module ticket_holder {
   run notBothTest = init.then(give("b", "before")).then(sell("before")).fail()
   // リセールを取り下げて譲渡に替えた後は、前に買おうとした人は受け取れない。
   run changedWayTest = init.then(sell("before")).then(ask("c")).then(takeBack).then(give("b", "before")).then(take("c")).fail()
-  // 取り上げた券は、もう出せず、発券もできない。
+  // BDD-TICKET-ISSUING-025：戻した券は、取り上げた時の持ち主のもので、また譲れる。
+  run restoredTest =
+    init.then(sell("before")).then(withdraw).then(restore).expect(state == "before" and holder == "a" and oneHolder)
+      .then(give("b", "before")).then(ask("b")).then(take("b")).expect(holder == "b")
+  // 取り上げている間は、出せず、発券もできない。
   run nothingAfterWithdrawTest = init.then(sell("before")).then(withdraw).expect(state == "withdrawn").then(any { give("b", "before"), sell("before"), issue, issueAtDeadline }).fail()
   // 求めたまま止まっても、持ち主は出した人のままで、また出せる。
   run stoppedHalfwayTest = init.then(sell("before")).then(ask("b")).then(giveUp("b")).expect(holder == "a" and oneHolder).then(ask("c")).then(take("c")).expect(holder == "c")

@@ -1,0 +1,23 @@
+{
+  "name": "product-core",
+  "version": "1.0.0",
+  "description": "何を作るかを本人と一緒に見つけ、コンセプトと世界観を定め、現実の人で確かめ、それに賭けるかを決める",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/playbook",
+    "./skills/imagine-what-to-build",
+    "./skills/shape-concept",
+    "./skills/try-with-people",
+    "./skills/decide-to-build"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "product-judgments": "./internal/product-judgments"
+      }
+    }
+  }
+}

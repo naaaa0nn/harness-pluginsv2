@@ -50,6 +50,6 @@ BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当
 
 ## 完了条件
 
-保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、固定節の抜け、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、ER 図の関係と FK の対応、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照先の資料を検査する。決まりと満たす結果を双方向に参照できることは[双方向のトレーサビリティ](../../internal/knowledge/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
+保存先の絶対パスを [永続化の検査](scripts/immutable_model.py) の `check` に渡し、固定節の抜け、論理テーブル、列の型・NULL・取りうる値、ER 図と表の一致、ER 図の関係と FK の対応、重なりの表とシーケンス図が指す BDD、BDD の構造と値、参照先の資料を検査する。決まりと業務の目的を双方向に参照できることは[双方向のトレーサビリティ](../../internal/knowledge/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
 
 [資料を書き終えたときの確認](../../internal/knowledge/SKILL.md#資料を書き終えたときの確認)をして返す。

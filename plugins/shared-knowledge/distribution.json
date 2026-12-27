@@ -1,0 +1,6 @@
+{
+  "knowledge": ["business-core", "user-experience"],
+  "formal-model": ["business-core", "technical-design", "verification"],
+  "evidence-conditions": ["business-core", "verification"],
+  "detection-power": ["business-core", "verification"]
+}

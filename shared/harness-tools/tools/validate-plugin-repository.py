@@ -6,10 +6,13 @@
 合格述語: marketplace の名前、配布元、version、登録集合が一致する。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
+  README を除く配布物の本文は、ほかの plugin とその公開入口を名前で指さない。
+  plugin 別のテスト（shared/harness-tools/tests/plugins/<plugin名>/）も、同じ条件を満たす。
   BDD の各 write-* 入口から、その入口に同梱された見本と添付資料にたどれる。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
-反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落。
+反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落、
+  本文の「`two` plugin を使う」。
 意味評価として残す範囲: 説明の質、例や判断の正しさ、参照先の内容が仕事に適するか。
 """
 
@@ -25,6 +28,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, relative
+
+SHARED_KNOWLEDGE = "shared-knowledge"
 
 
 def skill_name(path: Path) -> str:
@@ -135,17 +140,6 @@ def validate_package(
             sidecars.add(package / "internal" / internal_name)
     if subdirectories(package / "internal") != set(internal):
         fail(f"{name} の internal/ 直下が internalPlugins と一致しない: {sorted(subdirectories(package / 'internal') ^ set(internal))}")
-
-    shared_internal = harness.get("sharedInternal", [])
-    if not isinstance(shared_internal, list) or not all(isinstance(v, str) for v in shared_internal):
-        fail(f"{name} の sharedInternal は名前の list でなければならない")
-    if len(set(shared_internal)) != len(shared_internal):
-        fail(f"{name} の sharedInternal に重複がある")
-    for shared_name in shared_internal:
-        if shared_name not in internal:
-            fail(f"sharedInternal.{shared_name} が internalPlugins に無い: {package}")
-        if not (repository / "shared" / "common" / shared_name).is_dir():
-            fail(f"sharedInternal.{shared_name} の持ち主が shared/common/ に無い: {package}")
 
     allowed = {package / "skills" / e / "SKILL.md" for e in public} | {package / "internal" / i / "SKILL.md" for i in internal}
     for path in package.rglob("SKILL.md"):
@@ -473,11 +467,62 @@ def package_sources(repository: Path) -> set[str]:
     reject_manifests(plugins)
     sources = set()
     for package in sorted(plugins.iterdir()):
+        if package.name == SHARED_KNOWLEDGE:
+            reject_manifests(package)
+            continue
         if package.is_symlink():
             fail(f"配布ディレクトリに symlink を使わない: {package}")
         if package.is_dir():
             sources.add(f"./{package.relative_to(repository).as_posix()}")
     return sources
+
+
+def foreign_references(roots: list[Path], foreign: set[str]) -> list[str]:
+    """roots の下のテキストが、ほかの plugin かその公開入口を名前で指す行を返す。
+
+    ハイフンを含む名前は、書かれていれば参照とみなす。含まない名前は普通の英単語と
+    区別できないので、バッククォートで囲む、「plugin」と続く、plugins/ の下のパスとして書く形だけを
+    参照とみなす。
+    """
+    if not foreign:
+        return []
+    before, after = r"(?<![A-Za-z0-9_-])", r"(?![A-Za-z0-9_-])"
+    anyone = "|".join(sorted(map(re.escape, foreign), key=len, reverse=True))
+    forms = [rf"`(?:{anyone})`", rf"{before}(?:{anyone})[ \t]*(?:plugin{after}|プラグイン)",
+             rf"""{before}plugins["'/ ]+(?:{anyone}){after}"""]
+    hyphenated = "|".join(sorted((re.escape(name) for name in foreign if "-" in name), key=len, reverse=True))
+    if hyphenated:
+        forms.append(rf"{before}(?:{hyphenated}){after}")
+    pattern = re.compile("|".join(forms))
+    found = []
+    for root in roots:
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            try:
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except UnicodeDecodeError:
+                continue
+            found += [f"{path}:{number}: {match[0]}" for number, line in enumerate(lines, 1)
+                      for match in pattern.finditer(line)]
+    return found
+
+
+def validate_independence(repository: Path, entries) -> None:
+    names = {}
+    for name, _, source in entries:
+        package = repository / relative(source, f"{name} source")
+        names[package] = {name} | subdirectories(package / "skills") | subdirectories(package / "internal")
+    violations = []
+    for package, own in names.items():
+        foreign = {name for name, _, _ in entries}
+        for other in names:
+            foreign |= subdirectories(other / "skills")
+        bodies = [package / top for top in ("skills", "internal", "scripts", "hooks")]
+        tests = repository / "shared/harness-tools/tests/plugins" / package.name
+        violations += foreign_references([*bodies, tests], foreign - own)
+    if violations:
+        fail("本文かテストが、ほかの plugin を名前で指す（関係は README に書く）:\n" + "\n".join(violations))
 
 
 def validate_repository(repository: Path) -> None:
@@ -496,6 +541,7 @@ def validate_repository(repository: Path) -> None:
         fail(f"marketplace の登録漏れ={sorted(paths - registered)}、存在しない配布元={sorted(registered - paths)}")
     for identity in entries:
         validate_package(repository, identity, name, license_text)
+    validate_independence(repository, entries)
     print(f"配布契約: {len(entries)} plugin 合格")
 
 

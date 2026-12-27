@@ -26,10 +26,7 @@
         "wireframe-figure": "./internal/wireframe-figure",
         "knowledge": "./internal/knowledge",
         "worked-examples": "./internal/worked-examples"
-      },
-      "sharedInternal": [
-        "knowledge"
-      ]
+      }
     }
   }
 }

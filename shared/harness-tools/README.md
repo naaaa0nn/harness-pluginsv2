@@ -4,8 +4,9 @@
 
 | 対象 | 実装 |
 |---|---|
-| 両 marketplace と配布物の整合、リンクと実行先の実在、構文 | [共通の配布契約検査](tools/validate-plugin-repository.py) |
+| 両 marketplace と配布物の整合、リンクと実行先の実在、構文、本文と plugin 別のテストがほかの plugin を名前で指していないこと | [共通の配布契約検査](tools/validate-plugin-repository.py) |
 | 資料のリンクが指す、同じリポジトリの中のファイルと見出しの実在 | [リンク先の検査](tools/check-links.py) |
+| 共通の知識を、使う plugin へ写すことと、写しがそろっていること | [共通の知識の写し](tools/sync-shared-knowledge.py) |
 | 資料の太字の `**` が、表示で組になること | [太字の検査](tools/check-emphasis.py) |
 | workflow の外部 Action の固定 | [workflow の検査](tools/check-workflow-actions.py) |
 | plugin の導入・更新と確認 | [導入処理](tools/install-plugins.py) |
@@ -14,6 +15,6 @@
 
 ## テストを置く場所
 
-共通の契約違反や導入・リリースの回帰は `tests/` に置く。plugin 固有の機能は、配布ディレクトリと同じ名前の `tests/plugins/<plugin名>/` に置く。検査入口は、両方の直下にある `test*.py` と `test*.sh` を実行する。
+共通の契約違反や導入・リリースの回帰は `tests/` に置く。plugin 固有の機能は、配布ディレクトリと同じ名前の `tests/plugins/<plugin名>/` に置く。plugin 別のテストが読むのは、自分の plugin、`plugins/shared-knowledge/`、このディレクトリの道具だけにする。ほかの plugin の資料を直している途中というだけで、落ちないようにするためである。複数の plugin で使う検査の部品は、plugin を指さない形で `tests/` に置き、対象は使う側のテストが渡す。検査入口は、両方の直下にある `test*.py` と `test*.sh` を実行する。
 
 開発環境の前提と実行方法は [リポジトリの開発手順](../../README.md#開発) にある。指示内容は [検証の規約](../../.agents/rules/deterministic-validation.md) に従ってレビューし、作業成果は判定と根拠を残す。

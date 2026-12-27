@@ -17,8 +17,8 @@
 //     → 違反。返すべき金額が0円なら終わりとすると、相良が多く戻した分を、誰も返せない（「立替の状態」）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitForApproval --invariant=approvedAfterThirty
 //     → 違反。30日たっても槙野が認めるのを待つと、返す金額が決まっているのに、振り込む期限が始まらない（「30日たったら、認めたことにする」）。
-//   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepApproveUnneeded --invariant=neverApproveUnneeded
-//     → 違反。30日たっただけで認めると、仕事に必要かを槙野が決めていない立替まで返す（「30日たったら、認めたことにする」）。
+//   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitForNeeded --invariant=someoneCanActNeeded
+//     → 違反。仕事に必要かの決定だけは期限なく待つと、槙野が決めない立替が、誰も進められないまま残る（「30日たったら、認めたことにする」）。
 module transfer_and_payer_before {
   type Order = { amount: int, bank: str, known: str }
   // bank  queued（銀行が受け付けた）| out（口座から出た）| dead（実行されない）| back（振込先に入らず、口座に戻った）
@@ -31,8 +31,8 @@ module transfer_and_payer_before {
 
   var payer: str                 // 支払いの確認の答え。own（相良のお金）| business（事業のお金）| unknown（払い元が未定）
   var share: int                 // 相良のお金で払ったときに、返すべき金額
-  var needed: bool               // 仕事に必要だと、槙野が決めた
-  var thirty: bool               // 払い元を待つ30日がたった。返した後に未定へ戻ると、数え直す
+  var needed: str                // 仕事に必要かの、槙野の決定。open（まだ）| yes（必要）| no（必要でない）
+  var thirty: bool               // 待つ30日がたった。返した後に決まらない状態へ戻ると、数え直す
   var aged: bool                 // 申請から30日たった。数え直さない
   var approved: int              // 認めた金額。0 は、まだ認めていない
   var orders: int -> Order
@@ -43,10 +43,12 @@ module transfer_and_payer_before {
   var overOrdered: bool          // 返しすぎる振込を手配した（検査のためだけに持つ）
   var early: bool                // 待つべきものを待たずに手配した（検査のためだけに持つ）
 
-  // 仕事に必要かが決まらないか、払い元が未定のまま30日たっていなければ、返すべき金額は決まらない。
-  pure def openFor(p: str, n: bool, th: bool): bool = not(n) or (p == "unknown" and not(th))
+  // 払い元か、仕事に必要かが決まらないまま30日たっていなければ、返すべき金額は決まらない。事業のお金なら、必要かを待たない。
+  pure def unsettled(p: str, n: str): bool = p == "unknown" or (p == "own" and n == "open")
+  pure def openFor(p: str, n: str, th: bool): bool = unsettled(p, n) and not(th)
+  pure def dueFor(p: str, s: int, n: str): int = if (p == "business" or n == "no") 0 else s
   val undecided = openFor(payer, needed, thirty)
-  val due = if (payer == "business") 0 else share
+  val due = dueFor(payer, share, needed)
   def sumOf(p: Order => bool): int = SLOTS.fold(0, (s, i) => if (p(orders.get(i))) s + orders.get(i).amount else s)
   val paidKnown = sumOf(o => o.known == "sent") - returned
   // 正なら返す残り、負なら返しすぎ。決まらない間は、どちらも無い。
@@ -56,8 +58,8 @@ module transfer_and_payer_before {
   val ready = not(undecided) and (approved == due or due == 0)
   val free = SLOTS.filter(i => orders.get(i) == NONE)
 
-  action init = { nondet s = Set(1, 2).oneOf() nondet n = Set(true, false).oneOf() initWith(s, n) }
-  action initWith(s: int, n: bool): bool = all {
+  action init = { nondet s = Set(1, 2).oneOf() nondet n = Set("open", "yes", "no").oneOf() initWith(s, n) }
+  action initWith(s: int, n: str): bool = all {
     payer' = "unknown", share' = s, needed' = n, thirty' = false, aged' = false, approved' = 0,
     orders' = SLOTS.mapBy(i => NONE), returned' = 0, readings' = HANDS.mapBy(h => IDLE),
     answers' = 0, corrected' = false, overOrdered' = false, early' = false,
@@ -67,19 +69,28 @@ module transfer_and_payer_before {
   action keepMoney = all { orders' = orders, returned' = returned, overOrdered' = overOrdered, early' = early }
 
   // 申請から30日たった後は、返すべき金額が決まるか変わるたびに、その金額を認めたことにする。
-  def approvedWith(p: str, s: int, n: bool, th: bool, ag: bool): int =
-    if (ag and p != "business" and not(openFor(p, n, th))) s else approved
+  def approvedWith(p: str, s: int, n: str, th: bool, ag: bool): int =
+    if (ag and dueFor(p, s, n) > 0 and not(openFor(p, n, th))) s else approved
+  // 相良の手元にお金がある間に、決まっていたことが決まらない状態へ戻れば、30日を数え直す。もう待っている間は、数え直さない。
+  def thirtyAfter(p: str, n: str): bool =
+    if (unsettled(p, n) and not(unsettled(payer, needed)) and paidKnown > 0) false else thirty
   action answer(p: str): bool = {
-    val th = if (p == "unknown" and paidKnown > 0) false else thirty
+    val th = thirtyAfter(p, needed)
     all {
       p != payer, answers < 3, payer' = p, answers' = answers + 1, share' = share, needed' = needed, corrected' = corrected,
       thirty' = th, aged' = aged, keepMoney, approved' = approvedWith(p, share, needed, th, aged), readings' = readings,
     }
   }
-  // 槙野が、仕事に必要だと決める。
-  action decideNeeded = all {
-    not(needed), needed' = true, payer' = payer, share' = share, answers' = answers, corrected' = corrected,
-    keepTime, keepMoney, approved' = approvedWith(payer, share, true, thirty, aged), readings' = readings,
+  // 槙野が、仕事に必要かを決める。
+  action decideNeeded(n: str): bool = all {
+    needed == "open", n != "open", needed' = n, payer' = payer, share' = share, answers' = answers, corrected' = corrected,
+    keepTime, keepMoney, approved' = approvedWith(payer, share, n, thirty, aged), readings' = readings,
+  }
+  // 支払いの金額が変わって、分け方を決め直すまで、仕事に必要かも決まらない状態へ戻る。
+  action reopenNeeded = all {
+    not(corrected), needed != "open", corrected' = true, needed' = "open", payer' = payer, share' = share, answers' = answers,
+    thirty' = thirtyAfter(payer, "open"), aged' = aged, keepMoney,
+    approved' = approvedWith(payer, share, "open", thirtyAfter(payer, "open"), aged), readings' = readings,
   }
   // 店の返金や、金額の書き誤りの訂正で、返すべき金額が変わる。
   action correct = all {
@@ -158,7 +169,7 @@ module transfer_and_payer_before {
 
   action happens = any {
     { nondet p = Set("own", "business", "unknown").oneOf() answer(p) },
-    correct, decideNeeded, paysWithoutWaiting, approve, stutter,
+    correct, decideNeeded("yes"), decideNeeded("no"), reopenNeeded, paysWithoutWaiting, approve, stutter,
     { nondet n = Set(1, 2).oneOf() returns(n) },
     { nondet i = SLOTS.oneOf() bankMoves(i) },
   }
@@ -191,9 +202,9 @@ module transfer_and_payer_before {
   action stepWaitForApproval = any { happens, learns,
     all { not(thirty), thirty' = true, aged' = true, keepFacts, keepMoney, approved' = approved, readings' = readings },
     { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
-  // 案9：仕事に必要かを決めていなくても、30日たてば認めたことにする。
-  action stepApproveUnneeded = any { happens, learns,
-    all { not(thirty), thirty' = true, aged' = true, keepFacts, keepMoney, approved' = share, readings' = readings },
+  // 案9：仕事に必要かが決まっていない間は、30日たっても待ち続ける。
+  action stepWaitForNeeded = any { happens, learns,
+    all { needed != "open", deadline },
     { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
 
   val oneWaiting = SLOTS.filter(i => orders.get(i).known == "waiting").size() <= 1
@@ -201,16 +212,16 @@ module transfer_and_payer_before {
   val neverOrderEarly = not(early)
   val neverAskUndecided = undecided implies remains == 0
   val approvedAfterThirty = (aged and not(undecided) and due > 0) implies approved == due
-  val neverApproveUnneeded = not(needed) implies approved == 0
   val booksMatchBank = SLOTS.forall(i => {
     val o = orders.get(i)
     and { o.known == "failed" implies o.bank == "dead", o.known == "sent" implies o.bank == "out" or o.bank == "back", o.known == "back" implies o.bank == "back" }
   })
   val neverAskUndecidedZero = undecided implies 0 - paidKnown >= 0
-  val owed = if (payer == "business") 0 - paidKnown > 0 else share - paidKnown > 0
-  // 返す残りがある時に、次に進められること。案5では30日の期限が来ず、案7では0円の立替に手配できない。
+  val owed = due - paidKnown > 0
+  // 返す残りがある時に、次に進められること。案5では30日の期限が来ず、案9では必要かが決まるまで来ず、案7では0円の立替に手配できない。
   val canWaitForDeadline = undecided
   val general = waiting or (not(undecided) and due > 0 and approved != due)
   val someoneCanActNoDeadline = (owed and free != Set()) implies (general or (ready and remains > 0))
   val someoneCanActZeroClosed = (owed and free != Set()) implies (general or canWaitForDeadline or (ready and remains > 0 and due > 0))
+  val someoneCanActNeeded = (owed and free != Set()) implies (general or (undecided and needed != "open") or (ready and remains > 0))
 }

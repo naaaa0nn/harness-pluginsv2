@@ -7,7 +7,9 @@
     "./skills/explore-technical-design",
     "./skills/formulate-non-functional-requirements",
     "./skills/formulate-software-architecture",
-    "./skills/formulate-cloud-architecture"
+    "./skills/formulate-cloud-architecture",
+    "./skills/formulate-formal-verification",
+    "./skills/run-formal-verification"
   ],
   "metadata": {
     "harness": {
@@ -16,10 +18,7 @@
         "design-decisions": "./internal/design-decisions",
         "worked-examples": "./internal/worked-examples",
         "formal-model": "./internal/formal-model"
-      },
-      "sharedInternal": [
-        "formal-model"
-      ]
+      }
     }
   }
 }

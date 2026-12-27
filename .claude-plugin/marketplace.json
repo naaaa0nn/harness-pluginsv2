@@ -6,10 +6,16 @@
   "description": "Claude Code と Codex で使うハーネスの plugin",
   "plugins": [
     {
+      "name": "product-core",
+      "source": "./plugins/product-core",
+      "description": "何を作るかを本人と一緒に見つけ、コンセプトと世界観を定め、現実の人で確かめ、それに賭けるかを決める",
+      "version": "1.0.0"
+    },
+    {
       "name": "business-core",
       "source": "./plugins/business-core",
       "version": "13.0.0",
-      "description": "業務領域ごとの決まりと領域間の取り決めを、満たす結果から導き、形式検証で反例を探す"
+      "description": "業務領域ごとの決まりと領域間の取り決めを、業務の目的から導き、形式検証で反例を探す"
     },
     {
       "name": "user-experience",
@@ -42,12 +48,6 @@
       "version": "1.0.0"
     },
     {
-      "name": "product-planning",
-      "source": "./plugins/product-planning",
-      "description": "見えない課題の発見、North StarとStrategyの立案・反証を一括提供する",
-      "version": "7.1.1"
-    },
-    {
       "name": "security-design",
       "source": "./plugins/security-design",
       "description": "誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路と塞ぐ順を判定し、外から呼べる入口の保護を宣言する",
@@ -64,6 +64,12 @@
       "source": "./plugins/verification",
       "description": "満たす結果の違反をどこで観測するかを設計し、対象の version の振る舞いを合意した要件に照らして、要件ごとの証拠とその限界、受入の判定を示す",
       "version": "4.0.0"
+    },
+    {
+      "name": "explore-essence",
+      "source": "./plugins/explore-essence",
+      "description": "例外や個別の決まりが積み重なった対象から、それらを同じ理由で説明できる捉え方を見つけ、何が要らなくなり、何が選択として残るかを返す",
+      "version": "1.0.0"
     },
     {
       "name": "grill",

@@ -18,7 +18,7 @@ Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設�
 
 ## 開発
 
-plugin の配布物は `plugins/<plugin名>/` に置く。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+plugin の配布物は `plugins/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[写す道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
 検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存がそろったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 
@@ -46,11 +46,15 @@ git -C "$repo" diff --check
 
 ## plugin の関係
 
-**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 業務に決める入口は無い。業務の原則は業務を知る人に問い、そこから導ける細部は、その資料を定式化する入口が決める。設計や運用から「決まりと合わない一件」が届いたら、`examine-feedback` が疑って確かめる。**どんな体験にするか、どう作るかは、案を比べて選ぶ。** 体験は `explore-user-experience`、技術設計は `explore-technical-design` で案を比べ、`grill` で決める人と絞ってから、`formulate-*` で書く。何が正しいかの定義そのものは `business-core` が一周で持ち、`formulate-formal-verification` で何を形式検証するかを決め、`run-formal-verification` で反例を探すところまでが同じ配布物にある。ユースケースはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
+**何を作るか、どんな世界にするか、それを作るかから考えるなら、`product-core` の `playbook` から始める。** そこで決めたコンセプトは、業務、体験、技術設計で迷ったときに照らす。
 
-### 資料を書くときは、`write-doc` を一緒に使う
+**なぜこの業務があるかを掘るなら `discover-purpose`、業務の実態と効いている決まりをたどるなら `discover-business`、確定した答えを資料にするなら `formulate-*` を選ぶ。** 業務に決める入口は無い。業務の原則は業務を知る人に問い、そこから導ける細部は、その資料を定式化する入口が決める。設計や運用から「決まりと合わない一件」が届いたら、`examine-feedback` が疑って確かめる。**どんな体験にするか、どう作るかは、案を比べて選ぶ。** 体験は `explore-user-experience`、技術設計は `explore-technical-design` で案を同じ失敗に当てて形式検証しながら比べ、`grill` で決める人と絞ってから、`formulate-*` で書く。何が正しいかの定義そのものは `business-core` が一周で持ち、`formulate-formal-verification` で何を形式検証するかを決め、`run-formal-verification` で反例を探すところまでが同じ配布物にある。設計が足した操作の壊れ方は、`technical-design` にある同じ名前の二つで確かめる。ユースケースはユーザー体験の側にあり、`business-core` は業務の目的・業務知識・業務連携・永続化の四つで閉じる。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
 
-業務、ユーザー体験、技術設計、安全、企画、検証のどの資料でも、書くときと直すときは [`write-doc`](plugins/write-doc/README.md) を使う。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
+**どの plugin も、それだけを導入して最後まで使える。** 配布物の本文は、ほかの plugin を前提にしない。組み合わせると何が良くなるか、無いときにどうするかは、各 plugin の README の「ほかの plugin と組み合わせる」にある。
+
+### 資料を書くときは、`write-doc` を一緒に使うと伝わりやすくなる
+
+何を作るか、業務、ユーザー体験、技術設計、安全、検証のどの資料でも、書くときと直すときに [`write-doc`](plugins/write-doc/README.md) を組み合わせられる。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。
 
 ### 上流で確かめた要件を、設計と実装へ渡す
 
@@ -58,7 +62,7 @@ git -C "$repo" diff --check
 
 ```mermaid
 flowchart TD
-    P["product-planning<br/>課題と価値仮説、North Star、戦略"]
+    P["product-core<br/>何を作るか、コンセプトと世界観、賭けるか"]
     A["依頼の断片"]
     subgraph BDD["business-core"]
         W["discover-purpose<br/>なぜこの業務があるかを掘る"]
@@ -72,7 +76,7 @@ flowchart TD
         V -->|不一致の一件| B
         EF -->|揺らいだ原則への答え| B
     end
-    TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用"]
+    TD["technical-design<br/>非機能要件<br/>コンポーネント分割と連携方式<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
     I["development-convention<br/>API と DB のスキーマ、実装の進め方、層と集約の境界"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、動線、画面"]
@@ -83,7 +87,10 @@ flowchart TD
     A -->|なぜやるのかの問い| W
     A -->|確かめたい問い| X
     A -->|確定した答えと根拠| B
-    P -.->|利用者が渡す価値仮説と対象利用者| BDD
+    P -->|見立てと、コンセプト| BDD
+    P -->|思い描いた日常と、コンセプト| S
+    P -->|コンセプトと、投じる上限| TD
+    BDD & S & TD -.->|コンセプトか、賭ける理由を崩した一件| P
     B -->|業務知識・判定規則・確定済みの事実| S
     B -->|業務領域の境界| TD
     S -->|利用者が待てる長さと、答えの鮮度| TD
@@ -99,7 +106,7 @@ flowchart TD
     G -->|実装とテストの証拠| E
     F -->|実装とテストの証拠| E
     E -->|決まりと食い違う一件と根拠| BDD
-    B -->|許さない損失の識別子と一文| SE
+    B -->|業務の問題と目的の番号と一文| SE
     SE -->|成立する経路と塞ぐ順| I
 ```
 
@@ -109,15 +116,16 @@ flowchart TD
 
 | 配布物 | 受け持つ仕事 |
 |---|---|
-| [`product-planning`](plugins/product-planning/README.md) | 現場の出来事から解く課題を見つけ、目指す未来と、そこへ近づく戦略を決める |
+| [`product-core`](plugins/product-core/README.md) | 何を作るかを本人と一緒に見つけ、コンセプトと世界観を定め、現実の人で確かめ、それに賭けるかを決める |
 | [`business-core`](plugins/business-core/README.md) | 一つの業務責任の中で机上で答えが閉じるもの、すなわち何が正しいかの定義そのものを確定させ、反例を探す |
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、動線、画面のワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
-| [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決める |
+| [`technical-design`](plugins/technical-design/README.md) | 非機能要件、コンポーネント分割と連携方式、どのコンポーネントが、どの仕組みで、どの非機能要件を満たすか、クラウドの構成と費用を、要求した保証を予算内で満たせるまで往復して決め、設計の壊れ方を形式検証する |
 | [`verification`](plugins/verification/README.md) | 違反をどこで観測するかを設計し、対象の version を要件に照らして判定する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`development-convention`](plugins/development-convention/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
+| [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |
 | [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
 | [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
 | [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆と、読み手に読ませる添削 |

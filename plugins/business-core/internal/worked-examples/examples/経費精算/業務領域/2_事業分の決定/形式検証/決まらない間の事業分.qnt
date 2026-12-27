@@ -1,0 +1,72 @@
+// 金額と、どの支払いの返金かが決まらない間に示す事業分は、後でどの答えになった場合よりも多くならないか（直した後）。
+// 確かめる決まりと、性質の名前：
+//   支払いの分け方の業務知識「返金の事業分」、「経費に数える事業分」   neverMore
+//   業務の前提「決まらない間は、経費が最も少なくなる額を数える」       neverMore
+//
+//   neverMore      示す事業分は、後で分かった答えで求めた事業分より多くない
+//
+// 捨てたもの：人の名、日付、年、割合、返金が決まった後の決め直し。
+// 支払いは二件、返金は二件、事業分は4円まで、私用分と差は2円までとした。差があるのは、一件目だけとした。
+//
+//   quint verify "決まらない間の事業分.qnt" --backend=tlc --invariants neverMore → 違反なし
+//   quint test "決まらない間の事業分.qnt" → 差が付く例
+module undecided_share {
+  pure val PAYS: Set[int] = Set(1, 2)       // 支払い二件
+  pure val REFUNDS: Set[int] = Set(1, 2)    // 元の支払いが決まらない返金二件
+  type Answer = { to1: int, to2: int, less: int, private1: int, private2: int }
+
+  var share: int -> int       // 支払いごとの、事業分に決めた金額
+  var other: int -> int       // 支払いごとの、私用分に決めた金額
+  var doubt: int              // 一件目の支払いの金額と、決まるまで数える金額の差
+  var back: int -> int        // 返金の金額
+  var maybe: int -> Set[int]  // 返金ごとの、候補の支払い
+  var truth: Answer           // 後で分かる答え。返金の元の支払い、一件目の本当の差、返金のうち私用分に当たる額
+
+  pure def max(a: int, b: int): int = if (a > b) a else b
+  pure def min(a: int, b: int): int = if (a < b) a else b
+
+  // 支払い二件の事業分から、引く金額をそれぞれ引いた残り。0円より少なくしない。
+  pure def left(s: int -> int, cut1: int, cut2: int): int = max(0, s.get(1) - cut1) + max(0, s.get(2) - cut2)
+  pure def sentTo(p: int, t1: int, t2: int, b: int -> int): int = (if (t1 == p) b.get(1) else 0) + (if (t2 == p) b.get(2) else 0)
+
+  // 後で分かった答えで求めた、正しい事業分。私用分に当たった返金と差は、事業分から引かない。
+  val right = left(share,
+    truth.less + sentTo(1, truth.to1, truth.to2, back) - truth.private1,
+    sentTo(2, truth.to1, truth.to2, back) - truth.private2)
+
+  action init = {
+    nondet s1 = 1.to(4).oneOf() nondet s2 = 0.to(4).oneOf() nondet o1 = 0.to(2).oneOf() nondet o2 = 0.to(2).oneOf()
+    nondet d = 0.to(2).oneOf() nondet b1 = 0.to(4).oneOf() nondet b2 = 0.to(4).oneOf()
+    nondet m1 = Set(Set(1), Set(2), Set(1, 2)).oneOf() nondet m2 = Set(Set(1), Set(2), Set(1, 2)).oneOf()
+    nondet t1 = PAYS.oneOf() nondet t2 = PAYS.oneOf() nondet l = 0.to(2).oneOf()
+    nondet p1 = 0.to(2).oneOf() nondet p2 = 0.to(2).oneOf()
+    val b = Map(1 -> b1, 2 -> b2)
+    all {
+      m1.contains(t1), m2.contains(t2), l <= d,
+      // 支払いの返金は、払った金額を超えない。私用分に当たる額は、私用分の金額と、引く金額の合計を超えない。
+      l + sentTo(1, t1, t2, b) <= s1 + o1, sentTo(2, t1, t2, b) <= s2 + o2,
+      p1 <= min(o1, l + sentTo(1, t1, t2, b)), p2 <= min(o2, sentTo(2, t1, t2, b)),
+      share' = Map(1 -> s1, 2 -> s2), other' = Map(1 -> o1, 2 -> o2), doubt' = d, back' = b, maybe' = Map(1 -> m1, 2 -> m2),
+      truth' = { to1: t1, to2: t2, less: l, private1: p1, private2: p2 },
+    }
+  }
+  action step = all { share' = share, other' = other, doubt' = doubt, back' = back, maybe' = maybe, truth' = truth }
+
+  // 決まりどおりに示す事業分。返金ごとに候補を一つ選ぶ組み合わせのうち、引く額の合計が最も大きいものを使う。
+  def shownIf(t1: int, t2: int): int = left(share, doubt + sentTo(1, t1, t2, back), sentTo(2, t1, t2, back))
+  val choices = tuples(maybe.get(1), maybe.get(2)).map(c => shownIf(c._1, c._2))
+  val shown = choices.fold(99, (a, x) => min(a, x))
+
+  val neverMore = shown <= right
+
+  action given(s1: int, s2: int, d: int, b1: int, b2: int, m1: Set[int], m2: Set[int], t: Answer): bool = all {
+    share' = Map(1 -> s1, 2 -> s2), other' = Map(1 -> 0, 2 -> 0), doubt' = d, back' = Map(1 -> b1, 2 -> b2),
+    maybe' = Map(1 -> m1, 2 -> m2), truth' = t,
+  }
+  // 候補が一つの返金を、決まる前から引く。BDD-BUSINESS-SHARE-035。
+  run oneRefundTest = given(4, 0, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 1, less: 0, private1: 0, private2: 0 }).expect(shown == 3)
+  // 金額の差を引く。BDD-BUSINESS-SHARE-034。
+  run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 1, to2: 1, less: 1, private1: 0, private2: 0 }).expect(shown == 3)
+  // 返金二件の組み合わせで、どちらも残らない。BDD-BUSINESS-SHARE-036。
+  run bothGoneTest = given(4, 3, 0, 3, 4, Set(1, 2), Set(1), { to1: 2, to2: 1, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
+}

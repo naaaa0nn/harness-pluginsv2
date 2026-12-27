@@ -22,10 +22,12 @@
 //     → 違反。交換した古い媒体を予備の端末に挿すと、媒体を替えた後の入場を忘れる。
 //   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=step --invariants oneEntryPerNumberWithOld
 //     → 違反。交換した古い媒体からも取り込むと、同じ番号に、入っていない人と入った人の二件が届く。
+//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepCountedTwice --invariants neverMoreThanListed
+//     → 違反。別の人だったと決めた同じ入場を、二度数えると、その一件を理由に二人を入れる。
 //   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepNotDurable --invariants neverMoreThanListed
 //     → 違反。REQ-4。確定した記録が電源の断で消えると、通した人の1回で、もう一人入れる。
 module terminal_failure_before {
-  type Entry = { seq: int, right: str }
+  type Entry = { seq: int, right: str, over: int }  // over は、入ったのが別の人だったと窓口係が決めた、先の入場の番号。0 は、決めていない
   type Rules = {
     mediumFirst: bool,     // 媒体、端末の中の順に書く
     bothBeforeShow: bool,  // 両方に残ってから「入れてよい」と表示する
@@ -36,18 +38,19 @@ module terminal_failure_before {
     fullCopyOnly: bool,    // 新しい媒体は、写し終えて件数と最後の番号が一致してから使う
     oldRemoved: bool,      // 壊れて交換した媒体を、引き継ぎに使わない
     oldNotCollected: bool, // 壊れて交換した媒体から、本部に取り込まない
+    countsOnce: bool,      // 同じ入場を別の人だったと二度決めても、一件として数える
     durable: bool,         // REQ-4。確定した記録は、電源が切れても残る
   }
   pure val DESIGN: Rules = {
     mediumFirst: true, bothBeforeShow: true, mediumNeeded: true, readsMedium: true, copiesInside: true,
-    asksLast: true, fullCopyOnly: true, oldRemoved: true, oldNotCollected: true, durable: true,
+    asksLast: true, fullCopyOnly: true, oldRemoved: true, oldNotCollected: true, countsOnce: true, durable: true,
   }
   pure val TERMINALS: Set[str] = Set("main", "spare")
   pure val RIGHTS: Set[str] = Set("A", "B")          // 名簿の残りは、どちらも1回
-  pure val ENTRIES: Set[Entry] = tuples(1.to(MAX_SEQ), RIGHTS).map(((n, r)) => { seq: n, right: r })
-  pure val MAX_SEQ: int = 2
+  pure val ENTRIES: Set[Entry] = tuples(1.to(MAX_SEQ), RIGHTS, 0.to(MAX_SEQ - 1)).filter(((n, r, o)) => o < n).map(((n, r, o)) => { seq: n, right: r, over: o })
+  pure val MAX_SEQ: int = 3
   type Job = { stage: str, e: Entry }                // stage は none、first（片方に書いた）、firstShown（片方に書いただけで表示した）、both（両方に書いた）
-  pure val NO_JOB: Job = { stage: "none", e: { seq: 0, right: "" } }
+  pure val NO_JOB: Job = { stage: "none", e: { seq: 0, right: "", over: 0 } }
 
   // 端末の状態：ready（入場を受け付ける）、copied（媒体と突き合わせた）、on（動いているが、媒体と突き合わせていない）、off（止まった）、dead（中の記録も読めない）
   var term: str -> str
@@ -83,14 +86,23 @@ module terminal_failure_before {
     job' = job.set(t, if (stage == "none") NO_JOB else { stage: stage, e: e }),
     mediumAt' = mediumAt, mediumState' = mediumState, old' = old, term' = term, keepPeople, keepEnd,
   }
-  action start(rules: Rules, t: str, r: str): bool = {
+  // 残りから引く入場の件数。別の人だったと決めた入場は引かない。
+  def used(rules: Rules, s: Set[Entry], r: str): int = {
+    val mine = s.filter(e => e.right == r)
+    val decided = mine.filter(e => e.over != 0)
+    mine.size() - (if (rules.countsOnce) decided.map(e => e.over).size() else decided.size())
+  }
+  // over は、窓口係が、残りが無いと出た券について、別の人だったと決めた入場である。決定は、新しい入場と同じ一件に書く。
+  action start(rules: Rules, t: str, r: str, over: int): bool = {
     val seen = view(rules, t)
+    val e = { seq: seen.size() + 1, right: r, over: over }
     val alone = not(hasMedium(t))
     all {
       not(closed), job.get(t).stage == "none",
       if (alone) not(rules.mediumNeeded) and term.get(t) == "on" and mediumAt != t else term.get(t) == "ready",
-      seen.forall(e => e.right != r), seen.size() < MAX_SEQ,
-      writeAt(t, not(alone) and rules.mediumFirst, { seq: seen.size() + 1, right: r }, if (alone) "both" else "first"),
+      seen.size() < MAX_SEQ, over == 0 or (used(rules, seen, r) >= 1 and seen.exists(x => x.seq == over and x.right == r)),
+      used(rules, seen.union(Set(e)), r) <= 1,
+      writeAt(t, not(alone) and rules.mediumFirst, e, if (alone) "both" else "first"),
     }
   }
   action writeSecond(rules: Rules, t: str): bool = {
@@ -182,7 +194,9 @@ module terminal_failure_before {
   action stepWith(rules: Rules): bool = {
     nondet t = TERMINALS.oneOf()
     any {
-      { nondet r = RIGHTS.oneOf() start(rules, t, r) },
+      { nondet r = RIGHTS.oneOf()
+        nondet over = 0.to(MAX_SEQ - 1).oneOf()
+        start(rules, t, r, over) },
       writeSecond(rules, t), show(rules, t), restart(t), reconcile(rules, t), breakMedium, startCopy, finishCopy, stutter,
       all { shown != Set(), nondet e = shown.oneOf() pass(e) },
       { nondet gone = Set(true, false).oneOf()
@@ -195,11 +209,15 @@ module terminal_failure_before {
   }
   action step = stepWith(DESIGN)
 
-  val neverMoreThanListed = RIGHTS.forall(r => ENTRIES.filter(e => e.right == r).fold(0, (sum, e) => sum + passed.get(e)) <= 1)
+  // 通した人数から、別の人だったと決めた入場の件数を引くと、名簿の残り以下である。
+  val neverMoreThanListed = RIGHTS.forall(r => {
+    val mine = ENTRIES.filter(e => e.right == r and passed.get(e) > 0)
+    mine.fold(0, (sum, e) => sum + passed.get(e)) - mine.filter(e => e.over != 0).map(e => e.over).size() <= 1
+  })
   // 今すぐ閉場したときに、本部が取り込む記録。壊れて交換した媒体は、取り込む案だけで加わる。
   def collectable(rules: Rules): Set[Entry] =
     mem.get("main").union(mem.get("spare")).union(if (mediumState == "full") medium else Set()).union(if (rules.oldNotCollected) Set() else old)
-  def onePerNumber(s: Set[Entry]): bool = s.forall(a => s.forall(b => a.seq == b.seq implies a.right == b.right))
+  def onePerNumber(s: Set[Entry]): bool = s.forall(a => s.forall(b => a.seq == b.seq implies a == b))
   val oneEntryPerNumber = onePerNumber(collectable(DESIGN))
   val everyEntryKept = bothLost or ENTRIES.forall(e => passed.get(e) > 0 implies collectable(DESIGN).contains(e))
 
@@ -211,6 +229,7 @@ module terminal_failure_before {
   action stepShowAgain = stepWith({ ...DESIGN, asksLast: false })
   action stepHalfCopy = stepWith({ ...DESIGN, fullCopyOnly: false })
   action stepOldMediumUsed = stepWith({ ...DESIGN, oldRemoved: false })
+  action stepCountedTwice = stepWith({ ...DESIGN, countsOnce: false })
   action stepNotDurable = stepWith({ ...DESIGN, durable: false })
   // 操作は設計どおりにして、交換した媒体からも本部に取り込む。
   val oneEntryPerNumberWithOld = onePerNumber(collectable({ ...DESIGN, oldNotCollected: false }))

@@ -15,7 +15,7 @@
 //   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepClosedAsRead --invariant=everyRecordCounted
 //     → 違反。受け取りが、締めたかどうかを読み直さないと、期限に締めた直後に確定した記録が漏れる（BDD-ADMISSION-SETTLEMENT-016）。
 //   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepLateNeverUsed --invariant=leftOutOnlyWhenFull
-//     → 違反。締めた後の記録を、残りを見ずに主催者の負担とすると、残りがある人の入場が使い終えたにならない（BDD-ADMISSION-SETTLEMENT-016）。
+//     → 違反。締めた後の記録を、残りを見ずに主催者が負うとすると、残りがある人の入場が使い終えたにならない（BDD-ADMISSION-SETTLEMENT-016）。
 //   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepCloseEarly --invariant=closesCompleteOrLate
 //     → 違反。記録がそろったかを確かめないと、期限の前に、足りない記録があるまま締める（BDD-ADMISSION-SETTLEMENT-004）。
 module arrival_and_closing_before {
@@ -36,9 +36,9 @@ module arrival_and_closing_before {
   var lateAtClose: bool              // 締めた時に、期限を過ぎていた（検査のためだけに持つ）
   var used: Set[int]
   var checking: Set[int]
-  var notCounted: Set[int]
+  var organizer: Set[int]
   var everUsed: Set[int]             // 一度でも使い終えたになった記録（検査のためだけに持つ）
-  var everNotCounted: Set[int]       // 一度でも数えないと決めた記録（検査のためだけに持つ）
+  var everOrganizer: Set[int]       // 一度でも主催者が負うと決めた記録（検査のためだけに持つ）
   var arrivals: int -> Arrival       // 読み終えて、まだ確定していない、記録の受け取り
   var closings: int -> Closing       // 読み終えて、まだ確定していない、締める処理
 
@@ -47,14 +47,14 @@ module arrival_and_closing_before {
   action init = { nondet n = Set(1, 2).oneOf() initWith(n) }
   action initWith(n: int): bool = all {
     issued' = n, late' = false, rows' = ENTRIES.mapBy(e => 0), closed' = false, atClose' = Set(), lateAtClose' = false,
-    used' = Set(), checking' = Set(), notCounted' = Set(), everUsed' = Set(), everNotCounted' = Set(),
+    used' = Set(), checking' = Set(), organizer' = Set(), everUsed' = Set(), everOrganizer' = Set(),
     arrivals' = PAIR.mapBy(p => NO_ARRIVAL), closings' = PAIR.mapBy(p => NO_CLOSING),
   }
   action keepDay = all { issued' = issued, late' = late, closed' = closed, atClose' = atClose, lateAtClose' = lateAtClose }
   action count(u: Set[int], c: Set[int], n: Set[int]): bool = all {
-    used' = u, checking' = c, notCounted' = n, everUsed' = everUsed.union(u), everNotCounted' = everNotCounted.union(n),
+    used' = u, checking' = c, organizer' = n, everUsed' = everUsed.union(u), everOrganizer' = everOrganizer.union(n),
   }
-  action keepCount = count(used, checking, notCounted)
+  action keepCount = count(used, checking, organizer)
 
   // 受け取りの、読む一歩。同じ記録は何度でも届く。
   action readArrival(p: int, e: int): bool = all {
@@ -72,8 +72,8 @@ module arrival_and_closing_before {
       else all {
         rows' = rows.setBy(e, n => n + 1),
         if (not(if (freshClosed) closed else read.closed)) keepCount
-        else if (looksRoom and if (freshRoom) used.size() < issued else read.room) count(used.union(Set(e)), checking, notCounted)
-        else count(used, checking, notCounted.union(Set(e))),
+        else if (looksRoom and if (freshRoom) used.size() < issued else read.room) count(used.union(Set(e)), checking, organizer)
+        else count(used, checking, organizer.union(Set(e))),
       },
     }
   }
@@ -93,7 +93,7 @@ module arrival_and_closing_before {
       if ((closed and not(again)) or (waits and stored != ENTRIES and not(late))) all { keepDay, keepCount }
       else all {
         closed' = true, atClose' = stored, lateAtClose' = late, issued' = issued, late' = late,
-        count(earliest(s, issued), s.exclude(earliest(s, issued)), if (closed) Set() else notCounted),
+        count(earliest(s, issued), s.exclude(earliest(s, issued)), if (closed) Set() else organizer),
       },
     }
   }
@@ -120,7 +120,7 @@ module arrival_and_closing_before {
   action stepRoomAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, false, true), commitClosing(p, true, false, true) } }
   // 案5：受け取りが、締めたかどうかを読み直さない。
   action stepClosedAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, false, true, true), commitClosing(p, true, false, true) } }
-  // 案6：締めた後の受け取りが、残りを見ずに、数えないと決める。
+  // 案6：締めた後の受け取りが、残りを見ずに、主催者が負うと決める。
   action stepLateNeverUsed = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, false), commitClosing(p, true, false, true) } }
   // 案7：記録がそろったかを確かめずに締める。
   action stepCloseEarly = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, true), commitClosing(p, true, false, false) } }
@@ -128,12 +128,12 @@ module arrival_and_closing_before {
   val usedWithinIssued = used.size() <= issued
   val oneRowEach = ENTRIES.forall(e => rows.get(e) <= 1)
   val everyRecordCounted = and {
-    used.intersect(checking) == Set(), used.intersect(notCounted) == Set(), checking.intersect(notCounted) == Set(),
-    closed implies used.union(checking).union(notCounted) == stored,
+    used.intersect(checking) == Set(), used.intersect(organizer) == Set(), checking.intersect(organizer) == Set(),
+    closed implies used.union(checking).union(organizer) == stored,
   }
   // 右の答えは、届いた順をどこにも使わない。
   val countedByTime = closed implies used.intersect(atClose) == earliest(atClose, issued)
-  val leftOutOnlyWhenFull = checking.union(notCounted) != Set() implies used.size() == issued
+  val leftOutOnlyWhenFull = checking.union(organizer) != Set() implies used.size() == issued
   val closesCompleteOrLate = closed implies atClose == ENTRIES or lateAtClose
-  val decidedStays = everUsed.subseteq(used) and everNotCounted.subseteq(notCounted)
+  val decidedStays = everUsed.subseteq(used) and everOrganizer.subseteq(organizer)
 }

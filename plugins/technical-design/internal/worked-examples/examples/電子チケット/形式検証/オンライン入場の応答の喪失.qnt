@@ -1,13 +1,13 @@
 // オンライン入場の尋ねや応答が、失われ、遅れ、二度届いても、使った1回と実際の入場が一対一に対応するか。設計の手順をすべて守る場合。
 // 確かめる失敗：ソフトウェアアーキテクチャの FAIL-10。破れうる業務の決まりと、性質の名前：
-//   入場の精算の業務知識 状態不変条件1「使い終えた回数は、発行した回数以下である」            neverMoreThanIssued
-//   入場の精算の業務の目的 結果1「どの入場も一度だけ数えられ、使い終えた回数は売った回数を超えない」 everyUseIsOneEntry
+//   RULE-22「使い終えた回数は、発行した回数を超えない」                          neverMoreThanIssued
+//   RULE-19「入場の記録一件は、人が一人、一度入ったことを表す」                    everyUseIsOneEntry
 //       使い終えた1回には、通した一人がちょうど対応する。例外は、係がまだ通していない、いま確かめている一人の入場だけである
-//   入場と退場の業務の目的 結果2「入場できる回数が残っている券の持ち主は入れる」            neverTurnedAwayWithUsesLeft
+//   RULE-13「残りのある持ち主を断らない」                                      neverTurnedAwayWithUsesLeft
 //
 // 業務の決まりに無く、設計にあるもの：冪等キー、途中にある尋ねと応答、残した初回の答え、操作を始めた順、尋ね直し、別の入口や電話への切り替え。
 // 尋ねる、本部が確定する、応答を受け取る、人を通すことを、別の一歩にした。尋ねは、本人が入って出た後にも届く。
-// 捨てたもの：ほかの権利、外側のエリア、時刻。操作を始めた時刻の前後は、冪等キーの大小で表した。本人は一人で、発行した回数は1回か2回、冪等キーは3つまでである。
+// 捨てたもの：ほかの権利、外側のエリア、時刻、先の入場を別の人だったと決めて入れること。操作を始めた時刻の前後は、冪等キーの大小で表した。本人は一人で、発行した回数は1回か2回、冪等キーは3つまでである。
 // 顔の照合があるので、中にいる本人の券で別の人が尋ねる場合は除いた。電話の応答が聞こえないことも、応答が失われることに含む。
 //
 //   quint verify "オンライン入場の応答の喪失.qnt" --backend=tlc --invariants neverMoreThanIssued everyUseIsOneEntry neverTurnedAwayWithUsesLeft → 違反なし
@@ -150,7 +150,7 @@ module lost_answer {
   run lateAskAfterLeavingTest =
     initWith(2).then(begin).then(switchWay).then(answered(2)).then(pass(DESIGN)).then(leave(true))
       .expect(asking == Set(1) and not(recordedInside)).then(handle(DESIGN, 1, false)).expect(uses == 1 and entered == 1)
-  // BDD-ADMISSION-SETTLEMENT-026：判子の答えだけが届かず、係が QR に替えて尋ねる。「まだ中にいます」と答えられ、その記録で通す。
+  // RULE-19：判子の答えだけが届かず、係が QR に替えて尋ねる。「まだ中にいます」と答えられ、その記録で通す。
   run stampAnswerLostTest =
     initWith(2).then(begin).then(handle(DESIGN, 1, false)).then(lose).then(switchWay).then(answered(2)).expect(told == "inside" and uses == 1)
       .then(passByRecord(DESIGN)).expect(uses == 1 and entered == 1 and inside)

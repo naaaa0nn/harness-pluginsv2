@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[5] / "plugins/technical-design"
-CHECK = PACKAGE / "scripts/formal_verification.py"
+CHECK = PACKAGE / "skills/formulate-formal-verification/scripts/formal_verification.py"
 DESIGN = "# 予約\n\n## 壊れ方\n\n| 壊れる場面 | 取り返せないこと |\n|---|---|\n| `FAIL-1` 応答を失う | 席。FAIL-9 は別の行の例 |\n| `FAIL-2` 途中で止まる | 席 |\n"
 LINK = "[壊れ方](../ソフトウェアアーキテクチャ.md#壊れ方)"
 TEXT = f"""# 予約の形式検証

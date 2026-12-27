@@ -7,6 +7,7 @@
 //   BDD-TICKET-ISSUING-014、015（永続化「取り下げようとした申し出や出品が続いていること」が変わったら拒む）  takesBackOnlyTarget
 //   BDD-TICKET-ISSUING-024（永続化「券の譲渡を申し出ていること」が変わったら、断ることも拒む）  takesBackOnlyTarget
 //   BDD-TICKET-ISSUING-019、有効期間（業務知識）                                          movesBeforeDeadline
+//   BDD-TICKET-ISSUING-027（永続化「券を戻す時に、期限の21時より前であること」）              movesBeforeDeadline
 //   状態不変条件1「一つの券の持ち主は、いつも一人である」（業務知識）                      movesOnlyWhenOffered、onlyHolderDecides
 //   状態不変条件2「発券した券の持ち主は、変わらない」（業務知識）                          issuedIsFinal
 //   遷移制約（業務知識）                                                                neverSkips
@@ -14,15 +15,15 @@
 // どの操作も、読んで判定する一歩（read）と、確定する一歩（commit）に分ける。間に、もう一つの操作が、読むことも確定することも何度でもできる。
 // 確定する時に、同じ条件をもう一度確かめ、成り立たなければ拒む。
 // 確かめる条件は、永続化の「満たすべき条件」にあるとおりである。一つずつ外した形は「券の操作の重なり_直す前.qnt」にある。
-// 捨てたもの：拒んだ時に示す理由と、いまの値段。券は一枚、人は三人、値段は二通り。値段の上限、発券の始まりの日時、中の権利、受け取る人の枚数の上限は写さない。枚数の上限は、業務連携の「一人が持てる枚数.qnt」で調べる。同時に進む操作は二つまでである。
+// 捨てたもの：異議の一件ごとの見分け（同じ取り上げへの答えは一度だけであることは、永続化の `withdrawal_appeals` の行で決まる）と、代金で償うこと。拒んだ時に示す理由と、いまの値段。券は一枚、人は三人、値段は二通り。値段の上限、発券の始まりの日時、中の権利、受け取る人の枚数の上限は写さない。枚数の上限は、業務連携の「一人が持てる枚数.qnt」で調べる。同時に進む操作は二つまでである。
 //
 //   issuedIsFinal         発券した券は、載せた名の人がいまも持ち主で、譲渡にもリセールにも出ておらず、取り上げられてもいない
 //   movesOnlyWhenOffered  券が移るのは、その時の持ち主が、その人に申し出ているか、リセールに出している時だけである
 //   paysShownPrice        買った人が払う額は、確定した時に出ていた値段である
 //   onlyHolderDecides     出す、取り下げる、発券するのは、確定した時の持ち主だけで、もう別の人のものになった券は取り上げない
 //   takesBackOnlyTarget   取り下げと、断ることが成立するのは、対象の申し出や出品が、確定した時にもある時だけである
-//   movesBeforeDeadline   期限の21時を過ぎたら、発券の処理が済んでいなくても、券は移らず、出されもしない
-//   neverSkips            譲渡の申し出とリセールの間を直に移らず、発券した後と取り上げた後は動かない
+//   movesBeforeDeadline   期限の21時を過ぎたら、発券の処理が済んでいなくても、券は移らず、出されず、戻されもしない
+//   neverSkips            譲渡の申し出とリセールの間を直に移らず、発券した後は動かず、取り上げた後は発券の前へ戻るだけである
 //
 //   quint verify "券の操作の重なり.qnt" --backend=tlc --invariants issuedIsFinal movesOnlyWhenOffered paysShownPrice onlyHolderDecides takesBackOnlyTarget movesBeforeDeadline neverSkips → 違反なし
 //   quint test "券の操作の重なり.qnt"                                                      → 前件に届く例
@@ -33,9 +34,9 @@ module ticket_overlap {
   type Row = { holder: str, recipient: str, price: int, ending: str, late: bool }   // 相手が "" で値段が 0 なら、offers の行は無い。late は、期限の21時を過ぎたことである
   type Request = { op: str, who: str, to: str, price: int }
   pure val IDLE: Request = { op: "none", who: "", to: "", price: 0 }
-  // 求めの一覧。持ち主がする操作の who は、読んだ時の持ち主である。取り上げの who は、不正な出品をした人である。
+  // 求めの一覧。持ち主がする操作の who は、読んだ時の持ち主である。取り上げと、券を戻すことの who は、不正な出品をしたとされた人である。
   pure val REQUESTS: Set[Request] = Set(
-    Set("take", "decline", "issue", "withdraw").map(o => PEOPLE.map(p => { op: o, who: p, to: "", price: 0 })).flatten(),
+    Set("take", "decline", "issue", "withdraw", "restore").map(o => PEOPLE.map(p => { op: o, who: p, to: "", price: 0 })).flatten(),
     Set("buy", "sell").map(o => tuples(PEOPLE, PRICES).map(((p, n)) => { op: o, who: p, to: "", price: n })).flatten(),
     tuples(PEOPLE, PEOPLE).filter(((p, t)) => p != t).map(((p, t)) => { op: "give", who: p, to: t, price: 0 }),
     // 取り下げは、対象の申し出（相手）か出品（値段）を持つ。
@@ -52,7 +53,7 @@ module ticket_overlap {
   var paidOther: bool           // 買った人が払った額が、その時に出ていた値段と違った
   var strangerActed: bool       // もう持ち主でない人の求めで、出す、取り下げる、発券する、取り上げるのどれかが起きた
   var tookBackOther: bool       // 取り下げか、断ることが成立した時に、対象の申し出や出品は、もう無かった
-  var movedLate: bool           // 期限の21時を過ぎた後に、券が移ったか、出された
+  var movedLate: bool           // 期限の21時を過ぎた後に、券が移ったか、出されたか、戻された
 
   pure def noOffer(r: Row): bool = r.recipient == "" and r.price == 0
   pure def stateOf(r: Row): str =
@@ -69,6 +70,7 @@ module ticket_overlap {
     else if (q.op == "takeBack") r.ending == "" and hasTarget(q, r) and mine
     else if (q.op == "deadline") r.ending == "" and r.late
     else if (q.op == "withdraw") r.ending == "" and mine
+    else if (q.op == "restore") r.ending == "withdrawn" and not(r.late) and mine
     else r.ending == "" and noOffer(r) and mine and (q.op == "issue" or not(r.late))    // give、sell、issue
   }
   pure def result(q: Request, r: Row): Row = {
@@ -78,6 +80,7 @@ module ticket_overlap {
     else if (q.op == "sell") cleared.with("price", q.price)
     else if (q.op == "takeBack" or q.op == "decline") cleared
     else if (q.op == "withdraw") cleared.with("ending", "withdrawn")
+    else if (q.op == "restore") cleared.with("ending", "")
     else if (q.op == "deadline") cleared.with("ending", "issued")
     else r.with("ending", "issued")
   }
@@ -111,7 +114,7 @@ module ticket_overlap {
       paidOther' = (paidOther or (ok and q.op == "buy" and row.price != q.price)),
       strangerActed' = (strangerActed or (ok and Set("give", "sell", "takeBack", "issue", "withdraw").contains(q.op) and row.holder != q.who)),
       tookBackOther' = (tookBackOther or (ok and Set("takeBack", "decline").contains(q.op) and not(hasTarget(q, row)))),
-      movedLate' = (movedLate or (ok and row.late and Set("take", "buy", "give", "sell").contains(q.op))),
+      movedLate' = (movedLate or (ok and row.late and Set("take", "buy", "give", "sell", "restore").contains(q.op))),
     }
   }
   action step = {
@@ -128,7 +131,7 @@ module ticket_overlap {
   val neverSkips = {
     val now = stateOf(row)
     not(was == "giving" and now == "selling") and not(was == "selling" and now == "giving")
-      and (Set("issued", "withdrawn").contains(was) implies now == was)
+      and (was == "issued" implies now == "issued") and (was == "withdrawn" implies Set("withdrawn", "before").contains(now))
   }
 
   // 前件に届く例
@@ -191,6 +194,14 @@ module ticket_overlap {
     init.then(now(giveTo("a", "b"))).then(read("x", ask("take", "b"))).then(passDeadline).then(commit("x"))
       .expect(row.holder == "a" and row.ending == "" and row.recipient == "b")
   run lateSellTest = init.then(passDeadline).then(read("x", at("sell", "a", 1))).fail()
+  // BDD-TICKET-ISSUING-025：21時より前なら、戻して、また譲れる。
+  run restoreTest =
+    init.then(now(ask("withdraw", "a"))).then(now(ask("restore", "a"))).expect(stateOf(row) == "before" and row.holder == "a")
+      .then(now(giveTo("a", "b"))).then(now(ask("take", "b"))).expect(row.holder == "b")
+  // BDD-TICKET-ISSUING-027：戻せると読んだ後に21時を過ぎると、取り上げたままである。期限の発券もされない。
+  run lateRestoreTest =
+    init.then(now(ask("withdraw", "a"))).then(read("x", ask("restore", "a"))).then(passDeadline).then(commit("x"))
+      .expect(row.ending == "withdrawn" and issuedTo == "").then(read("x", DEADLINE)).fail()
   // 取り下げを読んだ後に、別の相手へ申し出直す。前の申し出の取り下げは、新しい申し出を消さない。
   run reofferedBeforeTakeBackTest =
     init.then(now(giveTo("a", "b"))).then(read("x", back("a", "b", 0))).then(now(back("a", "b", 0))).then(now(giveTo("a", "c")))

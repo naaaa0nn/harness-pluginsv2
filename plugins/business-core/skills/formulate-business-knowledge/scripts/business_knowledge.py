@@ -22,7 +22,7 @@ from bdd_format import (
     scenarios,
     split_fences,
 )
-from outcome_links import field_links
+from purpose_links import field_links
 from sections import section_problems
 
 
@@ -158,7 +158,7 @@ def check_links(path, prose, problems, unverified, sources):
 
 
 def check_purpose_domain(path, prose, domains, problems):
-    """「満たす結果」が指す業務の目的が、この資料と同じ業務領域のディレクトリにあるかを見る。"""
+    """「目的」の欄が指す業務の目的が、この資料と同じ業務領域のディレクトリにあるかを見る。"""
     seen = set()
     for number, _, link in field_links(prose):
         target = local_reference(path, link)

@@ -2,13 +2,14 @@
 // 確かめる決まりと、性質の名前：
 //   業務知識 導出「品物の年を決める日」、「事業分が入る年」        rightTotal、noOrphanRefund
 //   業務知識 状態不変条件1「どの事業分も、入る年は一つだけである」 everyGoodsAnswered
+//   業務知識 導出「事業分が入る年」の、決まった日が分からない返金   neverTooMuch、openIsShown
 //   業務知識 行為「消耗品の年の決め方を変える」のフレーム条件       filedYearKept
 //
 // 捨てたもの：金額、家事按分の割合、サービスと家賃。サービスは受けた日、家賃は住む月だけで決まり、日付の組み合わせが起きない。
 // 日付は二つの年にまたがる六つまで、品物は三つ、消耗品の年の決め方は二通りまでとした。返金は、全額の一度だけとした。
 //
 //   alloy exec -f -t none 使い始めた日と返金の年.als
-//     → すべて期待どおり。四つの性質に反例は無い。返金が年をまたぐ例、使い始める前に返す例、翌年に使い始める例、まだ使い始めていない例、
+//     → すべて期待どおり。六つの性質に反例は無い。返金が年をまたぐ例、使い始める前に返す例、翌年に使い始める例、まだ使い始めていない例、返金が決まった日が分からない例、
 //       年末に届いた消耗品を翌年に使い始める例、開けずに翌年返す例、届く前に取り消す例、年の決め方を変える例がある。
 
 open util/ordering[Day]
@@ -18,8 +19,10 @@ one sig Y2026, Y2027 extends Year {}
 sig Goods {
   arrived: lone Day,      // 届いた日。まだなら無い
   started: lone Day,      // 仕事に使い始めた日。まだなら無い
-  refunded: lone Day      // 返金が決まった日。無ければ返金は無い
+  refunded: lone Day,     // 返金が決まった日。無ければ返金は無い
+  returned: lone Day      // お金が戻った日。まだなら無い
 }
+sig Unknown in Goods {}   // お金は戻ったが、返金が決まった日が分からない品物
 sig Supply in Goods {}    // 毎年買う消耗品。ほかの品物は、使い始めた日で年を決める
 abstract sig Basis {}
 one sig Arrived, Used extends Basis {}
@@ -34,6 +37,8 @@ fact {
     some g.started implies (some g.arrived and lte[g.arrived, g.started])
     (some g.started and some g.refunded) implies lte[g.started, g.refunded]
     (some g.arrived and some g.refunded) implies lte[g.arrived, g.refunded]
+    some g.returned implies (some g.refunded and lte[g.refunded, g.returned])
+    g in Unknown implies some g.returned
   }
 }
 
@@ -47,6 +52,14 @@ fun refundYear[r: Rule, g: Goods]: set Year { (some decisive[r, g]) => g.refunde
 pred undecided[r: Rule, g: Goods] { no decisive[r, g] and no g.refunded }
 // 経費に入らないまま返し、経費にならないと決まった品物。
 pred cancelled[r: Rule, g: Goods] { no decisive[r, g] and some g.refunded }
+
+// 返金が決まった日が分からない間に、経費から引いておく年。年を決める日の年から、お金が戻った日の年までのすべてである。
+fun heldYears[r: Rule, g: Goods]: set Year {
+  (some decisive[r, g]) => { y: Year | some d: Day | d.year = y and lte[decisive[r, g], d] and lte[d, g.returned] } else none
+}
+// 示す返金の年。決まった日が分かれば一つ、分からなければ、ありうるすべてである。
+fun shownYears[r: Rule, g: Goods]: set Year { g in Unknown => heldYears[r, g] else refundYear[r, g] }
+pred yearOpen[r: Rule, g: Goods] { g in Unknown and not lone heldYears[r, g] }
 
 // 業務の前提から、上の決まりとは別に書いた正しい答え。
 // 届いた日で決める年の消耗品は、届けば経費になる。ほかの物は、使い始めれば経費になる。経費になった物の返金だけが、経費を減らす。
@@ -79,6 +92,17 @@ assert filedYearKept {
 }
 check filedYearKept for 6 but 2 Year, 3 Goods, 2 Rule expect 0
 
+// 返金が決まった日が分からなくても、正しい年の経費からは、必ず引いてある。どの年の経費も、正しい額より多く示さない。
+assert neverTooMuch { all r: Rule, g: Goods, y: Year | rightRefund[r, g, y] implies y in shownYears[r, g] }
+check neverTooMuch for 6 but 2 Year, 3 Goods, 2 Rule expect 0
+// 正しい年のほかの年からも引いてあれば、年が決まっていないと示す。
+assert openIsShown { all r: Rule, g: Goods | (some y: Year | y in shownYears[r, g] and not rightRefund[r, g, y]) implies yearOpen[r, g] }
+check openIsShown for 6 but 2 Year, 3 Goods, 2 Rule expect 0
+
+// 2026年に使い始め、返金が決まった日が分からないまま、2027年にお金が戻る。どちらの年からも引く（BDD-YEAR-CLOSING-041）。
+run unknownAcrossYears { some r: Rule, g: Unknown | g.started.year = Y2026 and g.returned.year = Y2027 and yearOpen[r, g] and shownYears[r, g] = Year } for 6 but 2 Year expect 1
+// 2027年に使い始め、2027年にお金が戻る。決まった日が分からなくても、年は一つに決まる。
+run unknownSameYear { some r: Rule, g: Unknown - Supply | g.started.year = Y2027 and not yearOpen[r, g] and shownYears[r, g] = Y2027 } for 6 but 2 Year expect 1
 // 2026年に使い始め、2027年に返金が決まる（椅子、BDD-YEAR-CLOSING-004）。
 run refundNextYear { some r: Rule, g: Goods - Supply | g.started.year = Y2026 and g.refunded.year = Y2027 and paidYear[r, g] = Y2026 and refundYear[r, g] = Y2027 } for 6 but 2 Year expect 1
 // 2026年に届き、使い始める前の2027年に返す。どちらの年にも入らない（BDD-YEAR-CLOSING-005）。

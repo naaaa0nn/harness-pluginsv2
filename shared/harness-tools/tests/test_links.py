@@ -12,7 +12,7 @@ name: 見本
 ---
 # 資料
 
-## 結果1　成立した version では、最後まで進める
+## 目的1　成立した version では、最後まで進める
 
 ## 時計と ID ジェネレーター
 
@@ -69,7 +69,7 @@ class LinkTests(unittest.TestCase):
     def test_living_links(self):
         for link in (
             "先.md", "先.md#資料", "../docs/", "/docs/先.md#資料", "#元", "<図 1.svg>", "図%201.svg",
-            "先.md#結果1成立した-version-では最後まで進める", "先.md#時計と-id-ジェネレーター",
+            "先.md#目的1成立した-version-では最後まで進める", "先.md#時計と-id-ジェネレーター",
             "先.md#同じ名前", "先.md#同じ名前-1", "先.md#develop-usecase-を使う任意", "先.md#下線の見出し", "先.md#引用の中の見出し",
             "先.md#明示した位置", "先.md#%E8%B3%87%E6%96%99", '先.md#資料 "題"',
             "https://example.com/無い.md#無い", "https://github.com/naaaa0nn/harness-pluginsv2#導入と更新",
@@ -83,7 +83,7 @@ class LinkTests(unittest.TestCase):
             ("無い.md", "指す先のファイルが無い"), ("無い.svg", "指す先のファイルが無い"),
             ("../../外.md", "指す先がリポジトリの外"), ("#無い", "指す先に見出しが無い"),
             ("先.md#無い", "指す先に見出しが無い"),
-            ("先.md#結果1成立したversionでは最後まで進める", "指す先に見出しが無い"),
+            ("先.md#目的1成立したversionでは最後まで進める", "指す先に見出しが無い"),
             ("先.md#時計とidジェネレーター", "指す先に見出しが無い"),
             ("先.md#同じ名前-2", "指す先に見出しが無い"),
             ("先.md#コメントの見出し", "指す先に見出しが無い"), ("先.md#コードの見出し", "指す先に見出しが無い"),
@@ -120,7 +120,7 @@ class LinkTests(unittest.TestCase):
         self.check("[言葉](手元.md)\n", "Git が無視している")
 
     def test_shared_source_is_checked_where_it_is_distributed(self):
-        shared, copy = "shared/common/k/SKILL.md", "plugins/p/internal/k/SKILL.md"
+        shared, copy = "plugins/shared-knowledge/k/SKILL.md", "plugins/p/internal/k/SKILL.md"
         self.write("plugins/p/internal/other/SKILL.md", "# 別\n")
         text = "[別](../../internal/other/SKILL.md)\n"
         self.check(text, "指す先のファイルが無い", name=shared)

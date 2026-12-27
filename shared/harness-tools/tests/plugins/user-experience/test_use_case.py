@@ -12,7 +12,7 @@ PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = PACKAGE / "internal/worked-examples/examples"
 CHECKER = SKILL / "scripts/use_case.py"
-EXAMPLE_DIRS = [EXAMPLES, PACKAGE.parent / "business-core/internal/worked-examples/examples"]
+BDD_IDS = PACKAGE / "internal/knowledge/scripts/bdd_ids.py"
 NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
 
 
@@ -25,7 +25,7 @@ CASE = """\
 
 木村は参加する回の集合場所を確かめる。
 
-**関わる結果** 「結果1　参加者は、集まる場所が分かる」（参加案内の業務の目的）
+**関わる目的** 「目的1　参加者は、集まる場所が分かる」（参加案内の業務の目的）
 
 ## 判断に使うこと
 
@@ -72,29 +72,38 @@ def check_names(*directories):
 
 
 class UseCaseTest(unittest.TestCase):
-    def test_outcome_reference_format(self):
-        original = "「結果1　参加者は、集まる場所が分かる」（参加案内の業務の目的）"
+    def test_purpose_reference_format(self):
+        original = "「目的1　参加者は、集まる場所が分かる」（参加案内の業務の目的）"
         cases = {
             "資料名で参照": (original, None),
-            "別の結果も参照": (original + "、[結果2 日時が分かる](案内.md#結果2日時が分かる)", None),
+            "別の目的も参照": (original + "、[目的2 日時が分かる](案内.md#目的2日時が分かる)", None),
             "未決の一件": ("未決。集合場所が未定の回に、参加者がどこへ行けばよいか分からない。", None),
             "句点で終わる": (original + "。", None),
-            "名前に鉤括弧がある": ("「結果1　「読めない」と「無い」を見分けられる」（閲覧の業務の目的）", None),
+            "名前に鉤括弧がある": ("「目的1　「読めない」と「無い」を見分けられる」（閲覧の業務の目的）", None),
             "太字の未決": ("**未決**。集合場所が未定の回に、どこへ行けばよいか分からない。", None),
-            "参照と未決が並ぶ": (original + "、未決。日時の変更を知る結果が無い。", None),
-            "箇条書き": (f"\n\n- {original}\n- 「結果2　日時が分かる」（参加案内の業務の目的）", None),
+            "参照と未決が並ぶ": (original + "、未決。日時の変更を知る目的が無い。", None),
+            "箇条書き": (f"\n\n- {original}\n- 「目的2　日時が分かる」（参加案内の業務の目的）", None),
             "後に説明が続く": (original + "\n\n参加する回を選んでいれば始められる。", None),
-            "業務の目的の資料が無い": ("資料なし。参加者は、集まる場所が分かる必要がある。案内係の木村に確かめた。", None),
-            "資料なしの結果が無い": ("資料なし。", "番号と名前"),
-            "番号が無い": (original.replace("結果1　", ""), "番号と名前"),
+            "渡された資料の名前で参照": (original.replace("参加案内の業務の目的", "題材の説明"), None),
+            "リンク先の表の目的": ("[目的3　持ち物が分かる](案内.md#目的)", None),
+            "同じ資料の中の目的": ("[目的4　帰る時刻が分かる](#目的4帰る時刻が分かる)\n\n| 目的4　帰る時刻が分かる |", None),
+            "リンク先に番号が無い": ("[目的9　日時が分かる](案内.md#目的)", "参照先に無い"),
+            "リンク先と名前が違う": ("[目的2　場所が分かる](案内.md#目的)", "参照先に無い"),
+            "同じ資料の中に無い": ("[目的4　帰る時刻が分かる](#目的4帰る時刻が分かる)", "参照先に無い"),
+            "リンク先の資料が無い": ("[目的2　日時が分かる](無い.md#目的)", "読めない"),
+            "目的を書いた資料が無い": ("資料なし。参加者は、集まる場所が分かる必要がある。案内係の木村に確かめた。", None),
+            "資料なしの目的が無い": ("資料なし。", "番号と名前"),
+            "番号が無い": (original.replace("目的1　", ""), "番号と名前"),
+            "番号の前が目的でない": (original.replace("目的1", "問題1"), "番号と名前"),
             "名前が無い": (original.replace("　参加者は、集まる場所が分かる", ""), "番号と名前"),
-            "ひな形のまま": ("「結果<番号>　<名前>」（<業務の目的の資料名>）", "番号と名前"),
-            "該当なし": ("該当なし。関わる結果が無い。", "番号と名前"),
+            "ひな形のまま": ("「目的<番号>　<名前>」（<目的を書いた資料の名前>）", "番号と名前"),
+            "該当なし": ("該当なし。関わる目的が無い。", "番号と名前"),
             "未決の根拠が無い": ("未決。", "一件を書く"),
             "太字の未決の根拠が無い": ("**未決**。", "一件を書く"),
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "use-case.md"
+            path.with_name("案内.md").write_text("## 目的2　日時が分かる\n\n| 目的3　持ち物が分かる |\n", encoding="utf-8")
             for name, (value, diagnostic) in cases.items():
                 with self.subTest(name=name):
                     path.write_text(CASE.replace(original, value), encoding="utf-8")
@@ -142,8 +151,12 @@ class UseCaseTest(unittest.TestCase):
                     self.assertIn("ユースケースが業務領域のディレクトリの中にある", result.stderr)
 
     def test_bundled_names_are_unique(self):
-        result = check_names(*EXAMPLE_DIRS)
+        result = check_names(EXAMPLES)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_bundled_examples_have_unique_ids(self):
+        result = subprocess.run([sys.executable, "-I", str(BDD_IDS), str(EXAMPLES)], capture_output=True, text=True)
+        self.assertIn("重複 0 / 宣言の重なり 0 / 形が違う見出し 0", result.stdout, result.stderr)
 
     def test_names(self):
         with tempfile.TemporaryDirectory() as directory:

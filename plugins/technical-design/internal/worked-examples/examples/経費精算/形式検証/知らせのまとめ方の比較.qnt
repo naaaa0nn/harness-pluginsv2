@@ -1,14 +1,14 @@
 // 届いた知らせを、いつ支払いにまとめ、何を残すか。三つのパターンに、同じ条件と同じ失敗を当てて比べる。
 // 条件（どのパターンも同じ性質で判定する）と、もとになる業務の決まりか要件：
-//   neverCountedTwice  支払いの確認の結果1。貸しスタジオの二度の買い物から、三件めの支払いを作らない
-//   neverMerged        支払いの確認の結果1。10時の分と14時の分の明細が、同じ支払いに結び付かない
-//   linkStays          支払いの確認の業務知識「遷移制約」。槙野が答えない限り、結び付いた知らせは動かない
+//   neverCountedTwice  RULE-1。貸しスタジオの二度の買い物から、三件めの支払いを作らない
+//   neverMerged        RULE-1。10時の分と14時の分の明細が、同じ支払いに結び付かない
+//   linkStays          RULE-5。槙野が答えない限り、結び付いた知らせは動かない
 //   neverOwnForCard    NFR-2。カードで払ったトナーに、「相良のお金」と答えない
 //
 // 失敗：応答が失われて同じ受け渡しがもう一度届く、処理が確定の前に止まる、二つの処理が同じ記録を読んでから確定する、
 //       明細がまとめて届くか順が入れ替わる、番号の無い同じ明細が別の受け渡しで届く。
 // 条件、状態、失敗、操作はこのファイルで一度だけ書き、パターンは Pattern の値だけで区別する。
-// 捨てたもの：速報、番号のある明細、返金、金額の違い、事業分、締め。貸しスタジオの確定に番号が無く、14時の分の利用日が2日ずれるのは、業務の前提には無い場面である。
+// 捨てたもの：速報、番号のある明細、返金、金額の違い、事業分、締め。貸しスタジオの確定に番号が無く、14時の分の利用日が2日ずれるのは、比べるために置いた場面である。
 //
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1 --invariants neverCountedTwice neverMerged linkStays neverOwnForCard → 違反なし。パターン1
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1NotSerial --invariants neverCountedTwice
@@ -101,7 +101,7 @@ module matching_patterns {
   def covers(d: str): bool = if (bundled) d == "first" else d == "later"
   def now: View = { place: place, said: said, held: held, covered: covered }
 
-  // 業務知識の「行き先」の表。確認待ちの知らせと新しい知らせを、そろった状態で判定する。結び付いた知らせは、槙野の答えでだけ動く。
+  // RULE-1、RULE-3、RULE-4、RULE-5。確認待ちの知らせと新しい知らせを、そろった状態で判定する。結び付いた知らせは、槙野の答えでだけ動く。
   pure def judge(old: Places, fresh: Set[str], s: str -> str): Places = {
     val batch = NOTICES.filter(n => old.get(n) == "ask" or fresh.contains(n))
     val withB = s.get("B") == "same" or (old.get("B") == "R10" and s.get("B") != "apart")
@@ -123,7 +123,7 @@ module matching_patterns {
       { pl: judge(acc.pl, e.got, answers), s: answers }
     }).pl
     else judge(NOWHERE, h, s)
-  // 業務連携「返してよいのは、明細を確かめて、相良のお金だと決まってから」
+  // RULE-13
   pure def answerFor(pl: Places, days: bool): str =
     if (pl.get("T") == "toner") "business" else if (pl.get("T") == "ask" or not(days)) "ask" else "own"
   pure def shifted(old: Places, new: Places, but: str): bool =

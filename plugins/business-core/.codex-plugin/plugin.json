@@ -1,7 +1,7 @@
 {
   "name": "business-core",
   "version": "13.0.0",
-  "description": "業務領域ごとの決まりと領域間の取り決めを、満たす結果から導き、形式検証で反例を探す",
+  "description": "業務領域ごとの決まりと領域間の取り決めを、業務の目的から導き、形式検証で反例を探す",
   "skills": [
     "./skills/playbook",
     "./skills/discover-purpose",
@@ -29,13 +29,7 @@
         "detection-power": "./internal/detection-power",
         "formal-model": "./internal/formal-model",
         "worked-examples": "./internal/worked-examples"
-      },
-      "sharedInternal": [
-        "knowledge",
-        "evidence-conditions",
-        "detection-power",
-        "formal-model"
-      ]
+      }
     }
   }
 }

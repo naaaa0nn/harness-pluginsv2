@@ -1,6 +1,6 @@
 # harness-pluginsv2
 
-このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<plugin名>/` にある個々の plugin である。共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<plugin名>/` にある個々の plugin である。複数の plugin が使う知識は `plugins/shared-knowledge/`、共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
 
 ## 作業の前に読む資料
 

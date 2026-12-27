@@ -8,12 +8,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[5]
-KNOWLEDGE = ROOT / "shared/common/knowledge"
-# ID は資料を通して一意なので、業務領域、業務連携、ユースケースの見本をまとめて渡す。
-EXAMPLE_DIRS = [
-    ROOT / "plugins/business-core/internal/worked-examples/examples",
-    ROOT / "plugins/user-experience/internal/worked-examples/examples",
-]
+KNOWLEDGE = ROOT / "plugins/shared-knowledge/knowledge"
+EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples"
 COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
 
 
@@ -70,7 +66,7 @@ class BddIdsTest(unittest.TestCase):
         self.assertNotIn("名乗", result.stdout)
 
     def test_bundled_examples_have_unique_ids(self):
-        result = run(*EXAMPLE_DIRS)
+        result = run(EXAMPLES)
         self.assertIn("重複 0 / 宣言の重なり 0 / 形が違う見出し 0", result.stdout, result.stderr)
 
     def test_missing_input(self):

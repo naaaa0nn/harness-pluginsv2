@@ -235,6 +235,66 @@ class PackageContractTests(unittest.TestCase):
         self.edit_json(MARKETPLACES[0], lambda data: data["plugins"].reverse())
         self.validate()
 
+    def test_body_does_not_name_another_plugin(self):
+        original = (self.root / self.entry).read_text()
+        for line in ("`two` を使う。", "two plugin を使う。", "`two` plugin を使う。", "twoプラグインを使う。"):
+            with self.subTest(line=line):
+                self.write(self.entry, original + line + "\n")
+                self.validate(f"{self.entry}:5: ")
+        self.write(self.entry, original)
+        for path in ("assets/templates/資料.md", "references/README.md", "scripts/check.py"):
+            with self.subTest(path=path):
+                target = f"plugins/one/skills/one/{path}"
+                self.write(target, "# `two` に渡す\n")
+                self.validate(f"{target}:1: `two`")
+                (self.root / target).unlink()
+
+    def test_plugin_test_does_not_read_another_plugin(self):
+        target = "shared/harness-tools/tests/plugins/one/test_one.py"
+        for path in ('ROOT / "plugins/two/skills"', 'ROOT / "plugins" / "two"'):
+            with self.subTest(path=path):
+                self.write(target, path + "\n")
+                self.validate(f"{target}:1: plugins")
+        self.write(target, 'ROOT / "plugins/one/skills"\nROOT / "plugins/shared-knowledge"\ntwo = 2\n')
+        self.validate()
+
+    def test_hyphenated_plugin_and_entry_names_are_references_without_marks(self):
+        self.bdd_writer()
+        self.entry = "plugins/one/skills/one/SKILL.md"
+        original = (self.root / self.entry).read_text()
+        for name in ("business-core", "write-test"):
+            with self.subTest(name=name):
+                self.write(self.entry, original + f"続きは{name}に任せる。\n")
+                self.validate(f"{self.entry}:5: {name}")
+        self.write(self.entry, original + "my-business-core と write-tests は別の名前である。\n")
+        self.validate()
+
+    def test_entry_name_shared_by_two_plugins_points_to_its_own(self):
+        for package in ("one", "two"):
+            for runtime in ("claude", "codex"):
+                self.edit_json(f"plugins/{package}/.{runtime}-plugin/plugin.json",
+                               lambda data: data["skills"].append("./skills/run-check"))
+            self.write(f"plugins/{package}/skills/run-check/SKILL.md",
+                       "---\nname: run-check\ndescription: Skill\n---\n")
+        self.append("`run-check` を使う。\n")
+        self.validate()
+
+    def test_readme_and_own_names_are_not_foreign_references(self):
+        self.write("plugins/one/README.md", "`two` plugin と組み合わせる。\n")
+        self.append("`one` plugin の `one` を使う。two と network は英単語である。\n")
+        self.validate()
+
+    def test_worked_examples_do_not_name_another_plugin(self):
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json",
+                           lambda data: data["metadata"]["harness"].update(
+                               internalPlugins={"worked-examples": "./internal/worked-examples"}))
+        self.write("plugins/one/internal/worked-examples/SKILL.md",
+                   "---\nname: worked-examples\ndescription: 見本\n---\n")
+        target = "plugins/one/internal/worked-examples/examples/資料.md"
+        self.write(target, "`two` に渡す。\n")
+        self.validate(f"{target}:1: `two`")
+
     def bdd_writer(self):
         """見本を内部 skill に置く配布物。見本の到達性は公開入口から確かめる。"""
         name = "business-core"

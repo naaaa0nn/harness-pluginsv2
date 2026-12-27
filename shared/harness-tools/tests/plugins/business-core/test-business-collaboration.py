@@ -13,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
 WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
-EXAMPLE_DIRS = [WORKED, ROOT / "plugins/user-experience/internal/worked-examples/examples"]
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """# 受付の取り決め
@@ -28,7 +27,7 @@ When: 受付を確かめる
 Then: 依頼の受付が分かる
 ```
 
-## 満たす結果
+## 目的
 
 該当なし。検査の題材なので扱わない。
 
@@ -123,7 +122,7 @@ class BusinessCollaborationTest(unittest.TestCase):
                     self.assertIn("業務連携が業務領域のディレクトリの中にある", result.stderr)
 
     def test_names(self):
-        result = check_names(*EXAMPLE_DIRS)
+        result = check_names(WORKED)
         self.assertEqual(0, result.returncode, result.stderr)
         overlapping = {
             "別の業務連携": ("b.md", SCENARIO),

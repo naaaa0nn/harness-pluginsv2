@@ -11,9 +11,9 @@ description: 業務とユーザー体験の約束をもとに、非機能要件�
 
 | 工程 | すること | 次へ進む条件 |
 |---|---|---|
-| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、パターンの比較の資料を作り、話し合って一つに絞る | 候補に残したすべてのパターンを同じ問いで形式検証した。そのうえで、決める人が選んだか、答えを待つ問いと、仮に進めるパターンを示した |
+| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、パターンの比較の資料を作り、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) と [`run-formal-verification`](../run-formal-verification/SKILL.md) でパターンを同じ失敗に当て、話し合って一つに絞る | 候補に残したすべてのパターンを同じ問いで形式検証した。そのうえで、決める人が選んだか、答えを待つ問いと、仮に進めるパターンを示した |
 | 2 | [`formulate-non-functional-requirements`](../formulate-non-functional-requirements/SKILL.md) で非機能要件を置く | 工程4で構成の候補を比べるのに要る目標値がそろった。試算用の値には仮定と見直す条件がある |
-| 3 | [`formulate-software-architecture`](../formulate-software-architecture/SKILL.md) で分割、連携、仕組みを書く | 「要件を満たす仕組み」の表に対象の要件をすべて挙げ、満たす仕組みか、満たせない理由を示した。構成に求める保証が明らかになった |
+| 3 | [`formulate-software-architecture`](../formulate-software-architecture/SKILL.md) で分割、連携、仕組みを書き、工程1と同じ二つの skill で、決まった設計の壊れ方を形式検証する | 「要件を満たす仕組み」の表に対象の要件をすべて挙げ、満たす仕組みか、満たせない理由を示した。すべての `FAIL-<番号>` を検証するかしないかに分け、検証するものは反例が残っていない。構成に求める保証が明らかになった |
 | 4 | [`formulate-cloud-architecture`](../formulate-cloud-architecture/SKILL.md) で構成と費用を書く | `REQ-<番号>` ごとに、保証が得られるか、費用が制約内かを示した。既存の配置を使う場合も、その環境で確かめた |
 
 ## 要件を満たせなければ、候補を比べ直す

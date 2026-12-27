@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ユーザー体験の見本が事業ごとの一式で置かれ、指している業務の決まりが、業務コアの見本に実在することを確かめる。"""
+"""ユーザー体験の見本が事業ごとの一式で置かれ、指している業務の決まりと目的が、同じ見本の中にあることを確かめる。"""
 import re
 import shutil
 import subprocess
@@ -8,16 +8,22 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from example_references import CORE, EXPERIENCE as EXAMPLES, PLUGINS, reference_problems  # noqa: E402
-
-FIGURE = PLUGINS / "user-experience/internal/wireframe-figure/scripts/check-wireframe-doc.py"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
+EXAMPLES = PACKAGE / "internal/worked-examples/examples"
+FIGURE = PACKAGE / "internal/wireframe-figure/scripts/check-wireframe-doc.py"
 INTRODUCTION = "題材の説明.md"
 KINDS = {"ユースケース": "のユースケース.md", "動線": "の動線.md", "画面": "の画面.md"}
 LINK = re.compile(r"\]\(([^()#\s]+)")
 # 題材の説明の一覧の行。動線の欄は、動線へのリンクか「無い。<理由>」である。
 CASE_ROW = re.compile(r"^\| \[[^\]]+\]\(ユースケース/([^()#\s]+)のユースケース\.md\) \|[^|\n]*\| ([^|\n]*) \| ([^|\n]*) \|$", re.MULTILINE)
 NO_FLOW = re.compile(r"無い。[^\s<]")
+# 題材の説明の表で、前提にする決まりと目的を定める行と、ほかの資料がそれを指す番号。
+ENTRY = re.compile(r"^\| ((?:RULE-|目的)[1-9][0-9]*)[ \u3000]", re.MULTILINE)
+POINTER = re.compile(r"(?:RULE-|目的)[1-9][0-9]*")
+BDD = re.compile(r"BDD-[A-Z]+(?:-[A-Z]+)*-[0-9]+")
+BDD_HEADING = re.compile(r"^#+ \[(BDD-[A-Z-]+-[0-9]+)\]", re.MULTILINE)
+# 「<節の名前>」（<業務の資料名>）の形で、見本の外の資料を指す所。
+OUTSIDE = re.compile(r"」（[^（）\n]*(?:業務の目的|業務知識|業務連携|永続化)）")
 
 
 def layout_problems(business):
@@ -61,13 +67,36 @@ def layout_problems(business):
             yield f"{path}: どの資料からも使われていない図"
 
 
+def reference_problems(business):
+    """見本が指す決まり、目的、BDD が同じ見本の中にあり、書いた決まりと目的がどれも使われていることを確かめる。"""
+    introduction = business / INTRODUCTION
+    documents = {path: path.read_text(encoding="utf-8") for path in sorted(business.rglob("*.md"))}
+    entries = ENTRY.findall(documents.get(introduction, ""))
+    for entry in sorted({entry for entry in entries if entries.count(entry) > 1}):
+        yield f"{introduction}: 番号が重なっている: {entry}"
+    scenarios = {identifier for text in documents.values() for identifier in BDD_HEADING.findall(text)}
+    used = set()
+    for path, text in documents.items():
+        pointers = set(POINTER.findall(text))
+        if path != introduction:
+            used |= pointers
+        for pointer in sorted(pointers - set(entries)):
+            yield f"{path}: 指している番号が {INTRODUCTION} に無い: {pointer}"
+        for identifier in sorted(set(BDD.findall(text)) - scenarios):
+            yield f"{path}: 指している BDD が、この見本に無い: {identifier}"
+        for reference in OUTSIDE.findall(text):
+            yield f"{path}: 見本の外の資料を指している: {reference[1:]}"
+    for entry in sorted(set(entries) - used):
+        yield f"{introduction}: どの資料からも使われていない: {entry}"
+
+
 def problems(root):
     for business in sorted(root.iterdir()):
         if not business.is_dir():
             yield f"{business}: 事業のディレクトリの外にある"
             continue
         yield from layout_problems(business)
-        yield from reference_problems(business, CORE)
+        yield from reference_problems(business)
 
 
 class ExampleLayoutTest(unittest.TestCase):
@@ -75,11 +104,10 @@ class ExampleLayoutTest(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name).resolve() / "examples"
-        shutil.copytree(EXAMPLES, self.root)
-        self.business = self.root / "電子チケット"
+        self.business = self.root / "レンタルスペース"
+        shutil.copytree(EXAMPLES / self.business.name, self.business)
 
     def test_bundled_examples_follow_the_layout(self):
-        self.assertEqual({path.name for path in EXAMPLES.iterdir()}, {path.name for path in CORE.iterdir()})
         self.assertEqual(list(problems(EXAMPLES)), [])
 
     def test_missing_or_misplaced_file_is_reported(self):
@@ -88,7 +116,7 @@ class ExampleLayoutTest(unittest.TestCase):
         introduction.unlink()
         self.assertTrue(list(problems(self.root)))
         introduction.write_bytes(text)
-        for name in ("README.md", "電子チケット/業務知識.md", "電子チケット/動線/無い目的の動線.md", "電子チケット/画面/使わない画面の画面.md", "電子チケット/画面/図/使わない図.drawio.svg"):
+        for name in ("README.md", "レンタルスペース/業務知識.md", "レンタルスペース/動線/無い目的の動線.md", "レンタルスペース/画面/使わない画面の画面.md", "レンタルスペース/画面/図/使わない図.drawio.svg"):
             with self.subTest(name):
                 path = self.root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +126,6 @@ class ExampleLayoutTest(unittest.TestCase):
         self.assertEqual(list(problems(self.root)), [])
 
     def test_use_case_without_flow_needs_a_reason(self):
-        self.business = self.root / "レンタルスペース"
         path = self.business / INTRODUCTION
         text = path.read_text(encoding="utf-8")
         reason, screen = "無い。一つの画面を読めば終わる", "[支払明細](画面/支払明細の画面.md)"
@@ -116,14 +143,29 @@ class ExampleLayoutTest(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         self.assertEqual(list(problems(self.root)), [])
 
-    def test_unknown_business_rule_is_reported(self):
-        path = sorted(self.business.glob("ユースケース/*.md"))[0]
+    def test_reference_outside_the_example_is_reported(self):
+        path = sorted(self.business.glob("画面/*.md"))[0]
         text = path.read_text(encoding="utf-8")
-        for extra in ("BDD-TICKET-ISSUING-999", "「結果9　無い結果」（譲渡と発券の業務の目的）"):
+        for extra, message in (
+            ("（RULE-999）", "に無い: RULE-999"),
+            ("目的999　無い目的", "に無い: 目的999"),
+            ("BDD-TICKET-ISSUING-999", "この見本に無い: BDD-TICKET-ISSUING-999"),
+            ("「返事の期限」（申込みと成立の業務知識）", "見本の外の資料を指している"),
+        ):
             with self.subTest(extra):
                 path.write_text(f"{text}\n{extra}\n", encoding="utf-8")
-                self.assertTrue(list(problems(self.root)))
+                self.assertTrue(any(message in problem for problem in problems(self.root)))
         path.write_text(text, encoding="utf-8")
+        self.assertEqual(list(problems(self.root)), [])
+
+    def test_unused_or_repeated_rule_is_reported(self):
+        path = self.business / INTRODUCTION
+        text = path.read_text(encoding="utf-8")
+        row = next(line for line in text.splitlines() if line.startswith("| RULE-1 |"))
+        for new, message in ((row.replace("RULE-1 ", "RULE-999 "), "使われていない: RULE-999"), (row, "番号が重なっている: RULE-1")):
+            with self.subTest(message):
+                path.write_text(text.replace(row, f"{row}\n{new}"), encoding="utf-8")
+                self.assertTrue(any(message in problem for problem in problems(self.root)))
 
     def test_figures_match_their_documents(self):
         for kind, option in (("画面", []), ("動線", ["--ux"])):

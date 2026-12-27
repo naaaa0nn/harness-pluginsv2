@@ -62,7 +62,7 @@ module advance_payer {
     seen' = if (m._1 > seen) m._1 else seen,
     claim' = if (m._1 > seen) claimFor(m._2, net) else claim,
   }
-  // 30日待っても答えが出なければ、相良の申し出の額で認めたことにする。仕事に必要かは、もう決まっているとした。
+  // 30日待っても答えが出なければ、相良の申し出の額で認めたことにする。仕事に必要かが決まらない場合も、同じに扱う。
   action thirtyDaysPass = all {
     claim == "checking", claim' = if (net == 1) "repaid" else "approved",
     keepMatching, keepMoney, known' = known, seen' = seen,

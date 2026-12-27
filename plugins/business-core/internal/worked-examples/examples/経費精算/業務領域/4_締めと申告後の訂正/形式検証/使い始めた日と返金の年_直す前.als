@@ -12,6 +12,9 @@
 // 消耗品も使い始めた日で決める形は、supplyYearOnUse と supplyRefundOnUse で試す。
 //     → supplyYearOnUse に反例がある。年末に届いた消耗品が、使い始めた日を尋ねない限り、届いた年に入らない。
 //     → supplyRefundOnUse に反例がある。届いた年の経費に入れた消耗品を、開けずに翌年返すと、返金がどの年でも引かれない。
+//
+// 返金が決まった日が分からない間、お金が戻った日を代わりに使う形は、returnedYearInstead で試す。
+//     → 反例がある。年末に決まった返金を翌年から引き、前の年の経費を多く示す。
 
 open util/ordering[Day]
 sig Day { year: one Year }
@@ -20,7 +23,8 @@ one sig Y2026, Y2027 extends Year {}
 sig Goods {
   arrived: lone Day,      // 届いた日。まだなら無い
   started: lone Day,      // 仕事に使い始めた日。まだなら無い
-  refunded: lone Day      // 返金が決まった日。無ければ返金は無い
+  refunded: lone Day,     // 返金が決まった日。無ければ返金は無い
+  returned: lone Day      // お金が戻った日。まだなら無い
 }
 sig Supply in Goods {}    // 毎年買う消耗品
 
@@ -33,6 +37,7 @@ fact {
     some g.started implies (some g.arrived and lte[g.arrived, g.started])
     (some g.started and some g.refunded) implies lte[g.started, g.refunded]
     (some g.arrived and some g.refunded) implies lte[g.arrived, g.refunded]
+    some g.returned implies (some g.refunded and lte[g.refunded, g.returned])
   }
 }
 
@@ -73,3 +78,7 @@ check supplyYearOnUse for 6 but 2 Year, 3 Goods expect 1
 // 消耗品の代金は届いた日で決めるのに、返金は使い始めた後だけ引く形。
 assert supplyRefundOnUse { all g: Supply, y: Year | (some g.started and y in g.refunded.year) iff rightRefund[g, y] }
 check supplyRefundOnUse for 6 but 2 Year, 3 Goods expect 1
+
+// 返金が決まった日が分からない品物で、お金が戻った日を、決まった日の代わりに使う形。
+assert returnedYearInstead { all g: Goods, y: Year | (some g.returned and rightRefund[g, y]) implies y in g.returned.year }
+check returnedYearInstead for 6 but 2 Year, 3 Goods expect 1

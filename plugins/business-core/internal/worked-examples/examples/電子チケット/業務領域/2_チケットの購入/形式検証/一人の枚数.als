@@ -1,7 +1,8 @@
 // 会員番号をいくつ作っても、一人の枚数の上限を超えないか（直した後）。
 // 確かめる決まり：チケットの購入の業務知識「状態不変条件2」「券を買う」。
 //
-// 捨てたもの：券の種類、エリアの人数、身分証の確かめ方、購入の重なりと、買う間の譲渡（「購入の重なり.qnt」で調べる）。
+// 捨てたもの：券の種類、エリアの人数、身分証の確かめ方、購入の重なりと、買う間の譲渡と、21時の後の上限1枚（「購入の重なり.qnt」で調べる）。
+// 取り上げが誤りで戻した券で上限を超えた人は、買える枚数が0枚になるだけなので、写さない。
 // 譲渡やリセールで得た券は、買い始める前に持っている枚数として表す。上限は5枚のまま写した。
 //
 //   alloy exec -f -t none 一人の枚数.als
@@ -23,7 +24,7 @@ fun held[h: Person]: Int { plus[h.received, (sum s: { s: Sold | s.by.owner = h }
 // 求めを一件ずつ受け、足して5枚以下のときだけ売る。
 pred sellOneByOne { all r: Request | r in Sold iff plus[heldBefore[r], r.quantity] <= 5 }
 
-// 満たす結果2：一人が持つ枚数は、5枚以下である。
+// 目的3：一人が持つ枚数は、5枚以下である。
 assert neverMoreThanFive { sellOneByOne implies all h: Person | held[h] <= 5 }
 check neverMoreThanFive for 4 but 6 Int expect 0
 
