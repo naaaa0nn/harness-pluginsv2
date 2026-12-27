@@ -67,11 +67,6 @@ module change_and_cancel_before {
   // 差額を確かめている途中かを、ロックの前に読んだまま使う。
   action cancelAsRead = { nondet r = s.cancelRead.oneOf() commitCancelWith(r.charging, s.content, true) }
   action stepChargingAsRead = any { others, chargeReply, cancelAsRead }
-  // 画面が見た中身と、いまの中身を比べない。
-  action cancelUnseen = { nondet r = s.cancelRead.oneOf() commitCancelWith(s.change == "charging", r.seen, true) }
-  action stepAnyContent = any { others, chargeReply, cancelUnseen }
-  // 取り消しても、待っている変更を終わらせない。
-  action stepKeepChange = any { others, chargeReply, commitCancelWith(s.change == "charging", s.content, false) }
   // 打ち切った後の答えで、変更を成立させる。
   action replyLate = all { s.charged, s.change != "done", s' = { ...s, change: "done", content: 2, times: Set(2) } }
   action stepLateReply = any { others, replyLate, commitCancel }
@@ -79,14 +74,4 @@ module change_and_cancel_before {
   action replyOnly = all { s.charged, s.change != "done", s' = if (s.change == "charging") { ...s, change: "done", content: 2 } else { ...s, duty: true } }
   action releaseLater = all { s.change == "done", s' = { ...s, times: s.times.exclude(Set(1)) } }
   action stepReleaseLater = any { others, replyOnly, releaseLater, commitCancel }
-  // 打ち切った後に受け取られていたと分かっても、返す義務を残さない。
-  action settleOnly = all { s.stopReply != "none", s' = { ...s, settled: true } }
-  action replyIgnored = all { s.charged, s.change == "charging", s' = { ...s, change: "done", content: 2, times: Set(2) } }
-  action stepNoDuty = {
-    nondet seen = Set(1, 2).oneOf()
-    any { ask, agree, refuse, prepare, send, charge, giveUp, stop, settleOnly, replyIgnored, readCancel(seen), commitCancel, stutter }
-  }
-  // 同意を受け付けた時に、中身を替える。
-  action agreeAtOnce = all { s.change == "asked", s' = { ...s, change: "charging", content: 2 } }
-  action stepContentAtAgree = any { others, agreeAtOnce, chargeReply, commitCancel }
 }
