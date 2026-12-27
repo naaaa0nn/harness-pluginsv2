@@ -1,31 +1,6 @@
-// 入口の端末か媒体が、どの一歩の間に壊れても、同じ1回で二人を入れず、入場の記録を失わないか。設計の手順か保証を一つ外すと、どの順序で破れるかを示す。
-// 状態、操作、捨てたもの、性質の意味は「端末と媒体の故障.qnt」と同じである。Rules の値を一つずつ変える。
+// 端末と媒体の故障.qnt の手順か保証を、一つずつ外す。Rules の値が、外したものを表す。stepAsAgreed は、今の設計と同じに動く。
+// 状態、操作、性質の意味は、端末と媒体の故障.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 // everyEntryKept と oneEntryPerNumber は、交換した媒体を除いて集めた記録で判定する。oneEntryPerNumberWithOld だけは、交換した媒体も含める。
-//
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepMemoryFirst --invariants oneEntryPerNumber
-//     → 違反。端末の中へ先に書くと、媒体に無い一件が残り、予備の端末が同じ番号を別の人に付ける。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepShowAfterOne --invariants neverMoreThanListed
-//     → 違反。媒体に書いただけで表示すると、その媒体が壊れた後、同じ権利でもう一人入れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepShowAfterOne --invariants everyEntryKept
-//     → 違反。媒体に書いただけで表示すると、媒体が壊れた時、通した人の記録がどこにも無い。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepNoMedium --invariants neverMoreThanListed
-//     → 違反。媒体の無い端末も表示すると、動き出した端末と予備の端末が、同じ1回で一人ずつ入れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepMorningListOnly --invariants neverMoreThanListed
-//     → 違反。朝の名簿だけで再開すると、壊れる前に使った1回で、もう一人入れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepNotCopied --invariants neverMoreThanListed
-//     → 違反。予備の端末が媒体の記録を中に写さないと、次に媒体を替えた時、端末を替える前の入場を忘れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepShowAgain --invariants neverMoreThanListed
-//     → 違反。最後の一件を確かめずに再び表示すると、通した人の1回で、もう一人入れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepHalfCopy --invariants neverMoreThanListed
-//     → 違反。写し終えていない媒体で再開すると、写していない入場を忘れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepOldMediumUsed --invariants neverMoreThanListed
-//     → 違反。交換した古い媒体を予備の端末に挿すと、媒体を替えた後の入場を忘れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=step --invariants oneEntryPerNumberWithOld
-//     → 違反。交換した古い媒体からも取り込むと、同じ番号に、入っていない人と入った人の二件が届く。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepCountedTwice --invariants neverMoreThanListed
-//     → 違反。別の人だったと決めた同じ入場を、二度数えると、その一件を理由に二人を入れる。
-//   quint verify "端末と媒体の故障_直す前.qnt" --backend=tlc --step=stepNotDurable --invariants neverMoreThanListed
-//     → 違反。REQ-4。確定した記録が電源の断で消えると、通した人の1回で、もう一人入れる。
 module terminal_failure_before {
   type Entry = { seq: int, right: str, over: int }  // over は、入ったのが別の人だったと窓口係が決めた、先の入場の番号。0 は、決めていない
   type Rules = {
@@ -76,7 +51,7 @@ module terminal_failure_before {
 
   def lastOf(s: Set[Entry]): Set[Entry] = s.filter(e => s.forall(x => x.seq <= e.seq))
   def hasMedium(t: str): bool = mediumAt == t and mediumState == "full"
-  // 判定に使う記録。媒体の記録を中に写さない案では、挿さっている媒体も読む。
+  // 判定に使う記録。媒体の記録を中に写さない形では、挿さっている媒体も読む。
   def view(rules: Rules, t: str): Set[Entry] = if (rules.copiesInside or not(rules.readsMedium) or not(hasMedium(t))) mem.get(t) else mem.get(t).union(medium)
 
   // 一件の入場。判定して一か所目に書く、二か所目に書く、表示する、人を通すことを、別の一歩にする。
@@ -207,14 +182,15 @@ module terminal_failure_before {
       { nondet answer = Set("通した", "通していない", "不明").oneOf() askLast(rules, t, answer) },
     }
   }
-  action step = stepWith(DESIGN)
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(DESIGN)                       // 設計を変えない。交換した媒体から取り込まない限り、どの性質も通る
 
   // 通した人数から、別の人だったと決めた入場の件数を引くと、名簿の残り以下である。
   val neverMoreThanListed = RIGHTS.forall(r => {
     val mine = ENTRIES.filter(e => e.right == r and passed.get(e) > 0)
     mine.fold(0, (sum, e) => sum + passed.get(e)) - mine.filter(e => e.over != 0).map(e => e.over).size() <= 1
   })
-  // 今すぐ閉場したときに、本部が取り込む記録。壊れて交換した媒体は、取り込む案だけで加わる。
+  // 今すぐ閉場したときに、本部が取り込む記録。壊れて交換した媒体は、取り込む形だけで加わる。
   def collectable(rules: Rules): Set[Entry] =
     mem.get("main").union(mem.get("spare")).union(if (mediumState == "full") medium else Set()).union(if (rules.oldNotCollected) Set() else old)
   def onePerNumber(s: Set[Entry]): bool = s.forall(a => s.forall(b => a.seq == b.seq implies a == b))

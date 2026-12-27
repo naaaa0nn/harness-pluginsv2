@@ -1,19 +1,5 @@
-// オンライン入場のエリアで、同じ権利や同じ一押しの残りが同時に尋ねられても、残りの回数まで一人ずつ入れるか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「オンライン入場で同時に尋ねられたとき.qnt」と同じである。
-// 確定の時点で確かめ直さないものだけが違う五つの案を並べる。案1から案4は、確かめ直すことを一つだけやめた形である。
-//
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepRoomAsRead --invariant=usedWithinIssued
-//     → 違反。どちらの尋ねも「残りが1回ある」と読み、間に退場すると、1回の権利を二度使い終える（状態不変条件1）。
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepInsideAsRead --invariant=neverInsideTwice
-//     → 違反。どちらの尋ねも「中にいない」と読み、中にいる人をもう一度入れる。
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepOuterAsRead --invariant=insideOuterToo
-//     → 違反。外側にいると読んだ後に外側を出た人を、内側に入れる。
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepPressAsRead --invariant=oneRecordPerPress
-//     → 違反。同じ一押しの二つの尋ねが、どちらも「まだ記録が無い」と読み、間に退場すると、二回ぶんを使う。
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepPressAsRead --invariant=sameAnswerForSamePress
-//     → 違反。「まだ記録が無い」と読んだまま答えると、もう入れた一押しに「まだ中にいる」と答える。
-//   quint run "オンライン入場で同時に尋ねられたとき_直す前.qnt" --step=stepPressIgnored --invariant=sameAnswerForSamePress
-//     → 違反。一押しを見分けないと、返事が届かずに尋ね直した人に、「まだ中にいる」と答える。
+// オンライン入場で同時に尋ねられたとき.qnt で、確定する時に確かめる条件を、一つずつ外す。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、オンライン入場で同時に尋ねられたとき.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module online_asks_before {
   type Ask = { press: int, recorded: bool, room: bool, inside: bool, outerOk: bool }
   pure val RIGHTS: Set[str] = Set("A", "B")
@@ -82,17 +68,18 @@ module online_asks_before {
     nondet p = PRESSES.oneOf()
     any { readAsk(q, p), enterOuter, leaveOuter, leave, stutter }
   }
-  action step = stepRoomAsRead
-  // 案1：残りだけを、読んだままにする。
-  action stepRoomAsRead = { nondet q = PAIR.oneOf() any { others, answer(q, false, true, true, true, true) } }
-  // 案2：中にいるかだけを、読んだままにする。
-  action stepInsideAsRead = { nondet q = PAIR.oneOf() any { others, answer(q, true, false, true, true, true) } }
-  // 案3：外側にいるかだけを、読んだままにする。
-  action stepOuterAsRead = { nondet q = PAIR.oneOf() any { others, answer(q, true, true, false, true, true) } }
-  // 案4：一押しの記録の有無だけを、読んだままにする。
-  action stepPressAsRead = { nondet q = PAIR.oneOf() any { others, answer(q, true, true, true, false, true) } }
-  // 案5：同じ一押しを見分けない。
-  action stepPressIgnored = { nondet q = PAIR.oneOf() any { others, answer(q, true, true, true, true, false) } }
+  // …Now が偽なら、読んだ時のままにする。
+  action plan(roomNow: bool, insideNow: bool, outerNow: bool, pressNow: bool, knowsPress: bool): bool = {
+    nondet q = PAIR.oneOf()
+    any { others, answer(q, roomNow, insideNow, outerNow, pressNow, knowsPress) }
+  }
+  action step = stepAsAgreed
+  action stepAsAgreed = plan(true, true, true, true, true)             // 決まりを変えない。どの性質も通る
+  action stepRoomAsRead = plan(false, true, true, true, true)          // 残りを、確かめ直さない
+  action stepInsideAsRead = plan(true, false, true, true, true)        // 中にいるかを、確かめ直さない
+  action stepOuterAsRead = plan(true, true, false, true, true)         // 外側にいるかを、確かめ直さない
+  action stepPressAsRead = plan(true, true, true, false, true)         // 同じ一押しの記録があるかを、確かめ直さない
+  action stepPressIgnored = plan(true, true, true, true, false)        // 同じ一押しを、見分けない
 
   val usedWithinIssued = RIGHTS.forall(r => usedOf(r) <= issued.get(r))
   val oneRecordPerPress = PRESSES.forall(p => records.get(p) <= 1)

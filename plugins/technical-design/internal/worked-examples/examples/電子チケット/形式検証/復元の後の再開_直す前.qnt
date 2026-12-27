@@ -1,22 +1,5 @@
-// データベースを過去の時点へ戻した後、定員を超えて売らず、使い終えた1回を二度使わず、入場の記録を失わないか。設計の手順か保証を一つ外すと、どの順序で破れるかを示す。
-// 状態、操作、捨てたもの、性質の意味は「復元の後の再開.qnt」と同じである。Rules の値を一つずつ変える。
-//
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepEraseAfterAck --invariants everyEntryKept
-//     → 違反。受け取ったと返した時点で端末から消すと、復元で本部の記録も消え、入場がどこにも残らない。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepSalesFirst --invariants neverOversold
-//     → 違反。消えた購入を戻す前に販売を再開すると、定員を超えて売る。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepOnlineFirst --invariants neverMoreThanIssued
-//     → 違反。消えた入場を戻す前に判定を再開すると、使い終えた1回で、もう一人入れる。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepRecordsLater --invariants acknowledgedStaysReceived
-//     → 違反。端末の記録を渡し直す前に再開すると、端末は渡し終えたと思っているのに、本部に記録が無い。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepRecordsLater --invariants everyEntryKept
-//     → 違反なし。端末が記録を残していれば、入場そのものは失われない。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepAfterPoint --invariants neverOversold
-//     → 違反。記録の時刻が復元点より後の購入だけを比べると、時刻は前で確定が後の購入を見落とし、定員を超えて売る。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepOldStillOpen --invariants neverOversold
-//     → 違反。古いデータベースを止めずに再開すると、残っていた処理がそこへ確定し、復元先でもう一人に売る。
-//   quint verify "復元の後の再開_直す前.qnt" --backend=tlc --step=stepOldStillOpen --invariants neverMoreThanIssued
-//     → 違反。湯屋の入場も同じで、使い終えた1回で、もう一人入れる。
+// 復元の後の再開.qnt の手順か保証を、一つずつ外す。Rules の値が、外したものを表す。stepAsAgreed は、今の設計と同じに動く。
+// 状態、操作、性質の意味は、復元の後の再開.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module restore_before {
   type Rules = {
     salesWait: bool,     // 復元で消えた購入をすべて戻すまで、販売を再開しない
@@ -137,7 +120,8 @@ module restore_before {
       advanceRestorePoint, damage, restore, restoreAgain, stopOld, putBackSale(i), putBackOnline(i), reopen(rules), stutter,
     }
   }
-  action step = stepWith(DESIGN)
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(DESIGN)                       // 設計を変えない。どの性質も通る
 
   val neverOversold = sold.size() <= CAPACITY
   val neverMoreThanIssued = admittedOnline.size() <= USES

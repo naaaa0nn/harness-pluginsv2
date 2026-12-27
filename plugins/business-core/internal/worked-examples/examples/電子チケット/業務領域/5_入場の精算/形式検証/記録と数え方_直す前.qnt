@@ -1,31 +1,5 @@
-// 二つの入口の記録が、どの順に届いても数え方が一つに決まり、示せない一回分を持ち主に請求しないか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「記録と数え方.qnt」と同じである。残し方と決め方だけが違う十一の案を並べる。
-// 案5から案11は、条件を一つだけ外した形である。
-//
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepFirstArrived --invariants sameWhateverOrder
-//     → 違反。先に届いたほうを使い終えたとすると、届く順で答えが変わる。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepResultOnly --invariants nothingLost
-//     → 違反。数え方の結果だけを残し、超えた記録を捨てると、二度の入場があったことが消える。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepResultOnly --invariants usedWithinIssued
-//     → 違反なし。使い終えた回数だけを見ていると、捨てた記録に気づけない。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepRecordsOnly --invariants usedWithinIssued
-//     → 違反。届いた入場をどれも使い終えたと読むと、発行した回数を超える。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepChargeByCount --invariants neverChargeUnproven
-//     → 違反。回数を超えたことだけで決めると、券を複製された人に請求する。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepTrustBlurred --invariants neverChargeUnproven
-//     → 違反。写しが見分けられるかだけを確かめないと、見誤って、券を複製された人に請求する。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepHandedUnchecked --invariants neverChargeUnproven
-//     → 違反。別の人が入ったことだけで決め、渡したと示せるかを確かめないと、券を複製された人に請求する。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepLateIgnoresRoom --invariants usedWithinIssued
-//     → 違反。締めた後の記録で、残りだけを確かめないと、発行した回数を超える。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepCloseMissing --invariants sameWhateverOrder
-//     → 違反。そろったかだけを確かめずに締めると、足りない記録のまま数え、そろった時の答えと違う。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepDoubtSecond --invariants neverDoubtWithin
-//     → 違反。発行した回数だけを見ないと、回数に収まる二度目の入場を調べる。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepEraseEarly --invariants evidenceKept
-//     → 違反。異議を受け終えたかだけを確かめずに消すと、異議を受ける間に入場時の顔写真が無くなる。
-//   quint verify "記録と数え方_直す前.qnt" --backend=tlc --step=stepEraseAtDeadline --invariants evidenceKept
-//     → 違反。受けた異議に答えたかだけを確かめずに消すと、期限の間際に申し出た人に答える前に、入場時の顔写真が無くなる。
+// 記録と数え方.qnt の決まりを、一つずつ変える。plan が、変えた決まりの名前である。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、記録と数え方.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module settlement_before {
   pure val ENTRIES: Set[int] = Set(1, 2, 3)
   pure val CLOCKS: Set[int -> int] = ENTRIES.setOfMaps(ENTRIES).filter(c => tuples(ENTRIES, ENTRIES).forall(p => p._1 == p._2 or c.get(p._1) != c.get(p._2)))
@@ -103,7 +77,7 @@ module settlement_before {
 
   // 持ち主が負うと決めるのは、記録がそろい、本人が入ったと写しで示せるか、渡したと示せるときだけである。
   action decideHolder(plan: str, e: int): bool = all {
-    closed == "complete", checking.contains(e), or {
+    closed == "complete" or plan == "holderIncomplete" and closed == "deadline", checking.contains(e), or {
       plan == "chargeByCount", handedShown, not(looksOther) and (facesClear or plan == "trustBlurred"), looksOther and plan == "handedUnchecked",
     },
     checking' = checking.exclude(Set(e)), organizer' = organizer, holder' = holder.union(Set(e)),
@@ -123,8 +97,8 @@ module settlement_before {
     waiting.contains(e), not(erased), waiting' = waiting.exclude(Set(e)), holder' = if (accepted) holder.exclude(Set(e)) else holder,
     organizer' = if (accepted) organizer.union(Set(e)) else organizer, closed' = closed, used' = used, checking' = checking, appealsOpen' = appealsOpen, keepWorld, keepRecords,
   }
-  action endAppeals = all {
-    closed != "no", checking == Set(), appealsOpen, appealsOpen' = false, waiting' = waiting,
+  action endAppeals(plan: str): bool = all {
+    closed != "no", checking == Set() or plan == "endAppealsEarly", appealsOpen, appealsOpen' = false, waiting' = waiting,
     closed' = closed, used' = used, checking' = checking, organizer' = organizer, holder' = holder, keepWorld, keepRecords,
   }
   // 入場時の顔写真を消すのは、異議を受け終えた後だけである。入場の記録は消さない。
@@ -134,31 +108,23 @@ module settlement_before {
   action actions(plan: str): bool = {
     nondet e = ENTRIES.oneOf()
     nondet ok = Set(true, false).oneOf()
-    any { receive(plan, e), closeDay(plan), closeAtDeadline(plan), decideHolder(plan, e), putAway(e), appeal(e), answerAppeal(e, ok), endAppeals, erase(plan), stutter }
+    any { receive(plan, e), closeDay(plan), closeAtDeadline(plan), decideHolder(plan, e), putAway(e), appeal(e), answerAppeal(e, ok), endAppeals(plan), erase(plan), stutter }
   }
-  action step = stepFirstArrived
-  // 案1：届いた時に、残りがあれば使い終えたとする。
-  action stepFirstArrived = actions("firstArrived")
-  // 案2：締めた時に、使い終えた記録だけを残す。
-  action stepResultOnly = actions("resultOnly")
-  // 案3：残っている記録を、そのまま使った回数と読む。
-  action stepRecordsOnly = actions("recordsOnly")
-  // 案4：回数を超えた入場を、写しを見ずに持ち主が負うと決める。
-  action stepChargeByCount = actions("chargeByCount")
-  // 案5：見分けられない写しでも、持ち主に見えれば、持ち主が負うと決める。
-  action stepTrustBlurred = actions("trustBlurred")
-  // 案6：締めた後に見つかった記録を、残りを見ずに使い終えたとする。
-  action stepLateIgnoresRoom = actions("lateIgnoresRoom")
-  // 案7：記録がそろったかを確かめずに、そろったとして締める。
-  action stepCloseMissing = actions("closeMissing")
-  // 案8：発行した回数を見ず、二度目の入場をすべて調べる。
-  action stepDoubtSecond = actions("doubtSecond")
-  // 案9：異議を受け終えたかを確かめずに、入場時の顔写真を消す。
-  action stepEraseEarly = actions("eraseEarly")
-  // 案10：受けた異議に答えたかを確かめずに、期限が過ぎたら入場時の顔写真を消す。
-  action stepEraseAtDeadline = actions("eraseAtDeadline")
-  // 案11：別の人が入ったら、渡したと示せるかを確かめずに、持ち主が負うと決める。
-  action stepHandedUnchecked = actions("handedUnchecked")
+  action step = stepAsAgreed
+  action stepAsAgreed = actions("asAgreed")                            // 決まりを変えない。どの性質も通る
+  action stepFirstArrived = actions("firstArrived")                    // 届いた時に、残りがあれば使い終えたとする
+  action stepCloseMissing = actions("closeMissing")                    // 記録がそろったかを確かめずに、そろったとして締める
+  action stepRecordsOnly = actions("recordsOnly")                      // 残っている記録を、すべて使い終えたとする
+  action stepLateIgnoresRoom = actions("lateIgnoresRoom")              // 締めた後に見つかった記録を、残りを見ずに使い終えたとする
+  action stepDoubtSecond = actions("doubtSecond")                      // 発行した回数を見ず、二度目の入場をすべて調べる
+  action stepResultOnly = actions("resultOnly")                        // 締めた時に、使い終えた記録だけを残す
+  action stepEraseEarly = actions("eraseEarly")                        // 異議を受け終えたかを確かめずに、入場時の顔写真を消す
+  action stepEraseAtDeadline = actions("eraseAtDeadline")              // 受けた異議に答えたかを確かめずに、入場時の顔写真を消す
+  action stepEndAppealsEarly = actions("endAppealsEarly")              // 調べている入場が残るうちに、異議を締め切る
+  action stepChargeByCount = actions("chargeByCount")                  // 回数を超えたことだけで、持ち主が負うと決める
+  action stepTrustBlurred = actions("trustBlurred")                    // 見分けられない写真でも、持ち主に見えれば、持ち主が負うと決める
+  action stepHandedUnchecked = actions("handedUnchecked")              // 渡したと示せるかを確かめずに、持ち主が負うと決める
+  action stepHolderIncomplete = actions("holderIncomplete")            // 記録がそろわずに締めた日でも、持ち主が負うと決める
 
   val usedWithinIssued = used.size() <= issued
   // 右の答えは、届いた順をどこにも使わない。

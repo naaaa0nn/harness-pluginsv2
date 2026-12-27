@@ -1,18 +1,5 @@
-// 超えた一回分をだれが負うかの決定が重なっても、持ち主に伝えた扱いが後から変わらないか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「だれが負うかの決定の重なり.qnt」と同じである。確かめ方だけが違う五つの案を並べる。
-//
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepDecideAsRead --invariant=toldOnce
-//     → 違反。どちらも「調べている」と読んだまま確定すると、一人の持ち主に、二つの扱いを伝える（BDD-ADMISSION-SETTLEMENT-010）。
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepDecideAsRead --invariant=outcomeStays
-//     → 違反。一度決めた扱いが、異議によらずに変わる（遷移制約）。
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepIgnoreMissing --invariant=chargedOnlyWhenComplete
-//     → 違反。期限にそろわずに締めた日の入場を、持ち主に請求する。
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepUnproven --invariant=chargedOnlyWhenProvable
-//     → 違反。持ち主が負うと示せるかだけを確かめずに決めると、示せない一回分を請求する。
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepAnswerAsRead --invariant=answeredOnce
-//     → 違反。榊の答えと14日の期限が、どちらも「まだ答えていない」と読んだまま確定すると、一つの異議に二つの答えを伝える（BDD-ADMISSION-SETTLEMENT-034）。
-//   quint run "だれが負うかの決定の重なり_直す前.qnt" --step=stepLateAnswer --invariant=dateDecides
-//     → 違反。確定の処理がまだだからと榊の答えを受けると、14日目が終わった後に、請求を維持する（BDD-ADMISSION-SETTLEMENT-034）。
+// だれが負うかの決定の重なり.qnt で、確定する時に確かめる条件を、一つずつ外す。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、だれが負うかの決定の重なり.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module who_bears_before {
   // 決める処理。榊の決定は、二度送られることがある。
   pure val DECISIONS: str -> str = Map("榊の決定" -> "holder", "榊の決定の二度目" -> "holder", "期限の片付け" -> "organizer")
@@ -87,22 +74,18 @@ module who_bears_before {
   }
   action stutter = all { keepWorld, outcome' = outcome, reading' = reading, objection' = objection, answering' = answering, overdue' = overdue, lateAnswer' = lateAnswer, told' = told, answers' = answers }
 
-  action step = stepDecideAsRead
   action actions(fresh: bool, needsComplete: bool, needsProof: bool, freshAnswer: bool, inTime: bool): bool = {
     nondet d = DECISIONS.keys().oneOf()
     nondet a = ANSWERS.keys().oneOf()
     any { read(d), commit(d, fresh, needsComplete, needsProof), findProof, object, readObjection(a), commitAnswer(a, freshAnswer, inTime), passDay, stutter }
   }
-  // 案1：読んだまま確定する。
-  action stepDecideAsRead = actions(false, true, true, true, true)
-  // 案2：確定の時点の扱いは確かめるが、記録がそろって締めたかを見ない。
-  action stepIgnoreMissing = actions(true, false, true, true, true)
-  // 案3：確定の時点の扱いと、記録がそろって締めたかは確かめるが、持ち主が負うと示せるかを見ない。
-  action stepUnproven = actions(true, true, false, true, true)
-  // 案4：異議に、まだ答えていないと読んだまま、何も確かめ直さずに確定する。
-  action stepAnswerAsRead = actions(true, true, true, false, false)
-  // 案5：異議にまだ答えていないかだけを確かめ、14日目が終わったかを見ない。
-  action stepLateAnswer = actions(true, true, true, true, false)
+  action step = stepAsAgreed
+  action stepAsAgreed = actions(true, true, true, true, true)          // 決まりを変えない。どの性質も通る
+  action stepDecideAsRead = actions(false, true, true, true, true)     // 扱いがまだ決まっていないかを、確かめ直さない
+  action stepIgnoreMissing = actions(true, false, true, true, true)    // 記録がそろって締めたかを見ない
+  action stepUnproven = actions(true, true, false, true, true)         // 持ち主が負うと示せるかを見ない
+  action stepAnswerAsRead = actions(true, true, true, false, true)     // 異議にまだ答えていないかを、確かめ直さない
+  action stepLateAnswer = actions(true, true, true, true, false)       // 14日目が終わったかを見ない
 
   val toldOnce = told.length() <= 1
   // 伝えた扱いのまま変わらない。変わるのは、異議で持ち主が負うから主催者が負うになるときだけである。

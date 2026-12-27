@@ -1,23 +1,5 @@
-// 記録が届くことと、その日を締めることが重なっても、届いた記録がどれも一度だけ数えられるか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「記録の到着と締めの重なり.qnt」と同じである。
-// 案1、案2、案4、案5は、確定の時点で確かめ直すことを一つだけやめた形、案3、案6、案7は、決まりを一つだけ外した形である。
-//
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepCountAsRead --invariant=everyRecordCounted
-//     → 違反。締める処理が読んだ後に届いた記録が、どの数え方にも入らない（BDD-ADMISSION-SETTLEMENT-008、状態不変条件2）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepCountAsRead --invariant=countedByTime
-//     → 違反。後の入場を使い終えたとし、先の入場が漏れる（BDD-ADMISSION-SETTLEMENT-008）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepStoreAsRead --invariant=oneRowEach
-//     → 違反。同じ記録の二つの受け取りが、どちらも「まだ無い」と読み、二件になる（BDD-ADMISSION-SETTLEMENT-009）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepCloseAgain --invariant=decidedStays
-//     → 違反。もう締めた日を締め直すと、締めた後に見つかった記録も並べ直し、一度決めた数え方が変わる（遷移制約）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepRoomAsRead --invariant=usedWithinIssued
-//     → 違反。締めた後に見つかった二件が、同じ残り1回を使う（状態不変条件1）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepClosedAsRead --invariant=everyRecordCounted
-//     → 違反。受け取りが、締めたかどうかを読み直さないと、期限に締めた直後に確定した記録が漏れる（BDD-ADMISSION-SETTLEMENT-016）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepLateNeverUsed --invariant=leftOutOnlyWhenFull
-//     → 違反。締めた後の記録を、残りを見ずに主催者が負うとすると、残りがある人の入場が使い終えたにならない（BDD-ADMISSION-SETTLEMENT-016）。
-//   quint run "記録の到着と締めの重なり_直す前.qnt" --step=stepCloseEarly --invariant=closesCompleteOrLate
-//     → 違反。記録がそろったかを確かめないと、期限の前に、足りない記録があるまま締める（BDD-ADMISSION-SETTLEMENT-004）。
+// 記録の到着と締めの重なり.qnt で、確定する時に確かめる条件を、一つずつ外す。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、記録の到着と締めの重なり.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module arrival_and_closing_before {
   type Arrival = { entry: int, stored: bool, closed: bool, room: bool }
   type Closing = { busy: bool, seen: Set[int] }
@@ -109,21 +91,20 @@ module arrival_and_closing_before {
     nondet e = ENTRIES.oneOf()
     any { readArrival(p, e), readClosing(p), passDeadline, stutter }
   }
-  action step = stepCountAsRead
-  // 案1：締める処理が、読んだ記録のまま数える。
-  action stepCountAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, true), commitClosing(p, false, false, true) } }
-  // 案2：受け取りが、「まだ無い」と読んだまま足す。
-  action stepStoreAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, false, true, true, true), commitClosing(p, true, false, true) } }
-  // 案3：もう締めた日を、締め直す。
-  action stepCloseAgain = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, true), commitClosing(p, true, true, true) } }
-  // 案4：締めた後の受け取りが、「残りがある」と読んだまま使い終えたとする。
-  action stepRoomAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, false, true), commitClosing(p, true, false, true) } }
-  // 案5：受け取りが、締めたかどうかを読み直さない。
-  action stepClosedAsRead = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, false, true, true), commitClosing(p, true, false, true) } }
-  // 案6：締めた後の受け取りが、残りを見ずに、主催者が負うと決める。
-  action stepLateNeverUsed = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, false), commitClosing(p, true, false, true) } }
-  // 案7：記録がそろったかを確かめずに締める。
-  action stepCloseEarly = { nondet p = PAIR.oneOf() any { others, commitArrival(p, true, true, true, true), commitClosing(p, true, false, false) } }
+  // storedNow、closedNow、roomNow、recordsNow は、確定する時に確かめ直すか。偽なら、読んだ時のままにする。
+  action plan(storedNow: bool, closedNow: bool, roomNow: bool, looksRoom: bool, recordsNow: bool, again: bool, waits: bool): bool = {
+    nondet p = PAIR.oneOf()
+    any { others, commitArrival(p, storedNow, closedNow, roomNow, looksRoom), commitClosing(p, recordsNow, again, waits) }
+  }
+  action step = stepAsAgreed
+  action stepAsAgreed = plan(true, true, true, true, true, false, true) // 決まりを変えない。どの性質も通る
+  action stepCountAsRead = plan(true, true, true, true, false, false, true) // 締める処理が、読んだ記録のまま数える
+  action stepStoreAsRead = plan(false, true, true, true, true, false, true) // 受け取りが、「まだ無い」と読んだまま足す
+  action stepClosedAsRead = plan(true, false, true, true, true, false, true) // 受け取りが、締めたかを読み直さない
+  action stepRoomAsRead = plan(true, true, false, true, true, false, true) // 締めた後の受け取りが、残りを読み直さない
+  action stepLateNeverUsed = plan(true, true, true, false, true, false, true) // 締めた後の受け取りが、残りを見ずに、主催者が負うとする
+  action stepCloseAgain = plan(true, true, true, true, true, true, true) // もう締めた日を、締め直す
+  action stepCloseEarly = plan(true, true, true, true, true, false, false) // 記録がそろったかを確かめずに締める
 
   val usedWithinIssued = used.size() <= issued
   val oneRowEach = ENTRIES.forall(e => rows.get(e) <= 1)

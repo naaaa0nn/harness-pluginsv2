@@ -1,18 +1,5 @@
-// 残りが無い権利で、先の入場が別の人だったと決めて入れるとき、決めた件数までだけ入れ、増えた入場を数え漏らさないか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「残りが無い権利で入れたとき.qnt」と同じである。決まりを一つだけ外した六つの案を並べる。
-//
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepAddToUsed --invariants usedWithinIssued
-//     → 違反。増えた入場も使い終えたに加えると、使い終えた回数が、発行した回数を超える（状態不変条件1）。
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepNoLimit --invariants extraWithinDecided
-//     → 違反。一件でも決めてあれば入れるとすると、一件の決定で何度でも入れる。
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepCheckingOnly --invariants extraWithinDecided
-//     → 違反。「調べている」入場だけを数えると、だれが負うかを決めた後に、同じ決定でもう一度入れる。
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepExtraAsRead --invariants extraWithinDecided
-//     → 違反。件数を読んだまま確定すると、二つの入口が、同じ一件の決定で一人ずつ入れる。
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepNotCounted --invariants everyEntryCounted
-//     → 違反。入場の記録だけを残し、「調べている」にしないと、どう数えたかを言えない入場が残る（状態不変条件2）。
-//   quint verify "残りが無い権利で入れたとき_直す前.qnt" --backend=tlc --step=stepExtraFirst --invariants extraOnlyWhenFull
-//     → 違反。残りを見ずに、決めた件数を先に使うと、残りがあるのに「調べている」になる。
+// 残りが無い権利で入れたとき.qnt の決まりを、一つずつ変える。asAgreed は、今の決まりと同じに動く。
+// 状態、数、性質の意味は、残りが無い権利で入れたとき.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module entries_after_other_before {
   type Ask = { busy: bool, room: bool, extra: bool }
   pure val PAIR: Set[int] = Set(1, 2)               // 重なる二つの尋ね
@@ -70,19 +57,18 @@ module entries_after_other_before {
     nondet e = 1.to(MOST).oneOf()
     any { readAsk(q), decideOther(e), settle(e), stutter }
   }
-  action step = stepAddToUsed
-  // 案1：増えた入場も、使い終えたに加える。
-  action stepAddToUsed = { nondet q = PAIR.oneOf() any { others, answer(q, hasExtra, "used", false) } }
-  // 案2：決めた件数を超えていないかを、確かめない。
-  action stepNoLimit = { nondet q = PAIR.oneOf() any { others, answer(q, notHolder != Set(), "checking", false) } }
-  // 案3：増えた入場のうち、「調べている」ものだけを数える。
-  action stepCheckingOnly = { nondet q = PAIR.oneOf() any { others, answer(q, notHolder.size() > checking.size(), "checking", false) } }
-  // 案4：件数を、読んだままにする。
-  action stepExtraAsRead = { nondet q = PAIR.oneOf() any { others, answer(q, asks.get(q).extra, "checking", false) } }
-  // 案5：増えた入場を、どの数え方にも入れない。
-  action stepNotCounted = { nondet q = PAIR.oneOf() any { others, answer(q, hasExtra, "none", false) } }
-  // 案6：残りがあっても、決めた件数を先に使う。
-  action stepExtraFirst = { nondet q = PAIR.oneOf() any { others, answer(q, hasExtra, "checking", true) } }
+  action plan(extra: int -> bool, target: str, extraFirst: bool): bool = {
+    nondet q = PAIR.oneOf()
+    any { others, answer(q, extra.get(q), target, extraFirst) }
+  }
+  action step = stepAsAgreed
+  action stepAsAgreed = plan(PAIR.mapBy(_ => hasExtra), "checking", false) // 決まりを変えない。どの性質も通る
+  action stepAddToUsed = plan(PAIR.mapBy(_ => hasExtra), "used", false) // 増えた入場も、使い終えたに加える
+  action stepNoLimit = plan(PAIR.mapBy(_ => notHolder != Set()), "checking", false) // 一件でも決めてあれば、何度でも入れる
+  action stepCheckingOnly = plan(PAIR.mapBy(_ => notHolder.size() > checking.size()), "checking", false) // 増えた入場のうち、「調べている」ものだけを数える
+  action stepExtraAsRead = plan(PAIR.mapBy(q => asks.get(q).extra), "checking", false) // 決めた件数を、確かめ直さない
+  action stepNotCounted = plan(PAIR.mapBy(_ => hasExtra), "none", false) // 増えた入場を、どの数え方にも入れない
+  action stepExtraFirst = plan(PAIR.mapBy(_ => hasExtra), "checking", true) // 残りがあっても、決めた件数を先に使う
 
   val usedWithinIssued = used.size() <= issued
   val extraWithinDecided = checking.union(settled).size() <= notHolder.size()

@@ -1,22 +1,5 @@
-// 14日の期限の確定と、中止の返金の処理が、遅れて動くか、二度動いても、扱いは一つに決まり、お金を渡す記録は一件だけか。設計の手順を一つ外すと、どの順序で破れるかを示す。
-// 状態、操作、捨てたもの、性質の意味は「期限の確定と返金.qnt」と同じである。Rules の値を一つずつ変える。
-//
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepUnlocked --invariants answerStays
-//     → 違反。答えの処理が、期限の前に「まだ答えていない」と読み、期限の後の確定が済んだ後で書くと、扱いが変わる。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepUnlocked --invariants paidOnce
-//     → 違反。二つの処理が、どちらも「まだ答えていない」と読むと、払う記録が二件になる。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepUnlocked --invariants refundedOnce
-//     → 違反。二つの返金の処理が、どちらも「まだ返していない」と読むと、同じ代金を二度返す。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepLateAccepted --invariants noLateAnswer
-//     → 違反。確定の処理が遅れている間に届いた答えを、期限の後に確定する。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepPaidSeparately --invariants paidOnce
-//     → 違反。払う記録だけを先に確定すると、扱いを書く前に動いた次の処理が、もう一件残す。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepDeadlineFirst --invariants toldIsFinal
-//     → 違反。期限の前に確定した答えを、期限の後に送り直すと、「期限を過ぎた」と返す。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepRefundInFull --invariants sameTotal
-//     → 違反。先に償いを払った人に、中止の代金を全額返すと、逆の順より多く渡る。
-//   quint verify "期限の確定と返金_直す前.qnt" --backend=tlc --step=stepUnlocked --invariants sameTotal
-//     → 違反。先に払った額をロックの外で読むと、償いと返金が互いを知らずに全額を渡す。
+// 期限の確定と返金.qnt の手順か保証を、一つずつ外す。Rules の値が、外したものを表す。stepAsAgreed は、今の設計と同じに動く。
+// 状態、操作、性質の意味は、期限の確定と返金.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module deadline_and_refund_before {
   type Rules = {
     locks: bool,           // 行をロックし、確定する時点で、まだ決まっていないことを確かめる
@@ -111,7 +94,7 @@ module deadline_and_refund_before {
     told' = told, keepClaim, keepRuns, keepPost,
   }
 
-  // 読んだまま書く案と、払う記録を先に確定する案だけで起きる。
+  // 読んだまま書く案と、払う記録を先に確定する形だけで起きる。
   action writeAnswer = all {
     answering != "", settle(answering, answeringSaw), told' = told.union(Set(answering)), answering' = "", answeringSaw' = IDLE, closing' = closing, keepPost, keepRefund,
   }
@@ -139,7 +122,8 @@ module deadline_and_refund_before {
       writeAnswer, writeClose(rules, r), writeRefund(r), stop(r), stutter,
     }
   }
-  action step = stepWith(DESIGN)
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(DESIGN)                       // 設計を変えない。どの性質も通る
 
   val answerStays = answer == firstAnswer
   val noLateAnswer = not(lateAnswer)

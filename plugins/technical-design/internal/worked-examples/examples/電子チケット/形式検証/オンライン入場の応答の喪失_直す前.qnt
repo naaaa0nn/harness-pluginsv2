@@ -1,20 +1,5 @@
-// オンライン入場の尋ねや応答が、失われ、遅れ、二度届いても、使った1回と実際の入場が一対一に対応するか。設計の手順か保証を一つ外すと、どの順序で破れるかを示す。
-// 状態、操作、捨てたもの、性質の意味は「オンライン入場の応答の喪失.qnt」と同じである。Rules の値を一つずつ変える。
-//
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepExitForNotEntered --invariants everyUseIsOneEntry
-//     → 違反。まだ入っていない人に退場を補い、もう一度記録すると、一度の入場に2回を使う。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepExitForNotEntered --invariants neverTurnedAwayWithUsesLeft
-//     → 違反。一度も入っていない人が、残りがありませんと断られる。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepOlderCounted --invariants everyUseIsOneEntry
-//     → 違反。別の入口や電話に替えて入った後に、答えの分からなかった前の尋ねが遅れて届き、もう1回を使う。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepAnswerSavedLater --invariants everyUseIsOneEntry
-//     → 違反。入場の記録だけを先に確定すると、答えを残す前にもう一度届いた同じ尋ねが、本人が出た後に、もう一度1回を使う。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepRefusalNotKept --invariants everyUseIsOneEntry
-//     → 違反。拒んだ答えを残さないと、遅れて二度目に届いた尋ねが、本人が出た後に1回を使う。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepAnyAnswer --invariants everyUseIsOneEntry
-//     → 違反。応答の冪等キーを確かめないと、前の操作の「入れます」で、いまの一人を通す。
-//   quint verify "オンライン入場の応答の喪失_直す前.qnt" --backend=tlc --step=stepPassTwice --invariants neverMoreThanIssued
-//     → 違反。同じ「入れます」で二度通すと、発行した回数より多く入る。
+// オンライン入場の応答の喪失.qnt の手順か保証を、一つずつ外す。Rules の値が、外したものを表す。stepAsAgreed は、今の設計と同じに動く。
+// 状態、操作、性質の意味は、オンライン入場の応答の喪失.qnt と同じである。どの step でどの性質が落ちるかは、検証の記録.md にある。
 module lost_answer_before {
   type Rules = {
     entersByRecord: bool,  // 「まだ中にいます」と答えられても、その入場でまだ入っていないと係が見て分かれば、その記録で通す
@@ -84,7 +69,7 @@ module lost_answer_before {
       issued' = issued, keepGate,
     }
   }
-  // 初回の答えを、入場の記録と別に確定する案だけで起きる。
+  // 初回の答えを、入場の記録と別に確定する形だけで起きる。
   action saveAnswerLater(rules: Rules, i: int): bool = all {
     not(rules.savedTogether), records.get(i) > 0, firstAnswer.get(i) == "", firstAnswer' = firstAnswer.set(i, "yes"),
     issued' = issued, records' = records, recordedInside' = recordedInside, keepNet, keepGate,
@@ -133,7 +118,8 @@ module lost_answer_before {
     nondet p = Set(true, false).oneOf()
     any { begin, retry, switchWay, handle(rules, i, p), saveAnswerLater(rules, i), lose, receive(rules), forget, pass(rules), passByRecord(rules), refuse(rules), leave(p), stutter }
   }
-  action step = stepWith(DESIGN)
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(DESIGN)                       // 設計を変えない。どの性質も通る
 
   val neverMoreThanIssued = entered <= issued and uses <= issued
   val everyUseIsOneEntry = IDS.forall(i => and {
