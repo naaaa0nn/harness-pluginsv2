@@ -9,19 +9,19 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+INTERNAL = Path(__file__).resolve().parents[3] / "internal"
+sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts"), str(INTERNAL / "business-documents/scripts")]
 from bdd_format import (
     bdd_key,
     domain_problem,
     document_bdd_counts,
     heading_pattern,
-    local_reference,
     number_problem,
     readme_declaration,
     scenario_step_problem,
     scenarios,
-    split_fences,
 )
+from markdown_text import local_reference, split_fences
 from purpose_links import field_links
 from sections import section_problems
 

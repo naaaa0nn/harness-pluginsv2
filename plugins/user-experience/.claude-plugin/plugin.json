@@ -18,8 +18,11 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "wireframe-figure": "./internal/wireframe-figure",
-        "knowledge": "./internal/knowledge",
-        "worked-examples": "./internal/worked-examples"
+        "worked-examples": "./internal/worked-examples",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "bdd": "./internal/bdd",
+        "document-boundaries": "./internal/document-boundaries",
+        "diagrams": "./internal/diagrams"
       }
     }
   }

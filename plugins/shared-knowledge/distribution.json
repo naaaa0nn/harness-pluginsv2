@@ -1,6 +1,8 @@
 {
-  "knowledge": ["business-core", "user-experience"],
+  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "verification"],
+  "bdd": ["business-core", "user-experience"],
+  "document-boundaries": ["business-core", "user-experience"],
+  "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design", "verification"],
-  "evidence-conditions": ["business-core", "verification"],
   "detection-power": ["business-core", "verification"]
 }

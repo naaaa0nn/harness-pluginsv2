@@ -46,6 +46,8 @@ repo=$(git rev-parse --show-toplevel)
 python3 "$repo/shared/harness-tools/tools/sync-shared-knowledge.py" "$repo"
 ```
 
+- **一つのファイルは、一つの問いに答える。** 別々の理由で変わるものは、別のファイルにする。使う plugin が一つだけの知識は、共通に置かず、その plugin が持つ。
+- **話題 A から話題 B を指せるのは、A を使う plugin がすべて B も使うときだけである。** plugin が持つ資料は指さない。破ると、写した先でリンクが切れ、リンクの検査が落ちる。
 - **人が直すのは `plugins/shared-knowledge/` だけである。** 写しだけを直すと、[検査入口](../../scripts/validate.sh)が不一致で落ちる。
 - **写しも commit する。** plugin は一つだけでも導入され、runtime は配布元の commit から、その plugin のディレクトリだけを取る。共通の置き場を指す symlink は、Codex が導入のときに落とす。
 - **知識を直したら、それを使うすべての plugin の version を上げる。**

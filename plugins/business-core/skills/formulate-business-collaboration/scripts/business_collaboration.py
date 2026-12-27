@@ -15,23 +15,23 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+INTERNAL = Path(__file__).resolve().parents[3] / "internal"
+sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts")]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     bdd_key,
     document_bdd_counts,
     heading_pattern,
-    local_reference,
     number_problem,
     own_name_problems,
     own_names,
     scenario_step_problem,
     scenarios,
-    split_fences,
 )
 from bdd_ids import check_names
+from business_sequence_diagram import business_sequence_problems
+from markdown_text import local_reference, split_fences
 from sections import section_problems
-from sequence_diagram import sequence_problems
 
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/business-collaboration.md"]
@@ -95,7 +95,7 @@ def main():
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
     names = own_names(source, "業務連携")
-    issues = sorted([*section_problems(TEMPLATES, source), *own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *sequence_problems(prose, fences)])
+    issues = sorted([*section_problems(TEMPLATES, source), *own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *business_sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

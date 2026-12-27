@@ -88,32 +88,34 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+INTERNAL = Path(__file__).resolve().parents[3] / "internal"
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts")]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from bdd_format import (
     BDD_HEADING_START,
-    CLASSIFICATION_HEADERS,
-    COLUMN_HEADERS,
-    GIVEN_LABEL,
-    OUTSIDE,
-    TABLE_LABEL,
-    Problem,
     bdd_key,
-    cells,
-    check_given_snapshot,
-    check_given_sources,
     domain_problem,
-    example_table,
     heading_pattern,
     number_problem,
     readme_declaration,
     scenario_step_problem,
     scenarios,
-    split_fences,
+)
+from business_sequence_diagram import business_sequence_problems, owned_bdds
+from markdown_text import Problem, cells, split_fences
+from persistence_tables import (
+    CLASSIFICATION_HEADERS,
+    COLUMN_HEADERS,
+    GIVEN_LABEL,
+    OUTSIDE,
+    TABLE_LABEL,
+    check_given_snapshot,
+    check_given_sources,
+    example_table,
     table_rows,
 )
 from sections import section_problems
-from sequence_diagram import BDD_ID, owned_bdds, sequence_problems
+from sequence_diagram import BDD_ID
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/command-data-model.md"]
 
@@ -651,7 +653,7 @@ def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
             for identifier in BDD_ID.findall(row[-1]):
                 if bdd_key(identifier) not in owned:
                     problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。結果が決まっていなければ「未決」と書く"))
-    for line, issue in sequence_problems(prose, fences):
+    for line, issue in business_sequence_problems(prose, fences):
         problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID をこの資料の見出しとそろえる。結果が決まっていなければ「未決」と書く"))
 
 

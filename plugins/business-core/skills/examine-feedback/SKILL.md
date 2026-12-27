@@ -7,7 +7,7 @@ description: 設計、実装、検証、運用上の事故、利用者の観察�
 
 起きた事例と、どの決まりとどう合わないかを確かめる。決まりは、渡された資料、コード、運用の記録、業務を知る人の答えから探す。決まりが無い場合は不足する判断を、実現できないという報告なら試した案と変更できない条件を確認する。扱う資料は報告を受けた側が特定する。
 
-決まりを直すか、損失を引き受けるかは[食い違いを受けて、決まりを直すか決める](../../internal/knowledge/references/recording.md#食い違いを受けて決まりを直すか決める)、判断の確認先は[原則から導ける判断と確認が必要な判断](../../internal/knowledge/SKILL.md#原則から導ける判断と業務を知る人に確認する判断)を参照する。
+決まりを直すか、損失を引き受けるかは[決まりの直し方](../../internal/document-boundaries/references/resolve-mismatches.md)、判断の確認先は[だれが決めるか](../../internal/decisions-and-mismatches/SKILL.md)と[業務を知る人に問う判断](../../internal/business-documents/references/principles.md#業務の原理原則は業務を知る人に問う)を参照する。
 
 ## 観察した事実と報告者の解釈を区別する
 

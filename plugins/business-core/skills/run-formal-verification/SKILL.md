@@ -7,10 +7,10 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 確かめる問い、根拠になる決まり、違反とみなすこと、起こりうる操作、試す範囲を、渡された資料、モデル、コード、依頼、業務を知る人の答えから集める。形式検証の資料に無い問いは、資料に加えてから始める。資料が無ければ[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で作る。
 
-1. 問いごとに、決まりから性質を、合意が許す操作から状態と遷移を書く。性質を、設計やコードの動きから作らない。[どの決まりに基づくかをモデルの注記に書く](../../internal/evidence-conditions/SKILL.md#検証から仕様を指す)。保存の形を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を確かめる。
+1. 問いごとに、決まりから性質を、合意が許す操作から状態と遷移を書く。性質を、設計やコードの動きから作らない。[どの決まりに基づくかをモデルの注記に書く](../../internal/formal-model/SKILL.md#検証から仕様を指す)。保存の形を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を確かめる。
 2. 決まりを守らない形で違反が見つかり、決まりどおりの形で見つからないことを示す。書き方、実行、高速化は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
 3. [モデル自体を検証する](../../internal/formal-model/SKILL.md#モデル自体を検証する)。条件を外しても違反が出ない理由は[検査の検出力](../../internal/detection-power/SKILL.md)で分ける。
-4. 見つけた違反を決まりと照合し、[不一致の一件](../../internal/evidence-conditions/SKILL.md#期待との不一致を返す)として返す。違反かどうかは[合意が定める結果](../../internal/evidence-conditions/SKILL.md#合意が定める結果)で判定する。範囲の外で見つけた違反も返す。
+4. 見つけた違反を決まりと照合し、[不一致の一件](../../internal/decisions-and-mismatches/references/return-mismatches.md#期待との不一致を返す)として返す。違反かどうかは[合意が定める結果](../../internal/decisions-and-mismatches/references/return-mismatches.md#合意が定める結果)で判定する。範囲の外で見つけた違反も返す。
 5. 「検証した結果」と「モデル自体の検証」を[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で書く。
 
 問いの種類ごとの小さなモデルは[見本](assets/examples/README.md)にある。
@@ -31,4 +31,4 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 ## 変更を止める条件と、実装へ渡すこと
 
-モデルの改訂と実行では[変更を止める条件](../../internal/evidence-conditions/SKILL.md#変更を止める条件)に従う。実装で確かめる必要がある場面には、初期条件、操作と割り込みの順序、応答、確定後の観測、モデルから省いた条件を返す。
+モデルの改訂と実行では[変更を止める条件](../../internal/decisions-and-mismatches/references/return-mismatches.md#変更を止める条件)に従う。実装で確かめる必要がある場面には、初期条件、操作と割り込みの順序、応答、確定後の観測、モデルから省いた条件を返す。

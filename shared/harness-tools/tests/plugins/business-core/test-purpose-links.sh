@@ -6,7 +6,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/business-core/internal/knowledge/scripts/purpose_links.py"
+checker="$ROOT/plugins/business-core/internal/business-documents/scripts/purpose_links.py"
 fixtures="$TEST_DIR/fixtures/purpose-links"
 examples="$ROOT/plugins/business-core/internal/worked-examples/examples"
 passed=0 failed=0

@@ -14,9 +14,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
-sys.path[:0] = [str(INTERNAL / "formal-model/scripts"), str(INTERNAL / "knowledge/scripts")]
-from bdd_format import cells
-from purpose_links import anchor
+sys.path[:0] = [str(INTERNAL / "formal-model/scripts"), str(INTERNAL / "document-boundaries/scripts")]
+from markdown_text import anchor, cells
 from verification_record import HEADING, main, parts, prose, targets
 
 INVARIANT = re.compile(r"状態不変条件[0-9]+\u3000.*|遷移制約")

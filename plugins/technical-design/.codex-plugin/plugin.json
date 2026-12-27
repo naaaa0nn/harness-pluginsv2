@@ -29,7 +29,8 @@
       "internalPlugins": {
         "design-decisions": "./internal/design-decisions",
         "worked-examples": "./internal/worked-examples",
-        "formal-model": "./internal/formal-model"
+        "formal-model": "./internal/formal-model",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches"
       }
     }
   }

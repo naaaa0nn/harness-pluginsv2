@@ -8,9 +8,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[5]
-KNOWLEDGE = ROOT / "plugins/shared-knowledge/knowledge"
 EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples"
-COMMAND = KNOWLEDGE / "scripts/bdd_ids.py"
+COMMAND = ROOT / "plugins/shared-knowledge/bdd/scripts/bdd_ids.py"
 
 
 def run(*args):

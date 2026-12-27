@@ -5,7 +5,7 @@ description: 一つの事業を題材に、業務領域の分け方、業務連�
 
 # 見本を、事業ごとの一式で持つ
 
-事業ごとに、形式検証で見つけた反例を業務の決まりや設計に反映する反例駆動の見本を置く。配置は[資料の置き場](../knowledge/references/bdd-format.md#業務領域の資料は業務領域のディレクトリに集める)、題材の選び方は[見本の題材](../knowledge/references/example-worlds.md)を参照する。
+事業ごとに、形式検証で見つけた反例を業務の決まりや設計に反映する反例駆動の見本を置く。配置は[資料の置き場](../business-documents/references/directory-layout.md)を参照する。
 
 判断ごとの見本は、該当する skill の見本一覧から選ぶ。
 

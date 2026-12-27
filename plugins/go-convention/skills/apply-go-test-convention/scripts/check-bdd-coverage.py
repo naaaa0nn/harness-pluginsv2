@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Go のケース表と Markdown の BDD の対応を照合する。
 
-資料の第2・第3レベルの ATX 見出しは [BDD-<業務領域>-<3桁以上の番号>] 見出し
-または [BDD-<3桁以上の番号>] 見出しとし、本文は同じ節の gherkin フェンスに置く。
+資料の第2・第3レベルの ATX 見出しは [BDD-<語>-<3桁以上の番号>] 見出しとし、本文は同じ節の gherkin フェンスに置く。
+<語> は、業務領域、ユースケース、業務連携のどれかの名前である。
 ケースの id、name、description はそれぞれ ID、見出し本文、フェンス内の文字列と照合する。
 各 ID は、宣言した資料のケース表かファイル末尾の理由付き列挙にちょうど一度現れる。
 `vendor` と `.git` を除き、root 配下の *_test.go を走査する。
@@ -232,7 +232,7 @@ def main(argv: list[str]) -> int:
         claims.extend((f"{name}:{n}（列挙）", bdd_id, None) for n, bdd_id in listed)
         for where, bdd_id, case in claims:
             if not ID_VALUE_RE.fullmatch(bdd_id):
-                problems.append(f"{where}: {bdd_id} は BDD-<業務領域>-<3桁以上の番号> または BDD-<3桁以上の番号> の形でない")
+                problems.append(f"{where}: {bdd_id} は BDD-<語>-<3桁以上の番号> の形でない")
                 continue
             scenario = docs[key].get(bdd_id)
             if scenario is None:

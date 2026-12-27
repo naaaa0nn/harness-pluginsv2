@@ -12,7 +12,7 @@ PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = PACKAGE / "internal/worked-examples/examples"
 CHECKER = SKILL / "scripts/use_case.py"
-BDD_IDS = PACKAGE / "internal/knowledge/scripts/bdd_ids.py"
+BDD_IDS = PACKAGE / "internal/bdd/scripts/bdd_ids.py"
 NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)
 
 

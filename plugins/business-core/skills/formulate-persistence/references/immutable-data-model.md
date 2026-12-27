@@ -1,6 +1,6 @@
 # 追記で履歴を残す場合
 
-出来事を追加して履歴を残す方式を採るかは、[永続化](../../../internal/knowledge/SKILL.md#資料の境界)に従って判断する。
+出来事を追加して履歴を残す方式を採るかは、[永続化](../../../internal/business-documents/references/persistence.md)に従って判断する。
 
 ## 基底イベントの命名規約
 

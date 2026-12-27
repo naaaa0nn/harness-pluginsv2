@@ -18,11 +18,14 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "knowledge": "./internal/knowledge",
-        "evidence-conditions": "./internal/evidence-conditions",
         "detection-power": "./internal/detection-power",
         "formal-model": "./internal/formal-model",
-        "worked-examples": "./internal/worked-examples"
+        "worked-examples": "./internal/worked-examples",
+        "business-documents": "./internal/business-documents",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "bdd": "./internal/bdd",
+        "document-boundaries": "./internal/document-boundaries",
+        "diagrams": "./internal/diagrams"
       }
     }
   }

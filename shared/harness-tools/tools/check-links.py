@@ -6,7 +6,7 @@
   HTML コメントの中では、./ か ../ で始まるパスを、リンクの形でなくても読む。
   リポジトリ自身の GitHub の URL は、ルートと main の blob・tree を、同じ作業ツリーのファイルとして読む。
 合格述語: 指す先がリポジトリの中にあり、Git が無視していない。.md への # は、その資料の見出しか id と一致する。
-綴り: 配布する purpose_links.py の anchor を使う。同じ綴りの二つ目からは -1、-2 を付ける。
+綴り: 配布する markdown_text.py の anchor を使う。同じ綴りの二つ目からは -1、-2 を付ける。
 見ないもの: 外の URL の到達、.md でないファイルへの #、gherkin のほかのコードブロックとインラインコード、
   コメントの中の ./ や ../ で始まらないパス、ひな形の埋める欄（山括弧の中が説明の言葉か、山括弧の入れ子）、
   リンクの言葉と指す先の意味の一致。
@@ -25,8 +25,8 @@ from functools import cache
 from pathlib import Path
 from urllib.parse import unquote
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/shared-knowledge/knowledge/scripts"))
-from purpose_links import anchor
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/shared-knowledge/document-boundaries/scripts"))
+from markdown_text import anchor
 
 REPOSITORY_URL = "https://github.com/naaaa0nn/harness-pluginsv2"
 SKIPPED_OR_COMMENT = re.compile(

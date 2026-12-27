@@ -19,7 +19,8 @@
         "evidence-conditions": "./internal/evidence-conditions",
         "detection-power": "./internal/detection-power",
         "observation-placement": "./internal/observation-placement",
-        "formal-model": "./internal/formal-model"
+        "formal-model": "./internal/formal-model",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches"
       }
     }
   }

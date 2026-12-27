@@ -9,7 +9,7 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 ## 業務連携を作る条件
 
-業務領域をどこで分けるかは[業務領域の境界](../../internal/knowledge/references/domain-boundaries.md)が定める。**業務領域のそれぞれが決まりどおりに動いても、合わせると結果が両立しない場面があれば作る。** たとえば、次の場面である。
+業務領域をどこで分けるかは[業務領域の境界](../../internal/business-documents/references/domain-boundaries.md)が定める。**業務領域のそれぞれが決まりどおりに動いても、合わせると結果が両立しない場面があれば作る。** たとえば、次の場面である。
 
 - 先の業務が成立を伝えた後に、後の業務が断るか、前提にした事実が変わる。
 - 二つの業務領域が同じ上限を使い、合わせると上限を超える。
@@ -20,15 +20,15 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 ## 取り決めを書く
 
-確定した答えと根拠を[共通の記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って集める。業務領域の境界、引き受けのきっかけ、期限や途中の結果で変わる保証は[業務連携が扱う判断](../../internal/knowledge/SKILL.md#資料の境界)をたどって照合する。
+確定した答えと根拠を、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って集める。業務領域の境界、引き受けのきっかけ、期限や途中の結果で変わる保証は[業務連携が扱う判断](../../internal/business-documents/references/business-collaboration.md)をたどって照合する。
 
 [テンプレート](assets/templates/business-collaboration.md)に沿って書く。
 
-一往復を超えるやり取りは、次に行動する人と、不達時に引き継ぐ人が分かるシーケンス図で示す。引き受けの条件による分岐だけを示すならフロー図を使う。描き方は[図の規約](../../internal/knowledge/references/figures.md)に従う。
+一往復を超えるやり取りは、次に行動する人と、不達時に引き継ぐ人が分かるシーケンス図で示す。引き受けの条件による分岐だけを示すならフロー図を使う。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。
 
-引き受けや結果が切り替わる場面は BDD にする。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定節、採番、図は[共通規約](../../internal/knowledge/SKILL.md#同梱書式の共通規約)に従う。
+引き受けや結果が切り替わる場面は BDD にする。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
-主体、前提、結果、期限が根拠から確定しない箇所は、[記録の読み方](../../internal/knowledge/SKILL.md#記録の読み方)に従って返す。
+主体、前提、結果、期限が根拠から確定しない箇所は、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って返す。
 
 ## 業務領域間で起きる五つの事象を確かめる
 
@@ -67,4 +67,4 @@ description: 業務領域間の引き受けの条件、義務と期限、結果�
 
 確定した取り決めから BDD の結果を導けることを確かめる。
 
-[資料を書き終えたときの確認](../../internal/knowledge/SKILL.md#資料を書き終えたときの確認)をして返す。
+[資料を書き終えたときの確認](../../internal/document-boundaries/references/cross-check.md#資料を書き終えたときの確認)をして返す。

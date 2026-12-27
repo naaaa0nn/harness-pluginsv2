@@ -61,7 +61,7 @@
 
 ## 業務コアが答えず、ほかが答えること
 
-業務の目的、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/knowledge/SKILL.md#資料の境界)にある。次の問いは、業務コアでは決めない。
+業務の目的、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/document-boundaries/SKILL.md#資料の境界)にある。次の問いは、業務コアでは決めない。
 
 | 問い | 決める所 |
 |---|---|
@@ -115,24 +115,24 @@ flowchart TB
 
 一つの工程だけ頼むこともできる。「今後は当日中の返答が必要」という当事者の要求を確かめるなら `discover-business` を使う。当日中と翌営業日のどちらで取り決めるかで結果が変わるなら、その資料を定式化する skill で当事者に問う。確定すれば `formulate-*` で資料にし、`formulate-formal-verification` で何を検証するかを決め、`run-formal-verification` で反例を探す。
 
-資料の依存の向きは[資料の関係](internal/knowledge/references/document-relations.md)の図で確認できる。
+資料の依存の向きは[資料の関係](internal/document-boundaries/references/relations.md)の図で確認できる。
 
 ## 食い違いを確認したときの報告
 
-検証が返すのは、どの決まりとどの一件がどう食い違うかと、その根拠までである。**どう直すかは書かず、結果に責任を負う当事者に返す。** 直し方を添えると、誰の結果を優先するかという合意に無い選択が、確かめた事実のように読まれるからである。返すときの形は[証拠が支える結論](internal/evidence-conditions/SKILL.md)が定める。
+検証が返すのは、どの決まりとどの一件がどう食い違うかと、その根拠までである。**どう直すかは書かず、結果に責任を負う当事者に返す。** 直し方を添えると、誰の結果を優先するかという合意に無い選択が、確かめた事実のように読まれるからである。返すときの形は[合わない一件の返し方](internal/decisions-and-mismatches/references/return-mismatches.md)が定める。
 
-資料を書くときに結論を変える不足や食い違いが見つかったら、決定する人に具体例と根拠を示す。書き方は[共通の記録](internal/knowledge/references/recording.md#書く側は根拠を引き継ぐ)にある。
+資料を書くときに結論を変える不足や食い違いが見つかったら、決定する人に具体例と根拠を示す。書き方は[答えと根拠の残し方](internal/decisions-and-mismatches/references/answer-states.md)にある。
 
-ユースケースは、この plugin では書かない。利用者が達成を確かめる観測と、次の行動を選ぶのに知る必要のある事実と鮮度は、ユーザビリティテストで確認が必要なので、ユーザー体験の設計担当者が決める。業務の資料が決める範囲は[資料が決める業務上の結果](internal/knowledge/SKILL.md#資料が決める業務上の結果)にある。
+ユースケースは、この plugin では書かない。利用者が達成を確かめる観測と、次の行動を選ぶのに知る必要のある事実と鮮度は、ユーザビリティテストで確認が必要なので、ユーザー体験の設計担当者が決める。業務の資料が決める範囲は[資料が決める業務上の結果](internal/document-boundaries/SKILL.md#資料が決める業務上の結果)にある。
 
 ## 資料の書式と検査
 
 各テンプレートの固定節を残すと、検討した観点を読み手がたどれる。当てはまらない節には `該当なし。<理由>` の一行を置く。
 
-BDD は、資料の集まり全体で一意な `BDD-<語>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の一覧は、値の種類、NULL を許すか、取りうる値が限られる列の値をすべて示す。ID の付け方は[場面の選び方と採番](internal/knowledge/references/bdd-format.md)にある。
+BDD は、資料の集まり全体で一意な `BDD-<語>-<番号>` の ID、別資料を指すリンクと ID、Given・When・Then の構造を共通にする。永続化の列の一覧は、値の種類、NULL を許すか、取りうる値が限られる列の値をすべて示す。ID の付け方は[ID の付け方](internal/bdd/references/scenario-ids.md)にある。
 
 ```bash
-python3 -I <package>/internal/knowledge/scripts/bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...
+python3 -I <package>/internal/bdd/scripts/bdd_ids.py <資料のディレクトリ>... [--tests <テストのディレクトリ>]...
 ```
 
 ## ほかの plugin と組み合わせる

@@ -15,30 +15,28 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/knowledge/scripts"))
+INTERNAL = Path(__file__).resolve().parents[3] / "internal"
+sys.path[:0] = [str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-boundaries/scripts"), str(INTERNAL / "diagrams/scripts")]
 from bdd_format import (
     bdd_key,
     document_bdd_counts,
     heading_pattern,
-    local_reference,
     number_problem,
     own_name_problems,
     own_names,
     scenario_step_problem,
     scenarios,
-    split_fences,
 )
 from bdd_ids import check_names
+from markdown_text import local_reference, split_fences
 from sections import name_of, not_applicable, parse, section_problems
+from sequence_diagram import sequence_diagrams, sequence_problems
 
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/user-journey-bdd.md"]
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 SCENARIO_HEADING = heading_pattern(3)
-BDD_ID = re.compile(r"BDD-[A-Z][A-Z0-9-]*-\d+")
 BRANCH = re.compile(r"(?:alt|else|opt|critical|break)\b")
-PARTICIPANT = re.compile(r"^(?:create\s+)?(?:actor|participant)\s+(\S+?)(?:\s+as\s+.+)?$")
-MESSAGE = re.compile(r"^(\w+?)\s*(?:<<)?--?(?:>>|>|x|\))[+-]?\s*(\w+)\s*:\s*\S")
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 PURPOSE_REFERENCE = re.compile(r"目的[1-9][0-9]*[ \u3000]+[^\s」\]<]")
 PURPOSE_LINK = re.compile(r"(?<!!)\[(目的[1-9][0-9]*)[ \u3000]+([^\]]+)\]\(([^)\s]+)\)")
@@ -113,33 +111,16 @@ def reference_problems(path, prose):
                 yield number + 1, f"{identifier} が参照先に一件だけ必要: {target}（{counts[key]}件）"
 
 
-def sequence_problems(prose, fences):
+def use_case_sequence_problems(prose, fences):
     """宣言の無い名前は、描画では黙って別の人として増えるので、図と本文を照合する。"""
-    owned = {bdd_key(match[1]) for _, line in prose if (match := SCENARIO_HEADING.match(line))}
-    for number, language, body in fences:
-        lines = [(number + offset, line.strip()) for offset, line in enumerate(body, 2)]
-        if language != "mermaid" or not any(line == "sequenceDiagram" for _, line in lines):
-            continue
-        declared, used, pointed = {}, set(), False
+    for _, lines in sequence_diagrams(fences):
         for line_number, line in lines:
             if BRANCH.match(line):
                 yield line_number, "シーケンス図に分岐がある。結末ごとに図を分ける"
-            if match := PARTICIPANT.match(line):
-                declared[match[1]] = line_number
-            elif match := MESSAGE.match(line):
-                for name in match.groups():
-                    used.add(name)
-                    if name not in declared:
-                        yield line_number, f"シーケンス図の {name} が actor にも participant にも宣言されていない"
-            for identifier in BDD_ID.findall(line):
-                pointed = True
-                if bdd_key(identifier) not in owned:
-                    yield line_number, f"シーケンス図の {identifier} がこの資料の場面に無い"
-        for name, line_number in declared.items():
-            if name not in used:
-                yield line_number, f"シーケンス図の {name} が誰ともやりとりしていない"
-        if not pointed:
-            yield number + 1, "シーケンス図に、結果が分かる場面の BDD の ID が無い"
+    owned = {bdd_key(match[1]) for _, line in prose if (match := SCENARIO_HEADING.match(line))}
+    yield from sequence_problems(
+        fences, owned, owner="この資料の場面", unpointed="シーケンス図に、結果が分かる場面の BDD の ID が無い",
+    )
 
 
 def main():
@@ -165,7 +146,7 @@ def main():
         *own_name_problems(path, text, "ユースケース"),
         *scenario_problems(prose, fences, own_names(text, "ユースケース")),
         *reference_problems(path, prose),
-        *sequence_problems(prose, fences),
+        *use_case_sequence_problems(prose, fences),
     ]
     for line, issue in sorted(problems):
         print(f"{path}:{line}: {issue}", file=sys.stderr)
