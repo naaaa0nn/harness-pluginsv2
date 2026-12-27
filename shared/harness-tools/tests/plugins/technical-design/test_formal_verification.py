@@ -14,42 +14,68 @@ PACKAGE = Path(__file__).resolve().parents[5] / "plugins/technical-design"
 CHECK = PACKAGE / "skills/formulate-formal-verification/scripts/formal_verification.py"
 DESIGN = "# 予約\n\n## 壊れ方\n\n| 壊れる場面 | 取り返せないこと |\n|---|---|\n| `FAIL-1` 応答を失う | 席。FAIL-9 は別の行の例 |\n| `FAIL-2` 途中で止まる | 席 |\n"
 LINK = "[壊れ方](../ソフトウェアアーキテクチャ.md#壊れ方)"
-TEXT = f"""# 予約の形式検証
+TEXT = """# 予約の形式検証
 
-## 検証すること
+応答を失っても、二重に予約しないかを、コンピューターで全部試した。
 
-### 検証1　応答を失っても、二重に予約しないか？
+**識別子を付ければ、試した範囲では、二重にならなかった。**
 
-**確かめる決まり**：FAIL-1（{LINK}）
+## 決めてほしいこと
 
-**検証する根拠**：席が無い人が来場する。
+1. この設計を採るか。
 
-**違反とみなすこと**：一人に二件の予約がある。
+## 決まりと、その理由
 
-**試す操作**：送り、応答を失い、送り直す。
+### 頼みごとに識別子を付ける
 
-**試す範囲**：申込者1人、送り直し2回。
+**変えると**：応答を失い、送り直した予約が二件になる。
 
-**使った道具と、選んだ理由**：Quint。送り直す順序で結果が変わる。
+**確かめた範囲**：申込者1人、送り直し2回。（検証1）
 
-**検証した結果**：違反は無かった（`再送.qnt`）。
+## この決まりでも残る危険
 
-**モデル自体の検証**：
+該当なし。試した失敗は、どれも識別子が防ぐ。
 
-- 正常な操作が成功する：`bookedTest`。
-- 違反が起こりうる場面に達する：`lostTest`。
-- 決まりを外すと違反が見つかる：識別子を外すと `onlyOne` に違反する。
-- 前提に置いたこと：無い。
+## 始める前に確かめること
 
-## 検証しないと決めたこと
+該当なし。実物に頼る前提が無い。
 
-### 途中で止まること
+## この資料で調べていないこと
 
-**対象の決まり**：{LINK} の FAIL-2
+- **待ち時間。** 負荷をかけて測る。
 
-**検証しない根拠**：一つのトランザクションで確定する。
+確かめ直す時は、[検証の記録](検証の記録.md)を使う。
+"""
+RECORDED = f"""# 予約の検証の記録
 
-**分からないまま残ること**：無い。
+**条件**：1件。見つかった1件、ほかの条件か前提が防ぐ0件、未確認0件。
+
+## 検証1　応答を失う
+
+- **確かめる決まり**：FAIL-1（{LINK}）
+- **検証する根拠**：席が無い人が来場する。
+- **違反とみなすこと**：一人に二件の予約がある（`onlyOne`）。
+- **道具と、選んだ理由**：Quint。送り直す順序で結果が変わる。
+- **試す範囲**：申込者1人、送り直し2回。
+- **モデル**：`再送.qnt`
+- **正常に終わった例**：`bookedTest`。
+- **違反が起こりうる場面に届いた例**：`lostTest`。
+- **前提に置いたこと**：無い。
+- **省いたこと**：料金。件数に関わらない。
+
+```sh
+quint verify "再送.qnt" --invariants onlyOne
+```
+
+| 条件 | 外したモデル | 落ちた性質 | 外すと起きたこと | 結果 |
+|---|---|---|---|---|
+| 識別子を付ける | `noKey` | `onlyOne` | 送り直した予約が二件になった | 見つかった |
+
+## 確かめていないこと
+
+| 確かめていないこと | 対象の決まり | 確かめない根拠 | 分からないまま残ること |
+|---|---|---|---|
+| 途中で止まること | {LINK} の FAIL-2 | 一つのトランザクションで確定する | 無い |
 """
 
 
@@ -60,22 +86,23 @@ class FormalVerificationTest(unittest.TestCase):
         self.root = Path(work.name).resolve()
         (self.root / "形式検証").mkdir()
         (self.root / "ソフトウェアアーキテクチャ.md").write_text(DESIGN, encoding="utf-8")
-        (self.root / "形式検証/再送.qnt").write_text("run bookedTest = init\nrun lostTest = init\nval onlyOne = true\n", encoding="utf-8")
+        (self.root / "形式検証/再送.qnt").write_text("run bookedTest = init\nrun lostTest = init\nval onlyOne = true\naction noKey = step\n", encoding="utf-8")
 
-    def expect(self, text, status, message=""):
-        (self.root / "形式検証/予約の形式検証.md").write_text(text, encoding="utf-8")
+    def expect(self, record, status, message=""):
+        (self.root / "形式検証/予約の形式検証.md").write_text(TEXT, encoding="utf-8")
+        (self.root / "形式検証/検証の記録.md").write_text(record, encoding="utf-8")
         result = subprocess.run([sys.executable, "-I", str(CHECK), "check", str(self.root)], capture_output=True, text=True)
         self.assertEqual(result.returncode, status, result.stderr)
         self.assertIn(message, result.stderr)
 
     def test_every_failure_must_be_listed(self):
-        self.expect(TEXT, 0)
-        self.expect(TEXT.replace(" の FAIL-2", ""), 1, "「FAIL-2」")
-        self.expect(TEXT.replace(f"FAIL-1（{LINK}）", "FAIL-1"), 1, "「FAIL-1」")
+        self.expect(RECORDED, 0)
+        self.expect(RECORDED.replace(" の FAIL-2", ""), 1, "「FAIL-2」")
+        self.expect(RECORDED.replace(f"FAIL-1（{LINK}）", "FAIL-1"), 1, "「FAIL-1」")
 
     def test_record_form_is_checked(self):
-        self.expect(TEXT.replace("- 前提に置いたこと：無い。\n", ""), 1, "「前提に置いたこと」が書かれていない")
-        self.expect(TEXT.replace("`lostTest`", "`lost`"), 1, "結果のモデルに無い: lost")
+        self.expect(RECORDED.replace("- **前提に置いたこと**：無い。\n", ""), 1, "「前提に置いたこと」の欄が無い")
+        self.expect(RECORDED.replace("`lostTest`", "`lost`"), 1, "モデルに無い: lost")
 
 
 if __name__ == "__main__":

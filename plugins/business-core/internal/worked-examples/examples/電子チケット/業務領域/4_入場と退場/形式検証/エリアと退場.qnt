@@ -1,28 +1,14 @@
-// エリアの並び方が違っても、退場の記録が遅れても落ちても、残りのある人が入れ、一人の権利で二人が同時に入らないか（直した後）。
-// 確かめる決まりと、性質の名前（どれも入場と退場の業務知識）：
-//   状態不変条件2「内側のエリアにいる人は、外側のエリアにもいる」        innerNeedsOuter
-//   状態不変条件3「入っている人は、そのエリアの次の1回を使えない」      neverTwoAtOnce、insideIsKnown
-//   状態不変条件1「この入口が入れた回数は、名簿の残りの回数以下である」  entriesWithinIssued（退場を補っても、使った1回を戻さない）
-//   行為「退場を補う」、導出「すぐ外側に入っているか」                  neverTurnedAway、nobodyNeedsHelp
-// ここに無い並び方と、三段より深い並び方で状態不変条件2が成り立つかは「外側と内側のエリア.als」で調べる。
-//
-// 並び方は四つ：並ぶだけ、一段と離れた一つ、二段、枝分かれ。どれも、同じ決まりと同じ性質で調べる。
-// 捨てたもの：認証手段、時刻、三段目、同じエリアの二つめの入口。本人は一人、エリアは三つ、発行した回数はエリアごとに1回か2回、
-// オンライン入場かオフライン入場かもエリアごとに選び、すべての組み合わせを試す。遅れている記録は、エリアごとに一つまでである。
-// 退場の記録は、すぐ残ることも、遅れて届くことも、落ちることもある。
-// オンライン入場のエリアどうしは、同じ記録を見る。オフライン入場のエリアの入口は、自分の記録しか知らず、ほかからも知られない。
-// 知人（friend）は、本人の券で入ろうとする。係が顔を照らし損ねても、中にいる間は記録が止めるかを見る。
-//
-//   neverTwoAtOnce     本人が中にいる間に、同じ権利で別の人を入れたことが無い
-//   insideIsKnown      本人が中にいるエリアは、記録でも中にいる
-//   neverTurnedAway    外にいて残りのある本人を、断ったことが無い
-//   innerNeedsOuter    オンライン入場のエリアどうしで、内側にいて、外側のどれかにいない、という記録にならない
-//   entriesWithinIssued 入った回数は、エリアごとに、発行した回数を超えない
-//   nobodyNeedsHelp    係が退場を補ったことが無い
-//
-//   quint verify "エリアと退場.qnt" --backend=tlc --invariants neverTwoAtOnce insideIsKnown neverTurnedAway innerNeedsOuter entriesWithinIssued → 違反なし
-//   quint verify "エリアと退場.qnt" --backend=tlc --invariants nobodyNeedsHelp → 違反。退場の記録が落ちれば、係が補わなければ入れない
-//   quint test "エリアと退場.qnt"                                            → 前件に届く例
+// 退場の記録が遅れても落ちても、残りのある本人が入れ、本人が中にいる間は次の一人が入らず、エリアの内外の記録が食い違わないか。
+// 決まり：入場と退場の業務知識の「いま中にいるか」「すぐ外側に入っているか」「退場を補う」「出来事の順序」。
+// friend は、本人の券で入ろうとする知人。係と端末は、知人のためには退場を補わない。
+//   neverTwoAtOnce           本人が中にいる間に、同じ権利で知人を入れない
+//   insideIsKnown            本人が中にいるエリアは、記録でも中にいる
+//   neverTurnedAway          外にいて残りのある本人を断らない
+//   innerNeedsOuter          オンライン入場のエリアどうしで、内側にいて外側にいない記録にならない
+//   entriesWithinIssued      入った回数が、発行した回数を超えない
+//   innerThroughOuter        内側に入った人は、外側の権利も使っている
+//   nobodyNeedsHelp          係が退場を補う場面が無い（違反する。補う決まりが要る）
+//   innerNeedsOuterOffline   オフライン入場のエリアを含んでも、記録が食い違わない（違反する。食い違いは残る）
 module areas {
   pure val AREAS: Set[str] = Set("a", "b", "c")
   // 形ごとの、すぐ外側のエリア。"out" は、どのエリアの中にも無いこと。
@@ -59,6 +45,7 @@ module areas {
   // 外側を出れば、内側も、何段でもすべて出た。知るのは、同じ記録を見る、オンライン入場のエリアどうしだけである。
   def afterExit(rec: str -> bool, a: str): str -> bool = AREAS.mapBy(x =>
     if (x == a or (online.get(x) and online.get(a) and above(x).contains(a))) false else rec.get(x))
+  def afterHelp(rec: str -> bool, a: str): str -> bool = afterExit(rec, a)
   // すぐ外側に入っているか。答える側が外側の入場を知らなければ、入口が外側の中にあるので、立っていることで足りる。
   def outerIsFine(rec: str -> bool, a: str): bool =
     outer(a) != "out" and online.get(a) and online.get(outer(a)) implies rec.get(outer(a))
@@ -81,7 +68,7 @@ module areas {
   // 本人が、入口の外に立つ。記録では中にいるなら、係が、顔と、外に立つことを確かめて、退場を補ってから入れる。
   action ownerEnters(a: str): bool = {
     val help = not(gateAdmits(recorded, a)) and hasLeft(a) and recorded.get(a)
-    val fixed = if (help) afterExit(recorded, a) else recorded
+    val fixed = if (help) afterHelp(recorded, a) else recorded
     val ok = gateAdmits(fixed, a)
     all {
       atDoor(a), keepWorld,
@@ -125,9 +112,12 @@ module areas {
   val neverTurnedAway = not(turnedAway)
   val innerNeedsOuter = AREAS.forall(a => above(a).forall(o => online.get(a) and online.get(o) and recorded.get(a) implies recorded.get(o)))
   val entriesWithinIssued = AREAS.forall(a => entries.get(a) <= issued.get(a))
+  // 内側のエリアに入った人は、外側のエリアの権利も使っている。
+  val innerThroughOuter = AREAS.forall(a => above(a).forall(o => entries.get(a) > 0 implies entries.get(o) > 0))
   val nobodyNeedsHelp = not(helped)
+  val innerNeedsOuterOffline = AREAS.forall(a => above(a).forall(o => recorded.get(a) implies recorded.get(o)))
 
-  // 前件に届く例
+  // 場面に届いた例
   pure val ALL_LINKED: str -> bool = Map("a" -> true, "b" -> true, "c" -> true)
   pure val NONE_LINKED: str -> bool = Map("a" -> false, "b" -> false, "c" -> false)
   pure val TWICE: str -> int = Map("a" -> 2, "b" -> 2, "c" -> 2)
@@ -156,4 +146,7 @@ module areas {
   // 一回だけ入れるエリアでは、出たら戻れない。
   run onceOnlyTest =
     initWith("one", NONE_LINKED, TWICE.set("a", 1)).then(ownerEnters("a")).then(leave("a", "lost")).then(ownerEnters("a")).expect(place == "out" and not(turnedAway))
+  // 内側のエリアを出ても、外側の中にはいる。外側の残りの1回で、知人は入れない。
+  run innerExitOnlyTest =
+    initWith("one", ALL_LINKED, TWICE).then(ownerEnters("a")).then(ownerEnters("b")).then(leave("b", "now")).then(friendTries("a")).expect(recorded.get("a") and hasLeft("a") and not(twoAtOnce))
 }

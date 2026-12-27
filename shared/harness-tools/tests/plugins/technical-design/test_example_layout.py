@@ -58,7 +58,7 @@ def formal_problems(business):
     if result.returncode:
         yield f"{place}: 形式検証の検査に合格しない\n{result.stdout}{result.stderr}"
     for path in sorted(place.iterdir()):
-        if not (path.is_file() and (path.name.endswith("の形式検証.md") or path.suffix in (".als", ".qnt"))):
+        if not (path.is_file() and (path.name.endswith("の形式検証.md") or path.name == "検証の記録.md" or path.suffix in (".als", ".qnt"))):
             yield f"{path}: ここに置かない"
 
 

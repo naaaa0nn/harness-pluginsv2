@@ -5,7 +5,7 @@ description: 技術設計の失敗と操作の順序を Alloy か Quint のモ�
 
 # 設計のモデルを動かし、業務の決まりを破る順序を探す
 
-確かめる問い、破れてはならない条件、試す失敗と範囲を、渡された資料、モデル、コード、依頼、決める人の答えから集める。形式検証の資料に無い問いは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) に従って資料に加えてから始める。
+確かめる問い、破れてはならない条件、試す失敗と範囲を、渡された資料、モデル、コード、依頼、決める人の答えから集める。検証の記録に無い問いは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) に従って記録に加えてから始める。
 
 ## モデルにする
 
@@ -28,8 +28,12 @@ description: 技術設計の失敗と操作の順序を Alloy か Quint のモ�
 
 どれを外しても違反が出ないときは、[その理由を分ける](../../internal/verification-principles/references/process.md#壊しても落ちないときは理由を分ける)。
 
+## 動く実装があれば、同じ列を流す
+
+[モデルの操作の列を実装で動かし、答えと状態を比べる](../../internal/formal-model/references/replay-on-implementation.md)。無ければ行わない。
+
 ## 結果を書いて返す
 
-「検証した結果」と「モデル自体の検証」を[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で書き、`formulate-formal-verification` の検査をもう一度通す。問いの近いモデルは[見本](assets/examples/README.md)にある。
+結果を `検証の記録.md` に、設計を採るかを決める人に渡すことを `<名前>の形式検証.md` に、[記録の形](../../internal/formal-model/SKILL.md#記録を決まった形で残す)で書き、`formulate-formal-verification` の検査をもう一度通す。問いの近いモデルは[見本](assets/examples/README.md)にある。
 
-資料とモデルの保存先、見つかった違反と直した所、答えを待つ一件、インフラに求める保証、試した範囲と未確認を返す。見つかった順序は、実装のテストで同じ順に動かせるように、初期の状態、操作の順、確定後に見るものを渡す。
+資料とモデルの保存先、見つかった違反と直した所、答えを待つ一件、インフラに求める保証、試した範囲と未確認を返す。動く実装が無いか、列を流しても分からない場面では、見つかった順序を、実装のテストで同じ順に動かせるように、初期の状態、操作の順、確定後に見るものを渡す。

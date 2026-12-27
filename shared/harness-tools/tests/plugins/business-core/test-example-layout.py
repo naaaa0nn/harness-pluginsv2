@@ -9,12 +9,12 @@ from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
 PRODUCT, PREMISE, DIVISION, VERIFICATION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "の形式検証.md"
-FORMAL = "形式検証"
+FORMAL, RECORD = "形式検証", "検証の記録.md"
 BEFORE = "_直す前"
 
 
 def model_problems(owner):
-    """形式検証/ に、反例の出る形と直した形の組と、何をなぜ検証したかの資料一つだけがあるか。"""
+    """形式検証/ に、反例の出る形と直した形の組と、判断する人に渡す資料一つと、検証の記録だけがあるか。"""
     place = owner / FORMAL
     if not place.is_dir():
         yield f"{owner}: {FORMAL}/ が無い"
@@ -29,8 +29,10 @@ def model_problems(owner):
     count = len(list(place.glob(f"?*{VERIFICATION}")))
     if count != 1:
         yield f"{place}: 「<名前>{VERIFICATION}」の数が {count} である"
+    if not (place / RECORD).is_file():
+        yield f"{place}: {RECORD} が無い"
     for path in sorted(place.iterdir()):
-        if not (path.is_file() and (path.name.endswith(VERIFICATION) or path.suffix in (".als", ".qnt"))):
+        if not (path.is_file() and (path.name.endswith(VERIFICATION) or path.name == RECORD or path.suffix in (".als", ".qnt"))):
             yield f"{path}: ここに置かない"
 
 

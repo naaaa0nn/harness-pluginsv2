@@ -1,12 +1,18 @@
-"""形式検証の資料が、決められた形で書かれ、モデルと対応しているかを判定する。
+"""形式検証の資料と記録が、決められた形で書かれ、モデルと対応しているかを判定する。
 
-渡したディレクトリの下にある *.als と *.qnt、形式検証/<名前>の形式検証.md を探し、次を判定する。
-  形式モデルのあるディレクトリに、形式検証の資料が一つある。
-  「検証すること」に、1 から続く「検証N　…か？」の節があり、八つの欄がすべて書かれている。
-  使った道具に Alloy か Quint があり、検証した結果が、その道具のモデルのファイルを挙げている。
-  「モデル自体の検証」に四つの項目があり、そのうち三つが挙げる実行例や性質の名前が、結果に挙げたモデルの中にある。
-  結果がまだ無い節は「まだ検証していない。」と書かれている。形式検証/ の直下のモデルは、どれかの節の結果に挙がっている。
-  「検証しないと決めたこと」の各節に、三つの欄がすべて書かれている。無ければ「該当なし。<理由>」の一行がある。
+渡したディレクトリの下にある *.als と *.qnt、形式検証/ の <名前>の形式検証.md（判断する人に渡す資料）と
+検証の記録.md（確かめ直す人のための記録）を探し、次を判定する。
+  形式モデルか資料のあるディレクトリに、記録がある。動かした検証があれば、資料も一つある。
+記録
+  1 から続く「検証N　…」の節があり、欄がすべて書かれている。まだ動かしていない検証は、モデルが「まだ検証していない。」である。
+  道具に Alloy か Quint があり、その道具のモデルを挙げている。形式検証/ の直下のモデルは、どれかの検証に挙がっている。
+  二つの例と、違反とみなすことが挙げる名前と、コマンドが使うファイルと名前が、モデルの中にある。
+  条件の表の結果が、決めた三つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
+  どの検証にも「見つかった」が一つはあり、_直す前 のモデルにある step… は、どれも記録に挙がり、件数が表と合う。
+  「確かめていないこと」の表に空欄が無い。無ければ「該当なし。<理由>」の一行がある。
+資料
+  六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」があり、記録のどの検証も挙がっている。
+  記録へのリンクがあり、モデルのファイル名が無い。
 どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -18,26 +24,37 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-SUFFIX, DIRECTORY = "の形式検証.md", "形式検証"
+SUFFIX, RECORD, DIRECTORY = "の形式検証.md", "検証の記録.md", "形式検証"
 TOOLS = {"Alloy": ".als", "Quint": ".qnt"}
-INCLUDED, EXCLUDED = "検証すること", "検証しないと決めたこと"
-RULE, TOOL, RESULT, TRUST = "確かめる決まり", "使った道具と、選んだ理由", "検証した結果", "モデル自体の検証"
-INCLUDED_FIELDS = (RULE, "検証する根拠", "違反とみなすこと", "試す操作", "試す範囲", TOOL, RESULT, TRUST)
-EVIDENCE = ("正常な操作が成功する", "違反が起こりうる場面に達する", "決まりを外すと違反が見つかる")
-PREMISE = "前提に置いたこと"
-EXCLUDED_RULE = "対象の決まり"
-EXCLUDED_FIELDS = (EXCLUDED_RULE, "検証しない根拠", "分からないまま残ること")
+RULE, VIOLATION, TOOL, MODELS = "確かめる決まり", "違反とみなすこと", "道具と、選んだ理由", "モデル"
+NORMAL, REACHED = "正常に終わった例", "違反が起こりうる場面に届いた例"
+PLANNED_FIELDS = (RULE, "検証する根拠", VIOLATION, TOOL, "試す範囲", MODELS)
+RUN_FIELDS = (NORMAL, REACHED, "前提に置いたこと", "省いたこと")
 PENDING = "まだ検証していない。"
-QUESTION = re.compile(r"検証([1-9][0-9]*)\u3000(\S.*か？)")
-FIELD = re.compile(r"\*\*(.+?)\*\*：\s*(.*)")
+CONDITIONS = ["条件", "外したモデル", "落ちた性質", "外すと起きたこと", "結果"]
+FOUND, PREVENTED, UNKNOWN = "見つかった", "ほかの条件か前提が防ぐ", "未確認"
+UNCHECKED = "確かめていないこと"
+UNCHECKED_RULE = "対象の決まり"
+UNCHECKED_COLUMNS = [UNCHECKED, UNCHECKED_RULE, "確かめない根拠", "分からないまま残ること"]
+DECISIONS, RULES, RISKS = "決めてほしいこと", "決まりと、その理由", "この決まりでも残る危険"
+BEFOREHAND, OUTSIDE = "始める前に確かめること", "この資料で調べていないこと"
+TABLES = {
+    RISKS: ["だれに何が起きるか", "もう決まっている扱い", "何で気づくか"],
+    BEFOREHAND: ["前提にしたこと", "何を見れば確かめられるか", "だれが、いつ確かめるか", "成り立たないと起きること"],
+}
+RULE_FIELDS = ("変えると", "確かめた範囲")
+VERIFICATION = re.compile(r"検証([1-9][0-9]*)\u3000(\S.*)")
+FIELD = re.compile(r"(?:-\s+)?\*\*(.+?)\*\*：\s*(.*)")
+COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件。")
 NONE = re.compile(r"該当なし。\s*(\S.*)")
-ITEM = re.compile(r"-\s+(.+?)：\s*(.*)")
 NAME = re.compile(r"`([^`]+)`")
-MODEL = re.compile(r"`([^`]+\.(?:als|qnt))`")
+MODEL = re.compile(r"[^\s`\"'/]+\.(?:als|qnt)")
+STEP = re.compile(r"^\s*action (step\w+)\b(?!\s*\()", re.MULTILINE)
 COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
+CODE = re.compile(r"^```[^\n]*\n(.*?)^```", re.DOTALL | re.MULTILINE)
 HEADING = re.compile(r"^(#{1,6})\s+(\S.*?)\s*$")
-# 空欄、横線だけ、テンプレートの <…> を残したもの。
-BLANK = re.compile(r"[-‐–—―ー－\s]*|.*<[^<>`]*[^\x00-\x7f][^<>`]*>.*", re.DOTALL)
+# 空欄、横線だけ、だれも決めていないこと、テンプレートの <…> を残したもの。
+BLANK = re.compile(r"[-‐–—―ー－\s]*|決まっていない。?|.*<[^<>`]*[^\x00-\x7f][^<>`]*>.*", re.DOTALL)
 LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)\)")
 
 
@@ -68,14 +85,32 @@ def parts(lines, level):
 
 
 def fields(lines):
-    """欄の名前から、次の欄までの文章を返す。"""
+    """欄の名前から、次の欄か表までの文章を返す。"""
     found, current = {}, None
     for _, line in lines:
         if match := FIELD.match(line.strip()):
             current = match[1]
             found[current] = match[2]
+        elif line.lstrip().startswith("|"):
+            current = None
         elif current is not None and line.strip():
             found[current] += "\n" + line.strip()
+    return found
+
+
+def tables(lines):
+    """表を、(行番号, 欄の一覧) の並びとして返す。区切りの行は含めない。"""
+    found, inside = [], False
+    for number, line in lines:
+        if not line.lstrip().startswith("|"):
+            inside = False
+            continue
+        row = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().removeprefix("|").removesuffix("|"))]
+        if not inside:
+            found.append([])
+            inside = True
+        if not all(re.fullmatch(r":?-+:?", cell) for cell in row):
+            found[-1].append((number + 1, row))
     return found
 
 
@@ -95,71 +130,194 @@ def field_problems(path, number, title, found, names):
             yield f"{path}:{number}: 「{title}」の「{name}」が書かれていない"
 
 
-def trust_problems(path, number, title, text, models):
-    """空の検証でないことの根拠が、実際にモデルの中にあるかを判定する。"""
-    items = {match[1]: match[2] for line in text.splitlines() if (match := ITEM.fullmatch(line.strip()))}
-    code = "\n".join(model.read_text(encoding="utf-8") for model in models)
-    for name in (*EVIDENCE, PREMISE):
-        if BLANK.fullmatch(items.get(name, "")):
-            yield f"{path}:{number}: 「{title}」の「{TRUST}」に「{name}」が書かれていない"
-        elif name in EVIDENCE:
-            cited = [item for item in NAME.findall(items[name]) if not MODEL.fullmatch(f"`{item}`")]
-            if not cited:
-                yield f"{path}:{number}: 「{title}」の「{name}」に、実行例か性質の名前が無い"
-            for item in cited:
-                if not re.search(rf"(?<!\w){re.escape(item)}(?!\w)", code):
-                    yield f"{path}:{number}: 「{title}」の「{name}」が挙げる名前が、結果のモデルに無い: {item}"
+def table_problems(path, number, title, lines, columns):
+    """見出しの合う表が一つあり、空欄が無いか。無ければ「該当なし。<理由>」の一行があるか。"""
+    found = tables(lines)
+    if not found:
+        if not any((match := NONE.fullmatch(line.strip())) and not BLANK.fullmatch(match[1]) for _, line in lines):
+            yield f"{path}:{number}: 「{title}」に、表も「該当なし。<理由>」の一行も無い"
+        return
+    if len(found) > 1 or found[0][0][1] != columns or len(found[0]) == 1:
+        yield f"{path}:{number}: 「{title}」に、「{'｜'.join(columns)}」の表が一つだけあり、行があるようにする"
+        return
+    for line, row in found[0][1:]:
+        if len(row) != len(columns):
+            yield f"{path}:{line}: 「{title}」の表の欄の数が違う"
+        for column, cell in zip(columns, row):
+            if BLANK.fullmatch(cell):
+                yield f"{path}:{line}: 「{title}」の表の「{column}」が書かれていない"
 
 
-def document_problems(path, unlisted):
-    chapters = {title: (number, inner) for number, title, inner in parts(prose(path), 2)}
-    subjects, used = [], set()
+def names_in(text):
+    return [name for name in NAME.findall(text) if not MODEL.fullmatch(name)]
+
+
+def missing(names, code):
+    return [name for name in names if not re.search(rf"(?<!\w){re.escape(name)}(?!\w)", code)]
+
+
+def condition_problems(path, number, title, lines, code):
+    """外した条件ごとに、結果と、その証拠があるか。"""
+    found = [table for table in tables(lines) if table[0][1] == CONDITIONS]
+    if len(found) != 1 or len(found[0]) == 1:
+        yield f"{path}:{number}: 「{title}」に、外した条件の表が一つだけあり、行があるようにする"
+        return
+    for line, row in found[0][1:]:
+        if len(row) != len(CONDITIONS):
+            yield f"{path}:{line}: 条件の表の欄の数が違う"
+            continue
+        condition, model, broken, event, result = row
+        kind, _, reason = result.partition("：")
+        if BLANK.fullmatch(condition):
+            yield f"{path}:{line}: 外した条件が書かれていない"
+        if kind not in (FOUND, PREVENTED, UNKNOWN) or (kind == FOUND) != (not reason) or kind != FOUND and BLANK.fullmatch(reason):
+            yield f"{path}:{line}: 結果が「{FOUND}」「{PREVENTED}：<何が>」「{UNKNOWN}：<理由>」のどれでもない: {result}"
+        needed = {FOUND: [("外したモデル", model), ("落ちた性質", broken)], PREVENTED: [("外したモデル", model)]}.get(kind, [])
+        for column, cell in needed:
+            if not NAME.findall(cell):
+                yield f"{path}:{line}: 「{kind}」の条件に、{column}の名前が無い"
+        if kind == FOUND and BLANK.fullmatch(event):
+            yield f"{path}:{line}: 「{FOUND}」の条件に、外すと起きたことが無い"
+        for name in missing(names_in(model + broken), code):
+            yield f"{path}:{line}: 条件の表が挙げる名前が、モデルに無い: {name}"
+    if not any(row[-1] == FOUND for _, row in found[0][1:]):
+        yield f"{path}:{number}: 「{title}」に、外すと違反が見つかった条件が無い"
+
+
+def command_problems(path, number, title, commands, models):
+    if not commands.strip():
+        yield f"{path}:{number}: 「{title}」に、もう一度動かすコマンドが無い"
+    for command in commands.splitlines():
+        files = MODEL.findall(command)
+        for name in files:
+            if name not in models:
+                yield f"{path}:{number}: 「{title}」のコマンドが使うモデルが無い: {name}"
+        code = "\n".join(models[name].read_text(encoding="utf-8") for name in files if name in models)
+        words = re.sub(r"\"[^\"]*\"", " ", command).replace("=", " ").split()
+        named, option = [], None
+        for word in words:
+            if word.startswith("--"):
+                option = word
+            elif option in ("--invariants", "--invariant", "--step", "--init", "--temporal"):
+                named += word.split(",")
+        for name in missing([name for name in named if re.fullmatch(r"\w+", name)], code) if code else []:
+            yield f"{path}:{number}: 「{title}」のコマンドが挙げる名前が、モデルに無い: {name}"
+
+
+def verifications(path):
+    """記録の検証を (行番号, 見出し, 番号, 欄, 行, コマンド) で返す。"""
+    raw = path.read_text(encoding="utf-8").splitlines()
+    sections = [(number, title, inner) for number, title, inner in parts(prose(path), 2)]
+    starts = [number for number, _, _ in sections] + [len(raw) + 1]
+    for index, (number, title, inner) in enumerate(sections):
+        if title.startswith("検証"):
+            text = "\n".join(raw[number:starts[index + 1] - 1]) + "\n"
+            match = VERIFICATION.fullmatch(title)
+            yield number, title, int(match[1]) if match and not BLANK.fullmatch(match[2]) else None, fields(inner), inner, "".join(CODE.findall(text))
+
+
+def pending(found):
+    return found.get(MODELS, "").strip() == PENDING
+
+
+def record_problems(path, unlisted):
     models = {model.name: model for model in path.parent.rglob("*") if model.suffix in TOOLS.values()}
     direct = {model.name for model in path.parent.iterdir() if model.suffix in TOOLS.values()}
-    for name in (INCLUDED, EXCLUDED):
-        if name not in chapters:
-            yield f"{path}:1: 「{name}」の節が無い"
-    number, inner = chapters.get(INCLUDED, (1, []))
-    questions = parts(inner, 3)
-    if INCLUDED in chapters and not questions:
-        yield f"{path}:{number}: 「{INCLUDED}」に、検証の節が無い"
-    for expected, (number, title, body) in enumerate(questions, 1):
-        match = QUESTION.fullmatch(title)
-        if not match or BLANK.fullmatch(match[2]):
-            yield f"{path}:{number}: 見出しが「検証N　…か？」の問いでない: {title}"
-        elif int(match[1]) != expected:
+    subjects, used, results = [], set(), []
+    items = list(verifications(path))
+    if not items:
+        yield f"{path}:1: 「検証N　<場面>」の節が無い"
+    for expected, (number, title, index, found, inner, commands) in enumerate(items, 1):
+        if index is None:
+            yield f"{path}:{number}: 見出しが「検証N　<場面>」でない: {title}"
+        elif index != expected:
             yield f"{path}:{number}: 検証の番号が 1 からの連番でない: {title}"
-        found = fields(body)
-        yield from field_problems(path, number, title, found, INCLUDED_FIELDS)
+        yield from field_problems(path, number, title, found, PLANNED_FIELDS if pending(found) else PLANNED_FIELDS + RUN_FIELDS)
         subjects.append(found.get(RULE, ""))
         suffixes = {suffix for tool, suffix in TOOLS.items() if tool in found.get(TOOL, "")}
         if TOOL in found and not suffixes:
             yield f"{path}:{number}: 「{title}」の道具が Alloy でも Quint でもない"
-        named = set(MODEL.findall(found.get(RESULT, "")))
+        if pending(found):
+            continue
+        named = {name for name in NAME.findall(found.get(MODELS, "")) if MODEL.fullmatch(name)}
         used |= named
-        for model in sorted(named - models.keys()):
-            yield f"{path}:{number}: 「{title}」の結果が挙げるモデルが無い: {model}"
-        if RESULT in found and not named and found[RESULT].strip() != PENDING:
-            yield f"{path}:{number}: 「{title}」の結果に、モデルのファイル名が無い（まだなら「{PENDING}」と書く）"
-        if named and suffixes and {Path(model).suffix for model in named} - suffixes:
-            yield f"{path}:{number}: 「{title}」の結果が、選んだ道具でないモデルを挙げている"
-        if named and TRUST in found:
-            yield from trust_problems(path, number, title, found[TRUST], [models[name] for name in sorted(named & models.keys())])
-    for model in sorted(direct - used):
-        yield f"{path}:1: どの検証の結果にも挙がっていないモデルがある: {model}"
-    number, inner = chapters.get(EXCLUDED, (1, []))
-    skipped = parts(inner, 3)
-    if EXCLUDED in chapters and not skipped:
-        if not any((match := NONE.fullmatch(line.strip())) and not BLANK.fullmatch(match[1]) for _, line in inner):
-            yield f"{path}:{number}: 「{EXCLUDED}」に、節も「該当なし。<理由>」の一行も無い"
-    for number, title, body in skipped:
-        if BLANK.fullmatch(title):
-            yield f"{path}:{number}: 検証しない事柄の見出しが書かれていない"
-        found = fields(body)
-        yield from field_problems(path, number, title, found, EXCLUDED_FIELDS)
-        subjects.append(found.get(EXCLUDED_RULE, ""))
+        if MODELS in found and not named:
+            yield f"{path}:{number}: 「{title}」に、モデルのファイル名が無い（まだなら「{PENDING}」と書く）"
+        for name in sorted(named - models.keys()):
+            yield f"{path}:{number}: 「{title}」が挙げるモデルが無い: {name}"
+        if suffixes and {Path(name).suffix for name in named} - suffixes:
+            yield f"{path}:{number}: 「{title}」が、選んだ道具でないモデルを挙げている"
+        code = "\n".join(models[name].read_text(encoding="utf-8") for name in sorted(named & models.keys()))
+        for name in (VIOLATION, NORMAL, REACHED):
+            cited = names_in(found.get(name, ""))
+            if not cited and name in found and not BLANK.fullmatch(found[name]):
+                yield f"{path}:{number}: 「{title}」の「{name}」に、実行例か性質の名前が無い"
+            for item in missing(cited, code):
+                yield f"{path}:{number}: 「{title}」の「{name}」が挙げる名前が、モデルに無い: {item}"
+        yield from command_problems(path, number, title, commands, models)
+        yield from condition_problems(path, number, title, inner, code)
+        results += [row[-1].partition("：")[0] for table in tables(inner) if table[0][1] == CONDITIONS for _, row in table[1:]]
+    for name in sorted(direct - used):
+        yield f"{path}:1: どの検証にも挙がっていないモデルがある: {name}"
+    text = path.read_text(encoding="utf-8")
+    for name in sorted(used & models.keys()):
+        if models[name].stem.endswith("_直す前"):
+            for step in missing(STEP.findall(models[name].read_text(encoding="utf-8")), text):
+                yield f"{path}:1: {name} の {step} が、記録に無い"
+    if results:
+        counted = [len(results)] + [results.count(kind) for kind in (FOUND, PREVENTED, UNKNOWN)]
+        written = COUNTS.search(text)
+        if not written or [int(value) for value in written.groups()] != counted:
+            yield f"{path}:1: 「**条件**：」の件数が、表の {counted[0]}件（{FOUND}{counted[1]}、{PREVENTED}{counted[2]}、{UNKNOWN}{counted[3]}）と合わない"
+    section = next(((number, inner) for number, title, inner in parts(prose(path), 2) if title == UNCHECKED), None)
+    if section is None:
+        yield f"{path}:1: 「{UNCHECKED}」の節が無い"
+    else:
+        yield from table_problems(path, section[0], UNCHECKED, section[1], UNCHECKED_COLUMNS)
+        subjects += [row[1] for table in tables(section[1]) for _, row in table[1:] if len(row) > 1]
     for source, name in unlisted(path, subjects):
         yield f"{path}:1: 検証するとも、しないとも書かれていないものがある: {source.name} の「{name}」"
+
+
+def document_problems(path, record):
+    lines = prose(path)
+    text = "\n".join(line for _, line in lines)
+    chapters = {title: (number, inner) for number, title, inner in parts(lines, 2)}
+    for name in (DECISIONS, RULES, RISKS, BEFOREHAND, OUTSIDE):
+        if name not in chapters:
+            yield f"{path}:1: 「{name}」の節が無い"
+    opening = [line for _, line in lines[1:next((i for i, (_, line) in enumerate(lines) if line.startswith("## ")), len(lines))] if line.strip()]
+    if not opening or any(BLANK.fullmatch(line) for line in opening):
+        yield f"{path}:1: 何を調べたかと結論が書かれていない"
+    for name in (DECISIONS, OUTSIDE):
+        number, inner = chapters.get(name, (1, []))
+        items = [line for _, line in inner if re.match(r"(?:[0-9]+\.|-)\s", line)]
+        reason = any((match := NONE.fullmatch(line.strip())) and not BLANK.fullmatch(match[1]) for _, line in inner)
+        if name in chapters and (any(BLANK.fullmatch(line) for line in items) or not items and not reason):
+            yield f"{path}:{number}: 「{name}」が書かれていない"
+    number, inner = chapters.get(RULES, (1, []))
+    rules = parts(inner, 3)
+    if RULES in chapters and not rules:
+        yield f"{path}:{number}: 「{RULES}」に、決まりの節が無い"
+    for number, title, body in rules:
+        if BLANK.fullmatch(title):
+            yield f"{path}:{number}: 決まりの見出しが書かれていない"
+        yield from field_problems(path, number, title, fields(body), RULE_FIELDS)
+        if not re.search(r"（検証[0-9]", fields(body).get(RULE_FIELDS[1], "")):
+            yield f"{path}:{number}: 「{title}」の「{RULE_FIELDS[1]}」に、記録の検証の番号が無い"
+    for name, columns in TABLES.items():
+        if name in chapters:
+            yield from table_problems(path, chapters[name][0], name, chapters[name][1], columns)
+    cited = {int(value) for group in re.findall(r"検証([0-9]+(?:、[0-9]+)*)", text) for value in group.split("、")}
+    known = {index for _, _, index, _, _, _ in verifications(record)}
+    for index in sorted(known - cited - {None}):
+        yield f"{path}:1: 記録の検証{index}が、資料に挙がっていない"
+    for index in sorted(cited - known):
+        yield f"{path}:1: 資料が挙げる検証{index}が、記録に無い"
+    if (record.resolve(), "") not in {(target, "") for target, _ in targets(path, text)}:
+        yield f"{path}:1: {RECORD} へのリンクが無い"
+    for name in sorted(set(MODEL.findall(LINK.sub("", text)))):
+        yield f"{path}:1: 判断する人に渡す資料に、モデルのファイル名がある: {name}"
 
 
 def place(model):
@@ -169,20 +327,27 @@ def place(model):
 
 def problems(root, unlisted):
     documents = sorted(path for path in root.rglob(f"*{SUFFIX}") if path.parent.name == DIRECTORY)
+    records = sorted(path for path in root.rglob(RECORD) if path.parent.name == DIRECTORY)
     models = sorted(path for path in root.rglob("*") if path.suffix in TOOLS.values() and path.is_file())
-    if not documents and not models:
+    if not documents and not models and not records:
         yield f"{root}: 形式モデルも、形式検証の資料も無い"
     places = [path.parent for path in documents]
-    for directory in sorted({place(model) for model in models} - set(places)):
-        yield f"{directory}: 形式モデルがあるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
+    recorded = {path.parent for path in records}
+    for directory in sorted(({place(model) for model in models} | set(places)) - recorded):
+        yield f"{directory}: 形式モデルか資料があるのに、{DIRECTORY}/{RECORD} が無い"
     for directory in sorted({item for item in places if places.count(item) > 1}):
         yield f"{directory}: 形式検証の資料が二つ以上ある"
+    for path in records:
+        yield from record_problems(path, unlisted)
+        if path.parent not in places and any(not pending(found) for _, _, _, found, _, _ in verifications(path)):
+            yield f"{path.parent}: 動かした検証があるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
     for path in documents:
-        yield from document_problems(path, unlisted)
+        if path.parent in recorded:
+            yield from document_problems(path, path.parent / RECORD)
 
 
 def main(description, unlisted):
-    """unlisted(資料, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。"""
+    """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。"""
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check"])
     parser.add_argument("directory", type=Path)

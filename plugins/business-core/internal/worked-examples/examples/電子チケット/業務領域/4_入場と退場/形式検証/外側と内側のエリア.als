@@ -1,14 +1,5 @@
-// エリアが何段重なっていても、枝分かれしていても、記録の上で、内側にいる人が外側のすべてのエリアにもいるか（直した後）。
-// 確かめる決まりと、性質の名前（どれも入場と退場の業務知識）：
-//   状態不変条件2「内側のエリアにいる人は、外側のエリアにもいる」、導出「いま中にいるか」「すぐ外側に入っているか」
-//       InnerNeedsOuter
-//
-// 違反するかは、エリアの並び方と、退場がどのエリアまで及ぶかの組み合わせで決まるので、並び方を選ばずにすべて試す。
-// すべてのエリアの入場と退場を、同じ記録で知る場合（オンライン入場のエリアどうし）である。
-// 捨てたもの：回数、認証手段、記録の遅れと欠け（「エリアと退場.qnt」で調べる）。退場は、中にいないエリアのものも許す。
-// エリアは5つまで、記録は7件である。どの時点でも調べるので、7件より短い記録も含む。
-//
-//   alloy exec -f -t none 外側と内側のエリア.als → check に反例が無く、三つの run に例がある
+// エリアが何段重なっていても、枝分かれしていても、記録の上で、内側にいる人が外側のすべてのエリアにもいるか。
+// 決まり：入場と退場の業務知識の「いま中にいるか」「すぐ外側に入っているか」。すべてのエリアの記録を互いに読める場合である。
 module areas_nested
 open util/ordering[Moment] as t
 
@@ -35,7 +26,12 @@ pred gate { all m: Moment | m.kind = Enter implies m.area not in insideBefore[m,
 assert InnerNeedsOuter { gate implies all m: Moment, a: inside[m, allInner] | a.^outer in inside[m, allInner] }
 check InnerNeedsOuter for 5 but 7 Moment expect 0
 
-// 前件に届く例。四段の内側まで入り、いちばん外側の退場一件で、すべての外に出る。
+// 出たエリアとその内側のほかは、中にいるまま変わらない。入ったエリアは、中にいることになる。
+assert OthersStay { gate implies all m: Moment |
+  (m.kind = Exit implies insideBefore[m, allInner] - m.area.allInner in inside[m, allInner]) and (m.kind = Enter implies m.area in inside[m, allInner]) }
+check OthersStay for 5 but 7 Moment expect 0
+
+// 場面に届いた例。四段の内側まで入り、いちばん外側の退場一件で、すべての外に出る。
 pred deepExit { gate and some m: Moment, a: Area | #a.^outer = 3 and a in insideBefore[m, allInner] and m.kind = Exit and no m.area.outer and no inside[m, allInner] }
 run deepExit for 5 but 7 Moment expect 1
 // 一つのエリアの内側に二つのエリアがあり、片方を出ても、もう片方の中にはいる。

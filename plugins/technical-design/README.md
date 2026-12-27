@@ -56,8 +56,8 @@ sequenceDiagram
 | [`formulate-non-functional-requirements`](skills/formulate-non-functional-requirements/SKILL.md) | 対象、業務の結果、利用者が待てる時間、利用規模と制約 | 非機能要件の番号と目標値、優先、未決 |
 | [`formulate-software-architecture`](skills/formulate-software-architecture/SKILL.md) | 業務とUXの資料、非機能要件、構成と運用の制約、防御設計 | 分割と連携、要件を満たす仕組み、検知と復旧、プラットフォームに求める保証 |
 | [`formulate-cloud-architecture`](skills/formulate-cloud-architecture/SKILL.md) | 指定したクラウド、業務の結果と非機能要件、分割と要求する保証、運用・予算の制約 | 構成図、要求した保証ごとに満たせるかの答え、障害時の振る舞い、費用と選定理由 |
-| [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 設計の案か決まった設計、満たす業務の決まり、頼る保証 | 形式検証（起こりうる操作の順序と組み合わせを道具で調べ、違反を探すこと）で何をなぜ確かめ、何を確かめないかの資料 |
-| [`run-formal-verification`](skills/run-formal-verification/SKILL.md) | 確かめる問い。資料が無ければ、設計と満たす業務の決まり | モデル、反例を受けて直した設計か、決める人に渡す一件と直す案、インフラに求める保証 |
+| [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 設計の案か決まった設計、満たす業務の決まり、頼る保証 | 形式検証（起こりうる操作の順序と組み合わせを道具で調べ、違反を探すこと）で何をなぜ確かめ、何を確かめないかを書いた検証の記録 |
+| [`run-formal-verification`](skills/run-formal-verification/SKILL.md) | 検証の記録。無ければ、設計と満たす業務の決まり。動く実装があれば、それ | モデル、反例を受けて直した設計か、決める人に渡す一件と直す案、設計を採るかを決める人に渡す資料、結果を足した検証の記録、インフラに求める保証。実装があれば、モデルと食い違う操作 |
 
 `explore-technical-design` は、パターンを比べて提案する資料を作る。決める人が一つを選んでから、非機能要件、ソフトウェアアーキテクチャ、クラウドの構成の `formulate-*` が、採用した設計の資料を書く。
 

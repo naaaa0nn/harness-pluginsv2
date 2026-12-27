@@ -107,8 +107,8 @@ flowchart TB
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的。その資料が無ければ、目的の一文と、確かめた人か根拠 | 業務知識。決まりと判断が切り替わる具体例 |
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各業務領域の業務知識が定める判断と保証 | 業務連携。前提、引き受け、義務と期限、業務領域ごとの結果が両立しない場合の対応、業務領域間の不変条件 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 業務知識と業務連携の決まり。残す事実が利用者の観測で変わるなら、ユースケースの答え | 永続化。競合や中断を含め、変更の前後で確かめられる保証 |
-| [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 業務の目的、業務知識、永続化、業務連携 | 形式検証の資料。決まりごとの、検証する問いと根拠、使う道具。検証しないと決めた決まりと、その根拠 |
-| [`run-formal-verification`](skills/run-formal-verification/SKILL.md) | 形式検証の資料と、その決まりを持つ資料 | 形式モデル、反例を受けて直した決まりか、決める人に渡す一件と直す案、試した範囲、モデル自体の検証の結果 |
+| [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 業務の目的、業務知識、永続化、業務連携 | 検証の記録。決まりごとの、検証する問いと根拠、使う道具。確かめない決まりと、その根拠 |
+| [`run-formal-verification`](skills/run-formal-verification/SKILL.md) | 検証の記録と、その決まりを持つ資料。動く実装があれば、それ | 形式モデル、反例を受けて直した決まりか、決める人に渡す一件と直す案、決まりを採るかを決める人に渡す資料、結果を足した検証の記録。実装があれば、モデルと食い違う操作 |
 | [`examine-feedback`](skills/examine-feedback/SKILL.md) | 設計、実装、検証、運用、利用者の観察から届いた、決まりと合わない一件 | 決まった答えと根拠、判断を定義する箇所、同じ一件で再確認する範囲 |
 
 すべての工程を依頼する場合は、開始・停止の条件と反例を反映する工程を示す `playbook` を使う。人にしか決められない問いは、具体的な一件にして、決める人に確かめる。
