@@ -9,8 +9,8 @@
 //     → 違反。送り直した後に、前の処理が遅れて確定し、同じ操作を二度行った。二度目の結果を、画面に答えた。
 module one_at_a_time_before {
   // どの仕組みを当てるか。
-  //   rereads    REQ-1。ロックを待った後に、最新の値を読み直す
-  //   together   REQ-2。二つの値と、番号ごとの結果を、一度に確定する
+  //   rereads    [ロック後の読み直し](../全体.md#一つずつ確定する)。ロックを待った後に、最新の値を読み直す
+  //   together   [一括確定](../全体.md#一つずつ確定する)。二つの値と、番号ごとの結果を、一度に確定する
   //   uniqueKey  同じ番号の操作に、初回の結果を返す
   type Design = { rereads: bool, together: bool, uniqueKey: bool }
   pure val ALL: Design = { rereads: true, together: true, uniqueKey: true }
