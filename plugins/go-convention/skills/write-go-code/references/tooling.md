@@ -12,6 +12,7 @@ module example.com/library
 go 1.27
 
 tool (
+	github.com/go-gremlins/gremlins/cmd/gremlins
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/sqlc-dev/sqlc/cmd/sqlc
 	go.uber.org/mock/mockgen
@@ -73,4 +74,4 @@ formatters:
 
 ## 生成コードと CI
 
-sqlc の生成先は `sqlcgen`、mock の生成先は所有する package の直下の `mock` である。生成は `go:generate` で行ってコミットし、CI で生成し直して差分が無いことを確かめる。生成コードを手で直さない。CI では、コミットの前の五つの検査に加えて `go tool govulncheck ./...` を走らせる。テストを build tag で分けず、`go test ./...` で全部が走るようにする。
+sqlc の生成先は `sqlcgen`、mock の生成先は所有する package の直下の `mock` である。生成は `go:generate` で行ってコミットし、CI で生成し直して差分が無いことを確かめる。生成コードを手で直さない。CI では、コミットの前の五つの検査に加えて `go tool govulncheck ./...` を走らせる。テストを build tag で分けず、`go test ./...` で全部が走るようにする。Pull Request では、変えた行だけを `gremlins` で壊し、テストが気づかない所を挙げる。比べる branch との差分が要るので、履歴を全部取得する。
