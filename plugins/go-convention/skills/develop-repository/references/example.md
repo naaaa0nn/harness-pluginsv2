@@ -47,7 +47,7 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 }
 ```
 
-同じ本を二人が同時に借りると、後の一方の `InsertLoan` が部分一意 index `loans_book_active_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
+同じ本を二人が同時に借りると、後の一方の `InsertLoan` が部分一意インデックス `loans_book_active_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
 
 ## marshaller と Apply
 
@@ -111,7 +111,7 @@ func (r *LoanRepository) ApplyReturned(ctx context.Context, evt domain.Returned)
 }
 ```
 
-`ApplyLent` は、返却期限を決めるのに使った貸出の時点（イベントが持つ）を `Stamps` の `OccurredAt` にし、時計を読まない。`ApplyOverdue` は、延滞の出来事と同じ `Stamps` から延滞の通知の要求の引数も作り、要求の時点を延滞の出来事の時点と同じ値にする。
+`ApplyLent` は、返却期限を決めるのに使った貸出の時点（イベントが持つ）を `Stamps` の `OccurredAt` にし、時計を読まない。`ApplyOverdue` は、延滞の出来事と同じ `Stamps` から延滞の通知のリクエストの引数も作り、リクエストの時点を延滞の出来事の時点と同じ値にする。
 
 ## テスト専用の読み取りと突き合わせ
 

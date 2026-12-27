@@ -46,7 +46,7 @@ internal/                  二つ以上の配備単位が使うもの
 
 `usecase/command` は、`domain`、`shared/vo`、`crosscutting`（tx、errors、idgen）、自分が所有する外部の境界のポートを import する。`usecase/query` と `query` は import しない。コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集めるからである。
 
-`usecase/query` は、読み取りのポートと読み取りモデルを所有し、`query` の実装を import しない。`query` は `usecase/query` の契約、値オブジェクト、`crosscutting`（rdb、errors）、DB の生成型を import し、集約を復元しない。
+`usecase/query` は、読み取りのポートとリードモデルを所有し、`query` の実装を import しない。`query` は `usecase/query` の契約、値オブジェクト、`crosscutting`（rdb、errors）、DB の生成型を import し、集約を復元しない。
 
 `handler` は、usecase、proto の生成型、要求を変換する値オブジェクト（`shared/vo` と `domain` の値オブジェクト）を import し、集約、永続化ポート、リポジトリ、Query の実装を使わない。リポジトリと Query の実装を usecase へ渡すのは、組み立ての関数だけである。巡回の入口が query の usecase で候補を選び、一件ずつ command の usecase を呼ぶのはよい。
 
