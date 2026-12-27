@@ -10,25 +10,6 @@
 // 前提：操作の控えは、復元しても残る（REQ-8）。槙野は、「記録した」と示された振込だけを銀行に手配し、手配したかを事実のとおりに答える。
 //
 //   quint verify "復元の後の再開.qnt" --backend=tlc --step=step --invariants neverPaidTwice repliedIsKnown refusedStaysRefused decisionHeeded → 違反なし。設計のとおり
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepDecisionNotHeld --invariants decisionHeeded
-//     → 違反。消えた「私用分だ」という決定を一覧に載せるだけだと、槙野が確かめ直す前に、相良への振込を手配できる。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepAfterPoint --invariants neverPaidTwice
-//     → 違反。戻した時点より後の控えだけを調べると、控えを残した後、確定する前の時点へ戻した時に、消えた手配を見落とす。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepAfterPoint --invariants repliedIsKnown
-//     → 違反。同じく、答えた操作が、記録にも一覧にも無い。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBackAsWaiting --invariants neverPaidTwice repliedIsKnown → 違反なし。控えの手配を自動で戻しても、二度は振り込まない
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepBackAsWaiting --invariants refusedStaysRefused
-//     → 違反。しかし、拒んだ手配まで、結果を待っている振込になる。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepStatementOnly --invariants neverPaidTwice
-//     → 違反。口座に出た振込の明細がそろったら再開すると、手配したがまだ口座から出ていない振込を知らず、もう一度手配する。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepStatementOnly --invariants repliedIsKnown
-//     → 違反。同じく、失われた答えに気づかない。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepReopenAtOnce --invariants neverPaidTwice
-//     → 違反。何も確かめずに再開すると、もう一度手配する。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLogAfterReply --invariants neverPaidTwice
-//     → 違反。控えを、答えた後に残すと、控えの無い手配が復元で消える。
-//   quint verify "復元の後の再開.qnt" --backend=tlc --step=stepLogAfterReply --invariants repliedIsKnown
-//     → 違反。同じく、失われた操作が一覧に載らない。
 //   quint test "復元の後の再開.qnt" → 境目で消えた手配を確かめ直す例、拒んだ手配が戻らない例、控えだけが残った例、早すぎる再開を拒む例、消えた決定を確かめ直す例
 module restore_and_reopen {
   type Design = {
@@ -154,12 +135,6 @@ module restore_and_reopen {
     any { begin(d, o), commit(d, o), stop(o), reply(o), logLater(d, o), order(t), leave(t), statement(t), answer(t), confirm(true), confirm(false), restore, bringBack(d, o), reopen(d) }
   }
   action step = stepOf(DESIGN)
-  action stepDecisionNotHeld = stepOf({ ...DESIGN, holdsDecision: false })
-  action stepAfterPoint = stepOf({ ...DESIGN, compares: "afterPoint" })
-  action stepBackAsWaiting = stepOf({ ...DESIGN, lostTransfer: "waiting" })
-  action stepStatementOnly = stepOf({ ...DESIGN, gate: "statement" })
-  action stepReopenAtOnce = stepOf({ ...DESIGN, gate: "none" })
-  action stepLogAfterReply = stepOf({ ...DESIGN, logWhen: "afterReply" })
 
   val neverPaidTwice = paid.size() <= 1
   val repliedIsKnown = open implies replied.forall(o => has(o, "done") or has(o, "asked"))

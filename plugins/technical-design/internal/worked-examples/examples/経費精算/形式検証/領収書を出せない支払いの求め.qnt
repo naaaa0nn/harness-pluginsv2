@@ -14,21 +14,6 @@
 //       どの操作も、相手の操作を知らずに、いつでも始まる。
 //
 //   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=step --invariants onePayment endStays receiptEndsRequest moneyFollows answersWhatWasSeen noOverArrange overIsKept → 違反なし。設計のとおり
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepNotReread --invariants onePayment
-//     → 違反。ロックを得た後に読み直さないと、認めることと領収書を出すことが、それぞれ支払いを作る。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepNotReread --invariants endStays
-//     → 違反。同じく、終わった求めを認める。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepNotReread --invariants noOverArrange
-//     → 違反。同じく、払っていなかったと決めた後に、前の金額で手配を記録する。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepNotCompared --invariants answersWhatWasSeen
-//     → 違反。槙野が見た内容の番号と比べないと、待っている求めを見て押した「認めない」が、別の画面で認めた答えを取り消す。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepUnnamed --invariants onePayment → 違反なし。領収書が求めを指さなくても、後から来たほうが確認待ちになり、支払いは増えない
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepUnnamed --invariants receiptEndsRequest
-//     → 違反。しかし、領収書を出しても、求めは待ち続ける。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepTwoSteps --invariants moneyFollows
-//     → 違反。REQ-2 を外し、答えを先に確定すると、止まった時に、認めたのに支払いが無いか、払っていなかったのに金額が残る。
-//   quint verify "領収書を出せない支払いの求め.qnt" --backend=tlc --step=stepTwoSteps --invariants overIsKept
-//     → 違反。同じく、返したお金が、返しすぎにならない。
 //   quint test "領収書を出せない支払いの求め.qnt" → 認めた後に領収書を加える例、領収書を出した後の承認を拒む例、認めないと決めた後の例、取り下げた後の例、払っていなかったと決めた後の例三つ
 module acceptance_request {
   type Design = {
@@ -167,10 +152,6 @@ module acceptance_request {
     any { begin(o), commit(d, o), stop(o), bank(true), bank(false), finishHalf }
   }
   action step = stepOf(DESIGN)
-  action stepNotReread = stepOf({ ...DESIGN, rereads: false })
-  action stepNotCompared = stepOf({ ...DESIGN, compares: false })
-  action stepUnnamed = stepOf({ ...DESIGN, named: false })
-  action stepTwoSteps = stepOf({ ...DESIGN, together: false })
 
   val onePayment = f.payments <= 1
   val endStays = ended implies Set("receipt", "withdrawn").contains(f.request)

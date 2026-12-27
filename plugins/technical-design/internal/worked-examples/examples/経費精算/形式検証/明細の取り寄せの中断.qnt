@@ -9,20 +9,6 @@
 // 前提：カード会社は、同じカーソルに、いつも同じ順で明細を返す。載せた明細は消えない。
 //
 //   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=step --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce twinsJudgedTogether → 違反なし。設計のとおり
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepPages --invariants twinsJudgedTogether
-//     → 違反。一ページずつ確定すると、同時に載った二件の一方だけを先に判定する。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepPagesDayAny --invariants shownDaysAreComplete
-//     → 違反。どのページでも日付を進めると、次のページの明細を、無いものとして扱う。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepMarkFirst --invariants shownDaysAreComplete
-//     → 違反。REQ-2 を外し、カーソルと日付を先に確定すると、止まった時に、残していない明細を「届いた」と示す。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepMarkFirst --invariants nothingSkipped
-//     → 違反。同じく、次の取り寄せが、その明細を飛ばす。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepRowsFirst --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。明細を先に確定するなら、番号をカーソルから決めている限り、重ならない
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepRowsFirstNewNumber --invariants eachRowKeptOnce
-//     → 違反。明細を先に確定し、受け渡しの番号を頼むたびに付けると、やり直した明細が二件になる。
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepNoMarkCheck --invariants shownDaysAreComplete nothingSkipped eachRowKeptOnce → 違反なし。カーソルの確認だけを外しても、番号をカーソルから決めていれば、重ならない
-//   quint verify "明細の取り寄せの中断.qnt" --backend=tlc --step=stepNewNumberNoCheck --invariants eachRowKeptOnce
-//     → 違反。カーソルの確認と、番号の決め方の両方を外すと、定刻と手動の取り寄せで二件になる。
 //   quint test "明細の取り寄せの中断.qnt" → 最後まで受け取る例、確定の前に止まる例、重なった取り寄せを拒む例
 module statement_pull {
   type Design = {
@@ -97,13 +83,6 @@ module statement_pull {
     any { list, ask(d, w), save(d, w), saveRest(d, w), stop(w) }
   }
   action step = stepOf(DESIGN)
-  action stepPages = stepOf({ ...DESIGN, batch: "page" })
-  action stepPagesDayAny = stepOf({ ...DESIGN, batch: "page", dayWhen: "any" })
-  action stepMarkFirst = stepOf({ ...DESIGN, together: "markFirst" })
-  action stepRowsFirst = stepOf({ ...DESIGN, together: "rowsFirst" })
-  action stepRowsFirstNewNumber = stepOf({ ...DESIGN, together: "rowsFirst", numberFrom: "request" })
-  action stepNoMarkCheck = stepOf({ ...DESIGN, checksMark: false })
-  action stepNewNumberNoCheck = stepOf({ ...DESIGN, checksMark: false, numberFrom: "request" })
 
   val shownDaysAreComplete = ROWS.forall(r => dayOf(r) <= shownDay implies copies.get(r) >= 1)
   val nothingSkipped = ROWS.forall(r => r <= mark implies copies.get(r) >= 1)

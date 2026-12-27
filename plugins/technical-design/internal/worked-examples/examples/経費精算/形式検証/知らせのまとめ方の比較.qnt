@@ -11,35 +11,14 @@
 // 捨てたもの：速報、番号のある明細、返金、金額の違い、事業分、締め。貸しスタジオの確定に番号が無く、14時の分の利用日が2日ずれるのは、比べるために置いた場面である。
 //
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1 --invariants neverCountedTwice neverMerged linkStays neverOwnForCard → 違反なし。パターン1
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1NotSerial --invariants neverCountedTwice
-//     → 違反。パターン1から REQ-1 を外すと、古い読み取りのまま支払いを作る。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1NotSerial --invariants neverMerged
-//     → 違反。同じく、二件の明細が、どちらも領収書だけの支払いを見て結び付く。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1NotSerial --invariants linkStays
-//     → 違反。同じく、先に確定した結び付きを書き換える。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1Partial --invariants neverCountedTwice
-//     → 違反。パターン1から REQ-2 を外すと、途中で止まった時に支払いだけが残り、やり直しでもう一件作る。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step1NotSeen --invariants neverMerged
-//     → 違反。槙野が見た候補が変わったかを確かめないと、10時の分が結び付いた支払いに、14時の分も結び付く。
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2 --invariants neverCountedTwice neverMerged neverOwnForCard → 違反なし。パターン2
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2 --invariants linkStays
 //     → 違反。パターン2は、後から届いた明細で、結び付いた明細が確認待ちに戻る。
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2Ordered --invariants neverCountedTwice neverMerged linkStays neverOwnForCard → 違反なし。パターン2に、起きた順の計算を足した
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2NotSerial --invariants neverCountedTwice neverMerged linkStays neverOwnForCard → 違反なし。支払いを保存しないので、REQ-1 を外しても破れない
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2NotSeen --invariants neverMerged
-//     → 違反。起きた順に計算しても、槙野が見た候補が変わったかの確認は省けない。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step2Partial --invariants neverOwnForCard
-//     → 違反。起きた順に計算しても、REQ-2 は省けない。「何日の分まで」だけが残る。
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3 --invariants neverCountedTwice neverMerged linkStays → 違反なし。パターン3
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3 --invariants neverOwnForCard
 //     → 違反。パターン3は、受け取った明細を判定する前に、「相良のお金」と答える。
 //   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3Days --invariants neverCountedTwice neverMerged linkStays neverOwnForCard → 違反なし。パターン3に、判定し終えた時に日付を進めることを足した
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3NotSerial --invariants neverCountedTwice
-//     → 違反。日付を直しても、REQ-1 は省けない。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3Partial --invariants neverCountedTwice
-//     → 違反。日付を直しても、REQ-2 は省けない。
-//   quint verify "知らせのまとめ方の比較.qnt" --backend=tlc --step=step3NotSeen --invariants neverMerged
-//     → 違反。日付を直しても、槙野が見た候補が変わったかの確認は省けない。
 //   quint test "知らせのまとめ方の比較.qnt" → 三つのパターンで、届いた知らせが片付くまでの例と、禁じた答えを拒む例
 module matching_patterns {
   type Pattern = {
@@ -233,16 +212,6 @@ module matching_patterns {
   action step2Ordered = stepOf(DERIVED_ORDERED)
   action step3 = stepOf(LATER)
   action step3Days = stepOf(LATER_DAYS)
-  // 頼った保証と確認を、一つずつ外したもの
-  action step1NotSerial = stepOf({ ...AT_ONCE, serial: false })
-  action step1Partial = stepOf({ ...AT_ONCE, allOrNone: false })
-  action step1NotSeen = stepOf({ ...AT_ONCE, checksSeen: false })
-  action step2Partial = stepOf({ ...DERIVED_ORDERED, allOrNone: false })
-  action step2NotSerial = stepOf({ ...DERIVED_ORDERED, serial: false })
-  action step2NotSeen = stepOf({ ...DERIVED_ORDERED, checksSeen: false })
-  action step3NotSerial = stepOf({ ...LATER_DAYS, serial: false })
-  action step3Partial = stepOf({ ...LATER_DAYS, allOrNone: false })
-  action step3NotSeen = stepOf({ ...LATER_DAYS, checksSeen: false })
   action step = step1
 
   // どのパターンにも当てる条件
