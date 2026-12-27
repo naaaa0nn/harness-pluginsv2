@@ -14,6 +14,16 @@ func failure(s string) (loan.BorrowerID, error) {
 	return id, nil
 }
 
+func failureSetLater(steps []func() error) (loan.BorrowerID, error) {
+	var err error
+	for _, step := range steps {
+		if err = step(); err != nil {
+			return loan.BorrowerID{}, err
+		}
+	}
+	return loan.NewBorrowerID("U-001")
+}
+
 func unchanged(changed bool, r loan.Receipt) (loan.Receipt, bool) {
 	if !changed {
 		return loan.Receipt{}, false

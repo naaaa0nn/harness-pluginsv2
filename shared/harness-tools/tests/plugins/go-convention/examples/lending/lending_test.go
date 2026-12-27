@@ -12,7 +12,7 @@ import (
 	"example.com/go-test-convention/examples/lending"
 )
 
-func TestBorrower_Borrow(t *testing.T) {
+func TestBorrowerBorrow(t *testing.T) {
 	t.Parallel()
 
 	// 表で使う冊数。生成の条件は Count のテストが確かめるので、ここで失敗するなら表以前の問題である。

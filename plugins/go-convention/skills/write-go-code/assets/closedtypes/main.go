@@ -25,8 +25,9 @@ var analyzer = &analysis.Analyzer{
 
 type checker struct {
 	*analysis.Pass
-	results *types.Tuple      // いま見ている関数の戻り値
-	allowed map[ast.Node]bool // 失敗と一緒に返す空の値、comma-ok で受ける式、代入の左辺
+	results *types.Tuple        // いま見ている関数の戻り値
+	unset   map[*types.Var]bool // 宣言しただけで、一度も値を入れていない error の変数
+	allowed map[ast.Node]bool   // 失敗と一緒に返す空の値、comma-ok で受ける式、代入の左辺
 }
 
 func run(pass *analysis.Pass) (any, error) {
@@ -34,7 +35,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if ast.IsGenerated(file) {
 			continue
 		}
-		c := &checker{Pass: pass, results: nil, allowed: map[ast.Node]bool{}}
+		c := &checker{Pass: pass, results: nil, unset: unsetErrors(pass.TypesInfo, file), allowed: map[ast.Node]bool{}}
 		c.declarations(file)
 		test := strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go")
 		ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
@@ -48,7 +49,7 @@ func run(pass *analysis.Pass) (any, error) {
 			return true
 		})
 	}
-	return nil, nil
+	return nil, nil //nolint:nilnil // analysis は、結果を渡さない検査に nil を求める
 }
 
 // enclosing は、return が属する関数の戻り値の型を返す。
@@ -56,9 +57,13 @@ func (c *checker) enclosing(stack []ast.Node) *types.Tuple {
 	for i := len(stack) - 1; i >= 0; i-- {
 		switch fn := stack[i].(type) {
 		case *ast.FuncLit:
-			return c.TypesInfo.TypeOf(fn).(*types.Signature).Results()
+			if sig, ok := c.TypesInfo.TypeOf(fn).(*types.Signature); ok {
+				return sig.Results()
+			}
 		case *ast.FuncDecl:
-			return c.TypesInfo.Defs[fn.Name].(*types.Func).Signature().Results()
+			if obj, ok := c.TypesInfo.Defs[fn.Name].(*types.Func); ok {
+				return obj.Signature().Results()
+			}
 		}
 	}
 	return nil
@@ -117,7 +122,9 @@ func (c *checker) mapLiteral(expr ast.Expr) {
 	}
 	var keys []ast.Expr
 	for _, elt := range lit.Elts {
-		keys = append(keys, elt.(*ast.KeyValueExpr).Key)
+		if pair, ok := elt.(*ast.KeyValueExpr); ok {
+			keys = append(keys, pair.Key)
+		}
 	}
 	c.missing(lit, m.Key(), keys, "対応表")
 }
@@ -131,7 +138,9 @@ func (c *checker) closedUse(n ast.Node) {
 		}
 		var cases []ast.Expr
 		for _, clause := range n.Body.List {
-			cases = append(cases, clause.(*ast.CaseClause).List...)
+			if clause, ok := clause.(*ast.CaseClause); ok {
+				cases = append(cases, clause.List...)
+			}
 		}
 		c.missing(n, c.TypesInfo.TypeOf(n.Tag), cases, "switch")
 	case *ast.AssignStmt:
@@ -186,7 +195,7 @@ func (c *checker) unverified(n ast.Node) {
 	info := c.TypesInfo
 	switch n := n.(type) {
 	case *ast.ReturnStmt:
-		if len(n.Results) > 1 && failure(info, n.Results[len(n.Results)-1]) {
+		if len(n.Results) > 1 && c.failure(n.Results[len(n.Results)-1]) {
 			for _, r := range n.Results {
 				c.allowed[ast.Unparen(r)] = true
 			}
@@ -270,7 +279,9 @@ func (c *checker) omitted(lit *ast.CompositeLit) {
 		if !ok {
 			return // 項目名を書かない形は、足りなければコンパイルが止める
 		}
-		written[kv.Key.(*ast.Ident).Name] = true
+		if key, ok := kv.Key.(*ast.Ident); ok {
+			written[key.Name] = true
+		}
 	}
 	var names []string
 	for f := range s.Fields() {
@@ -300,13 +311,61 @@ func (c *checker) absent(expr ast.Expr, to types.Type) {
 	}
 }
 
+// unsetErrors は、var err error と宣言したまま、値を入れる所が一つも無い変数を集める。中身は、いつも nil である。
+func unsetErrors(info *types.Info, file *ast.File) map[*types.Var]bool {
+	unset := map[*types.Var]bool{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		spec, ok := n.(*ast.ValueSpec)
+		if !ok || len(spec.Values) > 0 {
+			return true
+		}
+		for _, name := range spec.Names {
+			v, ok := info.Defs[name].(*types.Var)
+			if ok && v.Parent() != v.Pkg().Scope() && types.Identical(v.Type(), types.Universe.Lookup("error").Type()) {
+				unset[v] = true
+			}
+		}
+		return true
+	})
+	written := func(expr ast.Expr) {
+		if id, ok := ast.Unparen(expr).(*ast.Ident); ok {
+			if v, ok := info.Uses[id].(*types.Var); ok {
+				delete(unset, v)
+			}
+		}
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for _, lhs := range n.Lhs {
+				written(lhs)
+			}
+		case *ast.RangeStmt:
+			written(n.Key)
+			written(n.Value)
+		case *ast.UnaryExpr:
+			if n.Op == token.AND {
+				written(n.X)
+			}
+		}
+		return true
+	})
+	return unset
+}
+
 // failure は、最後の戻り値が失敗（nil でない error か false）かを見る。
-func failure(info *types.Info, last ast.Expr) bool {
+func (c *checker) failure(last ast.Expr) bool {
+	info := c.TypesInfo
 	if id, ok := ast.Unparen(last).(*ast.Ident); ok && (id.Name == "nil" || id.Name == "true") {
 		return false
 	}
+	if id, ok := ast.Unparen(last).(*ast.Ident); ok {
+		if v, ok := info.Uses[id].(*types.Var); ok && c.unset[v] {
+			return false
+		}
+	}
 	t := info.TypeOf(last)
-	if types.Implements(t, types.Universe.Lookup("error").Type().Underlying().(*types.Interface)) {
+	if types.AssignableTo(t, types.Universe.Lookup("error").Type()) {
 		return true
 	}
 	id, ok := ast.Unparen(last).(*ast.Ident)
@@ -344,7 +403,7 @@ func (c *checker) variant(named *types.Named) bool {
 	scope := named.Obj().Pkg().Scope()
 	for _, name := range scope.Names() {
 		tn, ok := scope.Lookup(name).(*types.TypeName)
-		if ok && c.closedInterface(tn.Type()) && types.Implements(named, tn.Type().Underlying().(*types.Interface)) {
+		if ok && c.closedInterface(tn.Type()) && types.AssignableTo(named, tn.Type()) {
 			return true
 		}
 	}

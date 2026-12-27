@@ -1,6 +1,6 @@
 # 例：図書館の貸出の永続化
 
-図書館の貸出を、イミュータブルデータモデルで保存すると決めた場合の、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブルと制約は対象の資料から取る。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
+図書館の貸出を、イミュータブルデータモデルで保存すると決めた場合の、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブルと制約は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
 
 ## 翻訳の対応と Find
 
@@ -35,15 +35,15 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	if err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
 	}
-	lent, err := domain.NewLentCount(int(row.ActiveCount))
+	lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 	if err != nil {
 		return domain.Borrower{}, fmt.Errorf("%w: 保存された貸出冊数が不正", ErrStoredLoanCorrupted)
 	}
-	overdue := domain.NoOverdue
+	overdue := loanvo.NoOverdue
 	if row.HasOverdue {
-		overdue = domain.HasOverdue
+		overdue = loanvo.HasOverdue
 	}
-	return domain.NewBorrower(user, book, domain.NewStanding(lent, overdue)), nil
+	return domain.NewBorrower(user, book, loanvo.NewStanding(lent, overdue)), nil
 }
 ```
 
@@ -77,7 +77,7 @@ func ReturnedToInsertLoanBaseEventParams(evt domain.Returned, st Stamps) sqlcgen
 func ReturnedToUpdateLoanStateParams(evt domain.Returned) sqlcgen.UpdateLoanStateParams {
 	return sqlcgen.UpdateLoanStateParams{
 		LoanID:         rdb.UUIDColumn(evt.LoanID().Value()),
-		Status:         domain.StatusReturned.Value(),
+		Status:         loanvo.StatusReturned.Value(),
 		CurrentVersion: evt.Version().Value(),
 		ReadVersion:    evt.Version().Value() - 1,
 	}
@@ -131,7 +131,7 @@ SELECT * FROM loan_returned_events ORDER BY event_id;
 
 ```go
 // 資料の L-001。固定の UUID の文字列を、表の前で値オブジェクトと行の型へ一度ずつ変換する。
-loanID := domain.NewLoanIDFromUUID(uuid.MustParse(loanL001))
+loanID := loanvo.NewLoanIDFromUUID(uuid.MustParse(loanL001))
 rowL001 := rdb.UUIDColumn(loanID.Value())
 ```
 
@@ -154,7 +154,7 @@ for _, tt := range tests { // 同じ実 DB を全ケースが共有するため�
 		tt.before(ctx, t) // 持ち主の書き込み経路で Before を作る Builder
 		unchanged := dbassert.CountRowsExcept(t, suite.Reader, "loans", "loan_base_events", "loan_returned_events")
 
-		err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) error { // 本番と同じトランザクションの管理
+		err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}, func(ctx context.Context) error { // 本番と同じトランザクションの管理
 			loan, err := repo.FindLoan(ctx, loanID)
 			require.NoError(t, err)
 			res, err := loan.Return()

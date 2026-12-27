@@ -57,13 +57,13 @@ interface は自分の名前のファイルに単独で置き（同じファイ�
 
 ## package の木と import の向き
 
-置き場と import の向きは [package の木と import の向き](references/package-layout.md) に従う。import は外側から内側へだけ向かい、置き場はどれも一つの責務を持つ。論理の責務と実装パターン（戦術的 DDD か単純なパターンか）は、依頼、渡された資料、既存のコードの形に従い、ここではそれを package へ写すだけにする。どちらか決まらず置き場が変わるなら、書かずに返す。
+対象の repository に決まった構成があれば、それに従う。無ければ、[勧める構成](references/package-layout.md) から始める。どちらでも、import は外側から内側へだけ向かい、置き場はどれも一つの責務を持つ。論理の責務と実装パターン（戦術的 DDD か単純なパターンか）は、依頼、渡された資料、既存のコードの形に従い、ここではそれを package へ写すだけにする。どちらか決まらず置き場が変わるなら、書かずに返す。
 
 ## 標準ライブラリとツールに任せる
 
-機械で言えること（フォーマット、import の順、禁止する API と import、和型と封じた値の網羅、検証していない空の値、naked return）はツールで検出する。設定は [ツール](references/tooling.md) にある。書き換えの多くは `go fix ./...` の modernizer が行うので先に走らせて差分を読む。機械では決まらない 1.27 の選択は、UUID を標準の `uuid` で ID を発行すること、JSON は境界の型だけで `encoding/json/v2` を使うこと、外部の型のエラーを `errors.AsType[T]` で判定することである。goroutine は、誰が終わりを待ち、いつ止まるかが読める形でだけ起動する。
+機械で言えること（フォーマット、import の順、禁止する API と import、和型と封じた値の網羅、検証していない空の値、naked return）はツールで検出する。導入を勧める lint と設定の例は [ツール](references/tooling.md) にある。対象の repository に設定があれば、それを通す。書き換えの多くは `go fix ./...` の modernizer が行うので先に走らせて差分を読む。機械では決まらない 1.27 の選択は、UUID を標準の `uuid` で ID を発行すること、JSON は境界の型だけで `encoding/json/v2` を使うこと、外部の型のエラーを `errors.AsType[T]` で判定することである。goroutine は、誰が終わりを待ち、いつ止まるかが読める形でだけ起動する。
 
-コミットの前に次を通す。最初の二つは出力が空であること。
+コミットの前に、対象の repository の検査を通す。勧める構成なら次のとおりで、最初の二つは出力が空であること。
 
 ```bash
 gofmt -l .
@@ -71,6 +71,7 @@ go tool goimports -local <module path> -l .
 go vet ./...
 go tool golangci-lint run ./...
 go tool closedtypes ./...
+go tool layers ./...
 go test -race -shuffle=on -count=1 ./...
 ```
 検査が通った後、依頼、業務の決まり、API の約束からコード・テストの抜けを探し、追加した型・関数・分岐から根拠へ戻る。今回追加したもののうち要求されない公開面を外し、必要な振る舞いを削っていないことを確かめ、整えたら同じ検査を通す。

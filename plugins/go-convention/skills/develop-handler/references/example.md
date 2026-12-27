@@ -1,6 +1,6 @@
 # 例：本を借りる RPC
 
-図書館の貸出の「本を借りる」RPC の入口、最も外の interceptor の要、`main`、API のテストの組み立てである。写すのは形で、名前と方針は対象の proto と資料から取る。
+図書館の貸出の「本を借りる」RPC の入口、最も外の interceptor の要、`main`、API のテストの組み立てである。写すのは形で、名前と方針は対象の proto と資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
 
 ## handler
 
@@ -17,7 +17,7 @@ func (s *LoanServer) BorrowBook(ctx context.Context, req *loanv1.BorrowBookReque
 	receipt, err := s.borrowBook.Execute(ctx, command.LoanRequest{
 		User:   actor.UserNo(),
 		Book:   book,
-		LentAt: domain.NewLentAt(s.clock.Now()), // 返却期限を決める時刻は入口で一度だけ取る
+		LentAt: loanvo.NewLentAt(s.clock.Now()), // 返却期限を決める時刻は入口で一度だけ取る
 	})
 	if err != nil {
 		return nil, err
@@ -38,7 +38,7 @@ var policies = map[string]policy{
 res, err = next(ctx, req)
 attrs := []slog.Attr{
 	slog.String("procedure", req.Spec().Procedure),
-	slog.Int64("duration_ms", time.Since(started).Milliseconds()),
+	slog.Int64("duration_ms", l.clock.Now().Sub(started).Milliseconds()),
 }
 if err == nil {
 	l.logger.LogAttrs(ctx, slog.LevelInfo, "RPCを完了した", attrs...)

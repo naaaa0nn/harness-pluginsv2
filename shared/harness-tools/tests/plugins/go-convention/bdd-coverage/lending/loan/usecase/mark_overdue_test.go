@@ -4,7 +4,7 @@ package usecase_test
 
 import "testing"
 
-func TestMarkOverdue_Execute(t *testing.T) {
+func TestMarkOverdueExecute(t *testing.T) {
 	tests := []struct {
 		id          string
 		name        string

@@ -58,7 +58,8 @@ edits = {
     "dup-name": ('"2冊借りている利用者は3冊目を借りられる"', '"5冊借りている利用者は6冊目を借りられない"'),
     "empty-id": ('"7c2e19"', '""'),
     "package-comment": ("package lending_test\n", "package lending_test // external package\n"),
-    "commented-test": ("func TestBorrower_Borrow(t *testing.T) {", "func TestBorrower_Borrow(t *testing.T) {\n/*"),
+    "commented-test": ("func TestBorrowerBorrow(t *testing.T) {", "func TestBorrowerBorrow(t *testing.T) {\n/*"),
+    "underscore-name": ("func TestBorrowerBorrow(", "func TestBorrower_Borrow("),
     "internal-package": ("package lending_test\n", "package lending\n"),
     "one-line-case": (
         '\t\t\tid:   "7c2e19",\n\t\t\tname: "2冊借りている利用者は3冊目を借りられる",\n',
@@ -153,6 +154,7 @@ mutated_case "name重複" dup-name reject "ディレクトリ内で重複"
 mutated_case "空のid" empty-id reject "id が空"
 mutated_case "package 宣言末尾のコメント" package-comment accept
 mutated_case "すべてのケースがブロックコメントにあるテスト" commented-test reject "に id:"
+mutated_case "名前に _ があるテスト関数" underscore-name reject "の名前に _ がある"
 mutated_case "内部パッケージ" internal-package reject "_test でない"
 mutated_case "同じ行に id と name があるケース" one-line-case accept
 mutated_case "Testと同じidを持つBenchmark（併合しない）" benchmark-not-merged accept

@@ -1,6 +1,6 @@
 # 例：図書館の貸出の usecase
 
-図書館の貸出の資料を写した usecase と、そのテストの組み立てである。写すのは形で、名前、指定、上限の値は対象の資料から取る。
+図書館の貸出の資料を写した usecase と、そのテストの組み立てである。写すのは形で、名前、指定、上限の値は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
 
 ## command：本を借りる
 
@@ -10,24 +10,24 @@ type BorrowBook struct {
 	tx       tx.Manager
 	loans    domain.LoanRepository
 	ids      idgen.Generator
-	calendar domain.LibraryCalendar
+	calendar loanvo.LibraryCalendar
 }
 
 // LoanRequest は、利用者が出す貸出の申し込みである。
 type LoanRequest struct {
 	User   vo.UserNo
 	Book   vo.BookNo
-	LentAt domain.LentAt
+	LentAt loanvo.LentAt
 }
 
 // LoanReceipt は、利用者が受け取る貸出レシートである。
 type LoanReceipt struct {
-	Loan domain.LoanID
-	Due  domain.Due
+	Loan loanvo.LoanID
+	Due  loanvo.Due
 }
 
 func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt, error) {
-	loanID := domain.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
+	loanID := loanvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
 	var receipt LoanReceipt
 	err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) error {
 		borrower, err := u.loans.FindBorrower(ctx, req.User, req.Book)

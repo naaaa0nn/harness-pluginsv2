@@ -31,6 +31,11 @@ func successWithZero() (loan.Receipt, error) {
 	return loan.Receipt{}, nil // 指摘: Borrower, Status
 }
 
+func successWithUnsetError() (loan.BorrowerID, error) {
+	var err error
+	return loan.BorrowerID{}, err // 指摘: 検証を通っていない
+}
+
 func assertion(l loan.Loan) bool {
 	_, ok := l.(loan.OnLoan) // 指摘: 型アサーション
 	return ok

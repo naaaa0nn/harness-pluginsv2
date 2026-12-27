@@ -2,6 +2,7 @@
 """Go のテストの識別を検査する。
 
 外部テスト package の各テスト関数に、無名 struct のスライスでケース表を置く。
+テスト関数の名前には _ を入れない。
 ケースの id と name は空にせず、同じディレクトリ内でそれぞれ一意にする。
 コード内の文字列値で比較するので、行の折り方やエスケープ表記は判定に影響しない。
 
@@ -23,6 +24,8 @@ def check_file(path: Path, parsed: dict, seen: dict[str, dict[str, str]]) -> lis
     if not parsed["package"].endswith("_test"):
         problems.append(f"{path}:1: package が {{pkg}}_test でない")
     for function in parsed["tests"] or []:
+        if "_" in function["name"]:
+            problems.append(f"{path}:{function['line']}: {function['name']} の名前に _ がある")
         if not function["cases"]:
             problems.append(f"{path}:{function['line']}: {function['name']} に id: を持つケースが無い")
         for case in function["cases"] or []:

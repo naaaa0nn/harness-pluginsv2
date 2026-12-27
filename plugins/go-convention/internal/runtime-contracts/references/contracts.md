@@ -12,10 +12,10 @@ type Manager interface {
 	Run(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
 }
 
-// Options は、業務制約を守る分離レベルとやり直しである。ゼロ値は「指定が無い」を表す。
+// Options は、業務制約を守る分離レベルとやり直しである。どの項目も省略しない。
 type Options struct {
 	Isolation  Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）
-	RetryOn    Retry     // やり直す失敗。SerializationFailure など（封じた型）。ゼロ値はやり直さない
+	RetryOn    Retry     // やり直す失敗。SerializationFailure など（封じた型）。やり直さないなら NoRetry
 	MaxRetries int       // RetryOn に当たったとき、fn を最初から呼び直す上限の回数
 }
 ```
