@@ -6,7 +6,7 @@
 本文の①〜㊿は同じ節の直前の図を指す。図には丸数字か、丸い図形の 1〜50 の数を置く。
 番号の照合は、直前の図の編集用定義を読み取れる場合に行う。
 wireframe 属性で取り込む画像は、編集可能な画面図の現在のバイト列と一致する必要がある。
-画面資料では、状態図の状態と「状態ごとの区画と操作」の見出し、操作の表と矢印の言葉も照合する。
+画面資料では、状態図の状態と「状態ごとの画面」の見出しを照合し、操作の表の「出る状態」が見出しにあることと、どの状態からも出られることを確かめる。
 状態図が要るかは判定しない。状態が複数あるのに、図も「## 状態の移り」の「該当なし。<理由>」も無いときだけ、書き忘れとして知らせる。
 違反があれば理由を出力して終了コード 1。
 """
@@ -57,7 +57,9 @@ def marker_problems(prose, current, location):
                 yield f'{location}: 本文の {char} は未対応の丸数字（①〜㊿を使う）'
 
 
-STATES = '状態ごとの区画と操作'
+STATES = '状態ごとの画面'
+OPERATIONS = '操作'
+EVERY = 'どの状態にも'
 MOVES = '状態の移り'
 WAIVED = re.compile(r'^該当なし。\s*[^\s<]')
 STATE = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\w+)$')
@@ -65,29 +67,50 @@ CHOICE = re.compile(r'^state\s+(\w+)\s+<<\w+>>$')
 MOVE = re.compile(r'^(\[\*\]|\w+)\s*-->\s*(\[\*\]|\w+)\s*(?::\s*(.+))?$')
 
 
+def shown_states(cell, headings):
+    """「出る状態」の欄を、状態の名前に分ける。名前が「、」を含むことがあるので、見出しにある長い名前から当てる。"""
+    rest, found = re.sub(r'（[^）]*）', '', cell).strip(), set()
+    while rest:
+        name = next((name for name in sorted(headings, key=len, reverse=True) if (rest + '、').startswith(name + '、')), rest.split('、')[0])
+        rest = rest[len(name) + 1:].strip()
+        if name:
+            found.add(name.strip())
+    return found
+
+
 def state_problems(document, text):
-    """状態の見出し・操作の表と、状態図の状態・矢印を照合する。"""
+    """状態の見出しと、状態図の状態、操作の表の「出る状態」を照合し、出られない状態を見つける。"""
     text = re.sub(r'<!--.*?(?:-->|\Z)', '', text, flags=re.DOTALL)
     diagrams = [body for body in re.findall(r'^```mermaid\s*\n(.*?)^```', text, re.DOTALL | re.MULTILINE)
                 if body.lstrip().startswith('stateDiagram')]
     prose = re.sub(r'^```.*?^```', '', text, flags=re.DOTALL | re.MULTILINE)
-    headings, operations, section, table, waived = set(), set(), None, False, False
+    headings, operations, section, column, waived = set(), [], None, None, False
     for line in map(str.strip, prose.splitlines()):
         if line.startswith('## '):
             section = line[3:].strip()
         if section == MOVES and WAIVED.match(line):
             waived = True
-        if section != STATES:
-            continue
-        if line.startswith('### '):
+        if section == STATES and line.startswith('### '):
             headings.add(line[4:].strip())
+        if section != OPERATIONS:
+            continue
         cells = [cell.strip() for cell in line.strip('|').split('|')] if line.startswith('|') else []
         if not cells:
-            table = False
+            column = None
         elif cells[0] == '操作':
-            table = True
-        elif table and cells[0] and set(cells[0]) - set(':-'):
-            operations.add(cells[0])
+            column = cells.index('出る状態') if '出る状態' in cells else None
+            if column is None:
+                yield f'{document}: 操作の表に「出る状態」の列が無い'
+        elif column is not None and len(cells) > column and set(cells[0]) - set(':-'):
+            operations.append((cells[0], cells[column]))
+    reachable = set()
+    for operation, cell in operations:
+        shown = shown_states(cell, headings)
+        if not shown:
+            yield f'{document}: 操作「{operation}」の「出る状態」が空'
+        reachable |= headings if EVERY in shown else shown
+        for name in sorted(shown - headings - {EVERY}):
+            yield f'{document}: 操作「{operation}」の「出る状態」にある「{name}」が、「{STATES}」の見出しに無い'
     if not diagrams:
         if len(headings) > 1 and not waived:
             yield f'{document}: 状態が複数あるのに、状態図も、「## {MOVES}」の「該当なし。<理由>」も無い'
@@ -109,9 +132,9 @@ def state_problems(document, text):
         yield f'{document}: 状態図の {name} が宣言されていない'
     for name in sorted(names.keys() - {match[2] for match in labels if match[1] != match[2]}):
         yield f'{document}: 状態「{names[name]}」へ入る矢印が無い'
-    for operation in sorted(operations):
-        if not any((match[3] or '').startswith(operation) for match in labels):
-            yield f'{document}: 操作「{operation}」が状態図の矢印に無い'
+    leaving = {names.get(match[1]) for match in labels if match[1] != match[2]}
+    for name in sorted(headings & set(names.values()) - leaving - reachable):
+        yield f'{document}: 状態「{name}」から出る矢印も、操作の表の操作も無い'
 
 
 def check(document, *, ux=False):
