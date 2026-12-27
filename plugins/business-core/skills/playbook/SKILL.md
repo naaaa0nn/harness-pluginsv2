@@ -16,7 +16,7 @@ description: 業務がある理由と実際の一件から業務領域を分け�
 | 1 | [`discover-purpose`](../discover-purpose/SKILL.md) で、業務がある理由を調べる | 理由の候補に根拠があり、依頼文に名前の無い受益者も確認した。何をする業務か、誰のための何か、優先順位、扱わない範囲を、業務を知る人に確かめて `プロダクト全体.md` に書いた |
 | 2 | [`discover-business`](../discover-business/SKILL.md) で、業務の実態を一件からたどる | 約束が果たされるかを変える条件が出そろい、確かめた事実と根拠を `業務の前提.md` に書いた |
 | 3 | [業務領域の境界](../../internal/business-documents/references/domain-boundaries.md)に従い、業務領域を分ける | 境界と、採らなかった境界を、理由とともに `業務領域の分け方.md` に書いた（[五つに分けた例](../../internal/worked-examples/examples/電子チケット/業務領域の分け方.md)、[四つに分け、採らなかった境界を九つ示した例](../../internal/worked-examples/examples/経費精算/業務領域の分け方.md)） |
-| 4 | 集めた決まりと残った問いから、[業務の原理原則](../../internal/business-documents/references/principles.md)を見つけ、[下の順](#業務の原理原則を確かめる順)で確かめる | 原則を `プロダクト全体.md` に書いた。決まりと問いのそれぞれが、原則から導けた・値を選んだ・定めが要求する・この場では決められない、のどれかになった |
+| 4 | 集めた決まりと残った問いから、[業務の原理原則](../../internal/business-documents/references/principles.md)を見つけ、[下の順](#業務の原理原則を確かめる順)で確かめる | 原則を `プロダクト全体.md` に書いた。決まりと問いのそれぞれが、原則から導けた・値を選んだ・定めが要求する・この場では決められない、のどれかになった。選んだ原則で、境界の二つの問いに答え直した |
 | 5 | [下の順](#資料を定式化する順)で、業務の目的、業務知識、業務連携、永続化を定式化する | 各資料の完了条件を満たした |
 | 6 | 資料どうしと具体例を、[同じ一件で照合する](../../internal/document-boundaries/references/cross-check.md#同じ一件で保証と次の判断の前提を照合する) | 不一致が残っていない |
 | 7 | [`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) で何を検証するかを、業務領域ごとと業務領域間のそれぞれについて決め、[`run-formal-verification`](../run-formal-verification/SKILL.md) で反例を探す | すべての決まりについて、検証した結果か、検証しない根拠がある。見つかった反例を資料に反映した |
