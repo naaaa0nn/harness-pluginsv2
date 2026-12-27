@@ -13,14 +13,14 @@
 //   quint verify "見た後に変わった内訳.qnt" --backend=tlc --invariants closedAsSeen closedAsCurrent everyClosingStays decidedAsSeen decidedAsCurrent oneFilingEach → 違反なし
 //   quint test "見た後に変わった内訳.qnt" → 重なりが起きる例
 module seen_then_changed {
-  type Look = { busy: bool, filed: int, now: int, next: int }
+  type Look = { busy: bool, filed: int, now: int }
   type Closing = { seen: int, content: int, current: int }
   type Decision = { seenFiled: int, seenNow: int, filed: int, now: int, currentFiled: int, currentNow: int }
   pure val CONTENTS: Set[int] = Set(0, 1, 2, 3)
   pure def lines(c: int): int = if (c == 3) 0 else c     // 経費の行だけを取り出す
   pure val TWICE: Set[int] = Set(1, 2)          // 同じ種類の、重なる二つの操作
   pure val MOST: int = 3                        // 締めた内容の数の、探索の上限。業務の上限ではない
-  pure val NOTHING: Look = { busy: false, filed: 0, now: 0, next: 0 }
+  pure val NOTHING: Look = { busy: false, filed: 0, now: 0 }
 
   var now: int                      // いまの内訳
   var filed: int                    // 申告した内容。申告する前は -1
@@ -44,7 +44,7 @@ module seen_then_changed {
 
   action lookToClose(p: int): bool = all {
     not(closing.get(p).busy), promised.size() < MOST,
-    closing' = closing.set(p, { busy: true, filed: filed, now: now, next: closings.keys().size() + 1 }),
+    closing' = closing.set(p, { busy: true, filed: 0, now: now }),
     closings' = closings, promised' = promised, now' = now, keepDeciding, keepFiling,
   }
   // 確定の時点の内訳が、見た内訳と同じ時だけ締める。番号は、確定の時点の次の番号にする。
@@ -64,7 +64,7 @@ module seen_then_changed {
   }
 
   action lookToDecide = all {
-    not(deciding.busy), filed != -1, filed != lines(now), deciding' = { busy: true, filed: filed, now: lines(now), next: 0 }, decided' = decided,
+    not(deciding.busy), filed != -1, filed != lines(now), deciding' = { busy: true, filed: filed, now: lines(now) }, decided' = decided,
     now' = now, keepClosing, keepFiling,
   }
   // 確定の時点の違いが、見た違いと同じ時だけ決める。
