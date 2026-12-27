@@ -1,5 +1,5 @@
 // 槙野が内訳を見てから、締めるか決めるまでの間に、内訳や申告した内容が変わっても、見ていない金額で確定しないか（条件を外したもの）。
-// 状態、数、捨てたもの、性質と決まりの対応は「見た後に変わった内訳.qnt」と同じである。確定の時点で確かめることを一つだけやめた六つの案を並べる。
+// 状態、数、捨てたもの、性質と決まりの対応は「見た後に変わった内訳.qnt」と同じである。確定の時点で確かめることを一つだけやめた七つの案を並べる。
 //
 //   quint run "見た後に変わった内訳_直す前.qnt" --step=stepCloseLatest --invariant=closedAsSeen
 //     → 違反。変わった後の内訳で黙って締めると、槙野が見ていない合計が、申告に使う金額になる。
@@ -13,11 +13,14 @@
 //     → 違反。もう無い違いについて決めたことが、最後の決定として残る。
 //   quint run "見た後に変わった内訳_直す前.qnt" --step=stepFileAsRead --invariant=oneFilingEach
 //     → 違反。一度の申告を、二度記録する。
+//   quint run "見た後に変わった内訳_直す前.qnt" --step=stepLinesOnly --invariant=closedAsSeen
+//     → 違反。残っている件だけが増えたことを、槙野が見ないまま締める。
 module seen_then_changed_before {
   type Look = { busy: bool, filed: int, now: int, next: int }
   type Closing = { seen: int, content: int, current: int }
   type Decision = { seenFiled: int, seenNow: int, filed: int, now: int, currentFiled: int, currentNow: int }
-  pure val CONTENTS: Set[int] = Set(0, 1, 2)
+  pure val CONTENTS: Set[int] = Set(0, 1, 2, 3)
+  pure def lines(c: int): int = if (c == 3) 0 else c     // 経費の行だけを取り出す
   pure val TWICE: Set[int] = Set(1, 2)          // 同じ種類の、重なる二つの操作
   pure val MOST: int = 3                        // 締めた内容の数の、探索の上限。業務の上限ではない
   pure val NOTHING: Look = { busy: false, filed: 0, now: 0, next: 0 }
@@ -50,7 +53,7 @@ module seen_then_changed_before {
   // 案1は変わった後の内訳で、案2は見た時の内訳のまま締める。案3は、見た時に決めた番号を使う。
   action close(p: int, m: str): bool = {
     val look = closing.get(p)
-    val ok = Set("案1", "案2").contains(m) or look.now == now
+    val ok = Set("案1", "案2").contains(m) or look.now == now or (m == "案7" and lines(look.now) == lines(now))
     val no = if (m == "案3") look.next else closings.keys().size() + 1
     val content = if (m == "案2") look.now else now
     // 最後に締めた内容と同じなら、新しく足さず、その番号を返す。
@@ -64,16 +67,16 @@ module seen_then_changed_before {
   }
 
   action lookToDecide = all {
-    not(deciding.busy), filed != -1, filed != now, deciding' = { busy: true, filed: filed, now: now, next: 0 }, decided' = decided,
+    not(deciding.busy), filed != -1, filed != lines(now), deciding' = { busy: true, filed: filed, now: lines(now), next: 0 }, decided' = decided,
     now' = now, keepClosing, keepFiling,
   }
   // 案4は変わった後の違いに、案5は見た時の違いに決定を当てる。
   action decide(m: str): bool = {
-    val ok = Set("案4", "案5").contains(m) or (deciding.filed == filed and deciding.now == now)
-    val target = if (m == "案5") (deciding.filed, deciding.now) else (filed, now)
+    val ok = Set("案4", "案5").contains(m) or (deciding.filed == filed and deciding.now == lines(now))
+    val target = if (m == "案5") (deciding.filed, deciding.now) else (filed, lines(now))
     all {
       deciding.busy, deciding' = NOTHING,
-      decided' = if (ok) Set({ seenFiled: deciding.filed, seenNow: deciding.now, filed: target._1, now: target._2, currentFiled: filed, currentNow: now }) else decided,
+      decided' = if (ok) Set({ seenFiled: deciding.filed, seenNow: deciding.now, filed: target._1, now: target._2, currentFiled: filed, currentNow: lines(now) }) else decided,
       now' = now, keepClosing, keepFiling,
     }
   }
@@ -89,7 +92,7 @@ module seen_then_changed_before {
     all {
       no != 0, filing' = filing.set(p, 0),
       filings' = if (ok) filings.put(no, (if (filings.keys().contains(no)) filings.get(no) else 0) + 1) else filings,
-      filed' = if (ok) closings.get(no).content else filed,
+      filed' = if (ok) lines(closings.get(no).content) else filed,
       now' = now, keepClosing, keepDeciding,
     }
   }
@@ -114,6 +117,8 @@ module seen_then_changed_before {
   action stepDecideAsRead = stepWith("案5")
   // 案6：同じ申告がもう記録されたかを、確定の時点で確かめない。
   action stepFileAsRead = stepWith("案6")
+  // 案7：締める時に、経費の行だけを確かめ、残っている件が変わったことを見ない。
+  action stepLinesOnly = stepWith("案7")
 
   val rows = closings.keys().map(n => closings.get(n))
   val closedAsSeen = rows.forall(r => r.content == r.seen)

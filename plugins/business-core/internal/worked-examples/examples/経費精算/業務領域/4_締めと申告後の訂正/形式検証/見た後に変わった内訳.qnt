@@ -1,13 +1,14 @@
 // 槙野が内訳を見てから、締めるか決めるまでの間に、内訳や申告した内容が変わっても、見ていない金額で確定しないか。
 // 確かめる決まりと、性質の名前：
-//   永続化「操作が重なったとき」 締める時に確かめた内訳                 closedAsSeen、closedAsCurrent
+//   永続化「操作が重なったとき」 締める時に確かめた内訳と残っている件   closedAsSeen、closedAsCurrent
 //   永続化「操作が重なったとき」 締める時に読んだ番号                   everyClosingStays（業務知識 状態不変条件2）
 //   永続化「操作が重なったとき」 決める時に確かめた違い                 decidedAsSeen、decidedAsCurrent
 //   永続化「操作が重なったとき」 同じ申告がまだ記録されていないこと     oneFilingEach
 //
 // どの操作も、見る一歩と、確定する一歩に分けた。間に、内訳の変更と、ほかの操作の確定が入る。
 // 確定が拒まれたら、槙野は見直してからやり直せる。
-// 捨てたもの：日付、理由、更正の請求、残っている件。内訳は一つの番号で表す。0は申告の時、1は小道具を足した後、2は家賃も直した後である。
+// 捨てたもの：日付、理由、更正の請求。内訳と残っている件は、一つの番号で表す。0は申告の時、1は小道具を足した後、2は家賃も直した後、
+// 3は、経費の行は0と同じで、残っている件だけが増えた時である。締める時は残っている件も比べ、申告と決定では経費の行だけを比べる。
 //
 //   quint verify "見た後に変わった内訳.qnt" --backend=tlc --invariants closedAsSeen closedAsCurrent everyClosingStays decidedAsSeen decidedAsCurrent oneFilingEach → 違反なし
 //   quint test "見た後に変わった内訳.qnt" → 重なりが起きる例
@@ -15,7 +16,8 @@ module seen_then_changed {
   type Look = { busy: bool, filed: int, now: int, next: int }
   type Closing = { seen: int, content: int, current: int }
   type Decision = { seenFiled: int, seenNow: int, filed: int, now: int, currentFiled: int, currentNow: int }
-  pure val CONTENTS: Set[int] = Set(0, 1, 2)
+  pure val CONTENTS: Set[int] = Set(0, 1, 2, 3)
+  pure def lines(c: int): int = if (c == 3) 0 else c     // 経費の行だけを取り出す
   pure val TWICE: Set[int] = Set(1, 2)          // 同じ種類の、重なる二つの操作
   pure val MOST: int = 3                        // 締めた内容の数の、探索の上限。業務の上限ではない
   pure val NOTHING: Look = { busy: false, filed: 0, now: 0, next: 0 }
@@ -62,16 +64,16 @@ module seen_then_changed {
   }
 
   action lookToDecide = all {
-    not(deciding.busy), filed != -1, filed != now, deciding' = { busy: true, filed: filed, now: now, next: 0 }, decided' = decided,
+    not(deciding.busy), filed != -1, filed != lines(now), deciding' = { busy: true, filed: filed, now: lines(now), next: 0 }, decided' = decided,
     now' = now, keepClosing, keepFiling,
   }
   // 確定の時点の違いが、見た違いと同じ時だけ決める。
   action decide: bool = {
-    val ok = deciding.filed == filed and deciding.now == now
-    val target = (filed, now)
+    val ok = deciding.filed == filed and deciding.now == lines(now)
+    val target = (filed, lines(now))
     all {
       deciding.busy, deciding' = NOTHING,
-      decided' = if (ok) Set({ seenFiled: deciding.filed, seenNow: deciding.now, filed: target._1, now: target._2, currentFiled: filed, currentNow: now }) else decided,
+      decided' = if (ok) Set({ seenFiled: deciding.filed, seenNow: deciding.now, filed: target._1, now: target._2, currentFiled: filed, currentNow: lines(now) }) else decided,
       now' = now, keepClosing, keepFiling,
     }
   }
@@ -87,7 +89,7 @@ module seen_then_changed {
     all {
       no != 0, filing' = filing.set(p, 0),
       filings' = if (ok) filings.put(no, (if (filings.keys().contains(no)) filings.get(no) else 0) + 1) else filings,
-      filed' = if (ok) closings.get(no).content else filed,
+      filed' = if (ok) lines(closings.get(no).content) else filed,
       now' = now, keepClosing, keepDeciding,
     }
   }
@@ -116,6 +118,9 @@ module seen_then_changed {
   run changedWhileClosingTest =
     init.then(lookToClose(1)).then(change(1)).then(close(1)).expect(closings.keys().size() == 0)
       .then(lookToClose(1)).then(close(1)).expect(closings.get(1).content == 1)
+  // 締める前に、残っている件だけが増える。経費の合計は同じでも拒む。
+  run leftoverWhileClosingTest =
+    init.then(lookToClose(1)).then(change(3)).then(close(1)).expect(closings.keys().size() == 0)
   // 二つの「締める」が、同じ内訳を見て重なる。締めた内容は一つだけ増える。
   run closedTogetherTest =
     init.then(lookToClose(1)).then(lookToClose(2)).then(close(1)).then(close(2)).expect(closings.keys().size() == 1 and promised == Set((1, 0)))
