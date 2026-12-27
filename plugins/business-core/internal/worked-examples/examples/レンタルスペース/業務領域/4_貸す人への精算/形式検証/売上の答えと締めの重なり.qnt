@@ -1,23 +1,23 @@
-// 売上の答え、締め、締めのやり直しがどの順に重なっても、争っているお金を払わず、決まったお金を一度だけ払うか。
+// 売上の答え、締め、締めのやり直しがどの順に重なっても、決まっていないお金を払わず、決まったお金を一度だけ払うか。
 // 確かめる決まりと、性質の名前：
-//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、争っていない売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow、noDisputedPaid
+//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、額の決まった売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow、noUndecidedPaid
 //   貸す人への精算の業務知識「この締めの行の売上」の二行目                                                    noTakeBackUndecided
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-017「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「同じ月の締めが二つ動いても、支払明細は一枚になる」                                        onePerMonth
 //
 // 締めは、読む一歩と確定する一歩に分けた。締める処理は二つまで重なる。答えは、決まる一歩と届く一歩に分けたので、遅れも順の入れ替わりも起きる。
 // 一覧は、締める日の0時を過ぎる時に、それまでに決まった最後の答えを記す。
-// 捨てたもの：仲介手数料、予約の終わる日時、破損の額。予約は一つで、最初から載せる月になっている。利用料は3、答えは2つまで、月は2つである。
-// 答えの売上は3か2、争っている額は0か1か2とした。払い終えた後に争いが始まる順も試す。
+// 捨てたもの：仲介手数料、予約の終わる日時。予約は一つで、最初から載せる月になっている。利用料は3、答えは2つまで、月は2つである。
+// 答えの売上は3か2、決まっていない額は0か1か2とした。払い終えた後に申し出がある順も試す。
 //
-//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled notMoreThanNow noDisputedPaid noTakeBackUndecided excludedOnlyWhenMissing onePerMonth
+//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled notMoreThanNow noUndecidedPaid noTakeBackUndecided excludedOnlyWhenMissing onePerMonth
 //   quint test "売上の答えと締めの重なり.qnt"
 module answers_and_closing {
-  type Answer = { sales: int, disputed: int }
+  type Answer = { sales: int, undecided: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
   type Result = { excluded: bool, sales: int, settled: int, missing: bool, before: int, after: int }
-  pure val FEE: Answer = { sales: 3, disputed: 0 }     // 答えが無い時の、利用料
-  pure val CHOICES: Set[Answer] = Set({ sales: 3, disputed: 0 }, { sales: 3, disputed: 1 }, { sales: 3, disputed: 2 }, { sales: 2, disputed: 0 }, { sales: 2, disputed: 1 })
+  pure val FEE: Answer = { sales: 3, undecided: 0 }     // 答えが無い時の、利用料
+  pure val CHOICES: Set[Answer] = Set({ sales: 3, undecided: 0 }, { sales: 3, undecided: 1 }, { sales: 3, undecided: 2 }, { sales: 2, undecided: 0 }, { sales: 2, undecided: 1 })
   pure val MONTHS: int = 2
   pure val LAST: int = 2
   pure val PAIR: Set[int] = Set(1, 2)
@@ -37,7 +37,7 @@ module answers_and_closing {
   pure def biggest(s: Set[int]): int = s.fold(0, (m, x) => if (x > m) x else m)
   // この締めの後の、載せた売上。
   pure def loadedAfter(a: Answer, now: int, takeBack: bool): int = {
-    val settled = a.sales - a.disputed
+    val settled = a.sales - a.undecided
     if (now < settled) settled else if (now > a.sales) a.sales else if (takeBack) settled else now
   }
 
@@ -86,7 +86,7 @@ module answers_and_closing {
       if (already or (missing and not(late))) keepStatements
       else all {
         statements' = statements.append(c.month), loaded' = loaded + after - now,
-        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.disputed,
+        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.undecided,
                   missing: wanted != 0 and not(arrived.contains(wanted)), before: loaded, after: loaded + after - now },
       },
     }
@@ -103,8 +103,8 @@ module answers_and_closing {
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
   val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
-  // 新しく載せるのは、争っていない売上までである。
-  val noDisputedPaid = last.after > last.before implies last.after <= last.settled
+  // 新しく載せるのは、額の決まった売上までである。
+  val noUndecidedPaid = last.after > last.before implies last.after <= last.settled
   // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
   val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
   val excludedOnlyWhenMissing = last.excluded implies last.missing
@@ -112,23 +112,23 @@ module answers_and_closing {
 
   // 前件に届く例
   action close(p: int): bool = read(p).then(commit(p, false, false, false, false))
-  // 滝沢の形。争っている2を外して1を載せ、決まった後に残りの1を載せる（BDD-HOST-PAYOUT-001、BDD-HOST-PAYOUT-002）。
-  run disputeThenDecidedTest =
-    init.then(decide({ sales: 3, disputed: 2 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 1)
-      .then(decide({ sales: 2, disputed: 0 })).then(arrive(2)).then(cutoff).then(close(1)).expect(loaded == 2 and statements == List(1, 2))
+  // 滝沢の形。決まっていない2を外して1を載せ、決まった後に残りの1を載せる（BDD-HOST-PAYOUT-001、BDD-HOST-PAYOUT-002）。
+  run undecidedThenDecidedTest =
+    init.then(decide({ sales: 3, undecided: 2 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 1)
+      .then(decide({ sales: 2, undecided: 0 })).then(arrive(2)).then(cutoff).then(close(1)).expect(loaded == 2 and statements == List(1, 2))
   // 沢渡の形。払い終えた後に売上が減る（BDD-HOST-PAYOUT-007）。
   run reducedAfterPaidTest =
-    init.then(cutoff).then(close(1)).expect(loaded == 3).then(decide({ sales: 2, disputed: 0 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 2)
-  // 払い終えた後に争いが始まっても、決まるまで引かない（BDD-HOST-PAYOUT-013）。
-  run disputedAfterPaidTest =
-    init.then(cutoff).then(close(1)).then(decide({ sales: 3, disputed: 1 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 3)
+    init.then(cutoff).then(close(1)).expect(loaded == 3).then(decide({ sales: 2, undecided: 0 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 2)
+  // 払い終えた後に額が決まらなくなっても、決まるまで引かない（BDD-HOST-PAYOUT-013）。
+  run undecidedAfterPaidTest =
+    init.then(cutoff).then(close(1)).then(decide({ sales: 3, undecided: 1 })).then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 3)
   // 外すと決めた後に、答えが届く（BDD-HOST-PAYOUT-017）。
   run arrivedWhileClosingTest =
-    init.then(decide({ sales: 3, disputed: 2 })).then(cutoff).then(passDeadline).then(read(1)).then(arrive(1)).then(commit(1, false, false, false, false))
+    init.then(decide({ sales: 3, undecided: 2 })).then(cutoff).then(passDeadline).then(read(1)).then(arrive(1)).then(commit(1, false, false, false, false))
       .expect(loaded == 1 and not(last.excluded))
   // 答えが最後まで届かず、外す。届いた後の締めで載せる。
   run excludedThenLoadedTest =
-    init.then(decide({ sales: 3, disputed: 2 })).then(cutoff).then(passDeadline).then(close(1)).expect(loaded == 0 and last.excluded)
+    init.then(decide({ sales: 3, undecided: 2 })).then(cutoff).then(passDeadline).then(close(1)).expect(loaded == 0 and last.excluded)
       .then(arrive(1)).then(cutoff).then(close(1)).expect(loaded == 1)
   // 二つの締めが、どちらも「まだ無い」と読む（BDD-HOST-PAYOUT-018）。
   run closedTwiceTest =
@@ -136,5 +136,5 @@ module answers_and_closing {
       .expect(statements == List(1) and loaded == 3)
   // 締める日の0時より後に決まった答えは、先に届いても使わない（BDD-SALES-AND-PAYOUT-004）。
   run decidedAfterCutoffTest =
-    init.then(decide({ sales: 3, disputed: 2 })).then(arrive(1)).then(cutoff).then(decide({ sales: 2, disputed: 0 })).then(arrive(2)).then(close(1)).expect(loaded == 1)
+    init.then(decide({ sales: 3, undecided: 2 })).then(arrive(1)).then(cutoff).then(decide({ sales: 2, undecided: 0 })).then(arrive(2)).then(close(1)).expect(loaded == 1)
 }

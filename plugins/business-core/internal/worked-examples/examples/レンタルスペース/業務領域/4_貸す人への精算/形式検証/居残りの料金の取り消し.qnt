@@ -1,6 +1,15 @@
-// 渡した弁償の取り消しで、条件を一つずつ外すと何が起きるか。
-// 性質、前提、捨てたものは「渡した弁償の取り消し.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
-module reversed_damage_before {
+// 貸す人に渡した居残りの料金を、カード会社が後から取り消したとき、次の支払いから一度だけ引き、引く前に知らせ、異議が認められたら戻すか。
+// 確かめる決まりと、性質の名前：
+//   負担額と売上の業務知識「受け取った代金と料金が、後から取り消される」     answerIsTrue、toldFirst
+//   貸す人への精算の業務知識 状態不変条件1、「この締めの行の売上」           neverTwice、loadedAsAnswered
+//
+// カード会社の側で起きたこと（events）は、1番が取り消し、2番が異議を認めた、3番がもう一度の取り消し、の順に並ぶ。奇数番が取り消しである。
+// 知らせは、遅れ、入れ替わり、二度届く。答えと一覧は、締めに間に合わないこともある。間に合わなければ、その月は外して締める。
+// 捨てたもの：利用料、仲介手数料、繰り越し、振込。居残りの料金は一件で、額は2である。繰り越しは「差し引きと請求の重なり.qnt」で調べる。
+//
+//   quint verify "居残りの料金の取り消し.qnt" --backend=tlc --invariants neverTwice loadedAsAnswered answerIsTrue toldFirst
+//   quint test "居残りの料金の取り消し.qnt"
+module reversed_overstay {
   pure val AMOUNT = 2
   pure val EVENTS = 3
   pure val MONTHS = 4
@@ -12,7 +21,7 @@ module reversed_damage_before {
     answers: List[int],   // 受け取れた額の答え。並びの順が、何度目か
     arrived: Set[int],    // 届いた答え
     lists: List[int],     // 月ごとの一覧にある、最後の答えが何度目か
-    rows: List[int],      // 支払明細の、破損の行
+    rows: List[int],      // 支払明細の、その予約の行
     last: { full: bool, listed: int },  // 最後の締めが、一覧の答えのとおりに載せたか（検査のためだけに持つ）
     untold: bool,         // 貸す人に知らせる前に引いた（検査のためだけに持つ）
   }
@@ -53,13 +62,12 @@ module reversed_damage_before {
     s' = { ...s, rows: s.rows.append(0), last: { full: false, listed: 0 } },
   }
   action stutter = s' = s
-  action step = stepAsAgreed
-  action stepAsAgreed = {
+  action step = {
     nondet n = 1.to(EVENTS + 2).oneOf()
     any { cardChanges, hear(n), tell, arrive(n), cutoff, close, skip, stutter }
   }
 
-  // 渡した額は、いつも、弁償の額より多くも、0より少なくもならない。
+  // 渡した額は、いつも、居残りの料金より多くも、0より少なくもならない。
   val neverTwice = total(s.rows) >= 0 and total(s.rows) <= AMOUNT
   // 答えを使って締めた後は、渡した額が、一覧にある答えと同じになる。引き忘れも、戻し忘れも無い。
   val loadedAsAnswered = s.last.full implies total(s.rows) == s.answers[s.last.listed - 1]
@@ -67,30 +75,19 @@ module reversed_damage_before {
   val answerIsTrue = s.told == s.heard implies newest(s) == received(s.seen.fold(0, (a, n) => larger(a, n)))
   val toldFirst = not(s.untold)
 
-  action closing(n: int): bool = any { arrive(n), cutoff, close, skip, stutter }
-  // 取り消された額を、いまの合計からではなく、知らせが届くたびに引く。
-  action stepPerNotice = {
-    nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, tell, closing(n), all { s.rows.length() > 0, s.rows.length() < 4, n <= s.events, isReversal(n), s' = { ...s, seen: s.seen.union(Set(n)), heard: larger(s.heard, n), rows: s.rows.append(0 - AMOUNT), lists: s.lists.append(s.answers.length()) } } }
-  }
-  // 知らせを、届いた順に使う。
-  action stepArrivalOrder = {
-    nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, tell, closing(n), all { n <= s.events, s' = { ...s, seen: s.seen.union(Set(n)), heard: n } } }
-  }
-  // 払い終えた弁償は、後から取り消されても引かない。
-  action stepPaidIsFinal = {
-    nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, hear(n), tell, arrive(n), cutoff, skip, stutter, closeWith(t => if (total(t.rows) > 0) 0 else rowOf(t, listedAnswer(t))) }
-  }
-  // 異議が認められても、戻さない。
-  action stepNoRestore = {
-    nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, hear(n), closing(n), all { s.told != s.heard, s' = if (isReversal(s.heard)) answered({ ...s, told: s.heard }) else { ...s, told: s.heard } } }
-  }
-  // 貸す人に知らせる前に、取り消された額を答える。
-  action stepAnswerFirst = {
-    nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, tell, closing(n), all { n <= s.events, s' = answered({ ...s, seen: s.seen.union(Set(n)), heard: larger(s.heard, n) }) } }
-  }
+  // 前件に届く例
+  action pay = cutoff.then(close)
+  // 渡した居残りの料金が取り消され、知らせてから、次の締めで引く。
+  run deductedTest = init.then(pay).then(cardChanges).then(hear(1)).then(tell).then(arrive(2)).then(pay).expect(s.rows == List(2, -2))
+  // 異議が認められ、次の締めで戻す。
+  run restoredTest = init.then(pay).then(cardChanges).then(hear(1)).then(tell).then(arrive(2)).then(pay).then(cardChanges).then(hear(2)).then(tell).then(arrive(3)).then(pay)
+    .expect(s.rows == List(2, -2, 2))
+  // 同じ取り消しが、引いた後にもう一度知らされる。
+  run heardTwiceTest = init.then(pay).then(cardChanges).then(hear(1)).then(tell).then(arrive(2)).then(pay).then(hear(1)).then(pay).expect(s.rows == List(2, -2, 0) and s.answers.length() == 2)
+  // 認められた知らせが先に、取り消しの知らせが後に届く。何も引かない。
+  run swappedTest = init.then(pay).then(cardChanges).then(cardChanges).then(hear(2)).then(tell).then(hear(1)).then(pay).expect(s.rows == List(2, 0))
+  // 渡す前に取り消される。初めから渡さない。
+  run reversedBeforePaidTest = init.then(cardChanges).then(hear(1)).then(tell).then(arrive(2)).then(pay).expect(s.rows == List(0))
+  // 取り消しの答えが締めに間に合わず、外した後の締めで引く。
+  run skippedThenDeductedTest = init.then(pay).then(cardChanges).then(hear(1)).then(tell).then(cutoff).then(skip).then(arrive(2)).then(pay).expect(s.rows == List(2, 0, -2))
 }

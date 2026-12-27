@@ -9,12 +9,12 @@ open util/ordering[Incident] as began   // 部屋を使えなくし始めた順�
 
 sig Minute {}                            // 約束した利用時間の、一つ一つの分
 abstract sig Cause {}
-one sig Overstay, External, Host, Guest, Unproven, Late, Open extends Cause {}
+one sig Overstay, External, Host, Guest, Unknown, Open extends Cause {}
 sig Incident { covers: some Minute, cause: one Cause }
 sig Entered in Incident {}               // 部屋に入れた後の不具合
 
 // 「使えなかった分の額」の表。負担額から引くもの。
-fun deducting: set Incident { cause.(Overstay + External + Host + Late) + (cause.(Unproven + Open) - Entered) }
+fun deducting: set Incident { cause.(Overstay + External + Host) + (cause.(Unknown + Open) - Entered) }
 
 // 負担額から引く原因のうち、先に使えなくした一件だけを採る。
 fun chosen[m: Minute]: set Incident { { i: covers.m & deducting | no j: covers.m & deducting | began/lt[j, i] } }
@@ -23,8 +23,8 @@ fun deductedMinutes: set Minute { { m: Minute | some chosen[m] & deducting } }
 fun hostLost: set Minute { { m: Minute | some chosen[m] & cause.(External + Host) } }
 fun held: set Minute { { m: Minute | some chosen[m] & deducting & cause.Open } }
 
-// 目的2：前の人の居残り、外からの事情、貸す人の落ち度、運営の遅れで使えなかった一分は、必ず負担額から引かれる。
-assert guestNeverPays { all m: covers[cause.(Overstay + External + Host + Late)] | m in deductedMinutes }
+// 目的2：前の人の居残り、外からの事情、貸す人の落ち度で使えなかった一分は、必ず負担額から引かれる。
+assert guestNeverPays { all m: covers[cause.(Overstay + External + Host)] | m in deductedMinutes }
 // 状態不変条件2：一分を引くのは一度だけである。
 assert deductedOnce { all m: Minute | lone chosen[m] & deducting }
 // 状態不変条件3：売上が減る一分は、外からの事情か貸す人の落ち度で使えなかった。それより先に、居残りで使えなくなってはいない。
@@ -43,9 +43,7 @@ check guestPaysUsable for 5 expect 0
 
 // BDD-REFUND-AND-CHARGE-014：居残りと、貸す人の古い番号が重なり、番号の方が長く続く。
 run overstayThenHost { some disj a, b: Incident | a.cause = Overstay and b.cause = Host and began/lt[a, b] and a.covers in b.covers and some b.covers - a.covers and some hostLost and some deductedMinutes - hostLost } for 3 expect 1
-// BDD-REFUND-AND-CHARGE-015：争っている照明の間に、停電が重なる。
+// BDD-REFUND-AND-CHARGE-015：照明の分が決まっていない間に、停電が重なる。
 run externalDuringOpen { some disj a, b: Incident | a.cause = Open and a in Entered and b.cause = External and began/lt[a, b] and b.covers in a.covers and some a.covers - b.covers } for 3 expect 1
-// BDD-REFUND-AND-CHARGE-063：運営の遅れで引く一分では、売上が減らない。
-run lateDeducts { some i: Incident | i.cause = Late and i in Entered and some i.covers & deductedMinutes - hostLost } for 3 expect 1
 // 三つの事情が、一分に重なる。
 run threeOnOneMinute { some m: Minute | #(covers.m & deducting) = 3 } for 4 expect 1

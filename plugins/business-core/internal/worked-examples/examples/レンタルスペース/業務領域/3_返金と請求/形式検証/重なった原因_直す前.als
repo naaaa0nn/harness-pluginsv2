@@ -7,12 +7,12 @@ open util/ordering[Incident] as began   // 部屋を使えなくし始めた順�
 
 sig Minute {}                            // 約束した利用時間の、一つ一つの分
 abstract sig Cause {}
-one sig Overstay, External, Host, Guest, Unproven, Late, Open extends Cause {}
+one sig Overstay, External, Host, Guest, Unknown, Open extends Cause {}
 sig Incident { covers: some Minute, cause: one Cause }
 sig Entered in Incident {}               // 部屋に入れた後の不具合
 
 // 「使えなかった分の額」の表。負担額から引くもの。
-fun deducting: set Incident { cause.(Overstay + External + Host + Late) + (cause.(Unproven + Open) - Entered) }
+fun deducting: set Incident { cause.(Overstay + External + Host) + (cause.(Unknown + Open) - Entered) }
 
 // 選び方ごとの、一分に採る事情。
 abstract sig Way { picks: Minute -> Incident }
@@ -33,7 +33,7 @@ fun counted[w: Way]: set Incident { w = anyCause => Incident else deducting }
 fun deductedBy[w: Way]: set Minute { { m: Minute | some m.(w.picks) & counted[w] } }
 fun hostLostBy[w: Way]: set Minute { { m: Minute | some m.(w.picks) & cause.(External + Host) } }
 
-pred guestNeverPays[w: Way] { all m: covers[cause.(Overstay + External + Host + Late)] | m in deductedBy[w] }
+pred guestNeverPays[w: Way] { all m: covers[cause.(Overstay + External + Host)] | m in deductedBy[w] }
 pred deductedOnce[w: Way] { all m: Minute | lone m.(w.picks) & counted[w] }
 pred hostLosesOnlyOwn[w: Way] { all m: hostLostBy[w] | some i: covers.m & cause.(External + Host) | no j: covers.m & cause.Overstay | began/lt[j, i] }
 pred hostBearsOwn[w: Way] { all i: cause.(External + Host) | all m: i.covers | (no j: covers.m & deducting | began/lt[j, i]) => m in hostLostBy[w] }

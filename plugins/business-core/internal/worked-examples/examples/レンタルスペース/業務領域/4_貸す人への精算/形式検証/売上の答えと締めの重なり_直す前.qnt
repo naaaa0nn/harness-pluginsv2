@@ -1,11 +1,11 @@
 // 売上の答え、締め、締めのやり直しが重なったとき、条件を一つずつ外すと何が起きるか。
 // 性質、前提、捨てたものは「売上の答えと締めの重なり.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
 module answers_and_closing_before {
-  type Answer = { sales: int, disputed: int }
+  type Answer = { sales: int, undecided: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
   type Result = { excluded: bool, sales: int, settled: int, missing: bool, before: int, after: int }
-  pure val FEE: Answer = { sales: 3, disputed: 0 }     // 答えが無い時の、利用料
-  pure val CHOICES: Set[Answer] = Set({ sales: 3, disputed: 0 }, { sales: 3, disputed: 1 }, { sales: 3, disputed: 2 }, { sales: 2, disputed: 0 }, { sales: 2, disputed: 1 })
+  pure val FEE: Answer = { sales: 3, undecided: 0 }     // 答えが無い時の、利用料
+  pure val CHOICES: Set[Answer] = Set({ sales: 3, undecided: 0 }, { sales: 3, undecided: 1 }, { sales: 3, undecided: 2 }, { sales: 2, undecided: 0 }, { sales: 2, undecided: 1 })
   pure val MONTHS: int = 2
   pure val LAST: int = 2
   pure val PAIR: Set[int] = Set(1, 2)
@@ -25,7 +25,7 @@ module answers_and_closing_before {
   pure def biggest(s: Set[int]): int = s.fold(0, (m, x) => if (x > m) x else m)
   // この締めの後の、載せた売上。
   pure def loadedAfter(a: Answer, now: int, takeBack: bool): int = {
-    val settled = a.sales - a.disputed
+    val settled = a.sales - a.undecided
     if (now < settled) settled else if (now > a.sales) a.sales else if (takeBack) settled else now
   }
 
@@ -74,7 +74,7 @@ module answers_and_closing_before {
       if (already or (missing and not(late))) keepStatements
       else all {
         statements' = statements.append(c.month), loaded' = loaded + after - now,
-        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.disputed,
+        last' = { excluded: missing, sales: target.sales, settled: target.sales - target.undecided,
                   missing: wanted != 0 and not(arrived.contains(wanted)), before: loaded, after: loaded + after - now },
       },
     }
@@ -92,8 +92,8 @@ module answers_and_closing_before {
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
   val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
-  // 新しく載せるのは、争っていない売上までである。
-  val noDisputedPaid = last.after > last.before implies last.after <= last.settled
+  // 新しく載せるのは、額の決まった売上までである。
+  val noUndecidedPaid = last.after > last.before implies last.after <= last.settled
   // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
   val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
   val excludedOnlyWhenMissing = last.excluded implies last.missing
@@ -101,15 +101,15 @@ module answers_and_closing_before {
 
   // 一覧と照らさず、届いている答えのうち最後のものを使う。
   action stepUseArrived = steps(true, false, false, false)
-  // 争いが始まって争っていない売上が減ったら、決まる前に引く。
+  // 額が決まらなくなって額の決まった売上が減ったら、決まる前に引く。
   action stepTakeBack = steps(false, true, false, false)
   // 支払明細がまだ無いかを、確定する時に確かめ直さない。
   action stepStatementAsRead = steps(false, false, true, false)
   // 外すと決めた後に答えが届いたかを、確定する時に確かめ直さない。
   action stepExcludeAsRead = steps(false, false, false, true)
   action others(p: int, a: Answer, n: int): bool = any { decide(a), arrive(n), cutoff, passDeadline, read(p), stutter }
-  // 争っている額も、先に載せる。
-  action stepPayDisputed = {
+  // 決まっていない額も、先に載せる。
+  action stepPayUndecided = {
     nondet p = PAIR.oneOf()
     nondet a = CHOICES.oneOf()
     nondet n = 1.to(LAST).oneOf()
@@ -120,6 +120,6 @@ module answers_and_closing_before {
     nondet p = PAIR.oneOf()
     nondet a = CHOICES.oneOf()
     nondet n = 1.to(LAST).oneOf()
-    any { others(p, a, n), commitWith(p, false, false, false, (x, now) => if (statements.length() > 0 and now < x.sales - x.disputed) now else loadedAfter(x, now, false)) }
+    any { others(p, a, n), commitWith(p, false, false, false, (x, now) => if (statements.length() > 0 and now < x.sales - x.undecided) now else loadedAfter(x, now, false)) }
   }
 }

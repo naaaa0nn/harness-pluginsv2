@@ -1,28 +1,28 @@
 // 締める前後に売上が変わり、答えが遅れて届く。
 // 確かめる決まり：売上の変更を締めに入れるまでの業務連携の「業務領域間で満たす不変条件」。
 //
-// 予約は一つで、約束どおりの売上は2である。1は、争いの対象になりうる分の一つに当たる。
-// 捨てたもの：仲介手数料と端数、貸す人への請求、破損の額、増減の理由、ほかの予約。
+// 予約は一つで、約束どおりの売上は2である。1は、まだ決まっていないことがある分の一つに当たる。
+// 捨てたもの：仲介手数料と端数、貸す人への請求、増減の理由、ほかの予約。
 // 二つの業務領域は、互いの変数を読まない。貸す人への精算が知るのは、届いた答えと届いた一覧だけである。
 // 送った答えと一覧は消えずに残るので、いつでも、何度でも、どの順でも届きうる。
 //
-//   安全性 disputedIsHeldBack 争っている額を、明細に入れない
+//   安全性 undecidedIsHeldBack 決まっていない額を、明細に入れない
 //   安全性 billedOnce         決まった額は、入れるべき締めに一度だけ入る
-//   安全性 paidStaysUntilDecided 払った額が争いになっただけでは、引かない
+//   安全性 paidStaysUntilDecided 払った額が申し出があっただけでは、引かない
 //   収束   everyMonthCloses   どの月の締めも、いつか終わる
 //
-//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --invariants disputedIsHeldBack billedOnce paidStaysUntilDecided
+//   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --invariants undecidedIsHeldBack billedOnce paidStaysUntilDecided
 //   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal everyMonthCloses
 //   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesWithoutTwentieth
 //   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal closesIfAllArrive
 //   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --temporal neverSkipped
 //   quint test "締めの前後の売上の変更.qnt"
 module sales_payout {
-  // 何度目の答えか、売上、争っている額
-  type Answer = { ver: int, sale: int, disputed: int }
+  // 何度目の答えか、売上、決まっていない額
+  type Answer = { ver: int, sale: int, undecided: int }
   pure val MONTHS = 3    // 締めの回数。探索のための上限で、業務の上限ではない
   pure val LAST = 2      // 答えが変わる回数。同じく探索のための上限である
-  pure val FIRST: Answer = { ver: 0, sale: 2, disputed: 0 }   // 約束どおりの利用料
+  pure val FIRST: Answer = { ver: 0, sale: 2, undecided: 0 }   // 約束どおりの利用料
 
   // 返金と請求の側
   var truth: Answer            // いまの答え
@@ -34,7 +34,7 @@ module sales_payout {
   var gotLists: Set[int]       // 届いた一覧
   var statements: List[int]    // 締めた明細ごとの、足し引きした売上。後ろに足すだけである
   // 検査のためだけに持つ
-  var payable: List[int]       // 締めごとの、0時の時点での、売上から争っている額を引いた額
+  var payable: List[int]       // 締めごとの、0時の時点での、売上から決まっていない額を引いた額
   var saleAt: List[int]        // 締めごとの、0時の時点での売上
   var skipped: Set[int]        // 答えを確かめられず、この予約を外した締め
 
@@ -48,14 +48,14 @@ module sales_payout {
 
   // 返金と請求の側。相手が締めたかは見ない。
   action answerWith(s: int, d: int): bool = all {
-    truth.ver < LAST, month < MONTHS, d <= s, s != truth.sale or d != truth.disputed,
-    val a: Answer = { ver: truth.ver + 1, sale: s, disputed: d }
+    truth.ver < LAST, month < MONTHS, d <= s, s != truth.sale or d != truth.undecided,
+    val a: Answer = { ver: truth.ver + 1, sale: s, undecided: d }
     all { truth' = a, sent' = sent.union(Set(a)) },
     month' = month, lists' = lists, payable' = payable, saleAt' = saleAt, keepPayout,
   }
   // 締める日の0時になる。前の日までに出した答えの一覧を伝える。
   action midnight = all {
-    month < MONTHS, month' = month + 1, lists' = lists.put(month, truth.ver), payable' = payable.append(truth.sale - truth.disputed),
+    month < MONTHS, month' = month + 1, lists' = lists.put(month, truth.ver), payable' = payable.append(truth.sale - truth.undecided),
     saleAt' = saleAt.append(truth.sale),
     truth' = truth, sent' = sent, keepPayout,
   }
@@ -71,9 +71,9 @@ module sales_payout {
   }
   val closing = statements.length()                          // 次に締める回
   val billed = statements.foldl(0, (sum, x) => sum + x)      // これまでの明細に入れた売上
-  // 争っていない額まで足す。もう払った額が争いになっただけなら引かず、いまの売上を超えた分だけを引く。
+  // 決まった額まで足す。もう払った額に申し出があっただけなら引かず、いまの売上を超えた分だけを引く。
   pure def adjustment(a: Answer, already: int): int =
-    if (already < a.sale - a.disputed) a.sale - a.disputed - already
+    if (already < a.sale - a.undecided) a.sale - a.undecided - already
     else if (already > a.sale) a.sale - already else 0
   action writeStatement(a: Answer): bool = all {
     statements' = statements.append(adjustment(a, billed)), keepRefund,
@@ -100,12 +100,12 @@ module sales_payout {
   }
 
   pure def total(xs: List[int]): int = xs.foldl(0, (sum, x) => sum + x)
-  // 締めるたびに、それまでの明細の合計が、0時の時点で、争っていない額以上、売上以下である。外した締めでは、何も動かない。
+  // 締めるたびに、それまでの明細の合計が、0時の時点で、決まった額以上、売上以下である。外した締めでは、何も動かない。
   val billedOnce = statements.indices().forall(i =>
     if (skipped.contains(i)) statements[i] == 0
     else total(statements.slice(0, i + 1)) >= payable[i] and total(statements.slice(0, i + 1)) <= saleAt[i])
-  // 売上を足した締めでは、合計が、0時の時点で争っていない額を超えない。
-  val disputedIsHeldBack = statements.indices().forall(i => statements[i] > 0 implies total(statements.slice(0, i + 1)) <= payable[i])
+  // 売上を足した締めでは、合計が、0時の時点で決まった額を超えない。
+  val undecidedIsHeldBack = statements.indices().forall(i => statements[i] > 0 implies total(statements.slice(0, i + 1)) <= payable[i])
   // 払った額を引くのは、いまの売上が、払った額より少ないと決まったときだけである。
   val paidStaysUntilDecided = statements.indices().forall(i => statements[i] < 0 implies total(statements.slice(0, i + 1)) == saleAt[i])
 
@@ -124,8 +124,8 @@ module sales_payout {
   temporal neverSkipped = (timePasses and readyIsClosed and twentiethComes) implies always(skipped == Set())
 
   // 前件に届く例
-  pure def ans(v: int, s: int, d: int): Answer = { ver: v, sale: s, disputed: d }
-  // 滝沢：争っている分を外して締め、決まった分を次の締めで足す。
+  pure def ans(v: int, s: int, d: int): Answer = { ver: v, sale: s, undecided: d }
+  // 滝沢：決まっていない分を外して締め、決まった分を次の締めで足す。
   run decidedAfterClosingTest =
     init.then(answerWith(2, 1)).then(receive(ans(1, 2, 1))).then(midnight).then(receiveList(0)).then(close)
       .expect(statements == List(1)).then(answerWith(2, 0)).then(receive(ans(2, 2, 0))).then(midnight).then(receiveList(1)).then(close)
@@ -141,7 +141,7 @@ module sales_payout {
     init.then(midnight).then(receiveList(0)).then(close).then(answerWith(1, 0)).then(receive(ans(1, 1, 0)))
       .then(midnight).then(receiveList(1)).then(close).expect(statements == List(2, -1))
   // 沢渡の誤りを、締める時にまだ調べている。払った分は引かず、決まってから引く。
-  run disputedAfterPaidTest =
+  run undecidedAfterPaidTest =
     init.then(midnight).then(receiveList(0)).then(close).then(answerWith(2, 1)).then(receive(ans(1, 2, 1))).then(midnight)
       .then(receiveList(1)).then(close).expect(statements == List(2, 0)).then(answerWith(1, 0)).then(receive(ans(2, 1, 0))).then(midnight)
       .then(receiveList(2)).then(close).expect(statements == List(2, 0, -1))

@@ -1,11 +1,11 @@
 // 締める前後に売上が変わり、答えが遅れて届くとき、条件を一つずつ外すと何が起きるか。
 // 性質、前提、捨てたものは「締めの前後の売上の変更.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
 module sales_payout_before {
-  // 何度目の答えか、売上、争っている額
-  type Answer = { ver: int, sale: int, disputed: int }
+  // 何度目の答えか、売上、決まっていない額
+  type Answer = { ver: int, sale: int, undecided: int }
   pure val MONTHS = 3    // 締めの回数。探索のための上限で、業務の上限ではない
   pure val LAST = 2      // 答えが変わる回数。同じく探索のための上限である
-  pure val FIRST: Answer = { ver: 0, sale: 2, disputed: 0 }   // 約束どおりの利用料
+  pure val FIRST: Answer = { ver: 0, sale: 2, undecided: 0 }   // 約束どおりの利用料
 
   // 返金と請求の側
   var truth: Answer            // いまの答え
@@ -17,7 +17,7 @@ module sales_payout_before {
   var gotLists: Set[int]       // 届いた一覧
   var statements: List[int]    // 締めた明細ごとの、足し引きした売上。後ろに足すだけである
   // 検査のためだけに持つ
-  var payable: List[int]       // 締めごとの、0時の時点での、売上から争っている額を引いた額
+  var payable: List[int]       // 締めごとの、0時の時点での、売上から決まっていない額を引いた額
   var saleAt: List[int]        // 締めごとの、0時の時点での売上
   var skipped: Set[int]        // 答えを確かめられず、この予約を外した締め
 
@@ -31,14 +31,14 @@ module sales_payout_before {
 
   // 返金と請求の側。相手が締めたかは見ない。
   action answerWith(s: int, d: int): bool = all {
-    truth.ver < LAST, month < MONTHS, d <= s, s != truth.sale or d != truth.disputed,
-    val a: Answer = { ver: truth.ver + 1, sale: s, disputed: d }
+    truth.ver < LAST, month < MONTHS, d <= s, s != truth.sale or d != truth.undecided,
+    val a: Answer = { ver: truth.ver + 1, sale: s, undecided: d }
     all { truth' = a, sent' = sent.union(Set(a)) },
     month' = month, lists' = lists, payable' = payable, saleAt' = saleAt, keepPayout,
   }
   // 締める日の0時になる。前の日までに出した答えの一覧を伝える。
   action midnight = all {
-    month < MONTHS, month' = month + 1, lists' = lists.put(month, truth.ver), payable' = payable.append(truth.sale - truth.disputed),
+    month < MONTHS, month' = month + 1, lists' = lists.put(month, truth.ver), payable' = payable.append(truth.sale - truth.undecided),
     saleAt' = saleAt.append(truth.sale),
     truth' = truth, sent' = sent, keepPayout,
   }
@@ -54,9 +54,9 @@ module sales_payout_before {
   }
   val closing = statements.length()                          // 次に締める回
   val billed = statements.foldl(0, (sum, x) => sum + x)      // これまでの明細に入れた売上
-  // 争っていない額まで足す。もう払った額が争いになっただけなら引かず、いまの売上を超えた分だけを引く。
+  // 決まった額まで足す。もう払った額に申し出があっただけなら引かず、いまの売上を超えた分だけを引く。
   pure def adjustment(a: Answer, already: int): int =
-    if (already < a.sale - a.disputed) a.sale - a.disputed - already
+    if (already < a.sale - a.undecided) a.sale - a.undecided - already
     else if (already > a.sale) a.sale - already else 0
   action writeStatement(a: Answer): bool = all {
     statements' = statements.append(adjustment(a, billed)), keepRefund,
@@ -84,12 +84,12 @@ module sales_payout_before {
   }
 
   pure def total(xs: List[int]): int = xs.foldl(0, (sum, x) => sum + x)
-  // 締めるたびに、それまでの明細の合計が、0時の時点で、争っていない額以上、売上以下である。外した締めでは、何も動かない。
+  // 締めるたびに、それまでの明細の合計が、0時の時点で、決まった額以上、売上以下である。外した締めでは、何も動かない。
   val billedOnce = statements.indices().forall(i =>
     if (skipped.contains(i)) statements[i] == 0
     else total(statements.slice(0, i + 1)) >= payable[i] and total(statements.slice(0, i + 1)) <= saleAt[i])
-  // 売上を足した締めでは、合計が、0時の時点で争っていない額を超えない。
-  val disputedIsHeldBack = statements.indices().forall(i => statements[i] > 0 implies total(statements.slice(0, i + 1)) <= payable[i])
+  // 売上を足した締めでは、合計が、0時の時点で決まった額を超えない。
+  val undecidedIsHeldBack = statements.indices().forall(i => statements[i] > 0 implies total(statements.slice(0, i + 1)) <= payable[i])
   // 払った額を引くのは、いまの売上が、払った額より少ないと決まったときだけである。
   val paidStaysUntilDecided = statements.indices().forall(i => statements[i] < 0 implies total(statements.slice(0, i + 1)) == saleAt[i])
 
@@ -131,10 +131,10 @@ module sales_payout_before {
     nondet d = 0.to(2).oneOf()
     any { others(s, d), closeWithNewest }
   }
-  // もう払った額が争いになったら、決まる前に引く。
+  // もう払った額に申し出があったら、決まる前に引く。
   action closeTakingBack = all {
     closing < month, listed, nondet a = got.oneOf()
-    all { a.ver == lists.get(closing), statements' = statements.append(a.sale - a.disputed - billed) },
+    all { a.ver == lists.get(closing), statements' = statements.append(a.sale - a.undecided - billed) },
     keepRefund, got' = got, gotLists' = gotLists, skipped' = skipped,
   }
   action stepTakeBack = {
@@ -144,7 +144,7 @@ module sales_payout_before {
   }
   // いまの合計ではなく、変わった分だけを伝える。前の締めの後に決まった分のほかに、もう一度届いた分も足す。
   def before(a: Answer): Answer = if (a.ver == 1) FIRST else sent.filter(b => b.ver == a.ver - 1).fold(FIRST, (_, b) => b)
-  def change(a: Answer): int = if (a.ver == 0) 0 else (a.sale - a.disputed) - (before(a).sale - before(a).disputed)
+  def change(a: Answer): int = if (a.ver == 0) 0 else (a.sale - a.undecided) - (before(a).sale - before(a).undecided)
   action closeAdding = all {
     closing < month, listed, 1.to(lists.get(closing)).forall(v => got.exists(a => a.ver == v)), nondet again = (if (closing == 0) Set(Set()) else got.powerset()).oneOf()
     val since = again.union(got.filter(a => a.ver <= lists.get(closing) and (closing == 0 or a.ver > lists.get(closing - 1))))
@@ -164,7 +164,7 @@ module sales_payout_before {
   }
   // 前提を外す。一覧に、最後の答えが載っていない。
   action midnightMissing = all {
-    month < MONTHS, month' = month + 1, lists' = lists.put(month, if (truth.ver > 0) truth.ver - 1 else 0), payable' = payable.append(truth.sale - truth.disputed),
+    month < MONTHS, month' = month + 1, lists' = lists.put(month, if (truth.ver > 0) truth.ver - 1 else 0), payable' = payable.append(truth.sale - truth.undecided),
     saleAt' = saleAt.append(truth.sale), truth' = truth, sent' = sent, keepPayout,
   }
   action stepListMissing = {
