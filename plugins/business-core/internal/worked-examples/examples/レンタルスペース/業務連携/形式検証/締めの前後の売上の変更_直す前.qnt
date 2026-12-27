@@ -54,7 +54,7 @@ module sales_payout_before {
   }
   val closing = statements.length()                          // 次に締める回
   val billed = statements.foldl(0, (sum, x) => sum + x)      // これまでの明細に入れた売上
-  // 決まった額まで足す。もう払った額に申し出があっただけなら引かず、いまの売上を超えた分だけを引く。
+  // 決まった額まで足す。もう払った額が決まらなくなっただけなら引かず、いまの売上を超えた分だけを引く。
   pure def adjustment(a: Answer, already: int): int =
     if (already < a.sale - a.undecided) a.sale - a.undecided - already
     else if (already > a.sale) a.sale - already else 0
@@ -131,7 +131,7 @@ module sales_payout_before {
     nondet d = 0.to(2).oneOf()
     any { others(s, d), closeWithNewest }
   }
-  // もう払った額に申し出があったら、決まる前に引く。
+  // もう払った額が決まらなくなったら、決まる前に引く。
   action closeTakingBack = all {
     closing < month, listed, nondet a = got.oneOf()
     all { a.ver == lists.get(closing), statements' = statements.append(a.sale - a.undecided - billed) },

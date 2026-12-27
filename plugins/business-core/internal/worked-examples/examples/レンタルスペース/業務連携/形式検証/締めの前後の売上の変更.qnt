@@ -8,7 +8,7 @@
 //
 //   安全性 undecidedIsHeldBack 決まっていない額を、明細に入れない
 //   安全性 billedOnce         決まった額は、入れるべき締めに一度だけ入る
-//   安全性 paidStaysUntilDecided 払った額が申し出があっただけでは、引かない
+//   安全性 paidStaysUntilDecided 払った額が額が決まらなくなっただけでは、引かない
 //   収束   everyMonthCloses   どの月の締めも、いつか終わる
 //
 //   quint verify "締めの前後の売上の変更.qnt" --backend=tlc --invariants undecidedIsHeldBack billedOnce paidStaysUntilDecided
@@ -71,7 +71,7 @@ module sales_payout {
   }
   val closing = statements.length()                          // 次に締める回
   val billed = statements.foldl(0, (sum, x) => sum + x)      // これまでの明細に入れた売上
-  // 決まった額まで足す。もう払った額に申し出があっただけなら引かず、いまの売上を超えた分だけを引く。
+  // 決まった額まで足す。もう払った額が決まらなくなっただけなら引かず、いまの売上を超えた分だけを引く。
   pure def adjustment(a: Answer, already: int): int =
     if (already < a.sale - a.undecided) a.sale - a.undecided - already
     else if (already > a.sale) a.sale - already else 0
