@@ -119,8 +119,9 @@ flowchart TD
 | [`development-convention`](plugins/development-convention/README.md) | 責務の配置、API と DB のスキーマ、実装の進め方、公開面の必要性、不具合の修正、可読性、変更を受け入れられるかの判定 |
 | [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
+| [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す |
 | [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |
 | [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
 | [`work-while-away`](plugins/work-while-away/README.md) | 寝ている間など、質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻った利用者が短い時間で決められる報告を返す |
-| [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、題材での効き目の比較、記憶の棚卸し |
+| [`skill-authoring`](plugins/skill-authoring/README.md) | skill の作成・更新、記憶の棚卸し |
 | [`write-doc`](plugins/write-doc/README.md) | 読み手に渡す文章の執筆と、読み手に読ませる添削 |
