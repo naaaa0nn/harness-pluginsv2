@@ -13,8 +13,6 @@
 //     → 違反。返すべき金額が決まらない間を0円とみなすと、返したお金を、決まる前から返しすぎと示す（「返しすぎた金額」）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitForever --invariant=someoneCanActNoDeadline
 //     → 違反。30日の期限が無いと、払い元の答えが来ない立替が、誰も進められないまま残る（「将来の義務」）。
-//   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepZeroIsClosed --invariant=someoneCanActZeroClosed
-//     → 違反。返すべき金額が0円なら終わりとすると、相良が多く戻した分を、誰も返せない（「立替の状態」）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitForApproval --invariant=approvedAfterThirty
 //     → 違反。30日たっても槙野が認めるのを待つと、返す金額が決まっているのに、振り込む期限が始まらない（「30日たったら、認めたことにする」）。
 //   quint run "振込の結果と払い元の答え_直す前.qnt" --step=stepWaitForNeeded --invariant=someoneCanActNeeded
@@ -51,11 +49,10 @@ module transfer_and_payer_before {
   val due = dueFor(payer, share, needed)
   def sumOf(p: Order => bool): int = SLOTS.fold(0, (s, i) => if (p(orders.get(i))) s + orders.get(i).amount else s)
   val paidKnown = sumOf(o => o.known == "sent") - returned
-  // 正なら返す残り、負なら返しすぎ。決まらない間は、どちらも無い。
-  val remains = if (undecided) 0 else due - paidKnown
+  // 正なら返す残り、負なら返しすぎ。決まらない間は、どちらも無い。返すべき金額が0円なら、返す残りは無い。
+  val remains = if (undecided or (due == 0 and paidKnown < 0)) 0 else due - paidKnown
   val waiting = SLOTS.exists(i => orders.get(i).known == "waiting")
-  // 返すべき金額が0円の立替に残りがあるのは、相良が多く戻した時だけである。その分は、認め直さなくても返せる。
-  val ready = not(undecided) and (approved == due or due == 0)
+  val ready = not(undecided) and approved == due
   val free = SLOTS.filter(i => orders.get(i) == NONE)
 
   action init = { nondet s = Set(1, 2).oneOf() nondet n = Set("open", "yes", "no").oneOf() initWith(s, n) }
@@ -103,11 +100,10 @@ module transfer_and_payer_before {
   }
   action approve = all { not(undecided), due > 0, approved != due, approved' = due, keepFacts, keepTime, keepMoney, readings' = readings }
 
-  action readOrder(h: int, zeroCloses: bool, waitsAnswer: bool): bool = all {
+  action readOrder(h: int, waitsAnswer: bool): bool = all {
     not(readings.get(h).busy),
     if (waitsAnswer) all { ready, remains > 0 } else due > paidKnown,
     not(waiting),
-    not(zeroCloses and due == 0),
     readings' = readings.set(h, { busy: true, due: due, remains: remains, waiting: waiting, ready: ready }),
     keepFacts, keepTime, keepMoney, approved' = approved,
   }
@@ -178,34 +174,30 @@ module transfer_and_payer_before {
   action learns = { nondet i = SLOTS.oneOf() learn(i, true) }
   // 案1：口座からまだ出ていないだけの振込を、「出なかった」とする。
   action stepNotYetOut = any { happens, deadline, { nondet i = SLOTS.oneOf() learn(i, false) },
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } } }
   // 案2：結果を待つ振込が無いことを、確定の時点で確かめ直さない。
   action stepWaitingAsRead = any { happens, deadline, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, false, true, true) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, false, true, true) } } }
   // 案3：払い元と返す残りを、確定の時点で確かめ直さない。
   action stepFactsAsRead = any { happens, deadline, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, false, true) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, false, true) } } }
   // 案4：払い元が未定でも、相良の申し出だけで手配する。
   action stepOrderUndecided = any { happens, deadline, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, false), commitOrder(h, true, true, false) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, false), commitOrder(h, true, true, false) } } }
   // 案5：30日の期限を置かず、答えを待ち続ける。
   action stepWaitForever = any { happens, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } } }
   // 案6：決まらない間の返すべき金額を、0円とみなす。操作は、決まりどおりの形と同じである。
   action stepUndecidedIsZero = any { happens, deadline, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
-  // 案7：返すべき金額が0円なら、終わりとする。
-  action stepZeroIsClosed = any { happens, deadline, learns,
-    { nondet h = HANDS.oneOf() any { readOrder(h, true, true), commitOrder(h, true, true, true) } } }
-
-  // 案8：30日たっても、槙野が認めるのを待つ。
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } } }
+  // 案7：30日たっても、槙野が認めるのを待つ。
   action stepWaitForApproval = any { happens, learns,
     all { not(thirty), thirty' = true, aged' = true, keepFacts, keepMoney, approved' = approved, readings' = readings },
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
-  // 案9：仕事に必要かが決まっていない間は、30日たっても待ち続ける。
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } } }
+  // 案8：仕事に必要かが決まっていない間は、30日たっても待ち続ける。
   action stepWaitForNeeded = any { happens, learns,
     all { needed != "open", deadline },
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } } }
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } } }
 
   val oneWaiting = SLOTS.filter(i => orders.get(i).known == "waiting").size() <= 1
   val neverOverpayByOrder = not(overOrdered)
@@ -217,11 +209,9 @@ module transfer_and_payer_before {
     and { o.known == "failed" implies o.bank == "dead", o.known == "sent" implies o.bank == "out" or o.bank == "back", o.known == "back" implies o.bank == "back" }
   })
   val neverAskUndecidedZero = undecided implies 0 - paidKnown >= 0
-  val owed = due - paidKnown > 0
-  // 返す残りがある時に、次に進められること。案5では30日の期限が来ず、案9では必要かが決まるまで来ず、案7では0円の立替に手配できない。
-  val canWaitForDeadline = undecided
+  val owed = due > 0 and due - paidKnown > 0
+  // 返す残りがある時に、次に進められること。案5では30日の期限が来ず、案8では必要かが決まるまで来ない。
   val general = waiting or (not(undecided) and due > 0 and approved != due)
   val someoneCanActNoDeadline = (owed and free != Set()) implies (general or (ready and remains > 0))
-  val someoneCanActZeroClosed = (owed and free != Set()) implies (general or canWaitForDeadline or (ready and remains > 0 and due > 0))
   val someoneCanActNeeded = (owed and free != Set()) implies (general or (undecided and needed != "open") or (ready and remains > 0))
 }

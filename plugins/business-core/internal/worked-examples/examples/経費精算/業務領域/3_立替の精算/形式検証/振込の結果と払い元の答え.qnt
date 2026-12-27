@@ -59,11 +59,10 @@ module transfer_and_payer {
   val due = dueFor(payer, share, needed)
   def sumOf(p: Order => bool): int = SLOTS.fold(0, (s, i) => if (p(orders.get(i))) s + orders.get(i).amount else s)
   val paidKnown = sumOf(o => o.known == "sent") - returned
-  // 正なら返す残り、負なら返しすぎ。決まらない間は、どちらも無い。
-  val remains = if (undecided) 0 else due - paidKnown
+  // 正なら返す残り、負なら返しすぎ。決まらない間は、どちらも無い。返すべき金額が0円なら、返す残りは無い。
+  val remains = if (undecided or (due == 0 and paidKnown < 0)) 0 else due - paidKnown
   val waiting = SLOTS.exists(i => orders.get(i).known == "waiting")
-  // 返すべき金額が0円の立替に残りがあるのは、相良が多く戻した時だけである。その分は、認め直さなくても返せる。
-  val ready = not(undecided) and (approved == due or due == 0)
+  val ready = not(undecided) and approved == due
   val free = SLOTS.filter(i => orders.get(i) == NONE)
 
   action init = { nondet s = Set(1, 2).oneOf() nondet n = Set("open", "yes", "no").oneOf() initWith(s, n) }
@@ -111,11 +110,10 @@ module transfer_and_payer {
   }
   action approve = all { not(undecided), due > 0, approved != due, approved' = due, keepFacts, keepTime, keepMoney, readings' = readings }
 
-  action readOrder(h: int, zeroCloses: bool, waitsAnswer: bool): bool = all {
+  action readOrder(h: int, waitsAnswer: bool): bool = all {
     not(readings.get(h).busy),
     if (waitsAnswer) all { ready, remains > 0 } else due > paidKnown,
     not(waiting),
-    not(zeroCloses and due == 0),
     readings' = readings.set(h, { busy: true, due: due, remains: remains, waiting: waiting, ready: ready }),
     keepFacts, keepTime, keepMoney, approved' = approved,
   }
@@ -184,7 +182,7 @@ module transfer_and_payer {
   action step = any {
     happens, thirtyDaysPass,
     { nondet i = SLOTS.oneOf() learn(i, true) },
-    { nondet h = HANDS.oneOf() any { readOrder(h, false, true), commitOrder(h, true, true, true) } },
+    { nondet h = HANDS.oneOf() any { readOrder(h, true), commitOrder(h, true, true, true) } },
   }
 
   val oneWaiting = SLOTS.filter(i => orders.get(i).known == "waiting").size() <= 1
@@ -198,55 +196,55 @@ module transfer_and_payer {
   })
   // 返す残りがある時に、次に進められること。順に、結果を待つ、認める、手配する、30日たつのを待つ。
   // 振込の枠を使い切った所は、探索の上限なので除く。
-  val owed = due - paidKnown > 0
+  val owed = due > 0 and due - paidKnown > 0
   val someoneCanAct = (owed and free != Set()) implies or {
     waiting, not(undecided) and due > 0 and approved != due, ready and remains > 0, undecided and not(thirty),
   }
 
   // 正常な流れ：相良のお金だと決まり、認めて、振込が口座から出る（6月18日の試し刷り）。
   run paidTest = initWith(1, "yes").then(answer("own")).then(approve)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .expect(remains == 0 and orders.get(1).known == "sent")
   // 二つの手配がどちらも読み終え、先の一件が確定した後に、もう一件が確定しようとする。
   run twoOrdersTest = initWith(1, "yes").then(answer("own")).then(approve)
-    .then(readOrder(1, false, true)).then(readOrder(2, false, true)).then(commitOrder(1, true, true, true)).then(commitOrder(2, true, true, true))
+    .then(readOrder(1, true)).then(readOrder(2, true)).then(commitOrder(1, true, true, true)).then(commitOrder(2, true, true, true))
     .expect(SLOTS.filter(i => orders.get(i).known == "waiting").size() == 1)
   // 手配を読んだ後に、事業のカードで払ったと決まる。何も手配しない。
   run answerInBetweenTest = initWith(1, "yes").then(answer("own")).then(approve)
-    .then(readOrder(1, false, true)).then(answer("business")).then(commitOrder(1, true, true, true))
+    .then(readOrder(1, true)).then(answer("business")).then(commitOrder(1, true, true, true))
     .expect(not(waiting))
   // 振込先に入らず戻ってきたので、もう一度返す。
   run bouncedTest = initWith(1, "yes").then(answer("own")).then(approve)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(bankMovesTo(1, "back")).then(learn(1, true)).expect(remains == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(2, "out")).then(learn(2, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(2, "out")).then(learn(2, true))
     .expect(remains == 0)
   // 30日たっても決まらず、申し出どおりに返した後に、事業のカードで払ったと決まる。
   run declaredTest = initWith(1, "yes").then(thirtyDaysPass).expect(approved == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(answer("business")).expect(remains == -1)
-  // 相良が、返しすぎた1より多い2を振り込んだ。多い1を、槙野が返す。
+  // 相良が、返しすぎた1より多い2を振り込んだ。多い1は、この立替の返す残りにしない。
   run returnedTooMuchTest = initWith(1, "yes").then(thirtyDaysPass).expect(approved == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
-    .then(answer("business")).then(returns(2)).expect(due == 0 and remains == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).expect(waiting)
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(answer("business")).then(returns(2)).expect(due == 0 and remains == 0)
+    .then(readOrder(1, true)).fail()
   // 待つべきものがある間は、手配を始められない。
-  run mustWaitTest = initWith(1, "yes").then(readOrder(1, false, true)).fail()
+  run mustWaitTest = initWith(1, "yes").then(readOrder(1, true)).fail()
   // 待たずに振り込んだ後に、未定が続いても、返しすぎとは示さない。事業のお金と決まると、返しすぎになる。
   run paidBeforeAnswerTest = initWith(1, "yes").then(paysWithoutWaiting).expect(remains == 0)
     .then(answer("business")).expect(remains == -1)
   // 返した後に払い元が未定へ戻る。30日を数え直し、たっても決まらなければ、返したままにする。
   run backToUnknownTest = initWith(1, "yes").then(thirtyDaysPass).expect(approved == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(answer("own")).then(answer("unknown")).expect(undecided and remains == 0)
     .then(thirtyDaysPass).expect(not(undecided) and remains == 0)
   // 仕事に必要かを決めないまま30日たてば、認めたことにして返す。後で必要でないと決まれば、返しすぎになる。
   run unneededLaterTest = initWith(1, "open").then(answer("own")).expect(undecided).then(thirtyDaysPass).expect(approved == 1 and remains == 1)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(decideNeeded("no")).expect(remains == -1)
   // 返した後に、必要かが決まらない状態へ戻る。30日を数え直し、返しすぎとは示さない。
   run reopenedTest = initWith(1, "yes").then(answer("own")).then(approve)
-    .then(readOrder(1, false, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
+    .then(readOrder(1, true)).then(commitOrder(1, true, true, true)).then(bankMovesTo(1, "out")).then(learn(1, true))
     .then(reopenNeeded).expect(undecided and remains == 0).then(thirtyDaysPass).expect(not(undecided) and remains == 0)
   // 30日たった後に、店の返金で金額が変わる。変わった金額を認めたことにする。
   run changedAfterThirtyTest = initWith(2, "yes").then(thirtyDaysPass).expect(approved == 2).then(correct).expect(approved == 1 and ready)
