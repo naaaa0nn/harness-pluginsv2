@@ -4,10 +4,10 @@
 //   入場の集計の業務知識 状態不変条件2「分類が決まった入場はすべて記録に残る」     everyRecordCounted
 //   入場の集計の業務知識 「締める時の数え方」（別の人だったと決めた入場）                otherNeverUsed
 //   入場の集計の業務知識 遷移制約「別の人だったと分かったときのほかは、移らない」     decidedStays
-//   入場の集計の永続化 BDD-ADMISSION-COUNT-008「確定の時点の記録で数え直す」       everyRecordCounted、countedByTime
-//   入場の集計の永続化 BDD-ADMISSION-COUNT-009「もう届いていると返す」             oneRowEach
+//   入場の集計の永続化 「確定の時点の記録で数え直す」       everyRecordCounted、countedByTime
+//   入場の集計の永続化 「もう届いていると返す」             oneRowEach
 //   入場の集計の永続化 BDD-ADMISSION-COUNT-016「受け取りの確定前にその日が締まったら、残りの有無で決める」  everyRecordCounted、leftOutOnlyWhenFull
-//   入場の集計の永続化 BDD-ADMISSION-COUNT-017「締めた後の二件が同じ残り1回を使わない」  usedWithinIssued、leftOutOnlyWhenFull
+//   入場の集計の永続化 「締めた後の二件が同じ残り1回を使わない」  usedWithinIssued、leftOutOnlyWhenFull
 //   入場の集計の業務知識 BDD-ADMISSION-COUNT-004、「その日を締める」の拒否条件           closesCompleteOrLate
 //
 // どの処理も、判定に使う事実を読む一歩と、確定する一歩に分けた。間に、ほかの処理が先に確定できる。
@@ -148,11 +148,11 @@ module arrival_and_closing {
   run ordinaryDayTest =
     initWith(2, NONE).then(arrive(1, 3)).then(arrive(1, 1)).then(arrive(1, 2)).then(readClosing(1)).then(commitClosing(1))
       .expect(closed and not(late) and used == Set(1, 2) and excess == Set(3))
-  // BDD-ADMISSION-COUNT-008：締める処理が2だけだと読んだ後に、時刻の早い1が届く。
+  // 締める処理が2だけだと読んだ後に、時刻の早い1が届く。
   run arrivedWhileClosingTest =
     initWith(1, NONE).then(arrive(1, 3)).then(arrive(1, 2)).then(readClosing(1)).then(arrive(1, 1)).then(commitClosing(1))
       .expect(closed and used == Set(1) and excess == Set(2, 3))
-  // BDD-ADMISSION-COUNT-009：同じ記録の二つの受け取りが、どちらも「まだ無い」と読む。
+  // 同じ記録の二つの受け取りが、どちらも「まだ無い」と読む。
   run sameRecordTwiceTest =
     initWith(1, NONE).then(readArrival(1, 1)).then(readArrival(2, 1)).then(commitArrival(1)).then(commitArrival(2))
       .expect(rows.get(1) == 1 and arrivals.get(2) == NO_ARRIVAL)
@@ -164,7 +164,7 @@ module arrival_and_closing {
   run closedWhileArrivingWithRoomTest =
     initWith(2, NONE).then(arrive(1, 2)).then(passDeadline).then(readArrival(1, 1)).then(readClosing(1)).then(commitClosing(1)).then(commitArrival(1))
       .expect(used == Set(1, 2) and excess == Set())
-  // BDD-ADMISSION-COUNT-017：2回のうち1回を使い終えて締めた後に見つかった二件が、どちらも「残りが1回ある」と読む。
+  // 2回のうち1回を使い終えて締めた後に見つかった二件が、どちらも「残りが1回ある」と読む。
   run twoLateRecordsTest =
     initWith(2, NONE).then(arrive(1, 1)).then(passDeadline).then(readClosing(1)).then(commitClosing(1)).then(readArrival(1, 2)).then(readArrival(2, 3))
       .then(commitArrival(1)).then(commitArrival(2)).expect(used == Set(1, 2) and excess == Set(3))

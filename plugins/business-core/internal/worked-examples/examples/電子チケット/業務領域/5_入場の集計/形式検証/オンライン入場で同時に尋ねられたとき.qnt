@@ -7,8 +7,8 @@
 //   入場の集計の業務知識「残りを答えて入れる」
 //     「オンライン入場の、外側のエリアに入っていない」なら拒む                                 insideOuterToo
 //     「同じ一押しは、記録を足さず、前と同じに答える」                                         oneRecordPerPress、sameAnswerForSamePress
-//   入場の集計の永続化 BDD-ADMISSION-COUNT-018「同じ残り1回を同時に尋ねられたら、先に確定した入場だけが成立する」  usedWithinIssued、neverInsideTwice
-//   入場の集計の永続化 BDD-ADMISSION-COUNT-019「同じ判子の押下について二度尋ねられても、使うのは1回だけ」          oneRecordPerPress、sameAnswerForSamePress
+//   入場の集計の永続化 「同じ残り1回を同時に尋ねられたら、先に確定した入場だけが成立する」  usedWithinIssued、neverInsideTwice
+//   入場の集計の永続化 「同じ判子の押下について二度尋ねられても、使うのは1回だけ」          oneRecordPerPress、sameAnswerForSamePress
 //
 // 尋ねは、判定に使う事実を読む一歩と、記録を足して答える一歩に分けた。間に、別の尋ねと、出入りが先に確定できる。
 // 「直す前」との違いは、読んだ値ではなく、確定の時点の値で判定することだけである。
@@ -95,7 +95,7 @@ module online_asks {
   val sameAnswerForSamePress = not(refusedAfterEntry)
 
   // 重なりが起きる例
-  // BDD-ADMISSION-COUNT-018：残り1回の同じ権利が、二つの入口から同時に尋ねられる。
+  // 残り1回の同じ権利が、二つの入口から同時に尋ねられる。
   run sameRightTogetherTest =
     initWith(1, false).then(readAsk(1, 1)).then(readAsk(2, 2)).then(answer(1)).then(answer(2))
       .expect(records.get(1) == 1 and records.get(2) == 0 and insideTimes == 1)
@@ -107,7 +107,7 @@ module online_asks {
   run otherRightTogetherTest =
     initWith(1, false).then(readAsk(1, 1)).then(readAsk(2, 3)).then(answer(1)).then(answer(2))
       .expect(records.get(3) == 0 and insideTimes == 1)
-  // BDD-ADMISSION-COUNT-019：残り1回の権利で、同じ一押しについて、同時に二度尋ねられる。
+  // 残り1回の権利で、同じ一押しについて、同時に二度尋ねられる。
   run samePressTogetherTest =
     initWith(1, false).then(readAsk(1, 1)).then(readAsk(2, 1)).then(answer(1)).then(answer(2))
       .expect(records.get(1) == 1 and usedOf("A") == 1 and insideTimes == 1 and not(refusedAfterEntry))

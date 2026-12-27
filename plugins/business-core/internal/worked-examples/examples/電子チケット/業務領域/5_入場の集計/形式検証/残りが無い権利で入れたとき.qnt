@@ -1,6 +1,6 @@
 // 先の入場が別の人だったと決めて、残りの無い権利で入れるとき、一件の決定で一度だけ入れ、どの入場も数え漏らさないか（直した後）。
 // 確かめる決まりと、性質の名前：
-//   入場の集計の業務知識「残りを答えて入れる」、BDD-ADMISSION-COUNT-032
+//   入場の集計の業務知識「残りを答えて入れる」
 //     別の人だったと決めた入場を外して、残りを求め直す            usedWithinIssued、otherNeverUsed
 //     一件の決定で入れるのは、一度だけである                      onePerDecision
 //     残りが無いのは、持ち主が使い切った時だけである              refusedOnlyWhenFull
@@ -71,7 +71,7 @@ module entries_after_other {
 
   // 前件に届く例
   action enter(q: int, f: int): bool = readAsk(q, f).then(answer(q))
-  // BDD-ADMISSION-COUNT-032：1回の権利で別の人が先に入り、そう決めて持ち主を入れる。使い終えたのは、持ち主の入場である。その後は、決めなければ入れない。
+  // 1回の権利で別の人が先に入り、そう決めて持ち主を入れる。使い終えたのは、持ち主の入場である。その後は、決めなければ入れない。
   run otherThenHolderTest =
     initWith(1).then(enter(1, 0)).then(enter(1, 1)).expect(used == Set(2) and other == Set(1)).then(enter(1, 0)).expect(entries == 2)
   // 決めていなければ、残りが無い人を入れない。

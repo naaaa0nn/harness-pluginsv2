@@ -3,7 +3,7 @@
 //   有効期間（永続化「中止を決めていないこと」）             noSaleAfterCancel、refundToPayer
 //   チケットの購入 永続化「中止を決めていないこと」         noSaleAfterCancel
 //   中止の代金を返すと決める、BDD-TICKET-ISSUING-034（業務知識。その日を締めてから返す）       refundOnlyUnused
-//   入場の集計 BDD-ADMISSION-COUNT-035（永続化「その日の中止を決めていないこと」）   noOnlineEntryAfterCancel
+//   入場の集計 永続化「その日の中止を決めていないこと」   noOnlineEntryAfterCancel
 //   一部の権利だけの中止では、額が決まるまで返さない（業務知識）                       refundOnlyWhenAllLost
 //   永続化「中止の代金を、まだ返していないこと」             refundOnce
 //   中止になった時に返す額（業務知識。相手は代金を払った人）                           refundToPayer
@@ -134,7 +134,7 @@ module cancel_overlap {
   run cancelAfterOpenTest = initWith(Set(), Set()).then(open).then(cancel).then(does("refund", 1)).fail()
   run refundAfterCloseTest = initWith(Set(), Set()).then(open).then(cancel).then(closeDay).then(does("refund", 1)).then(commit(1)).expect(refunds.get(1) == ["甲"])
   // 使われた券には、締めた後も、この決まりでは返さない。
-  // BDD-ADMISSION-COUNT-035：オンライン入場で入れると読んだ後に、中止が決まる。入れず、締めるのを待たずに返す。
+  // オンライン入場で入れると読んだ後に、中止が決まる。入れず、締めるのを待たずに返す。
   run cancelBeforeEntryTest =
     initWith(Set(1), Set()).then(open).then(does("enterOnline", 1)).then(cancel).then(commit(1)).expect(used == Set())
       .then(does("refund", 1)).then(commit(1)).expect(refunds.get(1) == ["甲"] and not(closed))
