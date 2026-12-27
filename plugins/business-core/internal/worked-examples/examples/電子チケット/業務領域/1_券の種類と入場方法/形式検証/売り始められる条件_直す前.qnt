@@ -8,8 +8,8 @@ module ready_for_sale_before {
     offline: bool,        // 入場方法：オフライン入場を認める
     stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
-    terminal: bool,       // 端末を試した結果：どの入口にも、通った端末がある
-    meter: bool,          // 人数計を試した結果：通った人数計がある
+    terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
+    meter: bool,          // 人数計の機種を試した結果：通った
     system: bool,         // 本部のシステムを試した結果：通った
   }
   var now: Facts
@@ -92,11 +92,11 @@ module ready_for_sale_before {
   action stepNoSafe = {
     any { changeAny, readWithout(ready({ ...now, safe: 2 })), confirmStart, stutter }
   }
-  // 端末が確かめに通ったかを見ない。
+  // 端末の機種が確かめに通ったかを見ない。
   action stepNoTerminal = {
     any { changeAny, readWithout(ready({ ...now, terminal: true })), confirmStart, stutter }
   }
-  // 人数計が確かめに通ったかを見ない。
+  // 人数計の機種が確かめに通ったかを見ない。
   action stepNoMeter = {
     any { changeAny, readWithout(ready({ ...now, meter: true })), confirmStart, stutter }
   }

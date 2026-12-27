@@ -1,4 +1,4 @@
-// 下見の記録、入場方法、定員、端末と人数計を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
+// 下見の記録、入場方法、定員、端末と人数計の機種を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
 // 決まりと性質：
 //   入場方法の業務知識「売り始められる条件」、BDD-EVENT-SETTINGS-023、024、025 → soldOnlyWhenReady、refusedOnlyWhenNotReady
 //
@@ -19,8 +19,8 @@ module ready_for_sale {
     offline: bool,        // 入場方法：オフライン入場を認める
     stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
-    terminal: bool,       // 端末を試した結果：どの入口にも、通った端末がある
-    meter: bool,          // 人数計を試した結果：通った人数計がある
+    terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
+    meter: bool,          // 人数計の機種を試した結果：通った
     system: bool,         // 本部のシステムを試した結果：通った
   }
   var now: Facts
@@ -76,10 +76,10 @@ module ready_for_sale {
   val refusedOnlyWhenNotReady = not(needless)
 
   // 前件に届く例
-  // 前方エリア：定員を決め、端末が確かめに通ると、売り始められる。
+  // 前方エリア：定員を決め、端末の機種が確かめに通ると、売り始められる。
   run frontAreaReadyTest =
     init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(readForStart).then(confirmStart).expect(onSale and soldOnlyWhenReady)
-  // BDD-EVENT-SETTINGS-023：端末が通っていなければ、売り始められない。
+  // BDD-EVENT-SETTINGS-023：端末の機種が通っていなければ、売り始められない。
   run terminalNotPassedTest = init.then(change({ ...now, limit: 1 })).then(readForStart).fail()
   // BDD-EVENT-SETTINGS-024：定員が決まっていなければ、売り始められない。
   run noLimitTest = init.then(change({ ...now, terminal: true })).then(readForStart).fail()
