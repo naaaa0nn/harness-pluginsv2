@@ -7,17 +7,17 @@
 // 直す項目だけを新しい値にし、もう一つの項目は、確定の時点の値で判定し直す。
 //
 // 写さないもの：売り始めること（「買った時の約束.qnt」で調べる）、外側のエリア、オフラインの入口（どの入口も本部と通信できるエリアとする）、混雑で人が倒れる危険（状態不変条件5は、項目を一つずつ見て決まるので、重なりで答えが変わらない）。
-// エリアは一つで、認証手段は、画面、紙、顔、スタンプから選ぶ。
+// エリアは一つで、認証手段は、画面、紙、顔から選ぶ。
 //
-//   offlineAdmissionHasUsableMethods オフライン入場を認めるなら、スタンプは無く、紙の QR か顔がある。どちらでも認証手段が一つはある
+//   offlineAdmissionHasUsableMethods オフライン入場を認めるなら、紙の QR か顔がある。どちらでも認証手段が一つはある
 //   acceptedChangesStay              どちらの項目も、その項目について最後に成立した変更の値のままである
 module entry_values {
-  pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face", "stamp").powerset()
+  pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face").powerset()
   pure val CHANGES: Set[str] = Set("p", "q")
 
   pure def usable(allowed: bool, m: Set[str]): bool = and {
     m != Set(),
-    allowed implies (not(m.contains("stamp")) and (m.contains("paper") or m.contains("face"))),
+    allowed implies (m.contains("paper") or m.contains("face")),
   }
 
   var offline: bool                  // オフライン入場を認めるか
@@ -65,9 +65,9 @@ module entry_values {
   run bothAcceptedTest =
     init.then(readForOffline("p", false)).then(readForMethods("q", Set("face")))
       .then(confirm("p")).then(confirm("q")).expect(not(offline) and methods == Set("face"))
-  // オフライン入場を認めることと、スタンプを入れることが重なると、後の変更は拒まれる。
+  // オフライン入場を認めることと、画面の QR だけにすることが重なると、後の変更は拒まれる。
   run bothItemsTest =
     init.then(readForOffline("p", false)).then(confirm("p"))
-      .then(readForOffline("p", true)).then(readForMethods("q", Set("paper", "stamp")))
+      .then(readForOffline("p", true)).then(readForMethods("q", Set("screen")))
       .then(confirm("p")).then(confirm("q")).expect(offline and methods == Set("paper") and pending.get("q") == Set())
 }

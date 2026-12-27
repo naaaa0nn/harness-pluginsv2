@@ -1,11 +1,11 @@
 // 認証手段の重なり.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module entry_values_before {
-  pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face", "stamp").powerset()
+  pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face").powerset()
   pure val CHANGES: Set[str] = Set("p", "q")
 
   pure def usable(allowed: bool, m: Set[str]): bool = and {
     m != Set(),
-    allowed implies (not(m.contains("stamp")) and (m.contains("paper") or m.contains("face"))),
+    allowed implies (m.contains("paper") or m.contains("face")),
   }
 
   var offline: bool                  // オフライン入場を認めるか
@@ -59,32 +59,6 @@ module entry_values_before {
     nondet o = Set(true, false).oneOf()
     nondet m = METHODS.oneOf()
     any { readForOffline(c, o), readForMethods(c, m), confirmOneItem(c), stutter }
-  }
-  // 確定する時に、スタンプが無いことだけを確かめない。
-  action confirmStampUnchecked(c: str): bool = {
-    nondet x = pending.get(c).oneOf()
-    val o = if (x._1 == "offline") x._2 else offline
-    val m = if (x._1 == "methods") x._3 else methods
-    if (m != Set() and (o implies (m.contains("paper") or m.contains("face")))) write(c, x._1, o, m) else refuse(c)
-  }
-  action stepStampUnchecked = {
-    nondet c = CHANGES.oneOf()
-    nondet o = Set(true, false).oneOf()
-    nondet m = METHODS.oneOf()
-    any { readForOffline(c, o), readForMethods(c, m), confirmStampUnchecked(c), stutter }
-  }
-  // 確定する時に、紙の QR か顔があることだけを確かめない。
-  action confirmPaperUnchecked(c: str): bool = {
-    nondet x = pending.get(c).oneOf()
-    val o = if (x._1 == "offline") x._2 else offline
-    val m = if (x._1 == "methods") x._3 else methods
-    if (m != Set() and (o implies not(m.contains("stamp")))) write(c, x._1, o, m) else refuse(c)
-  }
-  action stepPaperUnchecked = {
-    nondet c = CHANGES.oneOf()
-    nondet o = Set(true, false).oneOf()
-    nondet m = METHODS.oneOf()
-    any { readForOffline(c, o), readForMethods(c, m), confirmPaperUnchecked(c), stutter }
   }
   // 確定する時に、判定し直さない。読んだ時の値で、一行をまるごと書く。
   action confirmWholeRow(c: str): bool = {
