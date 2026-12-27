@@ -1,83 +1,77 @@
-// 二つの求めに一枚の領収書を出す間に、片方だけが変わっても、もう一方だけを確定しないか。条件を一つずつ外すと、何が起きるか。
+// 二つの求めに一枚の領収書を出す時、別の画面で同時に分を書いても、合計が領収書を超えないか。条件を一つずつ外すと、何が起きるか。
 // 決まりどおりの形は「一枚の領収書と二つの求めの確定.qnt」にある。
 //
-//   quint verify "一枚の領収書と二つの求めの確定_直す前.qnt" --backend=tlc --step=stepRereadsOne --invariants splitsAsSeen
-//     → 違反。相良が書いている間に、図録の認める額が変わった。本だけを読み直し、見ていない図録の支払いに、分けた額を当てた。
-//   quint verify "一枚の領収書と二つの求めの確定_直す前.qnt" --backend=tlc --step=stepOneByOne --invariants bothOrNeither
-//     → 違反。本だけを領収書の額にして止まり、図録は認めた額のまま残った。合わせると、領収書より多い。
+//   quint verify "一枚の領収書と二つの求めの確定_直す前.qnt" --backend=tlc --step=stepNotReread --invariants withinReceipt
+//     → 違反。本の分と図録の分を、二つの画面で同時に書いた。どちらも、ほかに書いた分は無いと読んでいたので、合計が領収書を超えた。
+//   quint verify "一枚の領収書と二つの求めの確定_直す前.qnt" --backend=tlc --step=stepNotCompared --invariants partAsSeen
+//     → 違反。片方の画面で書き直した分に、書き直す前を見ていたもう片方の画面が、重ねて書いた。
+//   quint verify "一枚の領収書と二つの求めの確定_直す前.qnt" --backend=tlc --step=stepTwoSteps --invariants amountFollows
+//     → 違反。分だけを残して止まり、支払いの金額が、書いた分と違うまま残った。
 module receipt_for_two_before {
   // どの仕組みを当てるか。
-  //   rereadsAll   選んだ求めのすべてを、ロックの後に読み直す。偽なら、初めの一つだけを読み直す
-  //   together     二つの求めと支払いを、一つのトランザクションで確定する
-  type Design = { rereadsAll: bool, together: bool }
-  pure val ALL: Design = { rereadsAll: true, together: true }
+  //   rereads    ロックの後に、同じ領収書に書いた分の合計を読み直す。偽なら、書き始めた時に読んだ合計を使う
+  //   compares   書き始めた時に見た分と、いまの分を比べる
+  //   together   分と支払いの金額を、一つのトランザクションで確定する
+  type Design = { rereads: bool, compares: bool, together: bool }
+  pure val ALL: Design = { rereads: true, compares: true, together: true }
   pure val REQUESTS: Set[int] = Set(1, 2)
-  // rev は、内容の番号。yen は支払いの金額で、0 は支払いが無い
-  type Req = { state: str, rev: int, yen: int, split: bool }
-  type Give = { on: bool, chosen: Set[int], first: int, revs: int -> int, done: Set[int] }
-  type Look = { on: bool, rev: int }
-  pure val NO_GIVE: Give = { on: false, chosen: Set(), first: 0, revs: Map(1 -> 0, 2 -> 0), done: Set() }
+  pure val WRITERS: Set[int] = Set(1, 2)
+  pure val RECEIPT = 3
+  // turn は、分を書いた回数。part は書いた分で、0 はまだ書いていない。yen は支払いの金額で、0 は支払いが無い
+  type Req = { state: str, granted: int, part: int, turn: int, yen: int }
+  // 書いている途中の一件。seen は見た回数、others は書き始めた時に読んだ、ほかの求めの分の合計
+  type Draft = { on: bool, req: int, part: int, seen: int, others: int }
+  pure val NO_DRAFT: Draft = { on: false, req: 1, part: 0, seen: 0, others: 0 }
   var reqs: int -> Req
-  var give: Give
-  var owner: int -> Look
-  var receipt: bool            // 領収書を受けた
-  var staleSplit: bool         // 見ていない支払いに、分けた額を当てた（検査のためだけに持つ）
+  var drafts: int -> Draft
+  var half: Set[int]           // 分だけを確定し、支払いの金額をまだ直していない求め
+  var unseen: bool             // 見た後に書き直された分に、重ねて書いた（検査のためだけに持つ）
 
   action init = all {
-    reqs' = REQUESTS.mapBy(_ => { state: "waiting", rev: 0, yen: 0, split: false }), give' = NO_GIVE, owner' = REQUESTS.mapBy(_ => { on: false, rev: 0 }),
-    receipt' = false, staleSplit' = false,
+    reqs' = REQUESTS.mapBy(_ => { state: "waiting", granted: 0, part: 0, turn: 0, yen: 0 }), drafts' = WRITERS.mapBy(_ => NO_DRAFT), half' = Set(), unseen' = false,
   }
-  action look(i: int): bool = all {
-    not(owner.get(i).on), reqs.get(i).rev < 3, owner' = owner.set(i, { on: true, rev: reqs.get(i).rev }), reqs' = reqs, give' = give, receipt' = receipt, staleSplit' = staleSplit,
+  // 槙野が、認める額を決める。a が 0 なら、認めないと決める。領収書がそろった求めは、もう変えられない。
+  action answer(i: int, a: int): bool = all {
+    reqs.get(i).state != "receipt", reqs' = reqs.set(i, { ...reqs.get(i), state: if (a > 0) "accepted" else "declined", granted: a, yen: a }),
+    drafts' = drafts, half' = half, unseen' = unseen,
   }
-  // a が 0 なら、認めないと決める。
-  action answer(i: int, a: int): bool = {
-    val q = reqs.get(i)
-    val stale = owner.get(i).rev != q.rev
-    val ok = q.state != "receipt" and not(stale) and q.state != (if (a > 0) "accepted" else "declined")
+  // 求めた人が、求めを一つ選び、領収書のうちその支払いの分を書き始める。
+  action write(w: int, i: int, p: int): bool = all {
+    not(drafts.get(w).on), reqs.get(i).turn < 2,
+    drafts' = drafts.set(w, { on: true, req: i, part: p, seen: reqs.get(i).turn, others: reqs.get(3 - i).part }),
+    reqs' = reqs, half' = half, unseen' = unseen,
+  }
+  action commit(d: Design, w: int): bool = {
+    val x = drafts.get(w)
+    val q = reqs.get(x.req)
+    val others = if (d.rereads) reqs.get(3 - x.req).part else x.others
+    val ok = (d.compares implies q.turn == x.seen) and x.part + others <= RECEIPT
     all {
-      owner.get(i).on, owner' = owner.set(i, { on: false, rev: 0 }),
-      reqs' = if (ok) reqs.set(i, { state: if (a > 0) "accepted" else "declined", rev: q.rev + 1, yen: a, split: false }) else reqs,
-      give' = give, receipt' = receipt, staleSplit' = staleSplit,
+      x.on, drafts' = drafts.set(w, NO_DRAFT),
+      reqs' = if (ok) reqs.set(x.req, { ...q, state: "receipt", part: x.part, turn: q.turn + 1, yen: if (d.together) x.part else q.yen }) else reqs,
+      half' = if (ok and not(d.together)) half.union(Set(x.req)) else half,
+      unseen' = (unseen or (ok and q.turn != x.seen)),
     }
   }
-  // 相良が、二つの支払いを見て、領収書を分ける。
-  action write(first: int): bool = all {
-    not(give.on), not(receipt), give' = { on: true, chosen: REQUESTS, first: first, revs: REQUESTS.mapBy(i => reqs.get(i).rev), done: Set() },
-    reqs' = reqs, owner' = owner, receipt' = receipt, staleSplit' = staleSplit,
-  }
-  pure def share(g: Give, i: int): int = if (i == 1) g.first else 3 - g.first
-  // 確定する。一つに確定しない形なら、一件ずつ進み、間で止まりうる。
-  action commit(d: Design): bool = {
-    val check = if (d.rereadsAll) give.chosen else Set(1)
-    val ok = check.forall(i => reqs.get(i).rev == give.revs.get(i)) or give.done != Set()
-    val left = give.chosen.exclude(give.done)
-    all {
-      give.on, owner' = owner,
-      nondet now = (if (d.together) Set(left) else left.map(i => Set(i))).oneOf()
-      all {
-        reqs' = if (ok) REQUESTS.mapBy(i => if (now.contains(i)) { state: "receipt", rev: reqs.get(i).rev + 1, yen: share(give, i), split: true } else reqs.get(i)) else reqs,
-        staleSplit' = (staleSplit or (ok and now.exists(i => reqs.get(i).rev != give.revs.get(i)))),
-        receipt' = (receipt or ok),
-        give' = if (ok and give.done.union(now) != give.chosen) { ...give, done: give.done.union(now) } else NO_GIVE,
-      },
-    }
-  }
-  action stop = all { give.on, give' = NO_GIVE, reqs' = reqs, owner' = owner, receipt' = receipt, staleSplit' = staleSplit }
-  action stutter = all { reqs' = reqs, give' = give, owner' = owner, receipt' = receipt, staleSplit' = staleSplit }
+  action finishHalf(i: int): bool = all { half.contains(i), half' = half.exclude(Set(i)), reqs' = reqs.set(i, { ...reqs.get(i), yen: reqs.get(i).part }), drafts' = drafts, unseen' = unseen }
+  action stop(w: int): bool = all { drafts.get(w).on, drafts' = drafts.set(w, NO_DRAFT), reqs' = reqs, half' = half, unseen' = unseen }
+  action stutter = all { reqs' = reqs, drafts' = drafts, half' = half, unseen' = unseen }
   action stepBy(d: Design): bool = {
     nondet i = REQUESTS.oneOf()
+    nondet w = WRITERS.oneOf()
     any {
-      look(i), { nondet a = Set(0, 1, 2).oneOf() answer(i, a) }, { nondet n = Set(1, 2).oneOf() write(n) }, commit(d), stop, stutter,
+      { nondet a = Set(0, 1, 2).oneOf() answer(i, a) }, { nondet p = Set(1, 2, 3).oneOf() write(w, i, p) }, commit(d, w), finishHalf(i), stop(w), stutter,
     }
   }
 
-  // 選んだ求めのうち、初めの一つだけを読み直す。
-  action stepRereadsOne = stepBy({ ...ALL, rereadsAll: false })
-  // 二つの求めを、一つずつ確定する。
-  action stepOneByOne = stepBy({ ...ALL, together: false })
-  action step = stepRereadsOne
-  val bothOrNeither = not(give.on) implies (reqs.get(1).split == reqs.get(2).split)
-  val sumIsReceipt = (receipt and not(give.on)) implies reqs.get(1).yen + reqs.get(2).yen == 3
-  val splitsAsSeen = not(staleSplit)
+  // ロックの後に、合計を読み直さない。
+  action stepNotReread = stepBy({ ...ALL, rereads: false })
+  // 見た分と、いまの分を比べない。
+  action stepNotCompared = stepBy({ ...ALL, compares: false })
+  // 分と支払いの金額を、別々に確定する。
+  action stepTwoSteps = stepBy({ ...ALL, together: false })
+  action step = stepNotReread
+  val withinReceipt = reqs.get(1).part + reqs.get(2).part <= RECEIPT
+  val amountFollows = REQUESTS.forall(i => reqs.get(i).yen == (if (reqs.get(i).state == "receipt") reqs.get(i).part else reqs.get(i).granted))
+  val partAsSeen = not(unseen)
 }

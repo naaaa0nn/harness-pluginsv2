@@ -40,10 +40,10 @@ module ingest_decide_close {
   var bad: Set[str]             // 起きた違反（検査のためだけに持つ）
 
   pure def payer(x: Facts): str = if (x.card) "事業のお金" else "払い元が未定"
-  // 決めた額が金額と同じ時だけ数え、返金は当て先を待つ間も引く。
+  // 決めた額が金額と同じ時だけ数え、元の支払いが決まらない返金は、引かずに残っている件に数える。
   pure def sumOf(x: Facts): Sum = {
     val counts = x.decided == x.amount
-    { yen: if (counts) x.amount - x.refund else 0, left: (if (counts) 0 else 1) + (if (x.refund > 0) 1 else 0) }
+    { yen: if (counts) x.amount else 0, left: (if (counts) 0 else 1) + (if (x.refund > 0) 1 else 0) }
   }
   action init = all {
     f' = FIRST, answer' = "払い元が未定", half' = false, jobs' = JOBS.mapBy(_ => IDLE), used' = 0, done' = Set(), closings' = 0, closers' = Set(), bad' = Set(),
@@ -108,8 +108,8 @@ module ingest_decide_close {
 
   // 締める処理が待つ間に、確定が届く。拒む。
   run cardWhileClosingTest = init.then(ask(1, "決める")).then(finish(ALL, 1)).then(ask(1, "締める")).then(ingest(ALL)).then(finish(ALL, 1)).expect(closings == 0 and answer == "事業のお金")
-  // 決めている間に、返金が届く。決定は成り立ち、返金は引かれる。
-  run refundWhileDecidingTest = init.then(ask(1, "決める")).then(refunded).then(finish(ALL, 1)).expect(sumOf(f) == { yen: 2, left: 1 })
+  // 決めている間に、返金が届く。決定は成り立ち、返金は残っている件になる。
+  run refundWhileDecidingTest = init.then(ask(1, "決める")).then(refunded).then(finish(ALL, 1)).expect(sumOf(f) == { yen: 3, left: 1 })
   // 送り直した後に、前の処理も遅れて確定する。一つだけ増える。
   run lateJobTest = init.then(ask(1, "締める")).then(sendAgain(1, 2)).then(finish(ALL, 2)).then(finish(ALL, 1)).expect(closings == 1)
 }

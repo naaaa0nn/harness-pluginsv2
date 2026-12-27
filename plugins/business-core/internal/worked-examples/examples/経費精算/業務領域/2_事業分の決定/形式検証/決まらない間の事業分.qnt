@@ -1,15 +1,14 @@
-// 金額と、どの支払いの返金かが決まらない間に示す事業分は、後でどの答えになった場合よりも多くならないか。
+// 金額か、どの支払いの返金かが決まらない間に示す事業分と「減りうる額」は、後でどの答えになっても足りるか。
 // 確かめる決まりと、性質の名前：
-//   支払いの分け方の業務知識「返金の事業分」、「経費に数える事業分」   neverMore
-//   業務の前提「決まらない間は、経費が最も少なくなる額を数える」       neverMore
+//   支払いの分け方の業務知識「経費に数える事業分」、「引く先の決まらない返金で減りうる額」   neverSurprised
 //
-//   neverMore      示す事業分は、後で分かった答えで求めた事業分より多くない
+//   neverSurprised   示す事業分から、示す「減りうる額」を引いた額は、後で分かった答えで求めた事業分より多くない
 //
 // 捨てたもの：人の名、日付、年、割合、返金が決まった後の決め直し。
 // 支払いは二件、返金は二件、事業分と返金は3円まで、私用分と差は2円までとした。一件の返金が、二件の支払いに分かれることを含む。差があるのは、一件目だけとした。
 //
-//   quint verify "決まらない間の事業分.qnt" --backend=tlc --invariants neverMore → 違反なし
-//   quint test "決まらない間の事業分.qnt" → 差が付く例
+//   quint verify "決まらない間の事業分.qnt" --backend=tlc --invariants neverSurprised → 違反なし
+//   quint test "決まらない間の事業分.qnt" → 引く先の決まらない返金と、金額の差がある例
 module undecided_share {
   pure val PAYS: Set[int] = Set(1, 2)       // 支払い二件
   pure val REFUNDS: Set[int] = Set(1, 2)    // 元の支払いが決まらない返金二件
@@ -55,23 +54,25 @@ module undecided_share {
   }
   action step = all { share' = share, other' = other, doubt' = doubt, back' = back, maybe' = maybe, truth' = truth }
 
-  // 決まりどおりに示す事業分。返金を候補に分けて当てる組み合わせのうち、引く額の合計が最も大きいものを使う。
-  def shownIf(t1: int, t2: int): int = left(share, doubt + sentTo(1, t1, t2, back), sentTo(2, t1, t2, back))
-  val choices = tuples(parts(maybe.get(1), back.get(1)), parts(maybe.get(2), back.get(2))).map(c => shownIf(c._1, c._2))
-  val shown = choices.fold(99, (a, x) => min(a, x))
+  // 決まりどおりに示す事業分。金額の差と、元の支払いが決まっている返金は引き、引く先の決まらない返金は引かない。
+  def known(p: int): int = Set(1, 2).filter(r => maybe.get(r) == Set(p)).fold(0, (n, r) => n + back.get(r))
+  val shown = left(share, doubt + known(1), known(2))
+  // 決まりどおりに示す、返金 r で減りうる額。返金の金額と、候補の支払いに残っている事業分の合計の、少ないほう。
+  def rest(p: int): int = if (p == 1) max(0, share.get(1) - doubt - known(1)) else max(0, share.get(2) - known(2))
+  def most(r: int): int = if (maybe.get(r).size() == 1) 0 else min(back.get(r), maybe.get(r).fold(0, (n, p) => n + rest(p)))
 
-  val neverMore = shown <= right
+  val neverSurprised = shown - most(1) - most(2) <= right
 
   action given(s1: int, s2: int, d: int, b1: int, b2: int, m1: Set[int], m2: Set[int], t: Answer): bool = all {
     share' = Map(1 -> s1, 2 -> s2), other' = Map(1 -> 0, 2 -> 0), doubt' = d, back' = Map(1 -> b1, 2 -> b2),
     maybe' = Map(1 -> m1, 2 -> m2), truth' = t,
   }
-  // 候補が一つの返金を、決まる前から引く。
-  run oneRefundTest = given(4, 0, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 3)
-  // 金額の差を引く。
-  run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 0, to2: 0, less: 1, private1: 0, private2: 0 }).expect(shown == 3)
-  // 返金二件の組み合わせで、どちらも残らない。BDD-BUSINESS-SHARE-036。
-  run bothGoneTest = given(4, 3, 0, 3, 4, Set(1, 2), Set(1), { to1: 0, to2: 4, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
-  // 二件の支払いの返金が、まとめて届く。どちらの支払いの残りより多い。
-  run bundledTest = given(2, 1, 0, 3, 0, Set(1, 2), Set(1), { to1: 2, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 0 and right == 0)
+  // 候補が二つの返金。引かずに、1円減りうると示す。
+  run oneRefundTest = given(4, 2, 0, 1, 0, Set(1, 2), Set(1), { to1: 1, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 6 and most(1) == 1 and right == 5)
+  // 元の支払いが決まっている返金は、当てる内訳を選ぶ前から引く。
+  run knownRefundTest = given(4, 2, 0, 1, 0, Set(1), Set(1), { to1: 1, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 5 and most(1) == 0 and right == 5)
+  // 金額の差は、引いておく。
+  run doubtTest = given(4, 0, 1, 0, 0, Set(1), Set(1), { to1: 0, to2: 0, less: 1, private1: 0, private2: 0 }).expect(shown == 3 and right == 3)
+  // 二件の支払いの返金が、まとめて届く。どちらか一件の残りより多く減りうると示す。
+  run bundledTest = given(2, 1, 0, 3, 0, Set(1, 2), Set(1), { to1: 2, to2: 0, less: 0, private1: 0, private2: 0 }).expect(shown == 3 and most(1) == 3 and right == 0)
 }
