@@ -7,8 +7,9 @@ description: 業務の目的、業務知識、業務連携、永続化に何を�
 
 | 問い | 資料 |
 |---|---|
+| この業務が扱う対象そのものか、付いて回る話か | [だれが決めるか](../decisions-and-mismatches/SKILL.md#先に対象そのものか付いて回る話かを問う) |
 | 何をする業務で、どんな問題と定めがあり、何が成り立ち続けるか | [業務の目的と責任の範囲](references/business-purpose.md) |
-| 目的のために選んだ立場は何か。前もって決めるか、その時に人が決めるか | [業務の原理原則](references/principles.md) |
+| 目的のために選んだ立場は何か | [業務の原理原則](references/principles.md) |
 | 業務領域を、どこで分けるか | [業務領域の境界](references/domain-boundaries.md) |
 | 何が業務の決まりに当たり、どの種類の決まりか | [業務知識](references/business-knowledge.md) |
 | 別々に確定する業務領域の間で、だれが何を引き受けるか | [業務連携](references/business-collaboration.md) |
