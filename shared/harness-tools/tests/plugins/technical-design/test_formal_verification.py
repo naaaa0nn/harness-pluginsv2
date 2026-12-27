@@ -119,6 +119,7 @@ class FormalVerificationTest(unittest.TestCase):
         check(accepted, loss, 1, "どの検証にも挙がっていないモデル")
         (self.root / "形式検証/再送.qnt").unlink()
         check(accepted, loss, 0)
+        check("順序でも組み合わせでも変わらない：どちらの失敗も、読むだけで、何も変えない。", "無い", 0)
         check("小さい道具である", loss, 1, "の節が無い")
         check("省いた：小さい道具である", loss, 1, "省いた根拠が")
         check("省いた：<だれ>が2026年11月2日に引き受けた。急ぐ。", loss, 1, "書かれていない")

@@ -14,7 +14,7 @@
   六つの節があり、表に空欄が無い。決まりごとに「変えると」と「確かめた範囲」がある。
   「確かめた範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
-  「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。その行が一つでもあれば、「検証N　…」の節が無くてもよい。
+  「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。「検証N　…」の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
 どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -49,6 +49,7 @@ VERIFICATION = re.compile(r"検証([1-9][0-9]*)\u3000(\S.*)")
 FIELD = re.compile(r"(?:-\s+)?\*\*(.+?)\*\*：\s*(.*)")
 COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件。")
 OMITTED = re.compile(r"省いた：[^\s、。：][^。：]*?が、?[0-9]{4}年[0-9]{1,2}月[0-9]{1,2}日に引き受けた。\s*\S.*")
+EXCLUDED = re.compile(r"順序でも組み合わせでも変わらない：\s*[^\s。].*")
 NONE = re.compile(r"該当なし。\s*(\S.*)")
 NAME = re.compile(r"`([^`]+)`")
 MODEL = re.compile(r"[^\s`\"'/]+\.(?:als|qnt)")
@@ -234,13 +235,13 @@ def pending(found):
     return found.get(MODELS, "").strip() == PENDING
 
 
-def omitted_rows(path):
-    """「確かめていないこと」の表で、検証を省いたと書いた行を (行番号, 行) で返す。"""
+def unchecked_rows(path):
+    """「確かめていないこと」の表の行を (行番号, 行) で返す。"""
     for _, title, inner in parts(prose(path), 2):
         if title == UNCHECKED:
             for table in tables(inner):
                 for number, row in table[1:]:
-                    if len(row) == len(UNCHECKED_COLUMNS) and row[2].startswith("省いた"):
+                    if len(row) == len(UNCHECKED_COLUMNS):
                         yield number, row
 
 
@@ -249,14 +250,16 @@ def record_problems(path, unlisted):
     direct = {model.name for model in path.parent.iterdir() if model.suffix in TOOLS.values()}
     subjects, used, results = [], set(), []
     items = list(verifications(path))
-    omitted = list(omitted_rows(path))
+    unchecked = list(unchecked_rows(path))
+    omitted = [(number, row) for number, row in unchecked if row[2].startswith("省いた")]
     for number, row in omitted:
         if not OMITTED.fullmatch(row[2]):
             yield f"{path}:{number}: 省いた根拠が「省いた：<だれ>が<年月日>に引き受けた。<理由>」でない: {row[2]}"
         if re.fullmatch(r"(?:無い|該当なし)。?", row[3]):
             yield f"{path}:{number}: 省いたのに、引き受けた損が書かれていない"
-    if not items and not omitted:
-        yield f"{path}:1: 「検証N　<場面>」の節が無い"
+    unexplained = [row[2] for _, row in unchecked if not (row[2].startswith("省いた") or EXCLUDED.fullmatch(row[2]))]
+    if not items and (not unchecked or unexplained):
+        yield f"{path}:1: 「検証N　<場面>」の節が無い（どの候補も検証しないなら、根拠を「順序でも組み合わせでも変わらない：<理由>」か「省いた：…」と書く）"
     for expected, (number, title, index, found, inner, commands) in enumerate(items, 1):
         if index is None:
             yield f"{path}:{number}: 見出しが「検証N　<場面>」でない: {title}"

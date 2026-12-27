@@ -5,13 +5,13 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 # コマンド側の永続化を書く
 
+コマンドが確定済みの何を読み、どの事実を一緒に確定し、要求した人に次の判断に必要な何を返すかを[永続化の知識](../../internal/business-documents/references/persistence.md)に照らして書く。確定した論理テーブル、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
+
 [答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って確定した答えと根拠を集める。事実の意味や制約を定義した資料があれば参照し、状態不変条件は番号と名前で指す。
 
 **残す事実が利用者の観測で変わる箇所は、利用者が何をいつの時点で知る必要があるかを確かめてから確定する。** 再開位置、過去の時点の答え、履歴などである。分からない箇所の扱いは[資料の関係](../../internal/document-boundaries/references/relations.md)に従う。
 
 ## 確定した保存の保証を変更前後で確かめる
-
-コマンドが確定済みの何を読み、どの事実を一緒に確定し、要求した人に次の判断に必要な何を返すかを[永続化の知識](../../internal/business-documents/references/persistence.md)に照らして書く。確定した論理テーブル、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
 
 並行する操作の分離性と競合は、保存の保証の中の「操作が重なったとき」にまとめ、ほかの節に散らさない。書き方は[操作が重なったときを書く](references/operation-overlap.md)に従う。
 
@@ -36,13 +36,23 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 論理テーブルと BDD の書式
 
-[テンプレート](assets/templates/command-data-model.md)を使う。保存表現は[保存表現を選ぶ](references/storage-representations.md)に従い、業務の有効期間とシステムの記録期間を取り違えない。列の型は標準 SQL の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
+[テンプレート](assets/templates/command-data-model.md)を使う。保存表現は[保存表現を選ぶ](references/storage-representations.md)に従い、業務の有効期間とシステムの記録期間を取り違えない。
 
-BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の各行で保存の保証に結果の違いが生じるかを探す観点にし、件数の基準にせず、一件で複数の行の保証を確かめられるなら同じ BDD を指す。
+列の型は標準 SQL の型名で書き、NULL を許すかと、取りうる値が限られる列の値をすべて示す。書き方は[列の型、NULL、取りうる値](references/columns.md)に従う。[追記の記法](references/immutable-data-model.md)と[外部処理の BDD](references/technical-process-lifecycle.md)は該当する合意がある場合に使う。
 
-拒むときは理由、保つもの、利用者に示す事実を書き、[文面は書かない](../../internal/document-boundaries/SKILL.md#拒否の文面は業務の資料に書かない)。守る仕組みの名前も書かず、制約ごとの「満たすべき条件」と「破れる順序」に書く。確定した改訂の世代を指す語は `version` と書き、楽観ロックの照合列や出来事の順序を指すときは、そう書く。
+BDD は固定の `## BDD` の節に置き、足す場面が無ければ「該当なし。<理由>」と書く。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-boundaries/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
-一文ごとに改行し、段落は二、三文、並ぶものは箇条書き、表のセルは短い句にする。テーブルや関係の数に関係なく、ER 図を erDiagram で置き、列と関係を省略しない。関係は ER 図だけに書く。ほかの資料のテーブルを外部キーで指すときは[参照の一覧](references/columns.md#ほかの資料のテーブルを外部キーで指すときは参照の一覧を置く)を置く。ほかの図は[図の規約](../../internal/diagrams/SKILL.md)に従い、用途の決まっていないものは、置くかも形式も書く人が選ぶ。どの図も、前か後に図が示す結論を一文で書く。
+成立・拒否・境界・中断・再送・重なりは、制約と重なりの表の各行で保存の保証に結果の違いが生じるかを探す観点にし、件数の基準にせず、一件で複数の行の保証を確かめられるなら同じ BDD を指す。
+
+拒むときは理由、保つもの、利用者に示す事実を書き、[文面は書かない](../../internal/document-boundaries/SKILL.md#拒否の文面は業務の資料に書かない)。守る仕組みの名前も書かず、制約ごとの「満たすべき条件」と「破れる順序」に書く。
+
+確定した改訂の世代を指す語は `version` と書き、楽観ロックの照合列や出来事の順序を指すときは、そう書く。
+
+一文ごとに改行し、段落は二、三文、並ぶものは箇条書き、表のセルは短い句にする。
+
+テーブルや関係の数に関係なく、ER 図を erDiagram で置き、列と関係を省略しない。関係は ER 図だけに書く。ほかの資料のテーブルを外部キーで指すときは[参照の一覧](references/columns.md#ほかの資料のテーブルを外部キーで指すときは参照の一覧を置く)を置く。
+
+ほかの図は[図の規約](../../internal/diagrams/SKILL.md)に従い、用途の決まっていないものは、置くかも形式も書く人が選ぶ。どの図も、前か後に図が示す結論を一文で書く。
 
 ## 見本
 

@@ -322,17 +322,28 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect_record(reason, "省いた：件数が少ない | 席が一つ余る", "省いた根拠が")
         self.expect_record(reason, accepted.replace("席が一つ余る", "無い"), "引き受けた損が書かれていない")
 
-    def test_everything_may_be_omitted_only_with_a_record(self):
-        """すべて省いた記録は、引き受けた人があれば通り、無ければ落ちる。"""
+    def test_record_without_verifications_explains_every_rule(self):
+        """検証が一つも無い記録は、どの候補にも、順序でも組み合わせでも変わらない理由か、引き受けた人があれば通る。"""
         links = RECORDED.split("- **確かめる決まり**：", 1)[1].split("\n", 1)[0]
         head, table = RECORDED.split("\n**条件**", 1)[0], RECORDED.split("## 確かめていないこと", 1)[1]
         row = f"| 重なり | {links} | REASON | 席が無い人が来場する |\n"
         for name in (DOCUMENT, f"{PLACE}/定員.qnt", f"{PLACE}/定員_直す前.qnt"):
             (self.root / name).unlink()
-        for reason, status, message in (("省いた：槙野が2026年11月2日に引き受けた。件数が少ない。", 0, ""), ("手間が損失に見合わない", 1, "の節が無い")):
-            with self.subTest(reason):
-                self.write(RECORD, head + "\n## 確かめていないこと" + table + row.replace("REASON", reason))
+        self.assertIn("変える操作が一つも無い", table)
+        accepted, excluded = "省いた：槙野が2026年11月2日に引き受けた。件数が少ない。", "順序でも組み合わせでも変わらない：定員を読むだけで、変える操作が一つも無い。"
+        for first, second, status, message in (
+            (excluded, excluded, 0, ""), (excluded, accepted, 0, ""), (accepted, accepted, 0, ""),
+            (excluded, "手間が損失に見合わない", 1, "の節が無い"), (excluded, "順序は二つだけで、例で書き尽くせる", 1, "の節が無い"), (excluded, "BDD で足りる", 1, "の節が無い"), ("変える操作が一つも無い", accepted, 1, "の節が無い"),
+            (excluded, "順序でも組み合わせでも変わらない", 1, "の節が無い"), (excluded, "順序でも組み合わせでも変わらない：", 1, "の節が無い"),
+            (excluded, "順序でも組み合わせでも変わらない：<理由>", 1, "書かれていない"), (excluded, "省いた：件数が少ない", 1, "省いた根拠が"),
+        ):
+            with self.subTest(first=first, second=second):
+                loss = "席が一つ余る" if first == accepted else "無い"
+                rows = table.replace("変える操作が一つも無い | 無い", f"{first} | {loss}") + row.replace("REASON", second)
+                self.write(RECORD, head + "\n## 確かめていないこと" + rows)
                 self.expect(status, message)
+        self.write(RECORD, head + "\n## 確かめていないこと" + table.replace("変える操作が一つも無い", excluded))
+        self.expect(1, "検証するとも、しないとも書かれていないものがある")
         (self.root / RECORD).unlink()
         self.expect(1)
 
