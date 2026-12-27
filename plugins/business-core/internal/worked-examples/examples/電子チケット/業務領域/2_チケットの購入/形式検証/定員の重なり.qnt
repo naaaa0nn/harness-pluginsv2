@@ -1,8 +1,8 @@
 // 定員を増やすことと購入が重なっても、売った人数が定員を超えず、売れる券を拒まないか。
 // 決まりと性質：
-//   チケットの購入の業務知識「状態不変条件1」、BDD-TICKET-PURCHASE-005 → soldWithinLimit、refusedOnlyWhenFull
-//   チケットの購入の業務知識「定員を増やす」、BDD-TICKET-PURCHASE-006 → limitNeverLowered
-//   チケットの購入の業務知識「状態不変条件3」、BDD-TICKET-PURCHASE-015 → limitWithinSafe
+//   チケットの購入の業務知識「状態不変条件1」 → soldWithinLimit、refusedOnlyWhenFull
+//   チケットの購入の業務知識「定員を増やす」 → limitNeverLowered
+//   チケットの購入の業務知識「状態不変条件3」 → limitWithinSafe
 //
 // 購入と、定員を増やすことを、どちらも「読む」と「確定する」の二歩に分ける。購入は二件、増やす変更も二件が重なる。
 // 購入は、確定の時点の人数と売れた人数で判定し直す。残りが無いと読んだだけでは、拒まない。
@@ -69,7 +69,7 @@ module raise_limit {
   val limitWithinSafe = s.people <= s.safe
 
   // 前件に届く例
-  // BDD-TICKET-PURCHASE-005 を縮めた例：売り切れたと読んだ後に、定員が増えると、その購入は成立する。
+  // 売り切れたと読んだ後に、定員が増えると、その購入は成立する。
   run raisedBeforeBuyTest =
     init.then(readForBuy("b")).then(confirmBuy("b")).then(readForBuy("a")).then(readForRaise("p", 2)).then(confirmRaise("p"))
       .then(confirmBuy("a")).expect(s.people == 2 and s.sold == 2 and s.lastRefused == Set())
@@ -77,12 +77,12 @@ module raise_limit {
   run fullTest =
     init.then(readForBuy("a")).then(readForBuy("b")).then(confirmBuy("b")).then(confirmBuy("a"))
       .expect(s.sold == 1 and s.lastRefused == Set((1, 1)))
-  // BDD-TICKET-PURCHASE-006 を縮めた例：2人にする変更が読んだ後に、3人にする変更が確定すると、2人にする変更は拒まれる。
+  // 2人にする変更が読んだ後に、3人にする変更が確定すると、2人にする変更は拒まれる。
   run lowerConfirmsLastTest =
     init.then(resurvey).then(readForRaise("p", 3)).then(readForRaise("q", 2)).then(confirmRaise("p"))
       .then(readForBuy("a")).then(confirmBuy("a")).then(readForBuy("a")).then(confirmBuy("a")).then(readForBuy("a")).then(confirmBuy("a"))
       .then(confirmRaise("q")).expect(s.people == 3 and s.sold == 3 and s.raising.get("q") == Set())
-  // BDD-TICKET-PURCHASE-015 を縮めた例：安全に立てる人数の2人まで売れた後、3人には増やせない。
+  // 安全に立てる人数の2人まで売れた後、3人には増やせない。
   run overSafeTest =
     init.then(readForRaise("p", 2)).then(confirmRaise("p")).expect(s.people == 2).then(readForRaise("q", 3)).fail()
 }

@@ -1,6 +1,6 @@
 // 下見の記録、入場方法、定員、端末の機種を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
 // 決まりと性質：
-//   入場方法の業務知識「売り始められる条件」、BDD-EVENT-SETTINGS-023、024、025 → soldOnlyWhenReady、refusedOnlyWhenNotReady
+//   入場方法の業務知識「売り始められる条件」、永続化「操作が重なったとき」 → soldOnlyWhenReady、refusedOnlyWhenNotReady
 //
 // 記録を直すことと、入場方法を変えることは、一歩で確定する。売り始めることは、「読む」と「確定する」の二歩に分ける。
 // 確定の時点の記録が、読んだ記録と違えば拒む。
@@ -20,7 +20,6 @@ module ready_for_sale {
     stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
     terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
-    system: bool,         // 本部のシステムを試した結果：通った
   }
   var now: Facts
   var reading: Set[Facts]   // 確定を待つ売り始めが読んだ記録
@@ -33,11 +32,10 @@ module ready_for_sale {
     f.offline implies not(f.stamp),
     f.crowded implies (not(f.stamp) and not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
     f.offline implies f.terminal,
-    f.system,
   }
 
   action init = all {
-    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false, system: true },
+    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false },
     reading' = Set(), onSale' = false, soldWith' = Set(), needless' = false,
   }
   // どの記録も、売り始めるまでは、一つずつ直せる。
@@ -49,7 +47,7 @@ module ready_for_sale {
     nondet n = Set(1, 2).oneOf()
     any {
       change({ ...now, offlineGate: b }), change({ ...now, manyGates: b }), change({ ...now, crowded: b }), change({ ...now, safe: n }),
-      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }), change({ ...now, system: b }),
+      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }),
       all { n > now.limit, change({ ...now, limit: n }) },
     }
   }
@@ -77,14 +75,11 @@ module ready_for_sale {
   // 前方エリア：定員を決め、端末の機種が確かめに通ると、売り始められる。
   run frontAreaReadyTest =
     init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(readForStart).then(confirmStart).expect(onSale and soldOnlyWhenReady)
-  // BDD-EVENT-SETTINGS-023：端末の機種が通っていなければ、売り始められない。
+  // 端末の機種が通っていなければ、売り始められない。
   run terminalNotPassedTest = init.then(change({ ...now, limit: 1 })).then(readForStart).fail()
-  // BDD-EVENT-SETTINGS-024：定員が決まっていなければ、売り始められない。
+  // 定員が決まっていなければ、売り始められない。
   run noLimitTest = init.then(change({ ...now, terminal: true })).then(readForStart).fail()
-  // 本部のシステムが試しに通っていなければ、売り始められない。
-  run systemNotPassedTest =
-    init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(change({ ...now, system: false })).then(readForStart).fail()
-  // BDD-EVENT-SETTINGS-025：読んだ後に、入口が二つあったと下見の記録が直ると、売り始めを拒む。
+  // 読んだ後に、入口が二つあったと下見の記録が直ると、売り始めを拒む。
   run surveyFixedTest =
     init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(readForStart)
       .then(change({ ...now, manyGates: true })).then(confirmStart).expect(not(onSale) and reading == Set())

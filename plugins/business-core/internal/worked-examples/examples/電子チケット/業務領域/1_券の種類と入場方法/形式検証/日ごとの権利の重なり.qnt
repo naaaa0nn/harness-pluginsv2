@@ -1,6 +1,6 @@
 // 入場方法を変えること、種類の中身を変えること、売り始めることが重なっても、日をまたいで使えるオフライン入場の権利を売らないか。
 // 決まりと性質：
-//   券の種類の業務知識「状態不変条件3」、BDD-EVENT-SETTINGS-018、020 → offlineRightsForOneDay
+//   券の種類の業務知識「状態不変条件2」、永続化「操作が重なったとき」 → offlineRightsForOneDay
 //
 // 三つの操作を、どれも「読む」と「確定する」の二歩に分ける。
 // 中身の変更は、確定の時点のオフライン入場で判定し直す。売り始めは、読んだ入場方法か中身が変わっていれば拒む。入場方法の変更は、売り始めていれば拒む。
@@ -52,10 +52,10 @@ module one_day_rights {
   val offlineRightsForOneDay = s.onSale implies oneDay(s.offline, s.days)
 
   // 前件に届く例
-  // BDD-EVENT-SETTINGS-020：二日使える権利の中身を読んだ後に、会場がオフライン入場に変わる。中身の変更は拒まれる。
+  // 二日使える権利の中身を読んだ後に、会場がオフライン入場に変わる。中身の変更は拒まれる。
   run offlineBeforeDaysTest =
     init.then(readForDays(2)).then(readForOffline(true)).then(confirmOffline).then(confirmDays).expect(s.offline and s.days == 1)
-  // BDD-EVENT-SETTINGS-018：オフライン入場の会場には、二日使える権利を、読んだ時点で決められない。
+  // オフライン入場の会場には、二日使える権利を、読んだ時点で決められない。
   run twoDaysOfflineTest = init.then(readForOffline(true)).then(confirmOffline).then(readForDays(2)).fail()
   // オンライン入場の会場なら、二日使える権利を売れる。
   run twoDaysOnlineTest = init.then(readForDays(2)).then(confirmDays).then(readForStart).then(confirmStart).expect(s.onSale and s.days == 2)

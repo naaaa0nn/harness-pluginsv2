@@ -1,7 +1,7 @@
 // 決めてよい入場方法なら、オフライン入場のエリアに、電波も来場者の端末も使えない人が入れ、人が倒れる危険のあるエリアに、売った数より多くの人が入らないか。
 // 決まりと性質：
-//   入場方法の業務知識「状態不変条件3」、BDD-EVENT-SETTINGS-007、008 → usableWithoutSignalOrDevice、rejectedOnlyWhenNeeded
-//   入場方法の業務知識「状態不変条件5」、BDD-EVENT-SETTINGS-021、022 → noMoreThanSold、rejectedOnlyWhenNeeded
+//   入場方法の業務知識「状態不変条件3」 → usableWithoutSignalOrDevice、rejectedOnlyWhenNeeded
+//   入場方法の業務知識「状態不変条件5」 → noMoreThanSold、rejectedOnlyWhenNeeded
 //
 // 状態不変条件3は、認証手段の名前で条件を定め、その理由を、電波が要るかと、来場者の端末が要るかで述べている。
 // 名前で書いた条件が、理由に書いた結果と過不足なく合うかを、オフライン入場と認証手段のすべての組み合わせで確かめる。

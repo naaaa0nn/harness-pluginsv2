@@ -1,7 +1,7 @@
 // どんなエリアの並びでも、輪になる変更と、別のイベントのエリアを外側にする変更だけを拒めるか。
 // 決まりと性質：
-//   入場方法の業務知識「状態不変条件4」、BDD-EVENT-SETTINGS-010 → acceptedChangeMakesNoLoop
-//   入場方法の業務知識「状態不変条件4」、BDD-EVENT-SETTINGS-011 → outerInSameEvent
+//   入場方法の業務知識「状態不変条件4」 → acceptedChangeMakesNoLoop
+//   入場方法の業務知識「状態不変条件4」 → outerInSameEvent
 //   永続化の「拒まないこと」（同じ外側を持つエリア、何段も重なったエリア）→ rejectedOnlyWhenBroken
 //
 // 決まりに合うエリアの並びから、一つのエリアの外側を変える。一件の変更の前と後だけを調べる。

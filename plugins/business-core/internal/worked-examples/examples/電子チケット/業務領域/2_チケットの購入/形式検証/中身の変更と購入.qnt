@@ -1,6 +1,6 @@
 // 買う間に種類の中身が変わっても、示した中身と違う券を売らず、エリアの人数の上限も超えないか。
 // 決まりと性質：
-//   チケットの購入の業務知識「券を買う」、BDD-TICKET-PURCHASE-007 → soldAsShown
+//   チケットの購入の業務知識「券を買う」 → soldAsShown
 //   チケットの購入の業務知識「状態不変条件1」、永続化の「どのエリアと日も、合計がいまの定員以下」 → areaWithinLimit
 //
 // 購入は、「読む」と「確定する」の二歩に分け、その間に種類の中身が変わる。読んだ中身を、買う人に示す。
@@ -58,7 +58,7 @@ module contents_change_and_purchase {
   val areaWithinLimit = soldFront <= PEOPLE
 
   // 前件に届く例
-  // BDD-TICKET-PURCHASE-007：湯屋に2回入れると示した後に、1回に変わると、一枚も売らない。選び直せば、いまの中身で買える。
+  // 湯屋に2回入れると示した後に、1回に変わると、一枚も売らない。選び直せば、いまの中身で買える。
   run fewerUsesTest =
     init.then(read(1, "day")).then(changeContents(("bath", 1))).then(confirm(1)).expect(purchases.get(1).state == "refused")
       .then(read(2, "day")).then(confirm(2)).expect(purchases.get(2).state == "sold" and purchases.get(2).given == ("bath", 1))

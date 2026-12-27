@@ -1,6 +1,6 @@
 // 売り始めること、入場方法を変えること、券の中身を変えることが重なっても、買った時に示した中身と入場方法で入れるか。
 // 決まりと性質：
-//   入場方法の業務知識「状態不変条件1」、BDD-EVENT-SETTINGS-001、006、016 → settingsFixedAfterSale
+//   入場方法の業務知識「状態不変条件1」、BDD-EVENT-SETTINGS-001、永続化「操作が重なったとき」 → settingsFixedAfterSale
 //   入場方法の業務知識「状態不変条件1」、券の種類の業務知識「使う値の時点」「変更」、BDD-EVENT-SETTINGS-004 → soldTermsHold
 //
 // 入場方法を変えることと、売り始めることは、「読む」と「確定する」の二歩に分ける。
@@ -61,11 +61,11 @@ module event_terms {
   val soldTermsHold = BUYERS.forall(p => s.given.get(p) > 0 implies s.shown.get(p) == (s.methods, s.given.get(p)))
 
   // 前件に届く例
-  // BDD-EVENT-SETTINGS-006：変更が読んだ後に売り始めが先に確定すると、変更は拒まれ、紙の QR は認めたままである。
+  // 変更が読んだ後に売り始めが先に確定すると、変更は拒まれ、紙の QR は認めたままである。
   run saleConfirmsFirstTest =
     init.then(readForStart).then(readForChange(Set("screen"))).then(confirmStart).then(confirmChange)
       .expect(s.onSale and s.methods == Set("screen", "paper") and s.changing == Set())
-  // BDD-EVENT-SETTINGS-016：逆の順では、売り始めが拒まれる。読み直せば、変えた後の値で売り始められる。
+  // 逆の順では、売り始めが拒まれる。読み直せば、変えた後の値で売り始められる。
   run changeConfirmsFirstTest =
     init.then(readForStart).then(readForChange(Set("screen"))).then(confirmChange).then(confirmStart)
       .expect(not(s.onSale) and s.methods == Set("screen"))

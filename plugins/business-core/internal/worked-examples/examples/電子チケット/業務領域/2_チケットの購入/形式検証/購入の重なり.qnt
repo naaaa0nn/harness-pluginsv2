@@ -2,10 +2,10 @@
 // 決まりと性質：
 //   チケットの購入の業務知識「状態不変条件1」、BDD-TICKET-PURCHASE-003 → areaWithinLimit
 //   チケットの購入の業務知識「状態不変条件2」、BDD-TICKET-PURCHASE-003、BDD-TICKET-PURCHASE-010 → personWithinLimit
-//   チケットの購入の業務知識「買える枚数」、BDD-TICKET-PURCHASE-013    → lateSingle
-//   チケットの購入の業務知識「有効期間」、BDD-TICKET-PURCHASE-009、016 → nothingSoldAfterClose
+//   チケットの購入の業務知識「買える枚数」 → lateSingle
+//   チケットの購入の業務知識「有効期間」 → nothingSoldAfterClose
 //   チケットの購入の業務知識「遷移制約」                             → soldPurchasesStay
-//   チケットの購入の業務知識「券を買う」、BDD-TICKET-PURCHASE-011      → oneSalePerRequest
+//   チケットの購入の業務知識「券を買う」 → oneSalePerRequest
 //
 // 購入は、「読む」と「確定する」の二歩に分ける。三件の購入が、どの順でも重なる。
 // 確定の時点の購入と、いま持っている枚数で買える枚数を求め直し、求めた枚数がそれより多ければ拒む。
@@ -160,11 +160,11 @@ module overlapping_purchases {
   run boughtAgainAfterGivingTest =
     init.then(read(1, "a1", "front9", 2)).then(confirm(1)).then(give).then(read(2, "a1", "front9", 1)).then(confirm(2))
       .expect(purchases.get(2).state == "sold" and held(purchases, moved, "a", "front9") == 2)
-  // BDD-TICKET-PURCHASE-011：答えが届かず、同じ求めが二度届いても、購入は一つである。上限まで買っていても、断られたとは答えない。
+  // 答えが届かず、同じ求めが二度届いても、購入は一つである。上限まで買っていても、断られたとは答えない。
   run sentTwiceTest =
     init.then(read(1, "a1", "front9", 2)).then(resend(2, 1)).then(confirm(1)).then(confirm(2))
       .expect(purchases.get(1).state == "sold" and purchases.get(2).state == "again" and soldOn(purchases, 9) == 2)
-  // BDD-TICKET-PURCHASE-013：2枚買えると読んだ後に21時を過ぎると、2枚は売れず、1枚なら買える。
+  // 2枚買えると読んだ後に21時を過ぎると、2枚は売れず、1枚なら買える。
   run lateOneOnlyTest =
     init.then(read(1, "a1", "front9", 2)).then(passDeadline).then(confirm(1)).expect(purchases.get(1).state == "refused")
       .then(read(2, "a1", "front9", 1)).then(confirm(2)).expect(purchases.get(2).state == "sold")
@@ -180,7 +180,7 @@ module overlapping_purchases {
     init.then(read(1, "a1", "front9", 2)).then(read(2, "b1", "front9", 1)).then(read(3, "b1", "front10", 2))
       .then(confirm(1)).then(confirm(2)).then(confirm(3))
       .expect(soldOn(purchases, 9) == 3 and soldOn(purchases, 10) == 2)
-  // BDD-TICKET-PURCHASE-016：買えると読んだ後に7時を過ぎると、売れない。売れた後に同じ求めが届けば、前の購入を示す。
+  // 買えると読んだ後に7時を過ぎると、売れない。売れた後に同じ求めが届けば、前の購入を示す。
   run closedBeforeSaleTest =
     init.then(read(1, "b1", "front9", 1)).then(confirm(1)).then(read(2, "a1", "front9", 1)).then(resend(3, 1))
       .then(passDeadline).then(closeSale).then(confirm(2)).then(confirm(3))

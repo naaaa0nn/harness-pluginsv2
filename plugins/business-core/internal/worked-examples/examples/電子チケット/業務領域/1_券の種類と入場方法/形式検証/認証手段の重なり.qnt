@@ -1,7 +1,7 @@
 // 同じエリアの、オフライン入場と認証手段を別々に変えることが重なっても、使える認証手段だけが残り、先の変更が消えないか。
 // 決まりと性質：
 //   入場方法の業務知識「状態不変条件3」 → offlineAdmissionHasUsableMethods
-//   BDD-EVENT-SETTINGS-015 → acceptedChangesStay
+//   永続化「操作が重なったとき」の、同じエリアのオフライン入場と認証手段 → acceptedChangesStay
 //
 // 入場方法を変えることは、「読む」と「確定する」の二歩に分ける。二つの変更が、同じエリアの、違う項目を直す。
 // 直す項目だけを新しい値にし、もう一つの項目は、確定の時点の値で判定し直す。
@@ -61,7 +61,7 @@ module entry_values {
   val acceptedChangesStay = accepted == (offline, methods)
 
   // 前件に届く例
-  // BDD-EVENT-SETTINGS-015：オフライン入場を認めない変更が先に確定し、認証手段を顔にする変更も成立する。先の変更は残る。
+  // オフライン入場を認めない変更が先に確定し、認証手段を顔にする変更も成立する。先の変更は残る。
   run bothAcceptedTest =
     init.then(readForOffline("p", false)).then(readForMethods("q", Set("face")))
       .then(confirm("p")).then(confirm("q")).expect(not(offline) and methods == Set("face"))

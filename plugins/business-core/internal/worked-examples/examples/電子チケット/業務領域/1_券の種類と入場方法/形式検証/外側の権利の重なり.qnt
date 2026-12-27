@@ -1,13 +1,13 @@
 // 売り始めること、外側のエリアを変えること、種類の中身を変えることが重なっても、売る種類に外側の権利があるか。
 // 決まりと性質：
-//   券の種類の業務知識「状態不変条件2」、永続化の業務制約「外側のエリアは循環せず、売る種類には外側の権利がある」、
-//   BDD-EVENT-SETTINGS-009、013、016 → kindsOnSaleHaveOuterRights
+//   券の種類の業務知識「状態不変条件1」、永続化の業務制約「外側のエリアは循環せず、売る種類には外側の権利がある」、
+//   BDD-EVENT-SETTINGS-009、013、永続化「操作が重なったとき」 → kindsOnSaleHaveOuterRights
 //
 // 三つの操作を、どれも「読む」と「確定する」の二歩に分ける。
-// 売り始めは、読んだ中身と外側が変わっていれば拒む。外側の変更は、売り始めていれば拒む（BDD-EVENT-SETTINGS-006）。
+// 売り始めは、読んだ中身と外側が変わっていれば拒む。外側の変更は、売り始めていれば拒む。
 // 種類の中身の変更は、確定の時点の外側で判定し直す。
 //
-// 写さないもの：回数と値段（BDD-EVENT-SETTINGS-016 の中身の変更は、使える日を増やす変更で代表させる）、三段以上の重なり（「外側の権利の形.als」で調べる）。
+// 写さないもの：回数と値段（中身の変更は、使える日を増やす変更で代表させる）、三段以上の重なり（「外側の権利の形.als」で調べる）。
 // エリアは会場（hall）と前方エリア（front）の二つ、日は二日、種類は一つ、重なる操作は、それぞれ一件である。
 // 売り始める前は、外側を変えた後に、権利の足りない種類が残ってよい。中身を直すまで売れないだけだからである。
 //
@@ -69,7 +69,7 @@ module outer_rights_on_sale {
   run outerChangedBeforeStartTest =
     init.then(readForOuter("hall")).then(readForStart).then(confirmOuter).then(confirmStart)
       .expect(not(s.onSale) and s.frontOuter == "hall" and s.starting == Set())
-  // BDD-EVENT-SETTINGS-016：売り始めが読んだ後に中身が変わると、変えた後の権利が足りていても、売り始めは拒まれる。読み直せば売り始められる。
+  // 売り始めが読んだ後に中身が変わると、変えた後の権利が足りていても、売り始めは拒まれる。読み直せば売り始められる。
   run rightsChangedBeforeStartTest =
     init.then(readForStart).then(readForRights(Set(("hall", 9), ("hall", 10), ("front", 9)))).then(confirmRights)
       .then(confirmStart).expect(not(s.onSale) and s.starting == Set())
