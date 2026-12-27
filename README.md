@@ -1,5 +1,7 @@
 # harness-pluginsv2
 
+ハーネス全体が作り手に渡す体験は[コンセプト](コンセプト.md)にある。
+
 Claude Code と Codex で使うハーネスの plugin を、一つのリポジトリの marketplace から個別に導入・更新できる。
 
 ## 導入と更新
