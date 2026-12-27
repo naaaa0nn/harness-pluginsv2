@@ -1,4 +1,4 @@
-// 変更と延長で、外の予定と見比べる時間を「新しく約束する時間」に絞っても、重なる約束を増やさないか（直した後）。
+// 変更と延長で、外の予定と見比べる時間を「新しく約束する時間」に絞っても、重なる約束を増やさないか。
 // 確かめる決まりと性質：
 //   貸し出せる時間の業務知識「新しく約束する時間」、BDD-SPACE-AVAILABILITY-013 → noNewSharedUse、noNewLostCleaning
 //   同、BDD-SPACE-AVAILABILITY-014 → shorteningNotRefused
