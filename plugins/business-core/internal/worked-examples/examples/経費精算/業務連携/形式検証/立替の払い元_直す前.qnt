@@ -25,18 +25,19 @@ module advance_payer_before {
   // 立替の精算の側
   var known: str
   var seen: int
-  var claim: str         // checking 確かめている、approved 認めた、repaid 返した、refused 返さない、owing 返しすぎ、forgiven あきらめた
+  var claim: str         // checking 確かめている、approved 認めた、repaid 返した、refused 返さない、owing 返しすぎ
   var paid: int          // 相良に振り込んだ回数
   var back: int          // 相良から戻った回数
-  var asked: bool        // 返してほしいと伝え、相良がこれから振り込みうる
+  var shown: bool        // 返しすぎだと示し、相良がこれから振り込みうる
   var paidAfter: str     // 最後に振り込んだ根拠。検査のためだけに持つ
 
   action init = all {
     judged' = "unclear", turn' = 0, sent' = Set(), known' = "unclear", seen' = 0, claim' = "checking",
-    paid' = 0, back' = 0, asked' = false, paidAfter' = "none",
+    paid' = 0, back' = 0, shown' = false, paidAfter' = "none",
   }
   action keepMatching = all { judged' = judged, turn' = turn, sent' = sent }
-  action keepMoney = all { paid' = paid, back' = back, asked' = asked, paidAfter' = paidAfter }
+  action keepPaid = all { paid' = paid, back' = back, paidAfter' = paidAfter }
+  action keepMoney = all { keepPaid, shown' = shown }
   action same = all { keepMatching, keepMoney, known' = known, seen' = seen, claim' = claim }
   val net = paid - back   // 相良の手元に残っている、払い戻しの件数
 
@@ -51,13 +52,14 @@ module advance_payer_before {
     if (p == "unclear") "checking"
     else if (p == "own") (if (n == 1) "repaid" else "approved")
     else if (n == 0) "refused"
-    else if (claim == "forgiven") "forgiven" else "owing"
+    else "owing"
   // 新しい答えだけを使う。前の答えが遅れて届くか、同じ答えがもう一度届いても、何も変えない。
   action receive(m: Notice): bool = all {
-    sent.contains(m), keepMatching, keepMoney,
+    sent.contains(m), keepMatching, keepPaid,
     known' = if (m._1 > seen) m._2 else known,
     seen' = if (m._1 > seen) m._1 else seen,
     claim' = if (m._1 > seen) claimFor(m._2, net) else claim,
+    shown' = (shown or (if (m._1 > seen) claimFor(m._2, net) else claim) == "owing"),
   }
   // 30日待っても答えが出なければ、相良の申し出の額で認めたことにする。仕事に必要かが決まらない場合も、同じに扱う。
   action thirtyDaysPass = all {
@@ -66,20 +68,12 @@ module advance_payer_before {
   }
   action pay = all {
     claim == "approved", net == 0, paid' = paid + 1, claim' = "repaid", paidAfter' = if (known == "own") "own" else "thirty",
-    keepMatching, back' = back, asked' = asked, known' = known, seen' = seen,
+    keepMatching, back' = back, shown' = shown, known' = known, seen' = seen,
   }
-  action ask = all {
-    claim == "owing", not(asked), asked' = true,
-    keepMatching, paid' = paid, back' = back, paidAfter' = paidAfter, known' = known, seen' = seen, claim' = claim,
-  }
-  // 相良が振り込む。伝えた後に答えが変わっていても、行き違いで届きうる。
+  // 相良が振り込む。示した後に答えが変わっていても、行き違いで届きうる。
   action giveBack = all {
-    asked, net == 1, back' = back + 1, asked' = false, claim' = claimFor(known, 0),
+    shown, net == 1, back' = back + 1, shown' = false, claim' = claimFor(known, 0),
     keepMatching, paid' = paid, paidAfter' = paidAfter, known' = known, seen' = seen,
-  }
-  // 90日たっても戻らなければ、槙野が損を引き受けると決める。
-  action giveUp = all {
-    claim == "owing", asked, claim' = "forgiven", keepMatching, keepMoney, known' = known, seen' = seen,
   }
   action receiveNew = all {
     sent.exists(m => m._1 > seen),
@@ -94,74 +88,78 @@ module advance_payer_before {
     sent != Set(),
     nondet m = sent.oneOf()
     all {
-      keepMatching, keepMoney,
+      keepMatching, keepPaid,
       known' = if (m._1 > seen) m._2 else known,
       seen' = if (m._1 > seen) m._1 else seen,
       claim' = if (m._1 > seen) (if (claim == "repaid") claim else claimFor(m._2, net)) else claim,
+      shown' = (shown or (if (m._1 > seen) (if (claim == "repaid") claim else claimFor(m._2, net)) else claim) == "owing"),
     }
   }
   action stepClosedOncePaid = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveClosed, thirtyDaysPass, pay, ask, giveBack, giveUp, same }
+    any { judge(p), receiveClosed, thirtyDaysPass, pay, giveBack, same }
   }
   // 案2：届いた順に、最後に届いた答えを使う。
   action receiveInOrderOfArrival = all {
     sent != Set(),
     nondet m = sent.oneOf()
     all {
-      keepMatching, keepMoney,
+      keepMatching, keepPaid,
       known' = if (true) m._2 else known,
       seen' = if (m._1 > seen) m._1 else seen,
       claim' = if (true) claimFor(m._2, net) else claim,
+      shown' = (shown or (if (true) claimFor(m._2, net) else claim) == "owing"),
     }
   }
   action stepLatestArrival = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveInOrderOfArrival, thirtyDaysPass, pay, ask, giveBack, giveUp, same }
+    any { judge(p), receiveInOrderOfArrival, thirtyDaysPass, pay, giveBack, same }
   }
   // 案3：相良のお金だという答えが届くたびに、新しい立替として認める。すでに返したお金を見ない。
   action receiveAsNewClaim = all {
     sent != Set(),
     nondet m = sent.oneOf()
     all {
-      keepMatching, keepMoney,
+      keepMatching, keepPaid,
       known' = if (m._1 > seen) m._2 else known,
       seen' = if (m._1 > seen) m._1 else seen,
       claim' = if (m._1 > seen) (if (m._2 == "own") "approved" else claimFor(m._2, net)) else claim,
+      shown' = (shown or (if (m._1 > seen) (if (m._2 == "own") "approved" else claimFor(m._2, net)) else claim) == "owing"),
     }
   }
   action payWithoutLooking = all {
     claim == "approved", paid' = paid + 1, claim' = "repaid", paidAfter' = if (known == "own") "own" else "thirty",
-    keepMatching, back' = back, asked' = asked, known' = known, seen' = seen,
+    keepMatching, back' = back, shown' = shown, known' = known, seen' = seen,
   }
   action stepNewClaim = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveAsNewClaim, thirtyDaysPass, payWithoutLooking, ask, giveBack, giveUp, same }
+    any { judge(p), receiveAsNewClaim, thirtyDaysPass, payWithoutLooking, giveBack, same }
   }
   // 案4：一度でも返していれば、返したとする。相良が戻したお金を見ない。
   action receiveOnceRepaid = all {
     sent != Set(),
     nondet m = sent.oneOf()
     all {
-      keepMatching, keepMoney,
+      keepMatching, keepPaid,
       known' = if (m._1 > seen) m._2 else known,
       seen' = if (m._1 > seen) m._1 else seen,
       claim' = if (m._1 > seen) (if (m._2 == "own" and paid > 0) "repaid" else claimFor(m._2, net)) else claim,
+      shown' = (shown or (if (m._1 > seen) (if (m._2 == "own" and paid > 0) "repaid" else claimFor(m._2, net)) else claim) == "owing"),
     }
   }
   action stepOnceRepaid = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveOnceRepaid, thirtyDaysPass, pay, ask, giveBack, giveUp, same }
+    any { judge(p), receiveOnceRepaid, thirtyDaysPass, pay, giveBack, same }
   }
   // 案5：明細を確かめず、確かめている間にも返す。
   action payUnchecked = all {
     Set("approved", "checking").contains(claim), net == 0, paid' = paid + 1, claim' = "repaid",
     paidAfter' = if (known == "own") "own" else if (claim == "approved") "thirty" else "unchecked",
-    keepMatching, back' = back, asked' = asked, known' = known, seen' = seen,
+    keepMatching, back' = back, shown' = shown, known' = known, seen' = seen,
   }
   action stepPayUnchecked = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveAny, thirtyDaysPass, payUnchecked, ask, giveBack, giveUp, same }
+    any { judge(p), receiveAny, thirtyDaysPass, payUnchecked, giveBack, same }
   }
   // 案6：30日待つ決まりを、返す前の立替にだけ当てる。
   action thirtyBeforePaying = all {
@@ -169,26 +167,25 @@ module advance_payer_before {
   }
   action stepWaitOnlyBeforePaying = {
     nondet p = PAYERS.oneOf()
-    any { judge(p), receiveAny, thirtyBeforePaying, pay, ask, giveBack, giveUp, same }
+    any { judge(p), receiveAny, thirtyBeforePaying, pay, giveBack, same }
   }
 
   // 安全性：相良の手元に、払い戻しが二度分は残らない。
   val neverPaidTwice = net >= 0 and net <= 1
   // 内訳：申請の状態と、実際に動いたお金が合う。
   val claimMatchesMoney = and {
-    Set("repaid", "owing", "forgiven").contains(claim) implies net == 1,
+    Set("repaid", "owing").contains(claim) implies net == 1,
     Set("approved", "refused").contains(claim) implies net == 0,
   }
   // 一致：最後の答えが届いていれば、申請の状態は、その答えに合う。返しすぎは、見えないままにならない。
   val claimMatchesAnswer = seen == turn implies and {
     known == judged,
-    judged == "card" implies Set("refused", "owing", "forgiven").contains(claim),
+    judged == "card" implies Set("refused", "owing").contains(claim),
     judged == "own" implies Set("approved", "repaid").contains(claim),
   }
   // 根拠：返すのは、明細を確かめて相良のお金だと答えた後か、30日待った後だけである。
   val paidWithGrounds = paid > 0 implies Set("own", "thirty").contains(paidAfter)
 
-  val settled = seen == turn and Set("repaid", "refused", "forgiven").contains(claim)
-  temporal settles = (weakFair(receiveNew, (known, seen, claim)) and weakFair(thirtyBeforePaying, claim) and weakFair(pay, (paid, claim))
-    and weakFair(ask, asked) and weakFair(giveUp, claim)) implies eventually(always(settled))
+  val settled = seen == turn and Set("repaid", "refused", "owing").contains(claim)
+  temporal settles = (weakFair(receiveNew, (known, seen, claim)) and weakFair(thirtyBeforePaying, claim) and weakFair(pay, (paid, claim))) implies eventually(always(settled))
 }

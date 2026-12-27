@@ -13,7 +13,7 @@ module shared_receipt {
   // 求め 1 と 2。書店で別々に買った。領収書は 3 とする。ほかの買い物が 1 入っていることもある。
   pure val REQUESTS: Set[int] = Set(1, 2)
   pure val RECEIPT = 3
-  // state    求めの状態。waiting、accepted、declined、receipt（領収書がそろった）、withdrawn（取り下げた）
+  // state    求めの状態。waiting、accepted、declined、receipt（領収書がそろった）
   // approved 槙野が最後に認めた額。0 は、一度も認めていない
   // home     求めの支払い。0 は無い。1 と 2 はそれぞれの支払い、3 は二つがまとまった支払い
   // share    領収書のうち、求めた人が書いた、その支払いの分の金額。0 は、結び付いていない。4 は、領収書だけの支払い
@@ -65,9 +65,6 @@ module shared_receipt {
   }
   action decline(i: int): bool = all {
     Set("waiting", "accepted").contains(f.state.get(i)), f' = { ...f, state: f.state.set(i, "declined") }, draft' = draft, said' = said,
-  }
-  action withdraw(i: int): bool = all {
-    Set("waiting", "declined").contains(f.state.get(i)), f' = { ...f, state: f.state.set(i, "withdrawn") }, draft' = draft, said' = said,
   }
   // 槙野が、二つの出金伝票は同じ買い物だと答える。
   action merge: bool = all {
@@ -122,7 +119,7 @@ module shared_receipt {
   action stutter = all { f' = f, draft' = draft, said' = said }
   action stepBy(r: Rule): bool = any {
     { nondet i = REQUESTS.oneOf() nondet a = Set(1, 2).oneOf() nondet near = Set(true, false).oneOf() accept(i, a, near) },
-    { nondet i = REQUESTS.oneOf() decline(i) }, { nondet i = REQUESTS.oneOf() withdraw(i) }, merge,
+    { nondet i = REQUESTS.oneOf() decline(i) }, merge,
     { nondet s = Set(Set(1), Set(2), Set(1, 2)).oneOf() nondet first = Set(1, 2).oneOf() nondet extra = Set(0, 1).oneOf() write(s, first, extra) },
     { nondet p = 1.to(5).oneOf() allot(p) },
     submit(r), stutter,
