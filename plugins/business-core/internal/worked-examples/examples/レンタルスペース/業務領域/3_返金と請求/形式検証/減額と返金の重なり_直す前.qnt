@@ -1,10 +1,5 @@
-// 二つの減額、返金の答えの遅れ、延長の成立が重なっても、返す額が多すぎも少なすぎもしないか（直す前）。
-// 条件を一つずつ外した形で、違反が出ることを示す。確かめる決まりは「減額と返金の重なり.qnt」と同じである。
-//
-//   quint verify "減額と返金の重なり_直す前.qnt" --backend=tlc --step <形> --invariant <性質>
-//     stepStale        読んだ額のまま確定する                       → chargeFromAllFacts に違反
-//     stepBankEarly    答えの無い返金を、返していないと数える       → neverTooMuch に違反
-//     stepMoneyFirst   延長の代金だけが、成立した中身より先に届く   → neverTooMuch に違反
+// 減額、返金の答えの遅れ、延長の成立が重なったとき、条件を一つずつ外すと何が起きるか。
+// 性質、前提、捨てたものは「減額と返金の重なり.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
 module cuts_and_refunds_before {
   // 利用料は10。減額Aは1、減額Bは3。延長は2で、代金も2を受け取る。サービス料は捨てた。
   pure val CUT: str -> int = Map("A" -> 1, "B" -> 3)
@@ -98,8 +93,38 @@ module cuts_and_refunds_before {
   val settled = moves.length() > 0 and moves.select(m => m.answer == "none").length() == 0 and received - counted - charge == 0
   val exactWhenSettled = (settled and (received == 12) == extended) implies trulyRefunded == reallyPaid - chargeOf(facts, extended)
 
+  // 差が残っていれば、できなかった返金がある。窓口係は、その行を見て別の方法で返す。
+  val gapHasOwner = received - counted - charge != 0 implies moves.select(m => m.answer == "failed").length() > 0
+
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(true, true, true)
+
+  // 読んだ額のまま確定する。
   action stepStale = stepWith(false, true, true)
+  // 答えの無い返金を、返していないと数える。
   action stepBankEarly = stepWith(true, false, true)
+  // 延長の代金だけが、成立した中身より先に届く。
   action stepMoneyFirst = stepWith(true, true, false)
-  action step = stepStale
+  action onMoves(a: int => bool): bool = all { moves.length() > 0, { nondet i = 0.to(moves.length() - 1).oneOf() a(i) } }
+  action keepFacts = all { facts' = facts, extended' = extended, charge' = charge, reading' = reading, keepMoney }
+  action closeAs(i: int, how: str): bool = all { moves[i].answer == "none", moves' = moves.replaceAt(i, { ...moves[i], answer: how }), keepFacts }
+  // 事実と負担額だけを確定し、返す行を残す前に止まる。
+  action commitStopped(f: str): bool = all {
+    reading.get(f).on, reading' = reading.set(f, IDLE), facts' = facts.union(Set(f)), charge' = chargeOf(facts.union(Set(f)), extended),
+    extended' = extended, moves' = moves, keepMoney,
+  }
+  action stepApart = {
+    nondet f = CUT.keys().oneOf()
+    any { read(f), commit(f, true), commitStopped(f), bank(true), extend, stutter, onMoves(i => any { ask(i), answer(i) }) }
+  }
+  // カード会社がまだ頼まれていないと答えたら、できなかったとみなす。止まっていた処理が、後から頼むことがある。
+  action stepCloseUnasked = {
+    nondet f = CUT.keys().oneOf()
+    any { read(f), commit(f, true), bank(true), extend, stutter, onMoves(i => any { ask(i), answer(i), all { not(moves[i].asked), closeAs(i, "failed") } }) }
+  }
+  // 答えが来ない返金を、できたとみなす。
+  action stepAssumeDone = {
+    nondet f = CUT.keys().oneOf()
+    any { read(f), commit(f, true), bank(true), extend, stutter, onMoves(i => any { ask(i), answer(i), closeAs(i, "done") }) }
+  }
 }

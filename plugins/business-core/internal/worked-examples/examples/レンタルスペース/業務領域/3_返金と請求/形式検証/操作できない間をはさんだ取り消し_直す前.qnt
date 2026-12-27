@@ -1,10 +1,5 @@
-// 受け付けの停止か、代金の答え待ちで取り消せなかった人が、待たされたせいで高い取消料を負わないか（直す前）。
-// 決まりを一つずつ外した形で、違反が出ることを示す。確かめる決まりは「操作できない間をはさんだ取り消し.qnt」と同じである。
-//
-//   quint verify "操作できない間をはさんだ取り消し_直す前.qnt" --backend=tlc --step <形> --invariant <性質>
-//     stepOutageOnly  代金の答えを待つ間には、受け付けた時刻の率を当てる → noExtraCharge に違反
-//     stepSeparate    重なった二つの間を、別々に数える                   → noExtraCharge に違反
-//     stepNoLimit     1時間を過ぎても、操作できなくなった時刻の率を当てる → noEscape に違反
+// 操作できない間をはさんで取り消すとき、条件を一つずつ外すと何が起きるか。
+// 性質、前提、捨てたものは「操作できない間をはさんだ取り消し.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
 module blocked_cancel_before {
   type Gap = { from: int, to: int }  // to が OPEN なら、まだ続いている
 
@@ -57,13 +52,15 @@ module blocked_cancel_before {
   action askPayment = all { canAct, waits.size() < 2, begin(outages, waits.union(Set({ from: now, to: OPEN }))) }
   action answer = all { isOpen(waits), finish(outages, close(waits)) }
   action idle = all { outages' = outages, waits' = waits, stuckAt' = stuckAt, stuck' = stuck }
-  action cancel(charged: int): bool = all {
-    canAct, idle, jump' = jump, guestRate' = charged, hostRate' = rate(now),
+  action cancelAs(charged: int, received: int): bool = all {
+    canAct, idle, jump' = jump, guestRate' = charged, hostRate' = received,
   }
-  action stepWith(charged: int): bool = any {
+  action cancel(charged: int): bool = cancelAs(charged, rate(now))
+  action stepWith(charged: int): bool = stepAs(charged, rate(now))
+  action stepAs(charged: int, received: int): bool = any {
     all { guestRate < 0, now < LAST, now' = now + 1, any {
       all { any { stop, resume, askPayment, answer, idle }, same },
-      cancel(charged),
+      cancelAs(charged, received),
     } },
     all { now' = now, idle, same },
   }
@@ -78,8 +75,18 @@ module blocked_cancel_before {
   // 貸す人が受け取る率は、いつも受け付けた時刻の率である。
   val hostUnchanged = guestRate >= 0 implies hostRate == rate(at)
 
+  action step = stepAsAgreed
+  action stepAsAgreed = stepWith(ruleRate(outages.union(waits), true))
+
+  // 代金の答えを待つ間には、受け付けた時刻の率を当てる。
   action stepOutageOnly = stepWith(ruleRate(outages, true))
+  // 重なった二つの間を、別々に数える。
   action stepSeparate = stepWith(ruleRate(outages.union(waits), false))
+  // 1時間を過ぎても、操作できなくなった時刻の率を当てる。
   action stepNoLimit = stepWith(outages.union(waits).fold(rate(now), (acc, g) => smaller(acc, rate(g.from))))
-  action step = stepOutageOnly
+  // 続けて操作できなくなった時に、いちばん新しい間だけを見る。
+  def newest(gs: Set[Gap]): Set[Gap] = gs.filter(g => gs.forall(x => x.to <= g.to))
+  action stepNewestOnly = stepWith(newest(recent(outages.union(waits))).fold(rate(now), (acc, g) => smaller(acc, rate(headOf(outages.union(waits), g)))))
+  // 貸す人が受け取る額にも、借りる人と同じ率を当てる。
+  action stepHostToo = stepAs(ruleRate(outages.union(waits), true), ruleRate(outages.union(waits), true))
 }

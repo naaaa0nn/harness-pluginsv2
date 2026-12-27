@@ -1,12 +1,12 @@
-// 変更をはさんで取り消すと、取消料を免れたり、覚えの無い取消料がかかったりしないか（直した後）。
+// 変更をはさんで取り消すと、取消料を免れたり、覚えの無い取消料がかかったりしないか。
 // 確かめる決まりと、性質の名前：
 //   負担額と売上の業務知識「引き継いだ取消料」「取消料」、BDD-REFUND-AND-CHARGE-004、BDD-REFUND-AND-CHARGE-006、BDD-REFUND-AND-CHARGE-008  noEscape
 //   負担額と売上の業務知識「引き継いだ取消料」、BDD-REFUND-AND-CHARGE-005                      noSurprise
 //
 // 捨てたもの：時刻の分、サービス料、部屋の空き。一日を一歩とし、利用料は5時間分と2時間分の二つにした。
 //
-//   quint verify "変更をはさんだ取り消し.qnt" --backend=tlc --invariants noEscape noSurprise → 違反なし
-//   quint test "変更をはさんだ取り消し.qnt" → 場面に届く例
+//   quint verify "変更をはさんだ取り消し.qnt" --backend=tlc --invariants noEscape noSurprise
+//   quint test "変更をはさんだ取り消し.qnt"
 module carried_fee {
   type Change = { byGuest: bool, appliedAt: int, start: int, amount: int }
 
@@ -14,6 +14,7 @@ module carried_fee {
   pure def rate(days: int): int = if (days >= 7) 0 else if (days >= 3) 30 else if (days >= 1) 50 else 100
   pure def bigger(a: int, b: int): int = if (a > b) a else b
   pure def smaller(a: int, b: int): int = if (a < b) a else b
+  // 取消料は、いまの負担額を超えない。
   pure def feeOf(amount: int, days: int, carried: int): int = smaller(100 * amount, bigger(amount * rate(days), carried))
   pure val STARTS = Set(8, 16)       // 始まりの日
   pure val AMOUNTS = Set(2, 5)       // 利用料。5時間と2時間
@@ -42,11 +43,11 @@ module carried_fee {
     pending' = [{ byGuest: byGuest, appliedAt: today, start: s, amount: a }], count' = count + 1,
     today' = today, start' = start, amount' = amount, carried' = carried, history' = history, fee' = fee,
   }
-  action refuse = all {
+  action refuseWith(newCarried: Change => int): bool = all {
     fee < 0, pending.length() == 1, pending' = [],
-    today' = today, start' = start, amount' = amount, carried' = carried, history' = history, same,
+    today' = today, start' = start, amount' = amount, carried' = newCarried(pending[0]), history' = history, same,
   }
-  // 引き継ぐ額の求め方を、引数で受け取る。
+  // 断られた変更で引き継ぐ額と、引き継ぐ額の求め方を、引数で受け取る。
   action acceptWith(newCarried: Change => int): bool = all {
     fee < 0, pending.length() == 1,
     val c = pending[0]
@@ -57,8 +58,10 @@ module carried_fee {
     },
     pending' = [], today' = today, same,
   }
-  action cancel = all {
-    fee < 0, fee' = feeOf(amount, start - today, carried), pending' = [],
+  action refuse = refuseWith(c => carried)
+  action cancel = cancelWith(feeOf(amount, start - today, carried))
+  action cancelWith(charged: int): bool = all {
+    fee < 0, fee' = charged, pending' = [],
     today' = today, start' = start, amount' = amount, carried' = carried, history' = history, count' = count,
   }
   action stutter = all { today' = today, start' = start, amount' = amount, carried' = carried, pending' = pending, history' = history, same }
@@ -79,6 +82,8 @@ module carried_fee {
   val noSurprise = fee >= 0 implies fee <= smaller(100 * amount, bigger(amount * rate(start - today), worst))
 
   action step = stepWith(rightCarry)
+
+  // 前件に届く例
   action accept = acceptWith(rightCarry)
   action wait7 = nextDay.then(nextDay).then(nextDay).then(nextDay).then(nextDay).then(nextDay).then(nextDay)
 

@@ -1,15 +1,15 @@
-// 二つの減額、返金の答えの遅れ、延長の成立が重なっても、返す額が多すぎも少なすぎもしないか（直した後）。
+// 二つの減額、返金の答えの遅れ、延長の成立が重なっても、返す額が多すぎも少なすぎもしないか。
 // 確かめる決まりと、性質の名前：
 //   返金と請求の永続化 業務制約「負担額と売上は、確定している事実のすべてから計算した額である」、BDD-REFUND-AND-CHARGE-049  chargeFromAllFacts
 //   返金と請求の永続化 業務制約「同じ差を、二度動かさない」、BDD-REFUND-AND-CHARGE-051、BDD-REFUND-AND-CHARGE-052                        neverTooMuch
-//   負担額と売上の業務知識「状態不変条件4」                                                              exactWhenSettled
+//   負担額と売上の業務知識「状態不変条件4」                                                              exactWhenSettled、gapHasOwner
 //   負担額と売上の業務知識 前提「約束と変更と取り消しの記録」（代金は、成立した中身の一部として知らせる）      neverTooMuch
 //
 // 減額の処理は、読む一歩と確定する一歩に分けた。カード会社では、動いたことと、答えが届くことを分けた。
 // 捨てたもの：サービス料、端数、売上、請求。返金だけを調べる。
 //
-//   quint verify "減額と返金の重なり.qnt" --backend=tlc --invariants neverTooMuch chargeFromAllFacts exactWhenSettled → 違反なし
-//   quint test "減額と返金の重なり.qnt" → 重なりが起きる例
+//   quint verify "減額と返金の重なり.qnt" --backend=tlc --invariants neverTooMuch chargeFromAllFacts exactWhenSettled gapHasOwner
+//   quint test "減額と返金の重なり.qnt"
 module cuts_and_refunds {
   // 利用料は10。減額Aは1、減額Bは3。延長は2で、代金も2を受け取る。サービス料は捨てた。
   pure val CUT: str -> int = Map("A" -> 1, "B" -> 3)
@@ -103,7 +103,12 @@ module cuts_and_refunds {
   val settled = moves.length() > 0 and moves.select(m => m.answer == "none").length() == 0 and received - counted - charge == 0
   val exactWhenSettled = (settled and (received == 12) == extended) implies trulyRefunded == reallyPaid - chargeOf(facts, extended)
 
+  // 差が残っていれば、できなかった返金がある。窓口係は、その行を見て別の方法で返す。
+  val gapHasOwner = received - counted - charge != 0 implies moves.select(m => m.answer == "failed").length() > 0
+
   action step = stepWith(true, true, true)
+
+  // 前件に届く例
 
   // BDD-REFUND-AND-CHARGE-049：どちらも元の額を読んだ後に、続けて確定する。
   run bothReadFirstTest = init.then(read("A")).then(read("B")).then(commit("B", true)).then(commit("A", true))

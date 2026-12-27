@@ -1,12 +1,12 @@
-// 受け付けの停止か、代金の答え待ちで取り消せなかった人が、待たされたせいで高い取消料を負わないか（直した後）。
+// 受け付けの停止か、代金の答え待ちで取り消せなかった人が、待たされたせいで高い取消料を負わないか。
 // 確かめる決まりと、性質の名前：
 //   負担額と売上の業務知識「操作できない間があった人には、操作できなくなった時刻の率を当てる」、BDD-REFUND-AND-CHARGE-057、BDD-REFUND-AND-CHARGE-067  noExtraCharge
 //   同じ決まり、BDD-REFUND-AND-CHARGE-058  noEscape、hostUnchanged
 //
 // 捨てたもの：金額、変更の中身、利用時間の始まり。20分を一歩とし、率は30%から50%へ一度だけ上がる。
 //
-//   quint verify "操作できない間をはさんだ取り消し.qnt" --backend=tlc --invariants noExtraCharge noEscape hostUnchanged → 違反なし
-//   quint test "操作できない間をはさんだ取り消し.qnt" → 場面に届く例
+//   quint verify "操作できない間をはさんだ取り消し.qnt" --backend=tlc --invariants noExtraCharge noEscape hostUnchanged
+//   quint test "操作できない間をはさんだ取り消し.qnt"
 module blocked_cancel {
   type Gap = { from: int, to: int }  // to が OPEN なら、まだ続いている
 
@@ -59,13 +59,15 @@ module blocked_cancel {
   action askPayment = all { canAct, waits.size() < 2, begin(outages, waits.union(Set({ from: now, to: OPEN }))) }
   action answer = all { isOpen(waits), finish(outages, close(waits)) }
   action idle = all { outages' = outages, waits' = waits, stuckAt' = stuckAt, stuck' = stuck }
-  action cancel(charged: int): bool = all {
-    canAct, idle, jump' = jump, guestRate' = charged, hostRate' = rate(now),
+  action cancelAs(charged: int, received: int): bool = all {
+    canAct, idle, jump' = jump, guestRate' = charged, hostRate' = received,
   }
-  action stepWith(charged: int): bool = any {
+  action cancel(charged: int): bool = cancelAs(charged, rate(now))
+  action stepWith(charged: int): bool = stepAs(charged, rate(now))
+  action stepAs(charged: int, received: int): bool = any {
     all { guestRate < 0, now < LAST, now' = now + 1, any {
       all { any { stop, resume, askPayment, answer, idle }, same },
-      cancel(charged),
+      cancelAs(charged, received),
     } },
     all { now' = now, idle, same },
   }
@@ -82,6 +84,7 @@ module blocked_cancel {
 
   action step = stepWith(ruleRate(outages.union(waits), true))
 
+  // 前件に届く例
   action tick(a: bool): bool = all { now' = now + 1, a, same }
   action startAt(j: int): bool = all {
     now' = 0, jump' = j, outages' = Set(), waits' = Set(), stuckAt' = -1, stuck' = Set(), guestRate' = -1, hostRate' = -1,
