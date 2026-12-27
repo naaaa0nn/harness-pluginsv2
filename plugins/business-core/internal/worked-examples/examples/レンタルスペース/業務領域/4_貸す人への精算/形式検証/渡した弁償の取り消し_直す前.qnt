@@ -81,7 +81,7 @@ module reversed_damage_before {
   // 取り消された額を、いまの合計からではなく、知らせが届くたびに引く。
   action stepPerNotice = {
     nondet n = 1.to(EVENTS + 2).oneOf()
-    any { cardChanges, tell, early, closing(n), all { n <= s.events, isReversal(n), s' = { ...s, seen: s.seen.union(Set(n)), heard: larger(s.heard, n), rows: s.rows.append(0 - AMOUNT), lists: s.lists.append(s.answers.length()) } } }
+    any { cardChanges, tell, early, closing(n), all { s.rows.length() > 0, s.rows.length() < 4, n <= s.events, isReversal(n), s' = { ...s, seen: s.seen.union(Set(n)), heard: larger(s.heard, n), rows: s.rows.append(0 - AMOUNT), lists: s.lists.append(s.answers.length()) } } }
   }
   // 知らせを、届いた順に使う。
   action stepArrivalOrder = {
