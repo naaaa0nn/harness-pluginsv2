@@ -36,10 +36,10 @@ module ingest_decide_close_before {
   var bad: Set[str]             // 起きた違反（検査のためだけに持つ）
 
   pure def payer(x: Facts): str = if (x.card) "事業のお金" else "払い元が未定"
-  // 決めた額が金額と同じ時だけ数え、返金は当て先を待つ間も引く。
+  // 決めた額が金額と同じ時だけ数え、元の支払いが決まらない返金は、引かずに残っている件に数える。
   pure def sumOf(x: Facts): Sum = {
     val counts = x.decided == x.amount
-    { yen: if (counts) x.amount - x.refund else 0, left: (if (counts) 0 else 1) + (if (x.refund > 0) 1 else 0) }
+    { yen: if (counts) x.amount else 0, left: (if (counts) 0 else 1) + (if (x.refund > 0) 1 else 0) }
   }
   action init = all {
     f' = FIRST, answer' = "払い元が未定", half' = false, jobs' = JOBS.mapBy(_ => IDLE), used' = 0, done' = Set(), closings' = 0, closers' = Set(), bad' = Set(),
