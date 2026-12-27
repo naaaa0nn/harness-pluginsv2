@@ -3,28 +3,30 @@ module one_day_rights_before {
   type State = {
     onSale: bool,
     offline: bool,            // 会場で、オフライン入場を認めている
-    days: int,                // 種類に入っている会場の権利一つを使える日の数
+    days: int,                // 種類に入っている会場の権利一つを使える日の数。まだ決めていなければ 0
     changingOffline: Set[bool],     // 確定を待つ、入場方法の変更
     changingDays: Set[int],         // 確定を待つ、中身の変更
     starting: Set[(bool, int)],     // 確定を待つ売り始めが読んだ、オフライン入場と日の数
   }
   var s: State
 
-  pure def oneDay(offline: bool, days: int): bool = offline implies days == 1
+  pure def oneDay(offline: bool, days: int): bool = offline implies days <= 1
 
-  action init = s' = {
-    onSale: false, offline: false, days: 1, changingOffline: Set(), changingDays: Set(), starting: Set(),
+  // まだ決めていない種類か、もう決めた種類かから始める。
+  action init = { nondet n = Set(0, 1).oneOf() initWith(n) }
+  action initWith(n: int): bool = s' = {
+    onSale: false, offline: false, days: n, changingOffline: Set(), changingDays: Set(), starting: Set(),
   }
   action readForOffline(o: bool): bool = all { not(s.onSale), s.changingOffline == Set(), s' = { ...s, changingOffline: Set(o) } }
   action confirmOffline = {
     nondet o = s.changingOffline.oneOf()
     s' = if (s.onSale) { ...s, changingOffline: Set() } else { ...s, offline: o, changingOffline: Set() }
   }
-  action readForDays(n: int): bool = all { oneDay(s.offline, n), s.changingDays == Set(), s' = { ...s, changingDays: Set(n) } }
-  // 確定の時点のオフライン入場で判定し直し、日をまたぐ権利なら拒む。
+  action readForDays(n: int): bool = all { oneDay(s.offline, n), not(s.onSale) or s.days == 0, s.changingDays == Set(), s' = { ...s, changingDays: Set(n) } }
+  // 確定の時点のオフライン入場で判定し直し、日をまたぐ権利なら拒む。もう決めた種類は、売り始めていれば拒む。
   action confirmDays = {
     nondet n = s.changingDays.oneOf()
-    s' = if (oneDay(s.offline, n)) { ...s, days: n, changingDays: Set() } else { ...s, changingDays: Set() }
+    s' = if (oneDay(s.offline, n) and (not(s.onSale) or s.days == 0)) { ...s, days: n, changingDays: Set() } else { ...s, changingDays: Set() }
   }
   action readForStart = all { not(s.onSale), s.starting == Set(), oneDay(s.offline, s.days), s' = { ...s, starting: Set((s.offline, s.days)) } }
   // 読んだ入場方法か中身が変わっていれば拒む。
@@ -44,7 +46,7 @@ module one_day_rights_before {
   // 中身の変更を確定する時に、オフライン入場で判定し直さない。
   action confirmDaysStale = {
     nondet n = s.changingDays.oneOf()
-    s' = { ...s, days: n, changingDays: Set() }
+    s' = if (not(s.onSale) or s.days == 0) { ...s, days: n, changingDays: Set() } else { ...s, changingDays: Set() }
   }
   action stepStaleDays = {
     nondet o = Set(true, false).oneOf()

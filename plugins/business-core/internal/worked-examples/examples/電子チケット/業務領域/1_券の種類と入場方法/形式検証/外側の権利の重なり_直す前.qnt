@@ -9,15 +9,17 @@ module outer_rights_on_sale_before {
   type State = {
     onSale: bool,
     frontOuter: str,                             // 前方エリアの外側。"hall" か "none"
-    rights: Set[(str, int)],                     // 種類の中身：(エリア, 使える日)
+    rights: Set[(str, int)],                     // 種類の中身：(エリア, 使える日)。まだ決めていなければ Set()
     changingOuter: Set[str],                     // 確定を待つ外側の変更
     changingRights: Set[Set[(str, int)]],        // 確定を待つ中身の変更
     starting: Set[(str, Set[(str, int)])],       // 確定を待つ売り始めが読んだ、外側と中身
   }
   var s: State
 
-  action init = s' = {
-    onSale: false, frontOuter: "none", rights: Set(("hall", 9), ("front", 9)),
+  // まだ決めていない種類か、もう決めた種類かから始める。
+  action init = { nondet r = Set(Set(), Set(("hall", 9), ("front", 9))).oneOf() initWith(r) }
+  action initWith(r: Set[(str, int)]): bool = s' = {
+    onSale: false, frontOuter: "none", rights: r,
     changingOuter: Set(), changingRights: Set(), starting: Set(),
   }
   action readForOuter(o: str): bool = all { not(s.onSale), s.changingOuter == Set(), s' = { ...s, changingOuter: Set(o) } }
@@ -26,12 +28,12 @@ module outer_rights_on_sale_before {
     s' = if (s.onSale) { ...s, changingOuter: Set() } else { ...s, frontOuter: o, changingOuter: Set() }
   }
   action readForRights(r: Set[(str, int)]): bool = all {
-    r != Set(), complete(s.frontOuter, r), s.changingRights == Set(), s' = { ...s, changingRights: Set(r) },
+    r != Set(), complete(s.frontOuter, r), not(s.onSale) or s.rights == Set(), s.changingRights == Set(), s' = { ...s, changingRights: Set(r) },
   }
-  // 確定の時点の外側で判定し直し、足りなければ拒む。
+  // 確定の時点の外側で判定し直し、足りなければ拒む。もう決めた種類は、売り始めていれば拒む。新しい種類は、売り始めた後でも決められる。
   action confirmRights = {
     nondet r = s.changingRights.oneOf()
-    s' = if (complete(s.frontOuter, r)) { ...s, rights: r, changingRights: Set() } else { ...s, changingRights: Set() }
+    s' = if (complete(s.frontOuter, r) and (not(s.onSale) or s.rights == Set())) { ...s, rights: r, changingRights: Set() } else { ...s, changingRights: Set() }
   }
   action readForStart = all {
     not(s.onSale), s.starting == Set(), complete(s.frontOuter, s.rights),
@@ -54,7 +56,7 @@ module outer_rights_on_sale_before {
   // 中身の変更を確定する時に、外側で判定し直さない。
   action confirmRightsStale = {
     nondet r = s.changingRights.oneOf()
-    s' = { ...s, rights: r, changingRights: Set() }
+    s' = if (not(s.onSale) or s.rights == Set()) { ...s, rights: r, changingRights: Set() } else { ...s, changingRights: Set() }
   }
   action stepStaleRights = {
     nondet o = Set("none", "hall").oneOf()
@@ -103,7 +105,7 @@ module outer_rights_on_sale_before {
   }
   // 中身の変更を読む時に、外側の権利がそろっているかを確かめない。
   action readForRightsUnchecked(r: Set[(str, int)]): bool = all {
-    r != Set(), s.changingRights == Set(), s' = { ...s, changingRights: Set(r) },
+    r != Set(), not(s.onSale) or s.rights == Set(), s.changingRights == Set(), s' = { ...s, changingRights: Set(r) },
   }
   action stepNoReadCheck = {
     nondet o = Set("none", "hall").oneOf()

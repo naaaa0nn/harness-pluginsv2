@@ -6,9 +6,7 @@ module ready_for_sale_before {
     crowded: bool,        // 下見の記録：混雑で人が倒れる危険がある
     safe: int,            // 下見の記録：安全に立てる人数
     offline: bool,        // 入場方法：オフライン入場を認める
-    stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
-    terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
   }
   var now: Facts
   var reading: Set[Facts]   // 確定を待つ売り始めが読んだ記録
@@ -18,13 +16,11 @@ module ready_for_sale_before {
 
   pure def ready(f: Facts): bool = and {
     f.offlineGate implies f.offline,
-    f.offline implies not(f.stamp),
-    f.crowded implies (not(f.stamp) and not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
-    f.offline implies f.terminal,
+    f.crowded implies (not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
   }
 
   action init = all {
-    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false },
+    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, limit: 0 },
     reading' = Set(), onSale' = false, soldWith' = Set(), needless' = false,
   }
   // どの記録も、売り始めるまでは、一つずつ直せる。
@@ -36,7 +32,7 @@ module ready_for_sale_before {
     nondet n = Set(1, 2).oneOf()
     any {
       change({ ...now, offlineGate: b }), change({ ...now, manyGates: b }), change({ ...now, crowded: b }), change({ ...now, safe: n }),
-      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }),
+      change({ ...now, offline: b }),
       all { n > now.limit, change({ ...now, limit: n }) },
     }
   }
@@ -76,10 +72,6 @@ module ready_for_sale_before {
   action stepNoGates = {
     any { changeAny, readWithout(ready({ ...now, manyGates: false })), confirmStart, stutter }
   }
-  // 混雑で人が倒れる危険のあるエリアでも、オンライン入場ならスタンプを認める。
-  action stepNoStamp = {
-    any { changeAny, readWithout(ready(if (now.crowded and not(now.offline)) { ...now, stamp: false } else now)), confirmStart, stutter }
-  }
   // 定員が決まっているかを確かめない。
   action stepNoLimit = {
     any { changeAny, readWithout(ready(if (now.limit == 0) { ...now, limit: 1 } else now)), confirmStart, stutter }
@@ -88,11 +80,6 @@ module ready_for_sale_before {
   action stepNoSafe = {
     any { changeAny, readWithout(ready({ ...now, safe: 2 })), confirmStart, stutter }
   }
-  // 端末の機種が確かめに通ったかを見ない。
-  action stepNoTerminal = {
-    any { changeAny, readWithout(ready({ ...now, terminal: true })), confirmStart, stutter }
-  }
-
   val soldOnlyWhenReady = soldWith.forall(f => ready(f))
   val refusedOnlyWhenNotReady = not(needless)
 }

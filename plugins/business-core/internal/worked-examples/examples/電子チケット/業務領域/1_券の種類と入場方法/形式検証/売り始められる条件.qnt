@@ -1,4 +1,4 @@
-// 下見の記録、入場方法、定員、端末の機種を試した結果が重なって変わっても、条件のそろわない券を売り始めないか。
+// 下見の記録、入場方法、定員が重なって変わっても、条件のそろわない券を売り始めないか。
 // 決まりと性質：
 //   入場方法の業務知識「売り始められる条件」、永続化「操作が重なったとき」 → soldOnlyWhenReady、refusedOnlyWhenNotReady
 //
@@ -17,9 +17,7 @@ module ready_for_sale {
     crowded: bool,        // 下見の記録：混雑で人が倒れる危険がある
     safe: int,            // 下見の記録：安全に立てる人数
     offline: bool,        // 入場方法：オフライン入場を認める
-    stamp: bool,          // 入場方法：スタンプを認める
     limit: int,           // 定員。0 は、決まっていない
-    terminal: bool,       // 端末の機種を試した結果：どの入口で使う機種も通った
   }
   var now: Facts
   var reading: Set[Facts]   // 確定を待つ売り始めが読んだ記録
@@ -29,13 +27,11 @@ module ready_for_sale {
 
   pure def ready(f: Facts): bool = and {
     f.offlineGate implies f.offline,
-    f.offline implies not(f.stamp),
-    f.crowded implies (not(f.stamp) and not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
-    f.offline implies f.terminal,
+    f.crowded implies (not(f.offline and f.manyGates) and f.limit > 0 and f.limit <= f.safe),
   }
 
   action init = all {
-    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, stamp: false, limit: 0, terminal: false },
+    now' = { offlineGate: true, manyGates: false, crowded: true, safe: 1, offline: true, limit: 0 },
     reading' = Set(), onSale' = false, soldWith' = Set(), needless' = false,
   }
   // どの記録も、売り始めるまでは、一つずつ直せる。
@@ -47,7 +43,7 @@ module ready_for_sale {
     nondet n = Set(1, 2).oneOf()
     any {
       change({ ...now, offlineGate: b }), change({ ...now, manyGates: b }), change({ ...now, crowded: b }), change({ ...now, safe: n }),
-      change({ ...now, offline: b }), change({ ...now, stamp: b }), change({ ...now, terminal: b }),
+      change({ ...now, offline: b }),
       all { n > now.limit, change({ ...now, limit: n }) },
     }
   }
@@ -74,13 +70,11 @@ module ready_for_sale {
   // 前件に届く例
   // 前方エリア：定員を決め、端末の機種が確かめに通ると、売り始められる。
   run frontAreaReadyTest =
-    init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(readForStart).then(confirmStart).expect(onSale and soldOnlyWhenReady)
-  // 端末の機種が通っていなければ、売り始められない。
-  run terminalNotPassedTest = init.then(change({ ...now, limit: 1 })).then(readForStart).fail()
+    init.then(change({ ...now, limit: 1 })).then(readForStart).then(confirmStart).expect(onSale and soldOnlyWhenReady)
   // 定員が決まっていなければ、売り始められない。
-  run noLimitTest = init.then(change({ ...now, terminal: true })).then(readForStart).fail()
+  run noLimitTest = init.then(readForStart).fail()
   // 読んだ後に、入口が二つあったと下見の記録が直ると、売り始めを拒む。
   run surveyFixedTest =
-    init.then(change({ ...now, limit: 1 })).then(change({ ...now, terminal: true })).then(readForStart)
+    init.then(change({ ...now, limit: 1 })).then(readForStart)
       .then(change({ ...now, manyGates: true })).then(confirmStart).expect(not(onSale) and reading == Set())
 }
