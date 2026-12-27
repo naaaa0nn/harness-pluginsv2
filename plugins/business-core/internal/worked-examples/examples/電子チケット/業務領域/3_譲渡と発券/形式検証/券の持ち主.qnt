@@ -3,7 +3,7 @@
 //   状態不変条件1「一つの券の持ち主は、いつも一人である」      oneHolder、neverTaken、givenAsChosen
 //   状態不変条件2「発券した券の持ち主は、変わらない」          ticketIsHolders
 //   遷移制約（申し出とリセールの間は発券の前を通る。発券した後は動かない）  neverSkips
-// 読んだ後にほかの操作が先に確定する場面（BDD-TICKET-ISSUING-006、012）は「券の操作の重なり.qnt」で調べる。
+// 読んだ後にほかの操作が先に確定する場面は「券の操作の重なり.qnt」で調べる。
 //
 // 捨てたもの：値段、回数、ほかの券。券は一枚で、中の権利は二つ、人は三人である。
 // 譲渡は、相手を一人決める。リセールは、誰でも買える。
@@ -96,7 +96,7 @@ module ticket_holder {
   run twoAskTest = init.then(sell("before")).then(ask("b")).then(ask("c")).then(take("b")).expect(oneHolder and holder == "b").then(take("c")).fail()
   // 譲渡は、決めた相手でなければ受け取れない。
   run onlyChosenTest = init.then(give("b", "before")).then(ask("c")).fail()
-  // BDD-TICKET-ISSUING-017：断られた券は、元の持ち主のもので、リセールに出せる。断った人は、もう受け取れない。
+  // 断られた券は、元の持ち主のもので、リセールに出せる。断った人は、もう受け取れない。
   run declinedTest = init.then(give("b", "before")).then(ask("b")).then(decline("b")).expect(holder == "a" and oneHolder).then(sell("before")).expect(state == "selling")
   // 譲渡を申し出ている券は、リセールに出せない。
   run notBothTest = init.then(give("b", "before")).then(sell("before")).fail()

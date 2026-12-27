@@ -1,11 +1,11 @@
 // 券の状態を読んでから確定するまでの間に、別の操作が先に確定しても、発券した券の持ち主が変わらず、出していない券が移らないか（直した後）。
 // 確かめる決まりと、性質の名前：
-//   BDD-TICKET-ISSUING-006（永続化「券の譲渡を申し出ていること」が変わったら拒む）          issuedIsFinal、movesOnlyWhenOffered
-//   BDD-TICKET-ISSUING-012（永続化「券を、見た値段でリセールに出していること」が変わったら拒む）  movesOnlyWhenOffered、paysShownPrice
-//   BDD-TICKET-ISSUING-016（同じ行。見た値段が変わったら拒む）                               paysShownPrice
-//   BDD-TICKET-ISSUING-013（永続化「求めた人が券の持ち主であること」が変わったら拒む）        onlyHolderDecides
-//   BDD-TICKET-ISSUING-014、038（永続化「取り下げようとした申し出や出品が続いていること」が変わったら拒む）  takesBackOnlyTarget
-//   BDD-TICKET-ISSUING-024（永続化「券の譲渡を申し出ていること」が変わったら、断ることも拒む）  takesBackOnlyTarget
+//   永続化「券の譲渡を申し出ていること」が変わったら拒む          issuedIsFinal、movesOnlyWhenOffered
+//   永続化「券を、見た値段でリセールに出していること」が変わったら拒む  movesOnlyWhenOffered、paysShownPrice
+//   同じ行の、見た値段が変わったら拒む                               paysShownPrice
+//   永続化「求めた人が券の持ち主であること」が変わったら拒む        onlyHolderDecides
+//   BDD-TICKET-ISSUING-038（永続化「取り下げようとした申し出や出品が続いていること」が変わったら拒む）  takesBackOnlyTarget
+//   永続化「券の譲渡を申し出ていること」が変わったら、断ることも拒む  takesBackOnlyTarget
 //   BDD-TICKET-ISSUING-019、有効期間（業務知識）                                          movesBeforeDeadline
 //   状態不変条件1「一つの券の持ち主は、いつも一人である」（業務知識）                      movesOnlyWhenOffered、onlyHolderDecides
 //   状態不変条件2「発券した券の持ち主は、変わらない」（業務知識）                          issuedIsFinal
@@ -141,18 +141,18 @@ module ticket_overlap {
   pure val DEADLINE: Request = ask("deadline", "")
   action now(q: Request): bool = read("y", q).then(commit("y"))
   action deadlineIssues: bool = passDeadline.then(now(DEADLINE))
-  // BDD-TICKET-ISSUING-006：受け取りが読んだ後に、期限の発券が先に確定する。受け取りは拒まれ、持ち主は a のままである。
+  // 受け取りが読んだ後に、期限の発券が先に確定する。受け取りは拒まれ、持ち主は a のままである。
   run deadlineBeforeTakeTest =
     init.then(now(giveTo("a", "b"))).then(read("x", ask("take", "b"))).then(deadlineIssues).expect(row.ending == "issued" and reading.get("x") != IDLE)
       .then(commit("x")).expect(row.holder == "a" and issuedTo == "a" and reading.get("x") == IDLE)
   // 順が逆なら、受け取った b の名で発券する。
   run takeBeforeDeadlineTest =
     init.then(now(giveTo("a", "b"))).then(now(ask("take", "b"))).then(deadlineIssues).expect(row.holder == "b" and issuedTo == "b")
-  // BDD-TICKET-ISSUING-012：買う人が読んだ後に、取り下げて譲渡へ替える。買うことは拒まれ、b に申し出たままである。
+  // 買う人が読んだ後に、取り下げて譲渡へ替える。買うことは拒まれ、b に申し出たままである。
   run changedToGivingBeforeBuyTest =
     init.then(now(at("sell", "a", 2))).then(read("x", at("buy", "c", 2))).then(now(back("a", "", 2))).then(now(giveTo("a", "b")))
       .then(commit("x")).expect(row.holder == "a" and row.recipient == "b")
-  // BDD-TICKET-ISSUING-016：買う人が読んだ後に、取り下げて安い値段で出し直す。見た値段では買えず、出し直した値段で出たままである。
+  // 買う人が読んだ後に、取り下げて安い値段で出し直す。見た値段では買えず、出し直した値段で出たままである。
   run priceChangedBeforeBuyTest =
     init.then(now(at("sell", "a", 2))).then(read("x", at("buy", "c", 2))).then(now(back("a", "", 2))).then(now(at("sell", "a", 1)))
       .then(commit("x")).expect(row.holder == "a" and row.price == 1)
@@ -166,21 +166,21 @@ module ticket_overlap {
   // a が別の求めを読んだ後に、券が b のものになる。a の求めは拒まれる。
   run formerHolderTest =
     init.then(read("x", giveTo("a", "c"))).then(now(giveTo("a", "b"))).then(now(ask("take", "b"))).then(commit("x")).expect(row.holder == "b" and noOffer(row))
-  // BDD-TICKET-ISSUING-013：a が発券を読んだ後に、b が受け取る。a の発券は拒まれ、発券されない。
+  // a が発券を読んだ後に、b が受け取る。a の発券は拒まれ、発券されない。
   run formerHolderIssueTest =
     init.then(read("x", ask("issue", "a"))).then(now(giveTo("a", "b"))).then(now(ask("take", "b"))).then(commit("x"))
       .expect(row.holder == "b" and row.ending == "" and issuedTo == "")
   // 重なりが無ければ、取り下げて、発券の前に戻る。
   run takeBackTest = init.then(now(at("sell", "a", 2))).then(now(back("a", "", 2))).expect(stateOf(row) == "before" and row.holder == "a")
-  // BDD-TICKET-ISSUING-014：出品の取り下げを読んだ後に、期限の発券が先に確定する。取り下げは成立しない。
+  // 出品の取り下げを読んだ後に、期限の発券が先に確定する。取り下げは成立しない。
   run deadlineBeforeTakeBackTest =
     init.then(now(at("sell", "a", 2))).then(read("x", back("a", "", 2))).then(deadlineIssues).then(commit("x"))
       .expect(row.ending == "issued" and row.holder == "a" and issuedTo == "a" and not(tookBackOther) and reading.get("x") == IDLE)
-  // BDD-TICKET-ISSUING-024：断ることを読んだ後に、取り下げて、リセールに出し直す。断る求めは、その出品を終わらせない。
+  // 断ることを読んだ後に、取り下げて、リセールに出し直す。断る求めは、その出品を終わらせない。
   run takenBackBeforeDeclineTest =
     init.then(now(giveTo("a", "b"))).then(read("x", ask("decline", "b"))).then(now(back("a", "b", 0))).then(now(at("sell", "a", 2)))
       .then(commit("x")).expect(row.price == 2 and row.holder == "a" and not(tookBackOther))
-  // BDD-TICKET-ISSUING-017：断ると、券は元の持ち主のもので、別の人に申し出られる。
+  // 断ると、券は元の持ち主のもので、別の人に申し出られる。
   run declineTest =
     init.then(now(giveTo("a", "b"))).then(now(ask("decline", "b"))).expect(stateOf(row) == "before" and row.holder == "a")
       .then(now(giveTo("a", "c"))).expect(row.recipient == "c")

@@ -1,11 +1,11 @@
 // 中止の決定が、購入、譲渡、返金と重なっても、使えない券を売らず、使われていない券の代金を、払った人へ一度だけ返すか（直した後）。
 // 確かめる決まりと、性質の名前：
-//   有効期間、BDD-TICKET-ISSUING-035（永続化「中止を決めていないこと」）             noSaleAfterCancel、refundToPayer
-//   チケットの購入 BDD-TICKET-PURCHASE-014（永続化「中止を決めていないこと」）         noSaleAfterCancel
+//   有効期間（永続化「中止を決めていないこと」）             noSaleAfterCancel、refundToPayer
+//   チケットの購入 永続化「中止を決めていないこと」         noSaleAfterCancel
 //   中止の代金を返すと決める、BDD-TICKET-ISSUING-034（業務知識。その日を締めてから返す）       refundOnlyUnused
 //   入場の集計 BDD-ADMISSION-COUNT-035（永続化「その日の中止を決めていないこと」）   noOnlineEntryAfterCancel
 //   一部の権利だけの中止では、額が決まるまで返さない（業務知識）                       refundOnlyWhenAllLost
-//   BDD-TICKET-ISSUING-031（永続化「中止の代金を、まだ返していないこと」）             refundOnce
+//   永続化「中止の代金を、まだ返していないこと」             refundOnce
 //   中止になった時に返す額（業務知識。相手は代金を払った人）                           refundToPayer
 //   中止の代金を返すと決める（業務知識。どの券にも返し漏れない）                               everyoneRefunded
 //
@@ -120,13 +120,13 @@ module cancel_overlap {
 
   // 前件に届く例
   action does(o: str, k: int): bool = read(1, { op: o, t: k })
-  // 開場の前の中止では、譲った券でも、代金を払った人にすぐ返す（BDD-TICKET-ISSUING-028）。
+  // 開場の前の中止では、譲った券でも、代金を払った人にすぐ返す。
   run cancelBeforeOpenTest =
     initWith(Set(), Set()).then(does("give", 1)).then(commit(1)).then(cancel).then(does("refund", 1)).then(commit(1)).expect(holder.get(1) == "丙" and refunds.get(1) == ["甲"])
-  // BDD-TICKET-ISSUING-035：リセールで買えると読んだ後に、中止が決まる。
+  // リセールで買えると読んだ後に、中止が決まる。
   run cancelBeforeResaleTest =
     initWith(Set(), Set()).then(does("offer", 1)).then(commit(1)).then(does("resale", 1)).then(cancel).then(commit(1)).expect(payer.get(1) == "甲" and holder.get(1) == "甲")
-  // BDD-TICKET-PURCHASE-014：買えると読んだ後に、中止が決まる。
+  // 買えると読んだ後に、中止が決まる。
   run cancelBeforeBuyTest = initWith(Set(), Set()).then(does("buyNew", 2)).then(cancel).then(commit(1)).expect(payer.get(2) == "")
   // 買った直後に中止が決まれば、その券も返す。
   run buyThenCancelTest = initWith(Set(), Set()).then(does("buyNew", 2)).then(commit(1)).then(cancel).then(does("refund", 2)).then(commit(1)).expect(refunds.get(2) == ["乙"])
@@ -147,7 +147,7 @@ module cancel_overlap {
   run partlyCancelledTest = initWith(Set(), Set(1, 2)).then(cancel).then(does("refund", 1)).fail()
   run partlyNotSoldTest = initWith(Set(), Set(1, 2)).then(does("buyNew", 2)).then(cancel).then(commit(1)).expect(payer.get(2) == "")
   run usedNotRefundedTest = initWith(Set(), Set()).then(open).then(enter(1)).then(cancel).then(closeDay).then(does("refund", 1)).fail()
-  // BDD-TICKET-ISSUING-031：同じ券の返金が、二つ重なる。
+  // 同じ券の返金が、二つ重なる。
   run refundTwiceTest =
     initWith(Set(), Set()).then(cancel).then(does("refund", 1)).then(read(2, { op: "refund", t: 1 })).then(commit(1)).then(commit(2)).expect(refunds.get(1) == ["甲"])
 }
