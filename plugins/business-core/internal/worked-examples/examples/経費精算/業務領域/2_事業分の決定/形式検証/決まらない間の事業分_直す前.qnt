@@ -1,12 +1,7 @@
-// 金額と、どの支払いの返金かが決まらない間に示す事業分は、後でどの答えになった場合よりも多くならないか（条件を外したもの）。
-// 状態、数、捨てたものは「決まらない間の事業分.qnt」と同じである。違うのは、示す事業分の求め方だけである。
+// 金額か、どの支払いの返金かが決まらない間に示す事業分と「減りうる額」は、後でどの答えになっても足りるか（条件を外したもの）。
+// 前提と、捨てたものは「決まらない間の事業分.qnt」と同じである。違うのは、示す額の求め方だけである。どれも、性質の名前で選ぶ。
 //
-//   quint verify "決まらない間の事業分_直す前.qnt" --backend=tlc --invariants refundIgnored
-//     → 違反。元の支払いが決まらない返金を引かないと、返ってきたお金が経費に残る。
-//   quint verify "決まらない間の事業分_直す前.qnt" --backend=tlc --invariants doubtIgnored
-//     → 違反。領収書の金額のまま数えると、確定のほうが正しい時に、経費が多い。
-//   quint verify "決まらない間の事業分_直す前.qnt" --backend=tlc --invariants oneByOne
-//     → 違反。届いた順に、引ける額が多い支払いへ一件ずつ当てると、後の返金で引ける額が足りない。
+//   quint verify "決まらない間の事業分_直す前.qnt" --backend=tlc --invariants silent → 違反が見つかる（ほかの二つも同じ）
 module undecided_share_before {
   pure val PAYS: Set[int] = Set(1, 2)       // 支払い二件
   pure val REFUNDS: Set[int] = Set(1, 2)    // 元の支払いが決まらない返金二件
@@ -52,25 +47,15 @@ module undecided_share_before {
   }
   action step = all { share' = share, other' = other, doubt' = doubt, back' = back, maybe' = maybe, truth' = truth }
 
-  // 案1：元の支払いが決まらない返金を、決まるまで引かない。
-  val refundIgnored = left(share, doubt, 0) <= right
+  def known(p: int): int = Set(1, 2).filter(r => maybe.get(r) == Set(p)).fold(0, (n, r) => n + back.get(r))
+  def rest(p: int): int = if (p == 1) max(0, share.get(1) - doubt - known(1)) else max(0, share.get(2) - known(2))
+  // 案1：引く先の決まらない返金を、引きも示しもしない。
+  val silent = left(share, doubt + known(1), known(2)) <= right
   // 案2：金額の差を、答えが出るまで引かない。返金は、正しい支払いから引けたとする。
   val doubtIgnored = left(share, sentTo(1, truth.to1, truth.to2, back), sentTo(2, truth.to1, truth.to2, back)) <= right
-  // 案3：返金を一件ずつ、一件目の支払いから順に、残りがある候補に当てる。
-  type Rest = { r1: int, r2: int }
-  def after(x: Rest, m: Set[int], b: int): Rest = {
-    val a = if (m.contains(1)) min(b, x.r1) else 0
-    val c = if (m.contains(2)) min(b - a, x.r2) else 0
-    { r1: x.r1 - a, r2: x.r2 - c }
-  }
-  val oneByOne = {
-    val n = after(after({ r1: max(0, share.get(1) - doubt), r2: share.get(2) }, maybe.get(1), back.get(1)), maybe.get(2), back.get(2))
-    n.r1 + n.r2 <= right
-  }
-  // 案4：一件の返金は、まるごと一つの候補に当たるとする。
+  // 案3：一件の返金は、まるごと一つの候補に当たるとして、減りうる額を求める。
   val wholeOnly = {
-    def whole(m, b) = m.map(p => if (p == 1) b else 0)
-    tuples(whole(maybe.get(1), back.get(1)), whole(maybe.get(2), back.get(2)))
-      .map(c => left(share, doubt + sentTo(1, c._1, c._2, back), sentTo(2, c._1, c._2, back))).fold(99, (a, x) => min(a, x)) <= right
+    def most(r: int): int = if (maybe.get(r).size() == 1) 0 else min(back.get(r), maybe.get(r).fold(0, (n, p) => max(n, rest(p))))
+    left(share, doubt + known(1), known(2)) - most(1) - most(2) <= right
   }
 }
