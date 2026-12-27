@@ -1,8 +1,9 @@
-// 購入が重なっても、エリアの人数と、一人の枚数の、どちらの上限も超えないか（直した後）。
-// 確かめる決まりと性質：
+// 購入が重なっても、エリアの人数と、一人の枚数の、どちらの上限も超えないか。
+// 決まりと性質：
 //   チケットの購入の業務知識「状態不変条件1」、BDD-TICKET-PURCHASE-003 → areaWithinLimit
 //   チケットの購入の業務知識「状態不変条件2」、BDD-TICKET-PURCHASE-003、BDD-TICKET-PURCHASE-010 → personWithinLimit
 //   チケットの購入の業務知識「買える枚数」、BDD-TICKET-PURCHASE-013    → lateSingle
+//   チケットの購入の業務知識「有効期間」、BDD-TICKET-PURCHASE-009、016 → nothingSoldAfterClose
 //   チケットの購入の業務知識「遷移制約」                             → soldPurchasesStay
 //   チケットの購入の業務知識「券を買う」、BDD-TICKET-PURCHASE-011      → oneSalePerRequest
 //
@@ -10,7 +11,7 @@
 // 確定の時点の購入と、いま持っている枚数で買える枚数を求め直し、求めた枚数がそれより多ければ拒む。
 // 購入の間に、本人 a が券を譲り受けることも、譲ることもある。同じ求めが、同じ番号で二度届くこともある。
 //
-// 捨てたもの：会場と湯屋、取り上げが誤りで戻した券、定員を増やすこと（「定員の重なり.qnt」）、種類の中身の変更（「中身の変更と購入.qnt」）。
+// 写さないもの：会場と湯屋、取り上げが誤りで戻した券、定員を増やすこと（「定員の重なり.qnt」）、種類の中身の変更（「中身の変更と購入.qnt」）。
 // 譲渡の受け取りも二歩に分けた形は、業務連携の「一人が持てる枚数.qnt」で調べる。ここでは、受け取りは一歩で確定する。
 // 前方エリアの9日と10日だけを数え、定員は、どちらも3人である。一人の上限は、5枚を2枚に縮めた。
 // 種類は、両日に入れる谷ごと券（valley）と、9日、10日の前方エリア券（front9、front10）である。
@@ -21,15 +22,13 @@
 //   personWithinLimit 本人ごと、種類ごとに、いま持っている枚数は、上限以下である
 //   soldPurchasesStay 売れた購入の枚数は、売れた時に知らせた枚数と同じである
 //   lateSingle        21時の後に売れた人は、売れた後に、その種類を1枚だけ持つ
+//   nothingSoldAfterClose 売り終える7時の後に売れた購入は無い
 //   oneSalePerRequest 同じ番号の求めで売れた購入は、一つまでである
-//
-//   quint verify "購入の重なり.qnt" --backend=tlc --invariants areaWithinLimit personWithinLimit soldPurchasesStay oneSalePerRequest lateSingle → 違反なし
-//   quint test "購入の重なり.qnt" → 前件に届く例
 module overlapping_purchases {
   pure val PURCHASES: Set[int] = Set(1, 2, 3)
   pure val PERSON: str -> str = Map("a1" -> "a", "a2" -> "a", "b1" -> "b")   // 会員番号ごとの本人
   pure val DAYS: str -> Set[int] = Map("valley" -> Set(9, 10), "front9" -> Set(9), "front10" -> Set(10))
-  pure val PEOPLE: int = 3        // 前方エリアに、一日に定員
+  pure val PEOPLE: int = 3        // 前方エリアの、一日の定員
   pure val PER_PERSON: int = 2    // 一人が一つの種類を同時に持てる枚数
 
   // state は、none（まだ求めていない）、read（買えると読み終え、確定を待つ）、sold（売れた）、refused（拒まれた）、
@@ -41,6 +40,9 @@ module overlapping_purchases {
 
   var late: bool                  // 譲れる期限の21時を過ぎた
   var lateExtra: bool             // 21時の後に売れて、本人が2枚以上を持った（検査のためだけに持つ）
+
+  var over: bool                  // 売り終える時刻の7時を過ぎた
+  var soldOver: bool              // 7時の後に売れた（検査のためだけに持つ）
 
   pure def quantityOf(ps: int -> Purchase, chosen: Set[int]): int =
     chosen.fold(0, (sum, i) => sum + ps.get(i).quantity)
@@ -59,55 +61,59 @@ module overlapping_purchases {
 
   action init = all {
     purchases' = PURCHASES.mapBy(_ => { state: "none", request: 0, account: "a1", kind: "valley", quantity: 0 }),
-    notified' = PURCHASES.mapBy(_ => 0), moved' = 0, late' = false, lateExtra' = false,
+    notified' = PURCHASES.mapBy(_ => 0), moved' = 0, late' = false, lateExtra' = false, over' = false, soldOver' = false,
   }
   // 番号は、求めた順に付ける。確定する順は決めない。
   action read(i: int, account: str, kind: str, n: int): bool = all {
     purchases.get(i).state == "none", PURCHASES.forall(j => j < i implies purchases.get(j).state != "none"),
-    n <= buyable(purchases, moved, late, account, kind),
+    not(over), n <= buyable(purchases, moved, late, account, kind),
     purchases' = purchases.set(i, { state: "read", request: i, account: account, kind: kind, quantity: n }),
-    notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra,
+    notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver,
   }
   def heldBy(i: int): int = held(purchases, moved, PERSON.get(purchases.get(i).account), purchases.get(i).kind)
   action sell(i: int): bool = all {
     purchases' = purchases.setBy(i, p => { ...p, state: "sold" }),
     notified' = notified.set(i, purchases.get(i).quantity), moved' = moved, late' = late,
-    lateExtra' = (lateExtra or (late and heldBy(i) + purchases.get(i).quantity > 1)),
+    lateExtra' = (lateExtra or (late and heldBy(i) + purchases.get(i).quantity > 1)), over' = over, soldOver' = (soldOver or over),
   }
   action refuse(i: int): bool = all {
-    purchases' = purchases.setBy(i, p => { ...p, state: "refused" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra,
+    purchases' = purchases.setBy(i, p => { ...p, state: "refused" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver,
   }
   // 答えが届かなかった買う人の端末が、同じ求めを、同じ番号でもう一度送る。買える枚数は、ここでは確かめない。
   action resend(i: int, j: int): bool = all {
     purchases.get(i).state == "none", PURCHASES.forall(k => k < i implies purchases.get(k).state != "none"),
-    j < i, purchases' = purchases.set(i, { ...purchases.get(j), state: "read" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra,
+    j < i, purchases' = purchases.set(i, { ...purchases.get(j), state: "read" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver,
   }
   def soldAlready(i: int): bool =
     PURCHASES.exists(k => k != i and purchases.get(k).state == "sold" and purchases.get(k).request == purchases.get(i).request)
   // 同じ求めがもう売れていれば、購入を増やさず、前の購入を示す。買える枚数より先に確かめる。
   action answerAgain(i: int): bool = all {
-    purchases' = purchases.setBy(i, p => { ...p, state: "again" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra,
+    purchases' = purchases.setBy(i, p => { ...p, state: "again" }), notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver,
   }
   // 本人 a が、9日の前方エリア券を譲り受けるか、譲る。受け取りは、譲渡と発券が、上限を確かめて確定する。
   action receive = all {
-    not(late), moved < 1, held(purchases, moved, "a", "front9") < PER_PERSON, moved' = moved + 1, late' = late, lateExtra' = lateExtra, purchases' = purchases, notified' = notified,
+    not(late), moved < 1, held(purchases, moved, "a", "front9") < PER_PERSON, moved' = moved + 1, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver, purchases' = purchases, notified' = notified,
   }
   action give = all {
-    not(late), moved > -1, held(purchases, moved, "a", "front9") > 0, moved' = moved - 1, late' = late, lateExtra' = lateExtra, purchases' = purchases, notified' = notified,
+    not(late), moved > -1, held(purchases, moved, "a", "front9") > 0, moved' = moved - 1, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver, purchases' = purchases, notified' = notified,
   }
   // 21時を過ぎる。この後は、譲ることも、譲り受けることもできない。
   action passDeadline = all {
-    not(late), late' = true, lateExtra' = lateExtra, purchases' = purchases, notified' = notified, moved' = moved,
+    not(late), late' = true, lateExtra' = lateExtra, over' = over, soldOver' = soldOver, purchases' = purchases, notified' = notified, moved' = moved,
+  }
+  // 使う日の朝の7時を過ぎる。この後は、一枚も売らない。
+  action closeSale = all {
+    late, not(over), over' = true, soldOver' = soldOver, late' = late, lateExtra' = lateExtra, purchases' = purchases, notified' = notified, moved' = moved,
   }
   // 確定の時点の購入と、いま持っている枚数と、時刻で、買える枚数を求め直す。
   action confirm(i: int): bool = {
     val p = purchases.get(i)
     all {
       p.state == "read",
-      if (soldAlready(i)) answerAgain(i) else if (p.quantity <= buyable(purchases, moved, late, p.account, p.kind)) sell(i) else refuse(i),
+      if (soldAlready(i)) answerAgain(i) else if (not(over) and p.quantity <= buyable(purchases, moved, late, p.account, p.kind)) sell(i) else refuse(i),
     }
   }
-  action stutter = all { purchases' = purchases, notified' = notified, moved' = moved , late' = late, lateExtra' = lateExtra}
+  action stutter = all { purchases' = purchases, notified' = notified, moved' = moved, late' = late, lateExtra' = lateExtra, over' = over, soldOver' = soldOver }
   action readAny = {
     nondet i = PURCHASES.oneOf()
     nondet account = PERSON.keys().oneOf()
@@ -122,7 +128,7 @@ module overlapping_purchases {
   }
   action step = {
     nondet i = PURCHASES.oneOf()
-    any { readAny, resendAny, confirm(i), receive, give, passDeadline, stutter }
+    any { readAny, resendAny, confirm(i), receive, give, passDeadline, closeSale, stutter }
   }
 
   val areaWithinLimit = Set(9, 10).forall(d => soldOn(purchases, d) <= PEOPLE)
@@ -132,6 +138,7 @@ module overlapping_purchases {
     if (notified.get(i) > 0) purchases.get(i).state == "sold" and purchases.get(i).quantity == notified.get(i)
     else purchases.get(i).state != "sold")
   val lateSingle = not(lateExtra)
+  val nothingSoldAfterClose = not(soldOver)
   val oneSalePerRequest = PURCHASES.forall(i => purchases.get(i).state == "sold" implies not(soldAlready(i)))
 
   // 前件に届く例
@@ -173,4 +180,9 @@ module overlapping_purchases {
     init.then(read(1, "a1", "front9", 2)).then(read(2, "b1", "front9", 1)).then(read(3, "b1", "front10", 2))
       .then(confirm(1)).then(confirm(2)).then(confirm(3))
       .expect(soldOn(purchases, 9) == 3 and soldOn(purchases, 10) == 2)
+  // BDD-TICKET-PURCHASE-016：買えると読んだ後に7時を過ぎると、売れない。売れた後に同じ求めが届けば、前の購入を示す。
+  run closedBeforeSaleTest =
+    init.then(read(1, "b1", "front9", 1)).then(confirm(1)).then(read(2, "a1", "front9", 1)).then(resend(3, 1))
+      .then(passDeadline).then(closeSale).then(confirm(2)).then(confirm(3))
+      .expect(purchases.get(2).state == "refused" and purchases.get(3).state == "again" and nothingSoldAfterClose)
 }

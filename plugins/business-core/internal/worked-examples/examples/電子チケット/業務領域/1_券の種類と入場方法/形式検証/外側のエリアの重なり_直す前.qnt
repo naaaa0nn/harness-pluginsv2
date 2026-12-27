@@ -1,9 +1,4 @@
-// 外側のエリアの変更が重なっても、外側をたどると、外側の無いエリアに着くか（直す前）。
-// 確かめる決まり、性質、捨てたものは「外側のエリアの重なり.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
-//
-//   quint run "外側のエリアの重なり_直す前.qnt" --step=stepStale --invariant=everyAreaReachesOutside
-//     → 違反。BDD-EVENT-SETTINGS-012 の重なりで、二つの変更がどちらも通り、外側が輪になる。
-//   quint verify "外側のエリアの重なり_直す前.qnt" --backend=tlc --step=stepNoReadCheck --invariants everyAreaReachesOutside → 違反なし。確定する時に判定し直すので、読んだ時点の判定は、早く断る役目だけを持つ
+// 外側のエリアの重なり.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module outer_area_before {
   pure val AREAS: Set[str] = Set("east", "west", "box")
   pure val CHANGES: Set[str] = Set("p", "q")
@@ -32,9 +27,16 @@ module outer_area_before {
     }
   }
   action stutter = all { outer' = outer, pending' = pending }
-  action step = stepStale
+  // 今の決まりのまま。
+  action stepAsAgreed = {
+    nondet c = CHANGES.oneOf()
+    nondet a = AREAS.oneOf()
+    nondet newOuter = AREAS.union(Set("none")).oneOf()
+    any { readForChange(c, a, newOuter), confirmChange(c), stutter }
+  }
+  action step = stepAsAgreed
 
-  // 案1：確定する時に、たどり直さない。
+  // 確定する時に、たどり直さない。
   action confirmChangeStale(c: str): bool = {
     nondet x = pending.get(c).oneOf()
     all {
@@ -48,7 +50,7 @@ module outer_area_before {
     nondet newOuter = AREAS.union(Set("none")).oneOf()
     any { readForChange(c, a, newOuter), confirmChangeStale(c), stutter }
   }
-  // 案2：読む時に、たどらない。
+  // 読む時に、たどらない。
   action readForChangeUnchecked(c: str, a: str, newOuter: str): bool = all {
     pending.get(c) == Set(),
     pending' = pending.set(c, Set((a, newOuter))), outer' = outer,

@@ -1,8 +1,4 @@
-// 会員番号をいくつ作っても、一人の枚数の上限を超えないか（直す前）。
-// 確かめる決まり、性質、捨てたものは「一人の枚数.als」と同じである。売る条件から、一つずつ外した形を並べる。
-//
-//   alloy exec -f -t none 一人の枚数_直す前.als
-//     → 三つとも反例が出る。案1では会員番号を二つ持つ一人が、案2では二度に分けて買う一人が、案3では譲られた券を持つ一人が、6枚以上を持つ。
+// 一人の枚数.als の決まりを、一つずつ変える。結果は、検証の記録.md にある。
 
 open util/ordering[Request]
 
@@ -18,11 +14,11 @@ fun held[h: Person]: Int { plus[h.received, (sum s: { s: Sold | s.by.owner = h }
 fun boughtByAccount[r: Request]: Int { sum s: { s: Sold | lt[s, r] and s.by = r.by } | s.quantity }
 fun boughtByPerson[r: Request]: Int { sum s: { s: Sold | lt[s, r] and s.by.owner = r.by.owner } | s.quantity }
 
-// 案1：前に買った枚数を、本人ではなく会員番号で足す。
+// 前に買った枚数を、本人ではなく会員番号で足す。
 pred sellPerAccount { all r: Request | r in Sold iff plus[plus[r.by.owner.received, boughtByAccount[r]], r.quantity] <= 5 }
-// 案2：求めた枚数を足さず、いま持っている枚数が5枚より少なければ売る。
+// 求めた枚数を足さず、いま持っている枚数が5枚より少なければ売る。
 pred sellIfUnderFive { all r: Request | r in Sold iff plus[r.by.owner.received, boughtByPerson[r]] < 5 }
-// 案3：譲渡やリセールで得た券を数えず、買った枚数だけを足す。
+// 譲渡やリセールで得た券を数えず、買った枚数だけを足す。
 pred sellByBought { all r: Request | r in Sold iff plus[boughtByPerson[r], r.quantity] <= 5 }
 
 assert withinFiveIfPerAccount { sellPerAccount implies all h: Person | held[h] <= 5 }

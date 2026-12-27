@@ -1,17 +1,14 @@
-// 外側のエリアの変更が重なっても、外側をたどると、外側の無いエリアに着くか（直した後）。
-// 確かめる決まりと性質：
+// 外側のエリアの変更が重なっても、外側をたどると、外側の無いエリアに着くか。
+// 決まりと性質：
 //   入場方法の業務知識「状態不変条件4」、BDD-EVENT-SETTINGS-012 → everyAreaReachesOutside
 //
 // 外側のエリアを変えることは、「読む」と「確定する」の二歩に分ける。二つの変更が重なる。
 // 確定の時点の、すべてのエリアの外側でたどり直し、自分に戻るなら拒む。
 //
-// 捨てたもの：ほかの入場方法の値、売り始めること（「買った時の約束.qnt」で調べる）、別のイベントのエリア（「外側のエリアの形.als」で調べる）。
+// 写さないもの：ほかの入場方法の値、売り始めること（「買った時の約束.qnt」で調べる）、別のイベントのエリア（「外側のエリアの形.als」で調べる）。
 // エリアは、東の広場（east）、西の広場（west）、桟敷（box）の三つである。
 //
 //   everyAreaReachesOutside どのエリアも、外側をたどると、外側の無いエリアに着く
-//
-//   quint verify "外側のエリアの重なり.qnt" --backend=tlc --invariants everyAreaReachesOutside → 違反なし
-//   quint test "外側のエリアの重なり.qnt" → 前件に届く例
 module outer_area {
   pure val AREAS: Set[str] = Set("east", "west", "box")
   pure val CHANGES: Set[str] = Set("p", "q")

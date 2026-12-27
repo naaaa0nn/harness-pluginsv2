@@ -1,13 +1,4 @@
-// 買う間に種類の中身が変わっても、示した中身と違う券を売らず、エリアの人数の上限も超えないか（直す前）。
-// 確かめる決まり、性質、捨てたものは「中身の変更と購入.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
-//
-//   quint run "中身の変更と購入_直す前.qnt" --step=stepShownUnchecked --invariant=soldAsShown
-//     → 違反。BDD-TICKET-PURCHASE-007 の重なりで、示した中身と違う券を売る。
-//   quint run "中身の変更と購入_直す前.qnt" --step=stepStaleContents --invariant=areaWithinLimit
-//     → 違反。湯屋と示した一日券が、前方エリアに入れる中身で売れ、前方エリアの人数を超える。
-//   quint run "中身の変更と購入_直す前.qnt" --step=stepStaleCount --invariant=areaWithinLimit
-//     → 違反。中身が変わらなくても、別の購入が先に売れていれば、前方エリアの人数を超える。
-//   quint verify "中身の変更と購入_直す前.qnt" --backend=tlc --step=stepNoReadCheck --invariants soldAsShown areaWithinLimit → 違反なし。確定する時に判定し直すので、読んだ時点の判定は、早く断る役目だけを持つ
+// 中身の変更と購入.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module contents_change_and_purchase_before {
   pure val PURCHASES: Set[int] = Set(1, 2, 3)
   pure val PEOPLE: int = 1
@@ -43,9 +34,16 @@ module contents_change_and_purchase_before {
     }
   }
   action stutter = all { dayTicket' = dayTicket, purchases' = purchases }
-  action step = stepShownUnchecked
+  // 今の決まりのまま。
+  action stepAsAgreed = {
+    nondet i = PURCHASES.oneOf()
+    nondet kind = Set("day", "front").oneOf()
+    nondet x = CONTENTS.oneOf()
+    any { changeContents(x), read(i, kind), confirm(i), stutter }
+  }
+  action step = stepAsAgreed
 
-  // 案1：確定する時に、示した中身のままかを確かめない。枚数は、いまの中身で判定し直す。
+  // 確定する時に、示した中身のままかを確かめない。枚数は、いまの中身で判定し直す。
   action confirmShownUnchecked(i: int): bool = {
     val current = contentsOf(purchases.get(i).kind)
     all {
@@ -61,7 +59,7 @@ module contents_change_and_purchase_before {
     nondet x = CONTENTS.oneOf()
     any { changeContents(x), read(i, kind), confirmShownUnchecked(i), stutter }
   }
-  // 案2：確定する時に、示した中身のままかを確かめない。枚数も、読んだ時の中身で判定する。
+  // 確定する時に、示した中身のままかを確かめない。枚数も、読んだ時の中身で判定する。
   action confirmStaleContents(i: int): bool = {
     val current = contentsOf(purchases.get(i).kind)
     all {
@@ -77,7 +75,7 @@ module contents_change_and_purchase_before {
     nondet x = CONTENTS.oneOf()
     any { changeContents(x), read(i, kind), confirmStaleContents(i), stutter }
   }
-  // 案3：確定する時に、示した中身のままかだけを確かめ、枚数を判定し直さない。
+  // 確定する時に、示した中身のままかだけを確かめ、枚数を判定し直さない。
   action confirmStaleCount(i: int): bool = {
     val current = contentsOf(purchases.get(i).kind)
     all {
@@ -93,7 +91,7 @@ module contents_change_and_purchase_before {
     nondet x = CONTENTS.oneOf()
     any { changeContents(x), read(i, kind), confirmStaleCount(i), stutter }
   }
-  // 案4：読む時に、残りを確かめない。
+  // 読む時に、残りを確かめない。
   action readUnchecked(i: int, kind: str): bool = all {
     purchases.get(i).state == "none",
     purchases' = purchases.set(i, { state: "read", kind: kind, shown: contentsOf(kind), given: contentsOf(kind) }),

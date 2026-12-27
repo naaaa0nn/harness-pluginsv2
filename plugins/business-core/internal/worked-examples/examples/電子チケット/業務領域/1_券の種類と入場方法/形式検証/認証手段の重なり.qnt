@@ -1,19 +1,16 @@
-// 同じエリアの、オフライン入場と認証手段を別々に変えることが重なっても、使える認証手段だけが残り、先の変更が消えないか（直した後）。
-// 確かめる決まりと性質：
+// 同じエリアの、オフライン入場と認証手段を別々に変えることが重なっても、使える認証手段だけが残り、先の変更が消えないか。
+// 決まりと性質：
 //   入場方法の業務知識「状態不変条件3」 → offlineAdmissionHasUsableMethods
 //   BDD-EVENT-SETTINGS-015 → acceptedChangesStay
 //
 // 入場方法を変えることは、「読む」と「確定する」の二歩に分ける。二つの変更が、同じエリアの、違う項目を直す。
 // 直す項目だけを新しい値にし、もう一つの項目は、確定の時点の値で判定し直す。
 //
-// 捨てたもの：売り始めること（「買った時の約束.qnt」で調べる）、外側のエリア、オフラインの入口（どの入口も本部と通信できるエリアとする）、混雑で人が倒れる危険（状態不変条件5は、項目を一つずつ見て決まるので、重なりで答えが変わらない）。
+// 写さないもの：売り始めること（「買った時の約束.qnt」で調べる）、外側のエリア、オフラインの入口（どの入口も本部と通信できるエリアとする）、混雑で人が倒れる危険（状態不変条件5は、項目を一つずつ見て決まるので、重なりで答えが変わらない）。
 // エリアは一つで、認証手段は、画面、紙、顔、スタンプから選ぶ。
 //
 //   offlineAdmissionHasUsableMethods オフライン入場を認めるなら、スタンプは無く、紙の QR か顔がある。どちらでも認証手段が一つはある
 //   acceptedChangesStay              どちらの項目も、その項目について最後に成立した変更の値のままである
-//
-//   quint verify "認証手段の重なり.qnt" --backend=tlc --invariants offlineAdmissionHasUsableMethods acceptedChangesStay → 違反なし
-//   quint test "認証手段の重なり.qnt" → 前件に届く例
 module entry_values {
   pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face", "stamp").powerset()
   pure val CHANGES: Set[str] = Set("p", "q")

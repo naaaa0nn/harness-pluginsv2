@@ -1,16 +1,4 @@
-// 同じエリアの、オフライン入場と認証手段を別々に変えることが重なっても、使える認証手段だけが残り、先の変更が消えないか（直す前）。
-// 確かめる決まり、性質、捨てたものは「認証手段の重なり.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
-//
-//   quint run "認証手段の重なり_直す前.qnt" --step=stepOneItem --invariant=offlineAdmissionHasUsableMethods
-//     → 違反。オフライン入場を認める変更と、認証手段の変更が重なると、使えない認証手段が残る。
-//   quint run "認証手段の重なり_直す前.qnt" --step=stepStampUnchecked --invariant=offlineAdmissionHasUsableMethods
-//     → 違反。電波の届かないエリアで、スタンプを受ける。
-//   quint run "認証手段の重なり_直す前.qnt" --step=stepPaperUnchecked --invariant=offlineAdmissionHasUsableMethods
-//     → 違反。オフライン入場のエリアで、紙の QR も顔も無くなる。
-//   quint run "認証手段の重なり_直す前.qnt" --step=stepWholeRow --invariant=acceptedChangesStay
-//     → 違反。BDD-EVENT-SETTINGS-015 の重なりで、先に成立した変更が、後の変更で消える。
-//   quint verify "認証手段の重なり_直す前.qnt" --backend=tlc --step=stepNoReadCheck --invariants offlineAdmissionHasUsableMethods acceptedChangesStay → 違反なし。確定する時に判定し直すので、読んだ時点の判定は、早く断る役目だけを持つ
-//   quint test "認証手段の重なり_直す前.qnt" → 一行をまるごと書くと、先に成立した変更が消える例
+// 認証手段の重なり.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module entry_values_before {
   pure val METHODS: Set[Set[str]] = Set("screen", "paper", "face", "stamp").powerset()
   pure val CHANGES: Set[str] = Set("p", "q")
@@ -50,9 +38,16 @@ module entry_values_before {
     if (usable(o, m)) write(c, x._1, o, m) else refuse(c)
   }
   action stutter = all { offline' = offline, methods' = methods, accepted' = accepted, pending' = pending }
-  action step = stepOneItem
+  // 今の決まりのまま。
+  action stepAsAgreed = {
+    nondet c = CHANGES.oneOf()
+    nondet o = Set(true, false).oneOf()
+    nondet m = METHODS.oneOf()
+    any { readForOffline(c, o), readForMethods(c, m), confirm(c), stutter }
+  }
+  action step = stepAsAgreed
 
-  // 案1：確定する時に、判定し直さない。直す項目だけを書く。
+  // 確定する時に、判定し直さない。直す項目だけを書く。
   action confirmOneItem(c: str): bool = {
     nondet x = pending.get(c).oneOf()
     val o = if (x._1 == "offline") x._2 else offline
@@ -65,7 +60,7 @@ module entry_values_before {
     nondet m = METHODS.oneOf()
     any { readForOffline(c, o), readForMethods(c, m), confirmOneItem(c), stutter }
   }
-  // 案2：確定する時に、スタンプが無いことだけを確かめない。
+  // 確定する時に、スタンプが無いことだけを確かめない。
   action confirmStampUnchecked(c: str): bool = {
     nondet x = pending.get(c).oneOf()
     val o = if (x._1 == "offline") x._2 else offline
@@ -78,7 +73,7 @@ module entry_values_before {
     nondet m = METHODS.oneOf()
     any { readForOffline(c, o), readForMethods(c, m), confirmStampUnchecked(c), stutter }
   }
-  // 案3：確定する時に、紙の QR か顔があることだけを確かめない。
+  // 確定する時に、紙の QR か顔があることだけを確かめない。
   action confirmPaperUnchecked(c: str): bool = {
     nondet x = pending.get(c).oneOf()
     val o = if (x._1 == "offline") x._2 else offline
@@ -91,7 +86,7 @@ module entry_values_before {
     nondet m = METHODS.oneOf()
     any { readForOffline(c, o), readForMethods(c, m), confirmPaperUnchecked(c), stutter }
   }
-  // 案4：確定する時に、判定し直さない。読んだ時の値で、一行をまるごと書く。
+  // 確定する時に、判定し直さない。読んだ時の値で、一行をまるごと書く。
   action confirmWholeRow(c: str): bool = {
     nondet x = pending.get(c).oneOf()
     write(c, x._1, x._2, x._3)
@@ -106,7 +101,7 @@ module entry_values_before {
     pending.get(c) == Set(),
     pending' = pending.set(c, Set((which, o, m))), offline' = offline, methods' = methods, accepted' = accepted,
   }
-  // 案5：読む時に、判定しない。
+  // 読む時に、判定しない。
   action readForOfflineUnchecked(c: str, o: bool): bool = readUnchecked(c, "offline", o, methods)
   action readForMethodsUnchecked(c: str, m: Set[str]): bool = readUnchecked(c, "methods", offline, m)
   action stepNoReadCheck = {

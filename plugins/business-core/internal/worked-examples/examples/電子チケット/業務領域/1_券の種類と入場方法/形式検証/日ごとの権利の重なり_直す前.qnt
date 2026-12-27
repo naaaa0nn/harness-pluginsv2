@@ -1,12 +1,4 @@
-// 入場方法を変えること、種類の中身を変えること、売り始めることが重なっても、日をまたいで使えるオフライン入場の権利を売らないか（直す前）。
-// 確かめる決まり、性質、捨てたものは「日ごとの権利の重なり.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
-//
-//   quint run "日ごとの権利の重なり_直す前.qnt" --step=stepStaleDays --invariant=offlineRightsForOneDay
-//     → 違反。BDD-EVENT-SETTINGS-020 の重なりで、オフライン入場ではないと読んだ中身の変更が、売り始めた後に確定する。
-//   quint run "日ごとの権利の重なり_直す前.qnt" --step=stepStaleStart --invariant=offlineRightsForOneDay
-//     → 違反。売り始めが読んだ後に会場がオフライン入場に変わり、二日使える権利を売り始める。
-//   quint run "日ごとの権利の重なり_直す前.qnt" --step=stepOfflineAfterStart --invariant=offlineRightsForOneDay
-//     → 違反。売り始めた後に会場がオフライン入場に変わり、売った券の権利が二日使える。
+// 日ごとの権利の重なり.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module one_day_rights_before {
   type State = {
     onSale: bool,
@@ -41,9 +33,15 @@ module one_day_rights_before {
     s' = if (seen == (s.offline, s.days)) { ...s, onSale: true, starting: Set() } else { ...s, starting: Set() }
   }
   action stutter = s' = s
-  action step = stepStaleDays
+  // 今の決まりのまま。
+  action stepAsAgreed = {
+    nondet o = Set(true, false).oneOf()
+    nondet n = Set(1, 2).oneOf()
+    any { readForOffline(o), confirmOffline, readForDays(n), confirmDays, readForStart, confirmStart, stutter }
+  }
+  action step = stepAsAgreed
 
-  // 案1：中身の変更を確定する時に、オフライン入場で判定し直さない。
+  // 中身の変更を確定する時に、オフライン入場で判定し直さない。
   action confirmDaysStale = {
     nondet n = s.changingDays.oneOf()
     s' = { ...s, days: n, changingDays: Set() }
@@ -53,14 +51,14 @@ module one_day_rights_before {
     nondet n = Set(1, 2).oneOf()
     any { readForOffline(o), confirmOffline, readForDays(n), confirmDaysStale, readForStart, confirmStart, stutter }
   }
-  // 案2：売り始めを確定する時に、読んだ内容のままかを確かめない。
+  // 売り始めを確定する時に、読んだ内容のままかを確かめない。
   action confirmStartStale = all { s.starting != Set(), s' = { ...s, onSale: true, starting: Set() } }
   action stepStaleStart = {
     nondet o = Set(true, false).oneOf()
     nondet n = Set(1, 2).oneOf()
     any { readForOffline(o), confirmOffline, readForDays(n), confirmDays, readForStart, confirmStartStale, stutter }
   }
-  // 案3：入場方法の変更を確定する時に、売り始めていないことを確かめない。
+  // 入場方法の変更を確定する時に、売り始めていないことを確かめない。
   action confirmOfflineStale = {
     nondet o = s.changingOffline.oneOf()
     s' = { ...s, offline: o, changingOffline: Set() }
