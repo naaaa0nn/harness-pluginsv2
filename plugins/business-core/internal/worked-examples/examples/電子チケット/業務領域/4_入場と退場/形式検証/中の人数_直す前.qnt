@@ -5,7 +5,7 @@ module headcount_before {
   var inside: int        // 本当に中にいる人数
   var waiting: int       // 入場を記録し、まだ入口を通っていない人数
   var count: int         // 端末が求めた、中の人数
-  var fresh: bool        // 数え直してから、入場も数え落としも無いか
+  var fresh: bool        // 数え直してから、入場も、入らずに帰ることも、数え落としも無いか
 
   action init = all { inside' = 0, waiting' = 0, count' = 0, fresh' = true }
 
@@ -16,7 +16,7 @@ module headcount_before {
   action admit = all { mayEnter, waiting < 2, waiting' = waiting + 1, count' = count + 1, inside' = inside, fresh' = false }
   action pass = all { waiting > 0, waiting' = waiting - 1, inside' = inside + 1, count' = count, fresh' = fresh }
   // 記録した後に、入らずに帰る。中の人数は、多いほうにずれる。
-  action goHome = all { waiting > 0, waiting' = waiting - 1, inside' = inside, count' = count, fresh' = fresh }
+  action goHome = all { waiting > 0, waiting' = waiting - 1, inside' = inside, count' = count, fresh' = false }
   // 出る。券を見せない人も、人数計が数える。
   action leave = all { inside > 0, inside' = inside - 1, count' = max(0, count - 1), waiting' = waiting, fresh' = fresh }
   // 二人が並んで出るか、人数計が止まって、出た人を数え落とす。

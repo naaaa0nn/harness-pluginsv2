@@ -9,7 +9,7 @@
 //   clearedOnlyReceived 端末から消した入場は、集計が受け取っている
 module after_closing {
   pure val ENTRIES: Set[int] = Set(1, 2, 3)      // 閉場までに入れた入場
-  type Device = { records: Set[int], place: str } // place は venue（会場）、moving（運んでいる）、office（本部）、lost（無くした）
+  type Device = { records: Set[int], place: str } // place は venue（会場）、moving（会場を離れた）、office（本部）、lost（無くした）
 
   var gate: Device          // 入口の端末
   var window: Device        // 窓口の端末
@@ -55,7 +55,7 @@ module after_closing {
   val nothingLost = ENTRIES.subseteq(gate.records.union(window.records).union(received))
   val clearedOnlyReceived = cleared.subseteq(received)
 
-  // 正常に終わった例：写してから運び、入口の端末から受け取って、両方から消す。
+  // 正常に終わった例：写し終え、入口の端末から受け取って、両方から消す。
   run carriedTest =
     init.then(copyAll).then(carryGate).then(arriveGate).then(takeAll(gate)).expect(received == ENTRIES)
   // 場面に届いた例：入口の端末を無くしても、窓口の端末から受け取れる。

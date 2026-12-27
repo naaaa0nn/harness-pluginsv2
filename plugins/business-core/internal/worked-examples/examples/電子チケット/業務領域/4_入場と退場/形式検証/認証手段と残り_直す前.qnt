@@ -10,7 +10,6 @@ module one_gate_before {
 
   var entered: (str, str) -> int   // 権利と認証手段ごとに、入れた回数
   var wronglyTurnedAway: bool
-  var swayed: bool                 // 端末の値で、答えが変わったことがある
   var wasted: bool                 // 先に終わる権利を残して、後に終わる権利を使ったことがある
   var plan: str                    // 変えた決まり
 
@@ -21,7 +20,6 @@ module one_gate_before {
   def usable(t: str, m: str, says: bool): Set[str] =
     if (plan == "ignoreUses") TICKETS.get(t)
     else if (plan == "oncePerTicket") TICKETS.get(t).filter(r => TICKETS.get(t).forall(x => uses(x) == 0) and LISTED.get(r) > 0)
-    else if (plan == "trustYes" and says) TICKETS.get(t)
     else if (plan == "trustNo" and not(says)) Set()
     else if (plan == "firstRightOnly") TICKETS.get(t).filter(r => r != "late" and counted(r, m) < LISTED.get(r))
     else TICKETS.get(t).filter(r => counted(r, m) < LISTED.get(r))
@@ -31,8 +29,8 @@ module one_gate_before {
   def hasLeft(t: str): bool = TICKETS.get(t).exists(r => uses(r) < LISTED.get(r))
 
   action init = all {
-    nondet p = Set("asAgreed", "ignoreUses", "perMethod", "staffNotCounted", "oncePerTicket", "trustYes", "trustNo", "firstRightOnly", "anyOrder").oneOf() plan' = p,
-    entered' = tuples(RIGHTS, METHODS).mapBy(_ => 0), wronglyTurnedAway' = false, swayed' = false, wasted' = false,
+    nondet p = Set("asAgreed", "ignoreUses", "perMethod", "staffNotCounted", "oncePerTicket", "trustNo", "firstRightOnly", "anyOrder").oneOf() plan' = p,
+    entered' = tuples(RIGHTS, METHODS).mapBy(_ => 0), wronglyTurnedAway' = false, wasted' = false,
   }
   action show(t: str, m: str, says: bool): bool = {
     nondet r = RIGHTS.oneOf()
@@ -41,12 +39,11 @@ module one_gate_before {
       if (ok) picks(t, m, says, r) else r == "n",
       entered' = if (ok) entered.setBy((r, m), n => n + 1) else entered,
       wronglyTurnedAway' = (wronglyTurnedAway or (not(ok) and hasLeft(t))),
-      swayed' = (swayed or usable(t, m, says) != usable(t, m, not(says))),
       wasted' = (wasted or (ok and TICKETS.get(t).exists(x => uses(x) < LISTED.get(x) and ENDS.get(x) < ENDS.get(r)))),
       plan' = plan,
     }
   }
-  action stutter = all { entered' = entered, wronglyTurnedAway' = wronglyTurnedAway, swayed' = swayed, wasted' = wasted, plan' = plan }
+  action stutter = all { entered' = entered, wronglyTurnedAway' = wronglyTurnedAway, wasted' = wasted, plan' = plan }
   action step = {
     nondet t = TICKETS.keys().oneOf()
     nondet m = METHODS.oneOf()
@@ -56,7 +53,6 @@ module one_gate_before {
 
   val neverMoreThanListed = RIGHTS.forall(r => uses(r) <= LISTED.get(r))
   val neverTurnedAwayWithUsesLeft = not(wronglyTurnedAway)
-  val phoneNeverMatters = not(swayed)
   val earliestFirst = not(wasted)
 
   // 変えた決まり。どの検査も、--step で一つを選ぶ。
@@ -65,7 +61,6 @@ module one_gate_before {
   action stepPerMethod = all { plan == "perMethod", step }               // 認証手段ごとに数える
   action stepStaffNotCounted = all { plan == "staffNotCounted", step }   // 運営が探して入れた入場を数えない
   action stepOncePerTicket = all { plan == "oncePerTicket", step }       // 一度使った券は、すべて断る
-  action stepTrustYes = all { plan == "trustYes", step }                 // 画面の「まだ使っていません」を信じて入れる
   action stepTrustNo = all { plan == "trustNo", step }                   // 画面の「使いました」を信じて断る
   action stepFirstRightOnly = all { plan == "firstRightOnly", step }     // 券の中の、ほかの権利を探さない
   action stepAnyOrder = all { plan == "anyOrder", step }                 // 使う権利の順を決めない

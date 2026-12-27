@@ -106,7 +106,7 @@ module two_columns {
     inside' = inside.setBy(who, n => n + 1), entered' = entered.setBy(log[used - 1].right, n => n + 1),
     keepRest, reading' = reading, turnedAway' = turnedAway,
   }
-  // 端末が止まる。確定した記録は残り、読んだ値と、通す前の人への答えは失われる。
+  // 途中で手が止まる。確定した記録は残り、読んだ値と、通す前の人への答えは失われる。
   action halt = all {
     reading' = COLUMNS.mapBy(_ => IDLE), going' = List(), stopped' = stopped.concat(going), inside' = inside, entered' = entered,
     keepRecords, keepRest, turnedAway' = turnedAway,
@@ -172,7 +172,7 @@ module two_columns {
   // 別の人が先に入って中にいる間は、外に立つ持ち主の退場を補えない。先の入場は、窓口係が決める（別の人が先に入った時.qnt）。
   run otherInsideTest =
     initWith(2, 0).then(read("screen", "other", "first")).then(confirm("screen")).then(letIn).expect(recordedInside and hasLeft("first")).then(any { addExit("holder"), read("paper", "holder", "first") }).fail()
-  // BDD-GATE-ADMISSION-026：入場が確定した後、通す前に端末が止まる。残り1回だった人も、その記録で入れる。
+  // BDD-GATE-ADMISSION-026：入場が確定した後、通す前に手が止まる。残り1回だった人も、その記録で入れる。
   run haltAfterConfirmTest =
     initWith(1, 0).then(read("screen", "holder", "first")).then(confirm("screen")).then(halt).expect(entered.get("first") == 0 and used == 1 and has(stopped, "holder"))
       .then(letInByRecord("holder")).expect(entered.get("first") == 1 and used == 1 and inside.get("holder") == 1)

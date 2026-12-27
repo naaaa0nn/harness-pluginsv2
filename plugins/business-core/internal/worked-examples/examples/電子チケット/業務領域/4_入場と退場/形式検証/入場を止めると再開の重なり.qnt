@@ -52,7 +52,7 @@ module stop_and_reopen {
     told.contains(d), danger.get(d) == "seen", danger' = danger.set(d, "cleared"), order' = order.union(Set(d)),
     kept' = kept, reopened' = reopened, told' = told, keepGate, keepLanes,
   }
-  // 決定を伝えられた窓口係が、端末で再開する。代表が決めた危険についてだけ、再開を残す。
+  // 代表の決定を、端末に入れて再開する。代表が決めた危険についてだけ、再開を残す。
   action reopen = all {
     order != Set(), not(cancelled), reopened' = reopened.union(order), order' = Set(), danger' = danger, kept' = kept, told' = told, keepGate, keepLanes,
   }

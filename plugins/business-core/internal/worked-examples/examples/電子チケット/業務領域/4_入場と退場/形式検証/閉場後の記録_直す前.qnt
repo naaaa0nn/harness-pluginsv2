@@ -19,7 +19,7 @@ module after_closing_before {
     all { gate.place == "venue", window.place == "venue", gate.records.contains(e), window' = { ...window, records: window.records.union(Set(e)) }, gate' = gate, keepRest }
   }
   def copied: bool = gate.records.subseteq(window.records)
-  // 全部写せたと確かめてから、それぞれを運び始める。
+  // 写し終えたと示してから、それぞれが会場を離れる。
   action carryGate = all { gate.place == "venue", copied, gate' = { ...gate, place: "moving" }, window' = window, keepRest }
   action carryWindow = all { window.place == "venue", copied, window' = { ...window, place: "moving" }, gate' = gate, keepRest }
   action arriveGate = all { gate.place == "moving", gate' = { ...gate, place: "office" }, window' = window, keepRest }
@@ -49,13 +49,13 @@ module after_closing_before {
   // 全部写せたかを確かめずに運ぶ。
   action carryUnchecked = all { gate.place == "venue", gate' = { ...gate, place: "moving" }, window' = window, keepRest }
   action stepCarryUnchecked = any { copy, carryUnchecked, carryWindow, arriveGate, arriveWindow, loseGate, loseWindow, receive(gate), receive(window), clearGate, clearWindow, stutter }
-  // 運び始めた後、窓口の端末の写しを、受領確認を待たずに消す。
+  // 会場を離れた後、窓口の端末の写しを、受領確認を待たずに消す。
   action clearCopyEarly = {
     nondet e = ENTRIES.oneOf()
     all { gate.place != "venue", window.records.contains(e), window' = { ...window, records: window.records.exclude(Set(e)) }, gate' = gate, received' = received, cleared' = cleared.union(Set(e)) }
   }
   action stepClearCopyEarly = any { copy, carryGate, carryWindow, arriveGate, arriveWindow, loseGate, loseWindow, receive(gate), receive(window), clearGate, clearCopyEarly, stutter }
-  // 前提：無くすのは、運び始めてからである。写す前に入口の端末を無くす。
+  // 前提：無くすのは、写し終えてからである。写す前に入口の端末を無くす。
   action loseBeforeCopy = all { gate.place == "venue", window.place != "lost", gate' = { records: Set(), place: "lost" }, window' = window, keepRest }
   action stepLoseBeforeCopy = any { copy, carryGate, carryWindow, arriveGate, arriveWindow, loseBeforeCopy, loseWindow, receive(gate), receive(window), clearGate, clearWindow, stutter }
 

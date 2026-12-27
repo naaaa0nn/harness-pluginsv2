@@ -104,12 +104,10 @@ module two_columns_before {
     inside' = inside.setBy(who, n => n + 1), entered' = entered.setBy(log[used - 1].right, n => n + 1),
     keepRest, reading' = reading, turnedAway' = turnedAway,
   }
-  // 端末が止まる。確定した記録は残り、読んだ値と、通す前の人への答えは失われる。
+  // 途中で手が止まる。確定した記録は残り、読んだ値と、通す前の人への答えは失われる。
   action halt = all {
     reading' = COLUMNS.mapBy(_ => IDLE), going' = List(), stopped' = stopped.concat(going), inside' = inside, entered' = entered,
-    if (plan == "haltLosesLast" and used > 0) all { log' = log.slice(0, used - 1), outAt' = outAt, handed' = handed, confirmed' = confirmed, cleared' = cleared }
-    else if (plan == "replaceEmpty") all { log' = List(), outAt' = 0, handed' = 0, confirmed' = confirmed, cleared' = cleared }
-    else keepRecords, keepRest, turnedAway' = turnedAway,
+    keepRecords, keepRest, turnedAway' = turnedAway,
   }
   // 入場の集計に渡し、受領確認を得る。渡しても、閉場までは消さない。
   action handOver = all {
@@ -176,7 +174,7 @@ module two_columns_before {
   val neverStranded = not(stranded)
 
   // 変えた決まり。どの検査も、--step で一つを選ぶ。
-  pure val PLANS: Set[str] = Set("asAgreed", "asRead", "usesOnly", "insideOnly", "rejectIfChanged", "insidePerTicket", "helpByRegisteredPhoto", "helpWithoutUses", "exitOfAnyone", "exitForOnce", "enterFirst", "giveBack", "deleteHanded", "clearUnreceived", "rewrite", "recordAgain", "recordForAnyone", "refuseStopped", "haltLosesLast", "replaceEmpty")
+  pure val PLANS: Set[str] = Set("asAgreed", "asRead", "usesOnly", "insideOnly", "rejectIfChanged", "insidePerTicket", "helpByRegisteredPhoto", "helpWithoutUses", "exitOfAnyone", "exitForOnce", "enterFirst", "giveBack", "deleteHanded", "clearUnreceived", "rewrite", "recordAgain", "recordForAnyone", "refuseStopped")
   action stepAsAgreed = all { plan == "asAgreed", step }                             // 決まりを変えない。どの性質も通る
   action stepAsRead = all { plan == "asRead", step }                                 // 読んだ時の判定のまま確定する
   action stepUsesOnly = all { plan == "usesOnly", step }                             // 残りだけを判定し直す
@@ -195,6 +193,4 @@ module two_columns_before {
   action stepRecordAgain = all { plan == "recordAgain", step }                       // 記録が残ったのに入っていない人の退場を補い、もう一度記録する
   action stepRecordForAnyone = all { plan == "recordForAnyone", step }               // まだ入っていない持ち主の記録で、別の人を通す
   action stepRefuseStopped = all { plan == "refuseStopped", step }                   // 記録が残ったのに入っていない人を、断る
-  action stepHaltLosesLast = all { plan == "haltLosesLast", step }                   // 端末が止まると、最後の記録が失われる
-  action stepReplaceEmpty = all { plan == "replaceEmpty", step }                     // 壊れた端末を、記録を引き継がない端末に替えて、入れるのを再開する
 }
