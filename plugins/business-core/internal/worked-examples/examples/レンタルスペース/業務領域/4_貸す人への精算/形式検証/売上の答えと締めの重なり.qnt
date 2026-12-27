@@ -1,6 +1,6 @@
-// 売上の答え、締め、締めのやり直しがどの順に重なっても、争っているお金を払わず、決まったお金を一度だけ払うか（直した後）。
+// 売上の答え、締め、締めのやり直しがどの順に重なっても、争っているお金を払わず、決まったお金を一度だけ払うか。
 // 確かめる決まりと、性質の名前：
-//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、争っていない売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow
+//   貸す人への精算の業務知識 状態不変条件1「載せた売上は、争っていない売上より少なくなく、いまの売上より多くない」  notLessThanSettled、notMoreThanNow、noDisputedPaid
 //   貸す人への精算の業務知識「この締めの行の売上」の二行目                                                    noTakeBackUndecided
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-017「外すと決めた後に答えが届いたら、外さずに計算し直す」                                          excludedOnlyWhenMissing
 //   貸す人への精算の永続化 BDD-HOST-PAYOUT-018「同じ月の締めが二つ動いても、支払明細は一枚になる」                                        onePerMonth
@@ -10,8 +10,8 @@
 // 捨てたもの：仲介手数料、予約の終わる日時、破損の額。予約は一つで、最初から載せる月になっている。利用料は3、答えは2つまで、月は2つである。
 // 答えの売上は3か2、争っている額は0か1か2とした。払い終えた後に争いが始まる順も試す。
 //
-//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled notMoreThanNow noTakeBackUndecided excludedOnlyWhenMissing onePerMonth → 違反なし
-//   quint test "売上の答えと締めの重なり.qnt" → 普通に進む例と、違反が起こりうる場面の例
+//   quint verify "売上の答えと締めの重なり.qnt" --backend=tlc --invariants notLessThanSettled notMoreThanNow noDisputedPaid noTakeBackUndecided excludedOnlyWhenMissing onePerMonth
+//   quint test "売上の答えと締めの重なり.qnt"
 module answers_and_closing {
   type Answer = { sales: int, disputed: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
@@ -68,7 +68,9 @@ module answers_and_closing {
     not(closings.get(p).busy), lists.length() > statements.length(),
     closings' = closings.set(p, { busy: true, month: lists.length(), arrived: arrived, loaded: loaded }), keepAnswers, keepStatements,
   }
-  action commit(p: int, useArrived: bool, takeBack: bool, statementAsRead: bool, excludeAsRead: bool): bool = {
+  action commit(p: int, useArrived: bool, takeBack: bool, statementAsRead: bool, excludeAsRead: bool): bool = commitWith(p, useArrived, statementAsRead, excludeAsRead, (a, now) => loadedAfter(a, now, takeBack))
+  // 載せる額の求め方を、引数で受け取る。
+  action commitWith(p: int, useArrived: bool, statementAsRead: bool, excludeAsRead: bool, newLoaded: (Answer, int) => int): bool = {
     val c = closings.get(p)
     val already = not(statementAsRead) and statements.length() >= c.month
     val have = if (excludeAsRead) c.arrived else arrived
@@ -77,7 +79,7 @@ module answers_and_closing {
     val missing = used != 0 and not(have.contains(used))
     val target = pick(answers, wanted)
     val now = if (statementAsRead) c.loaded else loaded
-    val after = if (missing) now else loadedAfter(pick(answers, used), now, takeBack)
+    val after = if (missing) now else newLoaded(pick(answers, used), now)
     all {
       c.busy, closings' = closings.set(p, IDLE), keepAnswers,
       // すでに支払明細があるか、20日の17時より前に答えが足りなければ、何も足さない。
@@ -101,11 +103,14 @@ module answers_and_closing {
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
   val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
+  // 新しく載せるのは、争っていない売上までである。
+  val noDisputedPaid = last.after > last.before implies last.after <= last.settled
   // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
   val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
   val excludedOnlyWhenMissing = last.excluded implies last.missing
   val onePerMonth = statements.indices().forall(i => statements[i] == i + 1)
 
+  // 前件に届く例
   action close(p: int): bool = read(p).then(commit(p, false, false, false, false))
   // 滝沢の形。争っている2を外して1を載せ、決まった後に残りの1を載せる（BDD-HOST-PAYOUT-001、BDD-HOST-PAYOUT-002）。
   run disputeThenDecidedTest =

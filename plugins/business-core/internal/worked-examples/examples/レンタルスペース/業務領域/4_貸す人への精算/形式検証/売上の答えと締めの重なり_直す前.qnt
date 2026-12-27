@@ -1,14 +1,5 @@
-// 売上の答え、締め、締めのやり直しがどの順に重なっても、争っているお金を払わず、決まったお金を一度だけ払うか（直す前）。
-// 状態、数、捨てたもの、性質と決まりの対応は「売上の答えと締めの重なり.qnt」と同じである。決まりを一つだけ変えた四つの案を並べる。
-//
-//   quint run "売上の答えと締めの重なり_直す前.qnt" --step=stepUseArrived --invariant=notMoreThanNow
-//     → 違反。一覧と照らさずに、届いている答えだけで締めると、減った売上を払いすぎる（状態不変条件1の上の限り）。
-//   quint run "売上の答えと締めの重なり_直す前.qnt" --step=stepTakeBack --invariant=noTakeBackUndecided
-//     → 違反。払い終えた後に争いが始まっただけで、決まる前に減額する（BDD-HOST-PAYOUT-013）。
-//   quint run "売上の答えと締めの重なり_直す前.qnt" --step=stepStatementAsRead --invariant=onePerMonth
-//     → 違反。二つの締めが、どちらも「まだ無い」と読んだまま確定する（BDD-HOST-PAYOUT-018）。
-//   quint run "売上の答えと締めの重なり_直す前.qnt" --step=stepExcludeAsRead --invariant=excludedOnlyWhenMissing
-//     → 違反。外すと決めた後に届いた答えを見ずに、その予約を外す（BDD-HOST-PAYOUT-017）。
+// 売上の答え、締め、締めのやり直しが重なったとき、条件を一つずつ外すと何が起きるか。
+// 性質、前提、捨てたものは「売上の答えと締めの重なり.qnt」と同じである。stepAsAgreed は今の決まりのままで、ほかは条件を一つずつ外した形である。
 module answers_and_closing_before {
   type Answer = { sales: int, disputed: int }
   type Closing = { busy: bool, month: int, arrived: Set[int], loaded: int }
@@ -65,7 +56,9 @@ module answers_and_closing_before {
     not(closings.get(p).busy), lists.length() > statements.length(),
     closings' = closings.set(p, { busy: true, month: lists.length(), arrived: arrived, loaded: loaded }), keepAnswers, keepStatements,
   }
-  action commit(p: int, useArrived: bool, takeBack: bool, statementAsRead: bool, excludeAsRead: bool): bool = {
+  action commit(p: int, useArrived: bool, takeBack: bool, statementAsRead: bool, excludeAsRead: bool): bool = commitWith(p, useArrived, statementAsRead, excludeAsRead, (a, now) => loadedAfter(a, now, takeBack))
+  // 載せる額の求め方を、引数で受け取る。
+  action commitWith(p: int, useArrived: bool, statementAsRead: bool, excludeAsRead: bool, newLoaded: (Answer, int) => int): bool = {
     val c = closings.get(p)
     val already = not(statementAsRead) and statements.length() >= c.month
     val have = if (excludeAsRead) c.arrived else arrived
@@ -74,7 +67,7 @@ module answers_and_closing_before {
     val missing = used != 0 and not(have.contains(used))
     val target = pick(answers, wanted)
     val now = if (statementAsRead) c.loaded else loaded
-    val after = if (missing) now else loadedAfter(pick(answers, used), now, takeBack)
+    val after = if (missing) now else newLoaded(pick(answers, used), now)
     all {
       c.busy, closings' = closings.set(p, IDLE), keepAnswers,
       // すでに支払明細があるか、20日の17時より前に答えが足りなければ、何も足さない。
@@ -94,20 +87,39 @@ module answers_and_closing_before {
     nondet n = 1.to(LAST).oneOf()
     any { decide(a), arrive(n), cutoff, passDeadline, read(p), commit(p, useArrived, takeBack, statementAsRead, excludeAsRead), stutter }
   }
-  action step = stepUseArrived
-  // 案1：一覧と照らさず、届いている最後の答えを使う。
-  action stepUseArrived = steps(true, false, false, false)
-  // 案2：載せてよい売上と、載せた売上の差を、いつも足し引きする。
-  action stepTakeBack = steps(false, true, false, false)
-  // 案3：支払明細がまだ無いことと、載せた売上を、読んだまま使う。
-  action stepStatementAsRead = steps(false, false, true, false)
-  // 案4：答えが届いていないことを、読んだまま使う。
-  action stepExcludeAsRead = steps(false, false, false, true)
+  action step = stepAsAgreed
+  action stepAsAgreed = steps(false, false, false, false)
 
   val notLessThanSettled = statements.length() > 0 and not(last.excluded) implies last.after >= last.settled
   val notMoreThanNow = statements.length() > 0 and not(last.excluded) implies last.after <= last.sales
+  // 新しく載せるのは、争っていない売上までである。
+  val noDisputedPaid = last.after > last.before implies last.after <= last.settled
   // 載せた売上が減るのは、いまの売上そのものが、それより少ない時だけである。
   val noTakeBackUndecided = last.after < last.before implies last.after == last.sales
   val excludedOnlyWhenMissing = last.excluded implies last.missing
   val onePerMonth = statements.indices().forall(i => statements[i] == i + 1)
+
+  // 一覧と照らさず、届いている答えのうち最後のものを使う。
+  action stepUseArrived = steps(true, false, false, false)
+  // 争いが始まって争っていない売上が減ったら、決まる前に引く。
+  action stepTakeBack = steps(false, true, false, false)
+  // 支払明細がまだ無いかを、確定する時に確かめ直さない。
+  action stepStatementAsRead = steps(false, false, true, false)
+  // 外すと決めた後に答えが届いたかを、確定する時に確かめ直さない。
+  action stepExcludeAsRead = steps(false, false, false, true)
+  action others(p: int, a: Answer, n: int): bool = any { decide(a), arrive(n), cutoff, passDeadline, read(p), stutter }
+  // 争っている額も、先に載せる。
+  action stepPayDisputed = {
+    nondet p = PAIR.oneOf()
+    nondet a = CHOICES.oneOf()
+    nondet n = 1.to(LAST).oneOf()
+    any { others(p, a, n), commitWith(p, false, false, false, (x, now) => x.sales) }
+  }
+  // 前の締めで載せなかった分を、後の締めで足さない。
+  action stepNoCatchUp = {
+    nondet p = PAIR.oneOf()
+    nondet a = CHOICES.oneOf()
+    nondet n = 1.to(LAST).oneOf()
+    any { others(p, a, n), commitWith(p, false, false, false, (x, now) => if (statements.length() > 0 and now < x.sales - x.disputed) now else loadedAfter(x, now, false)) }
+  }
 }

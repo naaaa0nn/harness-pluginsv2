@@ -1,4 +1,4 @@
-// 引き切れない額の、支払いからの差し引きと、請求への入金がすれ違っても、同じ額を二度受け取らないか（直した後）。
+// 引き切れない額の、支払いからの差し引きと、請求への入金がすれ違っても、同じ額を二度受け取らないか。
 // 確かめる決まりと、性質の名前：
 //   貸す人への精算の業務知識 状態不変条件3「振り込む額か、次へ繰り越す額の、少なくとも一方は0円である」  oneSideIsZero、nothingTakenTwice
 //   貸す人への精算の業務知識「貸す人に請求する額」                                                    noPayoutWhileOwing、billedAfterThree
@@ -11,8 +11,8 @@
 // 捨てたもの：仲介手数料、日付、振込の成否。貸す人は一人で、はじめに1か3を払いすぎている。月ごとの支払いは0か2、月は6つである。
 // 請求された人は、請求の額を、いつでも一度払える。
 //
-//   quint verify "差し引きと請求の重なり.qnt" --backend=tlc --invariants oneSideIsZero nothingTakenTwice noPayoutWhileOwing billedAfterThree → 違反なし
-//   quint test "差し引きと請求の重なり.qnt" → 普通に進む例と、違反が起こりうる場面の例
+//   quint verify "差し引きと請求の重なり.qnt" --backend=tlc --invariants oneSideIsZero nothingTakenTwice noPayoutWhileOwing billedAfterThree
+//   quint test "差し引きと請求の重なり.qnt"
 module deduct_and_bill {
   pure val MONTHS: int = 6
   var month: int            // 締め終えた月の数
@@ -28,13 +28,14 @@ module deduct_and_bill {
   var sent: int             // 振り込んだ額の合計
   var paidIn: int           // 入金の合計
   var lastSent: int         // 最後の支払明細の、振り込む額
+  var owing: int            // 続けて返し切れていない月の数（検査のためだけに持つ）
 
   action start(d: int): bool = all {
     over' = d, carry' = d, month' = 0, count' = 0, bill' = 0, billOpen' = false, waiting' = 0, counted' = 0, cut' = false,
-    earned' = 0, sent' = 0, paidIn' = 0, lastSent' = 0,
+    earned' = 0, sent' = 0, paidIn' = 0, lastSent' = 0, owing' = 0,
   }
   action init = { nondet d = Set(1, 3).oneOf() start(d) }
-  action keepMoney = all { month' = month, over' = over, carry' = carry, count' = count, bill' = bill, earned' = earned, sent' = sent, lastSent' = lastSent }
+  action keepMoney = all { month' = month, over' = over, carry' = carry, count' = count, bill' = bill, earned' = earned, sent' = sent, lastSent' = lastSent, owing' = owing }
 
   action cutoff = all {
     not(cut), month < MONTHS, cut' = true, counted' = waiting, waiting' = waiting, billOpen' = billOpen, paidIn' = paidIn, keepMoney,
@@ -42,15 +43,17 @@ module deduct_and_bill {
   action hostPays = all {
     billOpen, bill > 0, billOpen' = false, waiting' = waiting + bill, paidIn' = paidIn + bill, cut' = cut, counted' = counted, keepMoney,
   }
+  action close(s: int, loadPayment: bool, keepInCarry: bool): bool = closeWith(s, loadPayment, keepInCarry, 3, rest => count + 1)
+  // askAt は、請求を始める回数。counts は、残りがある時の、新しい回数。
   // s は、この月に載せる売上の支払い。loadPayment が偽なら、入金を行に載せない。keepInCarry が偽なら、請求した額を繰り越しから外す。
-  action close(s: int, loadPayment: bool, keepInCarry: bool): bool = {
+  action closeWith(s: int, loadPayment: bool, keepInCarry: bool, askAt: int, counts: int => int): bool = {
     val net = s + (if (loadPayment) counted else 0) - carry
     val out = if (net >= 0) net else 0
     val rest = if (net < 0) 0 - net else 0
-    val n = if (rest > 0) count + 1 else 0
-    val asked = if (n >= 3) rest else 0
+    val n = if (rest > 0) counts(rest) else 0
+    val asked = if (n >= askAt) rest else 0
     all {
-      cut, cut' = false, month' = month + 1, over' = over, count' = if (keepInCarry) n else if (asked > 0) 0 else n,
+      cut, cut' = false, month' = month + 1, owing' = if (rest > 0) owing + 1 else 0, over' = over, count' = if (keepInCarry) n else if (asked > 0) 0 else n,
       carry' = if (keepInCarry) rest else rest - asked,
       bill' = if (keepInCarry or asked > 0) asked else bill, billOpen' = if (keepInCarry or asked > 0) asked > 0 else billOpen,
       waiting' = waiting - counted, counted' = 0, earned' = earned + s, sent' = sent + out, lastSent' = out, paidIn' = paidIn,
@@ -66,8 +69,10 @@ module deduct_and_bill {
   val oneSideIsZero = carry >= 0 and lastSent >= 0 and (month > 0 implies carry == 0 or lastSent == 0)
   val nothingTakenTwice = sent + waiting - paidIn - carry == earned - over
   val noPayoutWhileOwing = lastSent > 0 implies carry == 0 and not(billOpen and bill > 0)
-  val billedAfterThree = bill > 0 implies count >= 3 and bill == carry
+  // 請求するのは、三回続けて返し切れなかった時であり、その時だけである。
+  val billedAfterThree = (bill > 0) == (owing >= 3) and (bill > 0 implies bill == carry)
 
+  // 前件に届く例
   action monthOf(s: int): bool = cutoff.then(close(s, true, true))
   // 次の売上から引き切る（BDD-HOST-PAYOUT-008）。
   run deductedTest = start(1).then(monthOf(0)).expect(carry == 1 and count == 1).then(monthOf(2)).expect(lastSent == 1 and carry == 0 and count == 0)
