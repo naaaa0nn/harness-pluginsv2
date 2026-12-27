@@ -10,8 +10,8 @@ module acceptance_request {
   pure val DESIGN: Design = { rereads: true, compares: true, named: true, together: true }
 
   // 操作：A1とA2は、槙野が認める。D1とD2は、槙野が認めないと決める（認めた後なら、払っていなかったと直す）。
-  //       Rは、相良が領収書を出す。Wは、相良が取り下げる。T1とT2は、槙野が振込の手配を記録する。
-  pure val OPS: Set[str] = Set("A1", "A2", "D1", "D2", "R", "W", "T1", "T2")
+  //       Rは、相良が領収書を出す。T1とT2は、槙野が振込の手配を記録する。
+  pure val OPS: Set[str] = Set("A1", "A2", "D1", "D2", "R", "T1", "T2")
   pure val ACCEPTS: Set[str] = Set("A1", "A2")
   pure val DECLINES: Set[str] = Set("D1", "D2")
   pure val TRANSFERS: Set[str] = Set("T1", "T2")
@@ -25,12 +25,12 @@ module acceptance_request {
   type Facts = { request: str, rev: int, payments: int, amount: int, receipt: str, pending: int, out: int }
   type Seen = { on: bool, f: Facts }
 
-  var f: Facts              // request：waiting、declined、accepted、receipt（領収書がそろった）、withdrawn（取り下げた）
+  var f: Facts              // request：waiting、declined、accepted、receipt（領収書がそろった）
                             // receipt：none（まだ無い）、linked（支払いに結び付いた）、asked（確認待ち）
                             // pending：結果を待っている振込の金額。out：口座から出た金額
   var over: int             // 記録した返しすぎ
   var receiptAmount: int
-  var ended: bool           // 領収書か取り下げで、一度でも終わった
+  var ended: bool           // 領収書で、一度でも終わった
   var seen: str -> Seen     // 始まった操作が、ロックの前に読んだ内容
   var finished: Set[str]    // 確定したか、拒んだ操作
   var half: bool            // 答えだけを確定し、金額をまだ直していない
@@ -77,7 +77,7 @@ module acceptance_request {
 
   action giveReceipt(d: Design, s: Facts): bool = {
     val waits = not(d.named) and s.payments > 0
-    val closes = d.named and s.request != "withdrawn"
+    val closes = d.named
     val g = { ...f,
       receipt: if (waits) "asked" else "linked",
       payments: if (s.payments > 0) f.payments else f.payments + 1,
@@ -88,12 +88,6 @@ module acceptance_request {
       ended' = (ended or closes), half' = half, unseen' = unseen, overArranged' = overArranged,
     }
   }
-  action withdraw(s: Facts): bool =
-    if (not(OPEN.contains(s.request))) keepFacts
-    else all {
-      f' = { ...f, request: "withdrawn", rev: f.rev + 1 }, ended' = true,
-      over' = over, half' = half, unseen' = unseen, overArranged' = overArranged,
-    }
   // 手配は、槙野が見た残りの金額で記録する。答えか金額が変わったか、結果を待っている振込があれば拒む。
   action arrange(s: Facts, shown: Facts): bool = {
     val wanted = shown.amount - shown.out
@@ -113,7 +107,6 @@ module acceptance_request {
       if (ACCEPTS.contains(o)) accept(d, s, d.rereads and stale)
       else if (DECLINES.contains(o)) decline(d, s, d.rereads and stale)
       else if (o == "R") giveReceipt(d, s)
-      else if (o == "W") withdraw(s)
       else arrange(s, shown),
     }
   }
@@ -149,8 +142,8 @@ module acceptance_request {
   action stepTwoSteps = stepOf({ ...DESIGN, together: false })
 
   val onePayment = f.payments <= 1
-  val endStays = ended implies Set("receipt", "withdrawn").contains(f.request)
-  val receiptEndsRequest = f.receipt != "none" implies Set("receipt", "withdrawn").contains(f.request)
+  val endStays = ended implies f.request == "receipt"
+  val receiptEndsRequest = f.receipt != "none" implies f.request == "receipt"
   val moneyFollows = f.amount == due(f, receiptAmount) and (f.amount > 0 implies f.payments >= 1)
   val answersWhatWasSeen = not(unseen)
   val noOverArrange = not(overArranged)
