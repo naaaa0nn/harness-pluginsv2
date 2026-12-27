@@ -11,7 +11,7 @@
 
 用意してある読み手は、[5年目のエンジニア](skills/review-doc/assets/readers/engineer.md)、[業務を知る人](skills/review-doc/assets/readers/domain-expert.md)（非エンジニア）、[デザイナー出身の PdM](skills/review-doc/assets/readers/product-manager.md)（非エンジニア）である。
 
-大事な資料は、`write-doc` で書いた後に `review-doc` で確かめる。短い連絡なら `write-doc` だけでよい。
+重要な資料は `write-doc` で書き、`review-doc` で読み手の理解を確かめる。短い連絡なら `write-doc` だけでよい。
 
 ## ほかの plugin と組み合わせる
 
@@ -24,7 +24,3 @@
 ## 導入
 
 `write-doc` を指定し、[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従う。
-
-## 謝辞
-
-文の組み立ての考え方は、coji/natural-japanese（MIT License）に学んだ。
