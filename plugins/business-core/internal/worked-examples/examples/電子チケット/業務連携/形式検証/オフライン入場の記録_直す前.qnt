@@ -1,30 +1,10 @@
-// 本部のシステムと通信できない二つの入口が、同じ一つの権利で人を入れ、後で記録を合わせる（直す前）。
-// 確かめる決まり、性質、捨てたものは「オフライン入場の記録.qnt」と同じである。そこから、条件を一つずつ外した形を並べる。
-//
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepSettleAll --invariant=usedWithinIssued
-//     → 違反。二つの入口の1回ずつが、1回の権利の2回になる。
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepLateAsUsed --invariant=usedWithinIssued
-//     → 違反。締めた時に使い切った権利が、遅れて届いた記録で、もう一度使われる。
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepDropExcess --invariant=everyEntryCounted
-//     → 違反。入った人が、どこにも数えられない。
-//   quint verify "オフライン入場の記録_直す前.qnt" --backend=tlc --step=stepDropExcess --invariants usedWithinIssued → 違反なし。使い終えた回数だけを見ていると、捨てた記録に気づけない
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepDropLate --invariant=everyEntryCounted
-//     → 違反。遅れて届いた入場が、どこにも数えられない。
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepAgainAsNew --invariant=everyEntryCounted
-//     → 違反。使い終えた入場が、主催者が負うと決めた入場にも入り、二度数えられる。
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepSecondIsExcess --invariant=excessOnlyWhenOver
-//     → 違反。2回の権利の、正しい二度目まで疑われる。
-//   quint verify "オフライン入場の記録_直す前.qnt" --backend=tlc --step=stepSettleWhileOpen --invariants usedWithinIssued everyEntryCounted excessOnlyWhenOver → 違反なし。締めた後に届いた記録も、残りを見て数えるので、締める時刻は回数に響かない
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepChargedAsUsed --invariant=usedWithinIssued
-//     → 違反。持ち主が負う一回を、元の権利の使い終えた回数に加えると、発行した回数を超える。
-//   quint run "オフライン入場の記録_直す前.qnt" --step=stepChargedForgotten --invariant=everyEntryCounted
-//     → 違反。持ち主が負うと決めた入場を、調べているから外すだけで、どこにも残さないと、入った人が数えられない。
+// オフライン入場の記録.qnt の決まりを、一つずつ変える。step… の名前が、変えた決まりを表す。結果は、検証の記録.md にある。
 module offline_admission_before {
   type Entry = (str, int)   // 入口の名前と、通し番号
-  pure val GATES: Set[str] = Set("down", "up")
+  pure val GATES: Set[str] = Set("down", "up", "third")   // 川下口、川上口と、催しが増やした三つめ
   pure val ENTRIES: Set[Entry] = tuples(GATES, Set(1, 2))
 
-  var issued: int             // 発行した回数。朝の名簿の残りも、これと同じである
+  var issued: int             // 発行した回数。オフライン入場の権利は一日だけに使えるので、朝の名簿の残りも、これと同じである
   // 入口の側
   var open: bool
   var admitted: str -> int    // 入口ごとに、入れた回数
@@ -95,9 +75,16 @@ module offline_admission_before {
   action receiveAny = all { onTheWay != Set(), nondet e = onTheWay.oneOf() receive(e) }
   action chargeHolderAny = all { checking != Set(), nondet e = checking.oneOf() chargeHolder(e) }
   action putAwayAny = all { checking != Set(), nondet e = checking.oneOf() putAway(e) }
-  action step = stepSettleAll
+  // 今の決まりのまま。
+  action stepAsAgreed = {
+    nondet g = GATES.oneOf()
+    nondet e = ENTRIES.oneOf()
+    any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDay, putAwayAny, chargeHolderAny, same }
+  }
 
-  // 案1：締める時に、届いた記録を、すべて使い終えたとする。
+  action step = stepAsAgreed
+
+  // 締める時に、届いた記録を、すべて使い終えたとする。
   action settleAll = {
     nondet chosen = arrived.powerset().filter(s => s == arrived).oneOf()
     all {
@@ -110,7 +97,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleAll, putAwayAny, chargeHolderAny, same }
   }
-  // 案2：締めた後に届いた記録を、残りを見ずに使い終えたとする。
+  // 締めた後に届いた記録を、残りを見ずに使い終えたとする。
   action receiveAsUsed(e: Entry): bool = all {
     onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking, holder' = holder,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
@@ -123,7 +110,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAnyAsUsed, receiveAgain(e), settleDay, putAwayAny, chargeHolderAny, same }
   }
-  // 案3：締める時に、超えた記録を捨てる。
+  // 締める時に、超えた記録を捨てる。
   action settleDroppingExcess = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived.size() < issued) arrived.size() else issued)).oneOf()
     all {
@@ -136,7 +123,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDroppingExcess, putAwayAny, chargeHolderAny, same }
   }
-  // 案4：締めた後に届いて、残りの無い記録を捨てる。
+  // 締めた後に届いて、残りの無い記録を捨てる。
   action receiveDroppingLate(e: Entry): bool = all {
     onTheWay.contains(e), onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking, holder' = holder,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
@@ -149,7 +136,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAnyDroppingLate, receiveAgain(e), settleDay, putAwayAny, chargeHolderAny, same }
   }
-  // 案5：もう一度届いた記録を、新しい記録として受ける。
+  // もう一度届いた記録を、新しい記録として受ける。
   action receiveAgainAsNew(e: Entry): bool = all {
     arrived.union(used).union(checking).union(holder).union(organizer).contains(e), keepGates, onTheWay' = onTheWay, closed' = closed, checking' = checking, holder' = holder,
     arrived' = if (closed) arrived else arrived.union(Set(e)),
@@ -161,7 +148,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAny, receiveAgainAsNew(e), settleDay, putAwayAny, chargeHolderAny, same }
   }
-  // 案6：締める時に、二度目からの入場を、すべて超えたとみなす。
+  // 締める時に、二度目からの入場を、すべて超えたとみなす。
   action settleOnlyFirst = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived == Set()) 0 else 1)).oneOf()
     all {
@@ -174,7 +161,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleOnlyFirst, putAwayAny, chargeHolderAny, same }
   }
-  // 案7：閉場する前にも締める。
+  // 閉場する前にも締める。
   action settleWhileOpen = {
     nondet chosen = arrived.powerset().filter(s => s.size() == (if (arrived.size() < issued) arrived.size() else issued)).oneOf()
     all {
@@ -188,7 +175,7 @@ module offline_admission_before {
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleWhileOpen, putAwayAny, chargeHolderAny, same }
   }
 
-  // 案8：持ち主が負う一回を、使い終えた回数に加える。
+  // 持ち主が負う一回を、使い終えた回数に加える。
   action chargeAsUsedAny = all {
     checking != Set(),
     nondet e = checking.oneOf()
@@ -202,7 +189,7 @@ module offline_admission_before {
     nondet e = ENTRIES.oneOf()
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDay, putAwayAny, chargeAsUsedAny, same }
   }
-  // 案9：持ち主が負うと決めた入場を、調べているから外すだけにする。
+  // 持ち主が負うと決めた入場を、調べているから外すだけにする。
   action chargeForgottenAny = all {
     checking != Set(),
     nondet e = checking.oneOf()
@@ -217,6 +204,22 @@ module offline_admission_before {
     any { admit(g), closeGates, receiveAny, receiveAgain(e), settleDay, putAwayAny, chargeForgottenAny, same }
   }
 
+  // 締めた後に届いた記録を、残りがあっても、すべて主催者が負うとする。
+  action receiveLateAsOrganizer = all {
+    onTheWay != Set(),
+    nondet e = onTheWay.oneOf()
+    all {
+      onTheWay' = onTheWay.exclude(Set(e)), keepGates, closed' = closed, checking' = checking, holder' = holder, used' = used,
+      arrived' = if (closed) arrived else arrived.union(Set(e)),
+      organizer' = if (closed) organizer.union(Set(e)) else organizer,
+    },
+  }
+  action stepLateIgnoresUsesLeft = {
+    nondet g = GATES.oneOf()
+    nondet e = ENTRIES.oneOf()
+    any { admit(g), closeGates, receiveLateAsOrganizer, receiveAgain(e), settleDay, putAwayAny, chargeHolderAny, same }
+  }
+
   // 安全性
   val usedWithinIssued = used.size() <= issued
   // 保存。左は入口の側が、右は精算の側と届く途中が持つ。
@@ -225,4 +228,7 @@ module offline_admission_before {
 
   // 疑い。残りのある権利の入場を、超えたとはしない。
   val excessOnlyWhenOver = checking != Set() implies used.size() == issued
+
+  // 残りのある権利の入場を、主催者が負うことにしない。
+  val organizerOnlyWhenOver = organizer != Set() implies used.size() == issued
 }

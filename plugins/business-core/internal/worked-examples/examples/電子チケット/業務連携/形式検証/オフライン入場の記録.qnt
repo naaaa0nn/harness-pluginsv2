@@ -1,32 +1,21 @@
-// 本部のシステムと通信できない二つの入口が、同じ一つの権利で人を入れ、後で記録を合わせる（直した後）。
-// 確かめる決まり：オフライン入場の記録の業務連携の「業務領域間で満たす不変条件」。
+// 本部のシステムと通信できない三つの入口が、同じ一つの権利で人を入れ、後で記録を合わせる。
+// 決まり：オフライン入場の記録の業務連携の「業務領域間で満たす不変条件」。
 //
-// 捨てたもの：来場者、認証手段、時刻、退場、ほかの権利。権利は一つで、発行した回数は1回か2回である。
-// どの記録を使い終えたとするかは、回数に響かないので、どれでも選べることにした。選び方は「記録と数え方.qnt」で調べる。
-// 入口は互いの変数を読まない。どちらも、朝に受け取った名簿の残りと、自分が入れた回数だけで決める。
+// 写さないもの：来場者、認証手段、時刻、退場、ほかの権利。
+// どの記録を使い終えたとするかは、回数に響かないので、どれでも選べることにした。
+// 入口は互いの変数を読まない。朝に受け取った名簿の残りと、自分が入れた回数だけで決める。
 //
-// **二つの入口が同じ1回を使うことは、直した後も起きる。** 入ったことを、使い終えたことと分けた。
-// 使い終えたかは、その日を締める時に、精算の側だけが決める。
-//
-//   安全性 usedWithinIssued  使い終えた回数が、発行した回数を超えない
-//   保存   everyEntryCounted 入れた回数 ＝ 使い終えた ＋ まだ決めていない（届いていない、締めていない） ＋ 調べている ＋ 持ち主が負う ＋ 主催者が負う
-//   疑い   excessOnlyWhenOver 調べている入場があるのは、発行した回数をすべて使い終えた後だけである
-//   収束   settles           まだ決めていない回数と、調べている回数が、いつか0になり、そのまま変わらない
-//
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --invariants usedWithinIssued everyEntryCounted excessOnlyWhenOver → 違反なし
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settles                              → 違反なし
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutCarrying               → 違反。端末を運ばなければ、記録が届かないまま残る
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutDeadline               → 違反。引き受ける人がいなければ、調べている一件が残る
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutClosing                → 違反。閉場しなければ、届いた記録を締められない
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal settlesWithoutSettling               → 違反。締めなければ、届いた記録がまだ決めていないまま残る
-//   quint verify "オフライン入場の記録.qnt" --backend=tlc --temporal neverExcess                          → 違反。四つの前提がすべて成り立ち、調べている入場も生まれる例がある
-//   quint test "オフライン入場の記録.qnt"                                                                → 前件に届く例
+//   usedWithinIssued      使い終えた回数が、発行した回数を超えない
+//   everyEntryCounted     入れた回数 ＝ 使い終えた ＋ まだ決めていない（届いていない、締めていない） ＋ 調べている ＋ 持ち主が負う ＋ 主催者が負う
+//   excessOnlyWhenOver    調べている入場があるのは、発行した回数をすべて使い終えた時だけである
+//   organizerOnlyWhenOver 主催者が負う入場があるのも、発行した回数をすべて使い終えた時だけである
+//   settles               まだ決めていない回数と、調べている回数が、いつか0になり、そのまま変わらない
 module offline_admission {
   type Entry = (str, int)   // 入口の名前と、通し番号
-  pure val GATES: Set[str] = Set("down", "up")
+  pure val GATES: Set[str] = Set("down", "up", "third")   // 川下口、川上口と、催しが増やした三つめ
   pure val ENTRIES: Set[Entry] = tuples(GATES, Set(1, 2))
 
-  var issued: int             // 発行した回数。朝の名簿の残りも、これと同じである
+  var issued: int             // 発行した回数。オフライン入場の権利は一日だけに使えるので、朝の名簿の残りも、これと同じである
   // 入口の側
   var open: bool
   var admitted: str -> int    // 入口ごとに、入れた回数
@@ -112,6 +101,9 @@ module offline_admission {
   // 疑い。残りのある権利の入場を、超えたとはしない。
   val excessOnlyWhenOver = checking != Set() implies used.size() == issued
 
+  // 残りのある権利の入場を、主催者が負うことにしない。
+  val organizerOnlyWhenOver = organizer != Set() implies used.size() == issued
+
   // 収束。前提は四つである。
   //   前提1 いつか閉場する。
   //   前提2 届く途中の記録は、いつか届く。翌日の正午までに端末を運ぶことが支える。
@@ -148,6 +140,15 @@ module offline_admission {
   run foundLateTest =
     initWith(1).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receive(("up", 1)))
       .expect(used == Set(("down", 1)) and organizer == Set(("up", 1)))
+  // 三つの入口が、1回の権利で一人ずつ入れる。二件が、発行した回数を超える。
+  run threeGatesTest =
+    initWith(1).then(admit("down")).then(admit("up")).then(admit("third")).then(closeGates)
+      .then(receive(("third", 1))).then(receive(("up", 1))).then(receive(("down", 1))).then(settleDay)
+      .expect(used.size() == 1 and checking.size() == 2)
+  // 期限に締めた後、残りの記録が届く。残りがあるので、使い終えたになる。
+  run foundLateWithUsesLeftTest =
+    initWith(2).then(admit("down")).then(admit("up")).then(closeGates).then(receive(("down", 1))).then(settleDay).then(receive(("up", 1)))
+      .expect(used.size() == 2 and organizer == Set() and settled)
   // 同じ記録が、もう一度届く。
   run arrivesAgainTest =
     initWith(1).then(admit("down")).then(receive(("down", 1))).then(receiveAgain(("down", 1))).expect(arrived.size() == 1)
