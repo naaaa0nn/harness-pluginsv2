@@ -6,20 +6,20 @@ module matching_patterns {
     judges: str,       // いつ判定するか。atOnce（受け取りと同じトランザクション）、later（受け取った後の、別のトランザクション）
     inOrder: bool,     // derived の計算方法。true なら、受け取りと答えを起きた順に当てる。false なら、いまある知らせ全部を一度に判定する
     checksSeen: bool,  // 答えを確定する時に、槙野が見た内容が、いまと同じかを確かめる
-    serial: bool,      // 同じ事業者の判定を一つずつ確定し、待った後に読み直す（REQ-1）
-    allOrNone: bool,   // 一つのトランザクションの変更が、全部残るか、一つも残らない（REQ-2）
+    serial: bool,      // 同じ事業者の判定を一つずつ確定し、待った後に読み直す（[ロック後の読み直し](../全体.md#一つずつ確定する)）
+    allOrNone: bool,   // 一つのトランザクションの変更が、全部残るか、一つも残らない（[一括確定](../全体.md#一つずつ確定する)）
     showsDays: str,    // 「明細が何日の分まで届いたか」を進める時。received（受け取った時）、judged（判定し終えた時）
   }
-  // パターン1：受け取りと判定を一度に確定し、知らせと支払いの両方を残す。
+  // 「一緒に確定」の方式：受け取りと判定を一度に確定し、知らせと支払いの両方を残す。
   pure val AT_ONCE: Pattern =
     { keeps: "saved", judges: "atOnce", inOrder: true, checksSeen: true, serial: true, allOrNone: true, showsDays: "received" }
-  // パターン2：知らせと答えだけを足していき、支払いは読むたびに計算する。
+  // 「読むたびに計算」の方式：知らせと答えだけを足していき、支払いは読むたびに計算する。
   pure val DERIVED: Pattern =
     { keeps: "derived", judges: "atOnce", inOrder: false, checksSeen: true, serial: true, allOrNone: true, showsDays: "received" }
-  // パターン3：受け取りだけを先に確定し、判定は後から別に確定する。
+  // 「後から判定」の方式：受け取りだけを先に確定し、判定は後から別に確定する。
   pure val LATER: Pattern =
     { keeps: "saved", judges: "later", inOrder: true, checksSeen: true, serial: true, allOrNone: true, showsDays: "received" }
-  // パターン2と3に、仕組みを一つ足したもの
+  // 「読むたびに計算」の方式と3に、仕組みを一つ足したもの
   pure val DERIVED_ORDERED: Pattern = { ...DERIVED, inOrder: true }
   pure val LATER_DAYS: Pattern = { ...LATER, showsDays: "judged" }
 
@@ -38,7 +38,7 @@ module matching_patterns {
   var card: bool                  // 相良が、トナーを従業員用カードで払った（事実。経費アプリは知らない）
   var bundled: bool               // 連携が止まっていて、A、B、T が一度にまとめて届く
   var held: Set[str]              // 受け取って残した知らせ
-  var log: List[Event]            // 起きた順の、受け取りと答え（パターン2の計算に使う）
+  var log: List[Event]            // 起きた順の、受け取りと答え（「読むたびに計算」の方式の計算に使う）
   var place: Places               // 知らせの行き先。derived では、いま計算した答え
   var said: str -> str            // 槙野の答え。none、same（同じ支払い）、apart（別の支払い）
   var made: str -> int            // その明細から、新しい支払いを作った回数
@@ -60,7 +60,7 @@ module matching_patterns {
   def covers(d: str): bool = if (bundled) d == "first" else d == "later"
   def now: View = { place: place, said: said, held: held, covered: covered }
 
-  // RULE-1、RULE-3、RULE-4、RULE-5。確認待ちの知らせと新しい知らせを、そろった状態で判定する。結び付いた知らせは、槙野の答えでだけ動く。
+  // [支払いを一度だけ数える](../題材の説明.md#知らせと支払い)、[そろった知らせの判定](../題材の説明.md#知らせと支払い)、[確認待ち](../題材の説明.md#知らせと支払い)、[結び付いた知らせ](../題材の説明.md#知らせと支払い)。確認待ちの知らせと新しい知らせを、そろった状態で判定する。結び付いた知らせは、槙野の答えでだけ動く。
   pure def judge(old: Places, fresh: Set[str], s: str -> str): Places = {
     val batch = NOTICES.filter(n => old.get(n) == "ask" or fresh.contains(n))
     val withB = s.get("B") == "same" or (old.get("B") == "R10" and s.get("B") != "apart")
@@ -75,14 +75,14 @@ module matching_patterns {
     val t = if (s.get("T") == "same") "toner" else if (batch.contains("T")) "ask" else old.get("T")
     Map("A" -> a, "A2" -> a2, "B" -> b, "T" -> t)
   }
-  // パターン2の計算
+  // 「読むたびに計算」の方式の計算
   pure def compute(p: Pattern, events: List[Event], h: Set[str], s: str -> str): Places =
     if (p.inOrder) events.foldl({ pl: NOWHERE, s: NOWHERE }, (acc, e) => {
       val answers = if (e.who == "none") acc.s else acc.s.set(e.who, e.says)
       { pl: judge(acc.pl, e.got, answers), s: answers }
     }).pl
     else judge(NOWHERE, h, s)
-  // RULE-13
+  // [払い元の答え](../題材の説明.md#立替)
   pure def answerFor(pl: Places, days: bool): str =
     if (pl.get("T") == "toner") "business" else if (pl.get("T") == "ask" or not(days)) "ask" else "own"
   pure def shifted(old: Places, new: Places, but: str): bool =
@@ -119,7 +119,7 @@ module matching_patterns {
       settle(p, place, new, if (p.showsDays == "received") c else shown, "none"),
     }
   }
-  // 取り込み（パターン1）か、後からの判定（パターン3）が、いまの記録を読む。確定するまでの間に、ほかの操作が確定できる。
+  // 取り込み（「一緒に確定」の方式）か、後からの判定（「後から判定」の方式）が、いまの記録を読む。確定するまでの間に、ほかの操作が確定できる。
   action begin(p: Pattern, d: str): bool = all {
     p.keeps == "saved", not(job.on), if (p.judges == "atOnce") contents(d) != Set() and (d == "again" implies held.contains("A")) else d == "judge",
     job' = { on: true, parcel: d, view: now },
@@ -139,9 +139,9 @@ module matching_patterns {
     }
   }
   action finish(p: Pattern): bool = all { job.on, commit(p, job.parcel, job.view), job' = IDLE }
-  // パターン3の別の判定が、途中の割り込みなしに終わる。
+  // 「後から判定」の方式の別の判定が、途中の割り込みなしに終わる。
   action judgeNow(p: Pattern): bool = all { p.judges == "later", commit(p, "judge", now), job' = job }
-  // 途中で止まる。REQ-2 があれば何も残らない。無ければ、作った支払いだけが残る。
+  // 途中で止まる。[一括確定](../全体.md#一つずつ確定する) があれば何も残らない。無ければ、作った支払いだけが残る。
   action stop(p: Pattern): bool = {
     val v = job.view
     val fresh = if (job.parcel == "judge") v.held.filter(n => v.place.get(n) == "none") else contents(job.parcel).exclude(v.held)
@@ -152,7 +152,7 @@ module matching_patterns {
       screen' = screen, moved' = moved,
     }
   }
-  // パターン2の受け取りが途中で止まる。REQ-2 が無ければ、「何日の分まで届いたか」だけが残る。
+  // 「読むたびに計算」の方式の受け取りが途中で止まる。[一括確定](../全体.md#一つずつ確定する) が無ければ、「何日の分まで届いたか」だけが残る。
   action stopAppending(p: Pattern, d: str): bool = all {
     p.keeps == "derived", not(p.allOrNone), covers(d), covered' = true,
     held' = held, log' = log, said' = said, job' = job, screen' = screen, settle(p, place, place, true, "none"),
@@ -187,19 +187,19 @@ module matching_patterns {
       answerNow(p, n), openScreen(p), answerOld(p, n), closeScreen(p),
     }
   }
-  // パターン1から、ロックして読み直すことを外す
+  // 「一緒に確定」の方式から、ロックして読み直すことを外す
   action step1NotSerial = stepOf({ ...AT_ONCE, serial: false })
-  // パターン1から、全部残るか一つも残らないことを外す
+  // 「一緒に確定」の方式から、全部残るか一つも残らないことを外す
   action step1Partial = stepOf({ ...AT_ONCE, allOrNone: false })
-  // パターン1で、槙野が見た候補が変わったかを確かめない
+  // 「一緒に確定」の方式で、槙野が見た候補が変わったかを確かめない
   action step1NotSeen = stepOf({ ...AT_ONCE, checksSeen: false })
-  // パターン2に起きた順の計算を足した形から、全部残るか一つも残らないことを外す
+  // 「読むたびに計算」の方式に起きた順の計算を足した形から、全部残るか一つも残らないことを外す
   action step2Partial = stepOf({ ...DERIVED_ORDERED, allOrNone: false })
   // 同じ形から、ロックして読み直すことを外す
   action step2NotSerial = stepOf({ ...DERIVED_ORDERED, serial: false })
   // 同じ形で、槙野が見た候補が変わったかを確かめない
   action step2NotSeen = stepOf({ ...DERIVED_ORDERED, checksSeen: false })
-  // パターン3に、判定し終えた時に日付を進めることを足した形から、ロックして読み直すことを外す
+  // 「後から判定」の方式に、判定し終えた時に日付を進めることを足した形から、ロックして読み直すことを外す
   action step3NotSerial = stepOf({ ...LATER_DAYS, serial: false })
   // 同じ形から、全部残るか一つも残らないことを外す
   action step3Partial = stepOf({ ...LATER_DAYS, allOrNone: false })

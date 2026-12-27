@@ -11,8 +11,8 @@
 //     → 違反。同じ速報が二度残った。
 module pending_and_posted_before {
   // どの仕組みを当てるか。
-  //   rereads    REQ-1。ロックを得た後に、残っている知らせを読み直す
-  //   together   REQ-2。知らせと行き先を、一度に確定する
+  //   rereads    [ロック後の読み直し](../全体.md#一つずつ確定する)。ロックを得た後に、残っている知らせを読み直す
+  //   together   [一括確定](../全体.md#一つずつ確定する)。知らせと行き先を、一度に確定する
   //   byNumber   同じ番号の知らせがあれば、その支払いに結び付ける
   //   onceEach   同じ知らせがもう残っていれば、足さない
   type Design = { rereads: bool, together: bool, byNumber: bool, onceEach: bool }

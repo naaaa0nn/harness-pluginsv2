@@ -11,8 +11,8 @@
 //     → 違反。送り直した後に、前の処理が遅れて確定し、一度の操作で二回締めた。
 module ingest_decide_close_before {
   // どの仕組みを当てるか。
-  //   rereads    REQ-1。ロックを待った後に、最新の事実を読み直す。偽なら、待ち始めた時に読んだ値を使う
-  //   together   REQ-2。知らせ、金額、立替への答えを、一度に確定する
+  //   rereads    [ロック後の読み直し](../全体.md#一つずつ確定する)。ロックを待った後に、最新の事実を読み直す。偽なら、待ち始めた時に読んだ値を使う
+  //   together   [一括確定](../全体.md#一つずつ確定する)。知らせ、金額、立替への答えを、一度に確定する
   //   compares   見た内容の番号と比べる
   //   uniqueKey  同じ操作の番号に、初回の結果を返す
   type Design = { rereads: bool, together: bool, compares: bool, uniqueKey: bool }
