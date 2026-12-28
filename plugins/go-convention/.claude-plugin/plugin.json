@@ -39,7 +39,8 @@
         "runtime-contracts": "./internal/runtime-contracts",
         "test-conventions": "./internal/test-conventions",
         "implementation-patterns": "./internal/implementation-patterns",
-        "using-recommendations": "./internal/using-recommendations"
+        "using-recommendations": "./internal/using-recommendations",
+        "failures-and-logs": "./internal/failures-and-logs"
       }
     }
   }

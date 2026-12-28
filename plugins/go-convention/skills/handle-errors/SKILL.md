@@ -7,6 +7,8 @@ description: Go のエラーを、閉じた分類の一つを土台にした具�
 
 初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
 
+失敗を何で分け、返すか引き受けるかは、[失敗とログの考え方](../../internal/failures-and-logs/SKILL.md)に従う。ここでは、それを Go でどう実装するかを提案する。
+
 **すべてのエラーは、閉じた分類のどれか一つを、定義の場所で選ぶ。** 境界は分類だけを見て、表から応答と処理を決める。分類をキーにした表は閉じた集合なので漏れなく持つことを検査できるが、具体エラーをキーにした表は載せ忘れが黙って漏れる。分類の意味と分類の package の形は [エラーの分類](references/categories.md) に、境界の表と PostgreSQL の翻訳表は [境界の表と翻訳表](references/tables.md) にある。表を引く関数と `rdb.Translate` の契約は [横断契約](../../internal/runtime-contracts/SKILL.md) にある。
 
 ## 定義する：一つの拒否根拠に一つの具体エラー

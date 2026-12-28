@@ -69,6 +69,7 @@ description: どの入口も初めに読む、実装の四つの原理。だれ�
 |---|---|
 | この決まりを、どこに書き、何が破れを見つけるか | [決まりの種類ごとの置き場](references/place-rules.md) |
 | 決まった答えを返せない。もう決まりから外れている | [決まった答えを返せないとき](references/when-no-answer.md) |
+| 失敗をどう分け、だれが扱い、どのログレベルで何を記録するか | [失敗とログ](../failures-and-logs/SKILL.md) |
 | 集約、分離性、履歴、読む側などの形 | [設計の選び方](../design-choices/SKILL.md) |
 | 違反を、どの段で、何を起こして見つけるか | [検査の選び方](../check-placement/SKILL.md) |
 | 名前とコメント | [名前とコメント](references/names-and-comments.md) |

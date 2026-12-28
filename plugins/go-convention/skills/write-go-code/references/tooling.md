@@ -111,6 +111,8 @@ linters:
           files: ["**/domain/**", "**/internal/shared/vo/**"]
           deny:
             - {pkg: log, desc: ドメインは記録しない}
+            - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}
+            - {pkg: crypto/rand, desc: ドメインは乱数を引かない。値で受け取る}
             - {pkg: encoding/json, desc: ドメインの型に JSON を持ち込まない}
             - {pkg: os, desc: ドメインは環境を読まない。値で受け取る}
             - {pkg: net/http, desc: ドメインは外部と通信しない}

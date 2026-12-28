@@ -42,7 +42,8 @@
         "check-placement": "./internal/check-placement",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
-        "using-recommendations": "./internal/using-recommendations"
+        "using-recommendations": "./internal/using-recommendations",
+        "failures-and-logs": "./internal/failures-and-logs"
       }
     }
   }

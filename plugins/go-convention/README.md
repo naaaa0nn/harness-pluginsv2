@@ -38,6 +38,19 @@
 - **導入先にもう決まりがあれば、それに従う。** 勧める形と違うことだけを理由に、今あるコードを作り替えない。
 - **決まっていなければ、勧める形から始める。** 決まったことは、導入先の資料と lint に残し、導入先の中で育てる。
 
+## 考え方と、Go での提案の線引き
+
+**左の列は、どの言語でも変わらない考え方である。この plugin が受け持つのは右の列で、「Go でやるなら、この実装でどうか」と、道具や型の形まで踏み込んで提案する。** 導入先が変えてよいのは右の列である。考え方だけが要るとき、ほかの言語で作るときは `implementation-core` を使う。
+
+| 考え方 | Go での提案 |
+|---|---|
+| 失敗は、受け取った人が次にできることで分ける | 15 の分類を値で持ち、具体エラーは定義の時に一つを選ぶ。応答の Code もログレベルも、分類から表で引く。[`handle-errors`](skills/handle-errors/SKILL.md) |
+| ログレベルは、運用する人に求める行動で決める。記録は一度だけ | `log/slog` の JSON を、interceptor など最も外の境界だけが出す。[`write-logs`](skills/write-logs/SKILL.md) |
+| 結果と、残った状態で確かめる。DB は実物を使う | dockertest で本番と同じ tag の PostgreSQL を起動し、migration の履歴からスキーマを作る。[テストの共通規約](internal/test-conventions/SKILL.md) |
+| 値だけで決め、読み書きを外側に置く | 値レシーバのコマンドが、次の状態と error を返す。時刻と ID は引数で渡し、`forbidigo` と `depguard` で直接の取得を止める。[`develop-domain-model`](skills/develop-domain-model/SKILL.md) |
+| 変えてよいかの判断と、読む人への答えを分ける | `domain` と `query` の package を分け、`layers` が import を止める。[構成](skills/write-go-code/references/package-layout.md) |
+| 判断の前提を、コミットまで守る | 分離レベルとリトライを `tx.Options` に必ず書かせる。[横断契約](internal/runtime-contracts/SKILL.md) |
+
 例は Go 1.27、PostgreSQL と pgx/v5・sqlc、Connect-RPC v1、testify、gomock、dockertest、rapid で書いてある。違う道具を使う repository では、同じ結果を、その道具で満たす。
 
 ## 受け取るもの
