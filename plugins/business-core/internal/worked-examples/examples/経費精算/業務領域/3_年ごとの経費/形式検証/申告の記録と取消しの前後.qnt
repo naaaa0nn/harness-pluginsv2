@@ -4,7 +4,9 @@
 //   oneFiling        一年の申告の記録は、一つまでである
 //   filedAsUsed      記録した合計と内訳は、申告に使ったものと同じである
 //   changeExplained  差は、申告の後に加わった立替と、取り消した立替の額で説明できる
+//   changeShown      差の額が0でも、内訳が変わっていれば、変わった立替を示す
 //
+// 年が終わる前の記録を断ることは入れない。終わった年は元に戻らず、操作の順序で答えが変わらないためである。
 // 同じ年の立替が三件あり、額は2、2、1とする。同じ額の二件を入れ、合計が同じで内訳が違う場合も含む。
 module filing_and_cancel {
   pure val CLAIMS: Set[int] = Set(1, 2, 3)
@@ -39,10 +41,15 @@ module filing_and_cancel {
     any { approve(c), cancel(c), file, begin(w), record(w), stutter }
   }
 
+  // 画面に示す、申告の後に増えた立替と減った立替
+  pure def shown(r: Filing, today: Set[int]): Set[int] = today.exclude(r.items).union(r.items.exclude(today))
+
   val oneFiling = rows.size() <= 1
   val filedAsUsed = rows.forall(r => r.items == used and r.total == sum(used))
   // 左が画面に示す差、右がその理由になる立替の額である。
   val changeExplained = rows.forall(r => sum(now) - r.total == sum(now.exclude(r.items)) - sum(r.items.exclude(now)))
+
+  val changeShown = rows.forall(r => now == r.items or shown(r, now) != Set())
 
   // 申告を記録した後に取り消す。差は−2になる。
   run cancelAfterRecordTest = init.then(approve(1)).then(file).then(begin(1)).then(record(1)).then(cancel(1))
@@ -53,6 +60,9 @@ module filing_and_cancel {
   // 申告を記録した後に、遅れて承認する。差は1になる。
   run lateApprovalTest = init.then(approve(1)).then(file).then(begin(1)).then(record(1)).then(approve(3))
     .expect(rows.forall(r => sum(now) - r.total == 1) and rows.size() == 1)
+  // 申告を記録した後に取り消し、同じ額の別の立替を承認する。差は0でも、二件を示す。
+  run sameTotalTest = init.then(approve(1)).then(file).then(begin(1)).then(record(1)).then(cancel(1)).then(approve(2))
+    .expect(rows.forall(r => sum(now) - r.total == 0 and shown(r, now) == Set(1, 2)) and rows.size() == 1)
   // 二つの画面が、どちらも記録は無いと読む。一つだけ残る。
   run bothRecordTest = init.then(approve(1)).then(file).then(begin(1)).then(begin(2)).then(record(1)).then(record(2)).expect(rows.map(r => r.by) == Set(1))
 }
