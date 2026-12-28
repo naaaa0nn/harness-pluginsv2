@@ -24,7 +24,7 @@ description: 業務領域の間で、何を渡し、だれが何を引き受け�
 
 ひな形を埋める前に、取り決めの要否を[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)で確かめる。**取り決めに例外や「ただし」を足すことになったら、先に[決まりを作った理由と困った理由を並べる](../../internal/document-consistency/references/resolve-mismatches.md#例外を足す前に捉え方を疑う)。** その後、[ひな形](assets/templates/business-collaboration.md)の注記の問いに答えながら書く。業務知識と同じく、関わる人が読んで思い描ける文にする。
 
-「出来事と業務への影響」に、業務ごとの前後の答えの表と、だれがだれに何を渡すかのシーケンス図を置く。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。その後に、取り決めを一つずつ、結論を言い切った見出しで置く。
+「出来事と業務への影響」に、業務ごとの前後の答えの表と、だれがだれに何を渡すかのシーケンス図を置く。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。その後に、取り決めを一つずつ、結論を言い切った見出しで置く。言い切れなければ、書き方を直す前に、[一つの名前に二つの話が入っていないか](../../internal/business-documents/references/business-knowledge.md#1-概念とその関係)を疑う。
 
 取り決めが定める答えを[場面の選び方](../../internal/bdd/references/choose-scenarios.md)に沿って BDD にする。BDD の ID は `BDD-<業務連携>-<番号>` で、自分の名前を `業務連携ID` で宣言し、番号はこの資料の中で 1 から付ける。固定の節の名前と順は変えず、[残し方](../../internal/document-consistency/references/fixed-sections.md)に従う。ステップと ID は[BDD の案内](../../internal/bdd/SKILL.md)に従う。
 

@@ -15,6 +15,8 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 **例外や「ただし」を書くことになったら、依頼に書かれていても、手順 5 で見つけた抜けを埋めるときでも、書く前に[決まりを作った理由と困った理由を並べる](../../internal/document-consistency/references/resolve-mismatches.md#例外を足す前に捉え方を疑う)。** 二つが別の話なら、例外を足さず、分けた捉え方を決める人に示して問う。
 
+**何を正しい結果とするかを一文で言い切れない決まりや、期待結果を一つに決められずテストにできない決まりが見つかったら、書き方を直す前に、業務の理解を疑う。** [一つの名前に、扱いの違う二つの話が入っていないか](../../internal/business-documents/references/business-knowledge.md#1-概念とその関係)を確かめる。答えがまだ決まっていないなら、決める人に問う。
+
 ## 2. 最近の一件から、置く節を選ぶ
 
 [節の選び方](references/choose-sections.md)に従い、最近の一件を始めから終わりまでたどる。業務で起きることを四種類に分け、[ひな形](assets/templates/business-knowledge.md)の真ん中に置く節を選ぶ。
@@ -45,6 +47,6 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 ## 5. 抜けを探し、検査する
 
-1. [答えの抜けを探す](references/check-completeness.md)。答えが決まらない所は、埋めずに「未決事項」に書き、決める人に問う。
+1. [答えの抜けを探す](references/check-completeness.md)。答えが決まらない所は、埋めずに「未決事項」に書き、決める人に問う。続けて、[決まりのそれぞれが約束か定めにつながるか](../../internal/business-documents/references/problems-and-rules.md#双方向のトレーサビリティを保つ)を確かめる。
 2. 保存先の絶対パスを、[検査](scripts/business_knowledge.py)の `check` に渡す。固定の節の有無と順、BDD の番号と形、資料への参照、同じ業務領域の業務の約束を指しているかを判定する。答えが正しいかは判定しない。
 3. [資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)と、[決まりの文を見せずに理由と一件だけを渡す確認](../../internal/business-documents/SKILL.md#決まりの文を見せない確認)と、[資料だけを渡す確認](../../internal/business-documents/SKILL.md#書いていない人による確認)をして返す。選んだ節とその理由、残った問いも報告する。
