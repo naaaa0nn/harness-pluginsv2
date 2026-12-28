@@ -22,7 +22,7 @@ sig Kind {                                     // 種類。まだ登録してい
 var sig Registered in Kind {}                  // 登録してある種類
 var sig Released in Kind {}                    // 発売した種類
 var sig Cancelled in Event {}                  // 中止された開催
-one sig By { var who: one Person }             // 操作を求めた人
+one sig By { var who: one Person, var now: one Time }   // 操作を求めた人と、確定する時刻
 
 fact shape {
   all t: Time - ord/last | lte[t.day, t.next.day]
@@ -56,6 +56,7 @@ pred releasedKept {                                                             
   all e: Released.event | e.saleFrom' = e.saleFrom and e.saleTo' = e.saleTo and e.opens' = e.opens and e.closes' = e.closes
 }
 pred notReleasedAfterCancel { no (Released' - Released).event & Cancelled }                           // I5
+pred releasedBeforeEnd { all k: Released' - Released | lt[By.now, k.event.saleTo] }                   // I7
 pred onlyByOrganizer {                                                                                // I6
   all k: Kind | (k in Released iff k in Released') and (k in Registered iff k in Registered')
     and k.price' = k.price and k.saleLimit' = k.saleLimit and k.personLimit' = k.personLimit and k.areas' = k.areas
@@ -67,7 +68,7 @@ pred onlyByOrganizer {                                                          
 // ---- 外せる条件。off に入れた条件だけを、操作が確かめない ----
 abstract sig Rule {}
 one sig ByOrganizer, DateBeforeRelease, DateOrder, SameDay, EditBeforeRelease, RemoveBeforeRelease,
-  NeedDates, NeedItems, NeedVenue, OwnAreas, NotCancelled extends Rule {}
+  NeedDates, NeedItems, NeedVenue, OwnAreas, NotCancelled, BeforeSaleEnd extends Rule {}
 
 pred keepDates { saleFrom' = saleFrom and saleTo' = saleTo and opens' = opens and closes' = closes }
 pred keepTerms { price' = price and saleLimit' = saleLimit and personLimit' = personLimit and areas' = areas }
@@ -106,6 +107,7 @@ pred canRelease[off: set Rule, k: Kind] {
   NeedVenue in off or some k.areas & Venue & at.(k.event)
   OwnAreas in off or k.areas in at.(k.event)
   NotCancelled in off or k.event not in Cancelled
+  BeforeSaleEnd in off or (some k.event.saleTo implies lt[By.now, k.event.saleTo])
 }
 pred release[off: set Rule, k: Kind] {
   canRelease[off, k]
@@ -145,4 +147,5 @@ check invAtStart { (no Registered and no Released and no saleFrom and no saleTo 
 check invKept { (inv and oneStep[none]) implies after inv } for 4 but 6 Time, 2 steps expect 0
 check releasedStays { (inv and oneStep[none]) implies releasedKept } for 4 but 6 Time, 2 steps expect 0
 check cancelStopsRelease { (inv and oneStep[none]) implies notReleasedAfterCancel } for 4 but 6 Time, 2 steps expect 0
+check endStopsRelease { (inv and oneStep[none]) implies releasedBeforeEnd } for 4 but 6 Time, 2 steps expect 0
 check organizerOnly { (inv and oneStep[none]) implies onlyByOrganizer } for 4 but 6 Time, 2 steps expect 0

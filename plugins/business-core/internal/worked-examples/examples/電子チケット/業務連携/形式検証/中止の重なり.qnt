@@ -26,6 +26,7 @@ module cancel_overlap {
     wrongCancel: bool,                   // 検査用。主催者でない人の求めか、理由の無い求めで、中止が成立した
     refusedThoughOk: bool,               // 検査用。条件がそろっているのに断った
     acceptedThoughNot: bool,             // 検査用。条件が欠けているのに成立した
+    refusedThoughSo: bool,               // 検査用。もう中止されているのに、主催者の中止を断った
   }
   // 条件を外す所。
   type Rule = {
@@ -33,23 +34,25 @@ module cancel_overlap {
     stopEarly: bool,   // 中止を求めただけで、ほかの求めを断る
     late: bool,        // 中止を、開場前かを確かめ直さずに成立させる
     twice: bool,       // 中止した開催を、もう一度中止できる
+    refuseTwice: bool, // 中止した開催の、二度目の中止を断る
     anyone: bool,      // 主催者でない人も中止できる
     noReason: bool,    // 理由が無くても中止できる
     oldList: bool,     // 中止を求めた時の一覧で、返す額を決める
     toHolder: bool,    // 今の持ち主へ返す
   }
-  pure val NOW = { blind: Set(), stopEarly: false, late: false, twice: false, anyone: false, noReason: false,
+  pure val NOW = { blind: Set(), stopEarly: false, late: false, twice: false, refuseTwice: false, anyone: false, noReason: false,
     oldList: false, toHolder: false }
   var s: State
 
   action init = s' = { now: { released: false, tickets: Map(), offers: Map() }, entered: Set(), phase: "販売中",
     cancelledAt: Set(), firstCancelledAt: Set(), waiting: Set(), cancelWaiting: Set(), paid: PEOPLE.mapBy(_ => 0),
-    refund: PEOPLE.mapBy(_ => 0), atCancel: Set(), wrongCancel: false, refusedThoughOk: false, acceptedThoughNot: false }
+    refund: PEOPLE.mapBy(_ => 0), atCancel: Set(), wrongCancel: false, refusedThoughOk: false, acceptedThoughNot: false,
+    refusedThoughSo: false }
 
   def cancelled = s.cancelledAt != Set()
   // O2〜O6 の事前条件のうち、中止のほかのもの。
   def fits(r: Request): bool =
-    if (r.kind == "発売する") not(s.now.released)
+    if (r.kind == "発売する") s.phase == "販売中" and not(s.now.released)
     else if (r.kind == "買う") s.phase == "販売中" and s.now.tickets.keys().size() < 2
     else if (r.kind == "申し出る") and { s.phase == "販売中", s.now.offers.get(r.ticket) == Set(),
       s.now.tickets.get(r.ticket).holder != r.person }
@@ -89,9 +92,13 @@ module cancel_overlap {
   action confirmCancel(rule: Rule): bool = {
     nondet c = s.cancelWaiting.oneOf()
     val meets = canCancel(c.byOrganizer, c.reason, NOW)
-    val ok = if (rule.late) c.okAtRead else canCancel(c.byOrganizer, c.reason, rule)
+    // もう中止されていれば、断らず、中止した時も返す額も変えない（A3）。
+    val isSo = cancelled and c.byOrganizer
+    val so = isSo and not(rule.twice) and not(rule.refuseTwice)
+    val ok = if (so) false else if (rule.late) c.okAtRead else canCancel(c.byOrganizer, c.reason, rule)
     val list = if (rule.oldList) c.seen else s.now.tickets
-    val rest = { ...s, cancelWaiting: Set(), refusedThoughOk: s.refusedThoughOk or (meets and not(ok)),
+    val rest = { ...s, cancelWaiting: Set(), refusedThoughSo: s.refusedThoughSo or (isSo and not(so) and not(ok)),
+      refusedThoughOk: s.refusedThoughOk or (meets and not(ok)),
       acceptedThoughNot: s.acceptedThoughNot or (ok and not(meets)) }
     s' = if (not(ok)) rest else { ...rest, cancelledAt: Set(s.phase),
       firstCancelledAt: if (cancelled) s.firstCancelledAt else Set(s.phase),
@@ -127,6 +134,8 @@ module cancel_overlap {
   // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。
   val acceptedWhenOk = not(s.refusedThoughOk)
   val refusedWhenNot = not(s.acceptedThoughNot)
+  // A3 もう中止されていれば、主催者の中止を断らない。
+  val sameAnswer = not(s.refusedThoughSo)
 
   action done(k: str, p: str, t: int): bool = read({ kind: k, person: p, ticket: t }).then(confirm(NOW))
   action cancel = readCancel(true, true).then(confirmCancel(NOW))
@@ -145,6 +154,6 @@ module cancel_overlap {
       .then(confirm(NOW)).expect(s.now.tickets.keys() == Set(1) and refundEqualsPaid)
   run openMeetsCancelTest =
     init.then(nextPhase).then(readCancel(true, true)).then(nextPhase).then(confirmCancel(NOW)).expect(not(cancelled))
-  run secondCancelRefusedTest =
-    init.then(cancel).then(nextPhase).then(cancel).expect(s.cancelledAt == Set("販売中"))
+  run cancelledTwiceTest =
+    init.then(cancel).then(nextPhase).then(nextPhase).then(cancel).expect(s.cancelledAt == Set("販売中") and sameAnswer)
 }

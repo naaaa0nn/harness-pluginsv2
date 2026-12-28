@@ -17,3 +17,4 @@ check offNeedItems { (inv and oneStep[NeedItems]) implies after releasedComplete
 check offNeedVenue { (inv and oneStep[NeedVenue]) implies after releasedReachable } for 3 but 5 Time, 2 steps expect 1
 check offOwnAreas { (inv and oneStep[OwnAreas]) implies after releasedReachable } for 3 but 5 Time, 2 steps expect 1
 check offNotCancelled { (inv and oneStep[NotCancelled]) implies notReleasedAfterCancel } for 3 but 5 Time, 2 steps expect 1
+check offBeforeSaleEnd { (inv and oneStep[BeforeSaleEnd]) implies releasedBeforeEnd } for 3 but 5 Time, 2 steps expect 1

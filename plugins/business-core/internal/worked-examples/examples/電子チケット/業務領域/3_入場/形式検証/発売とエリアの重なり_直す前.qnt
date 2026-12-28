@@ -24,6 +24,16 @@ module area_overlap_before {
   // 破れる性質：onlyByOrganizer
   action stepAnyone = stepWith({ ...NOW, off: Set("主催者") })
 
+  // 発売で、主催者が見たエリアと設定から変わったかを比べない。
+  // 破れる性質：releasedAsSeen
+  action stepReleaseUnseen = stepWith({ ...NOW, off: Set("見た内容") })
+  // もう望んだ結果になっている依頼を断る。
+  // 破れる性質：sameAnswer
+  action stepRefuseTwice = stepWith({ ...NOW, off: Set("二度目を断る") })
+  // 二度届いた依頼を見分けず、別の中のエリアとして足す。
+  // 破れる性質：addedOnce
+  action stepAddTwin = stepWith({ ...NOW, off: Set("見分けない") })
+
   run addedAfterReleaseTest =
     init.then(done("足す", "会場")).then(read(2, "足す", "エリアA", true)).then(done("発売", "種類A"))
       .then(confirm(2, { ...NOW, asRead: Set("足す") })).expect(not(areasKept))

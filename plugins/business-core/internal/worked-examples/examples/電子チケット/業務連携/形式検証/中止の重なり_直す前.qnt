@@ -18,6 +18,9 @@ module cancel_overlap_before {
   // 中止した開催を、もう一度中止できる。
   // 破れる性質：cancelKept
   action stepCancelTwice = stepWith({ ...NOW, twice: true })
+  // もう中止した開催への、主催者の中止を断る。
+  // 破れる性質：sameAnswer
+  action stepRefuseTwice = stepWith({ ...NOW, refuseTwice: true })
   // 主催者でない人か、理由の無い求めで、中止できる。
   // 破れる性質：cancelledRightly
   action stepCancelAnyone = stepWith({ ...NOW, anyone: true })
