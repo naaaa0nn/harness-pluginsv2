@@ -32,7 +32,7 @@
     {
       "name": "go-convention",
       "source": "./plugins/go-convention",
-      "description": "Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約を扱う",
+      "description": "Go で勧める書き方と、層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点を扱う",
       "version": "9.0.0"
     },
     {

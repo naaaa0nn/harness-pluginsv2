@@ -1,13 +1,15 @@
 ---
 name: develop-handler
-description: 入口の一つの単位（Connect-RPC の RPC、受信境界、ワーカーの巡回のどれか）を、本番と同じ組み立てで起動して叩く API のテストを先に書いて赤を確かめ、Go で実装して緑にし、整える。interceptor の並びと、main、run、組み立ての関数も定める。「この RPC を実装して」「interceptor を置いて」「main の組み立てを書いて」「API のテストを書いて」と言われたときに使う。
+description: 入口の一つの単位（RPC や HTTP の操作、受信境界、ワーカーの巡回のどれか）を、本番と同じ組み立てで起動して叩く API のテストを先に書いて赤を確かめ、Go で実装して緑にし、整える。interceptor の並びと、main、run、組み立ての関数も定める。「この RPC を実装して」「interceptor を置いて」「main の組み立てを書いて」「API のテストを書いて」と言われたときに使う。
 ---
 
 # develop-handler
 
+初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
+
 外部の入力を入口で検証して値に変換し、API の約束と保護契約（主体の要否、利用上限の単位・値・強制点）を本番の組み立てで通す。どちらも、渡された資料、既存のスキーマとコード、依頼、利用者の答えから集める。業務判断はその持ち主に任せ、外部へ返す結果は境界で翻訳する。
 
-進め方、Go テストの失敗の確認、テストの共通の形は [テストの共通規約](../../internal/test-conventions/SKILL.md) に、表を引く関数の契約は [横断契約](../../internal/runtime-contracts/SKILL.md) に、応答の表は handle-errors、記録は write-logs に従う。前提は `connectrpc.com/connect` v1 である。例は [例：本を借りる RPC](references/example.md) にある。
+進め方、Go テストの失敗の確認、テストの共通の形は [テストの共通規約](../../internal/test-conventions/SKILL.md) に、表を引く関数の契約は [横断契約](../../internal/runtime-contracts/SKILL.md) に、応答の表は handle-errors、記録は write-logs に従う。例は `connectrpc.com/connect` v1 で書いてあり、[例：本を借りる RPC](references/example.md) にある。ほかのプロトコルでは、interceptor を middleware に、Code をそのプロトコルの結果の種類に読み替える。
 
 ## 入口
 

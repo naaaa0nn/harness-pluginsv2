@@ -119,7 +119,7 @@ flowchart TD
 | [`technical-design`](plugins/technical-design/README.md) | 機能ごとに、何を約束し、どう作り、壊れたらどう戻すかを一枚に書き、機能をまたぐ約束、部品の分割、クラウドの構成と費用を全体の一枚に書く。頼る保証を予算内で得られるまで往復し、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`implementation-core`](plugins/implementation-core/README.md) | 業務の決まりを、置き場の設計から動く機能までコードにする。API と DB のスキーマ、不具合の修正、変更を受け入れられるかの判定、要らないロジックのレビュー |
-| [`go-convention`](plugins/go-convention/README.md) | Go 1.27、PostgreSQL、Connect-RPC の構成で、層ごとの実装とテスト、横断の契約 |
+| [`go-convention`](plugins/go-convention/README.md) | Go で勧める書き方。層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す |
 | [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |

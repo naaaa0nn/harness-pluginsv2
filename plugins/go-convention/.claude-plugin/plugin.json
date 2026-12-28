@@ -1,7 +1,7 @@
 {
   "name": "go-convention",
   "version": "9.0.0",
-  "description": "Go 1.27 のドメイン、永続化、取得、usecase、入口の層ごとの実装とテスト（TDD の一単位）と、言語、エラー、ログ、テストの共通の形、横断的関心事の契約の規約を配布する",
+  "description": "Go のドメイン、永続化、取得、usecase、入口の層ごとの実装とテスト（TDD の一単位）と、言語、エラー、ログ、テストの共通の形、横断的関心事の契約の、勧める書き方を配布する",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Go Convention",
     "shortDescription": "Go の実装とテストを共通規約で書く",
-    "longDescription": "Go 1.27 を前提に、状態ごとに型を分けた集約と生成の時点で検証する値オブジェクト、sqlc と pgx の永続化、取得、usecase、Connect-RPC の入口を、層ごとにテストを先に赤で置いてから実装し、言語、エラー、ログ、テストの共通の形、トランザクションや時計や ID ジェネレーターの契約を横断の規約として適用する。",
+    "longDescription": "Go で勧める書き方を、導入先の決まりに合わせて使えるように示す。状態ごとに型を分けた集約と生成の時点で検証する値オブジェクト、sqlc と pgx の永続化、取得、usecase、Connect-RPC の入口を、層ごとにテストを先に赤で置いてから実装し、言語、エラー、ログ、テストの共通の形、トランザクションや時計や ID ジェネレーターの契約を適用する。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -37,7 +37,9 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "runtime-contracts": "./internal/runtime-contracts",
-        "test-conventions": "./internal/test-conventions"
+        "test-conventions": "./internal/test-conventions",
+        "implementation-patterns": "./internal/implementation-patterns",
+        "using-recommendations": "./internal/using-recommendations"
       }
     }
   }

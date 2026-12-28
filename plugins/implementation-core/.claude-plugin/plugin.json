@@ -41,7 +41,8 @@
         "design-choices": "./internal/design-choices",
         "check-placement": "./internal/check-placement",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "verification-principles": "./internal/verification-principles"
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations"
       }
     }
   }

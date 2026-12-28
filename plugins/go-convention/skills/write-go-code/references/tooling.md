@@ -6,7 +6,7 @@
 
 ## `go.mod`
 
-`go 1.27` を明示し、`toolchain` の行は書かない。開発ツールは `tool` directive で固定し、`go tool <名前>` で呼ぶ。`go install ...@latest` を手順に書かない。本番の module に `replace` を残さない。
+対象が使う Go の version を明示し（例は `go 1.27`）、`toolchain` の行は書かない。開発ツールは `tool` directive で固定し、`go tool <名前>` で呼ぶ。`go install ...@latest` を手順に書かない。本番の module に `replace` を残さない。
 
 ```
 module example.com/library

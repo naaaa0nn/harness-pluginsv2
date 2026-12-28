@@ -4,5 +4,6 @@
   "document-consistency": ["business-core", "user-experience"],
   "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design"],
-  "verification-principles": ["business-core", "technical-design", "implementation-core"]
+  "verification-principles": ["business-core", "technical-design", "implementation-core"],
+  "using-recommendations": ["implementation-core", "go-convention"]
 }
