@@ -2,33 +2,32 @@
 module release_overlap_before {
   import release_overlap.* from "./発売の重なり"
 
-  // 発売が成立する時に、発売済みかと中止済みかを確かめ直さない。
-  action stepAsRead = stepWith(true, false)
-  // 設定の変更が成立する時に、発売済みかを確かめ直さない。
-  action stepChangeAsRead = stepWith(false, true)
+  // 発売が成立する時に、中止されていないかを確かめ直さない。
+  action stepReleaseAsRead = stepWith(Set("発売"))
+  // 修正、日時の変更、退場の設定の変更が成立する時に、発売済みかを確かめ直さない。
+  action stepEditAsRead = stepWith(Set("修正"))
+  action stepDateAsRead = stepWith(Set("日時"))
+  action stepSettingAsRead = stepWith(Set("退場"))
 
-  // 価格だけを先に残し、入れるエリアを後から残す。
-  action priceOnly(r: str): bool = all {
-    s.waiting.get(r) != Set(), releasable,
-    s' = { ...s, released: Set({ ...WANTED.get(r), areas: Set() }) },
+  // 修正で、価格だけを先に残し、入れるエリアを後から残す。
+  action priceOnly = all {
+    s.waiting.get("修正") != Set(), allowed("修正"), s.terms == FIRST,
+    s' = { ...s, terms: { ...FIRST, price: EDITED.price } },
   }
-  action fillAreas(r: str): bool = all {
-    s.released == Set({ ...WANTED.get(r), areas: Set() }),
-    s' = { ...s, waiting: s.waiting.set(r, Set()), released: Set(WANTED.get(r)) },
+  action fillAreas = all {
+    allowed("修正"), s.terms.price == EDITED.price,
+    s' = { ...s, waiting: s.waiting.set("修正", Set()), terms: EDITED },
   }
-  action stepInTwoParts = {
-    nondet r = REQUESTS.oneOf()
-    any { read(r), priceOnly(r), fillAreas(r), readChange, confirmChange(false), cancel, buy, s' = s }
-  }
+  action stepInTwoParts = any { priceOnly, fillAreas, step }
 
-  run overwrittenTest =
-    init.then(read("a")).then(read("b")).then(confirm("a", true)).then(buy).then(confirm("b", true))
-      .expect(not(termsKept))
   run releasedAfterCancelTest =
-    init.then(read("a")).then(cancel).then(confirm("a", true)).expect(not(noReleaseAfterCancel))
+    init.then(read("発売")).then(cancel).then(confirm("発売", Set("発売"))).expect(not(noReleaseAfterCancel))
+  run overwrittenTest =
+    init.then(read("修正")).then(done("発売")).then(buy).then(confirm("修正", Set("修正"))).expect(not(termsKept))
+  run dayChangedTest =
+    init.then(read("日時")).then(done("発売")).then(buy).then(confirm("日時", Set("日時"))).expect(not(dayKept))
   run settingChangedTest =
-    init.then(readChange).then(read("a")).then(confirm("a", false)).then(buy).then(confirmChange(true))
-      .expect(not(settingKept))
-  run boughtWithoutAreasTest =
-    init.then(read("a")).then(priceOnly("a")).then(buy).expect(not(termsWhole))
+    init.then(read("退場")).then(done("発売")).then(buy).then(confirm("退場", Set("退場"))).expect(not(settingKept))
+  run boughtHalfEditedTest =
+    init.then(read("修正")).then(priceOnly).then(done("発売")).then(buy).expect(not(termsWhole))
 }
