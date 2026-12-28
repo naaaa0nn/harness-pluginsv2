@@ -1,7 +1,5 @@
 # React の構成と静的検査
 
-別の機能が内部の Hook を直接使うと、引数の変更が利用側にも及ぶ。一緒に変わるコードをまとめ、機能間の import は公開モジュールに限る。
-
 ## 機能単位の配置と import
 
 一緒に変わる画面、Hook、API アダプター、テストを `src/features/<機能>/` に置く。ルートと機能の組み立ては `src/app/` に置き、各機能が公開するコンポーネントや関数を直接 import する。
@@ -15,7 +13,7 @@ flowchart TD
     class app,features,shared normal
 ```
 
-機能をまたぐ画面は `app` で組み立てる。`shared` は複数の機能が使う独立した部品に限り、必要になってから作る。機能間の依存が必要なら、依存元だけに適用する override を最後に置き、依存先の公開モジュールを許可する。許可する alias は公開モジュールの名前に限り、内部への import 制約は維持する。
+機能間の依存が必要なら、依存元だけに適用する override を最後に置き、依存先の公開モジュールを許可する。許可する alias は公開モジュールの名前に限り、内部への import 制約は維持する。
 
 `src/shared/external-sync/` は外部との同期を担う Hook のディレクトリとする。Effect を許す箇所を一か所に集めるため、利用する機能が一つでもここに置く。[副作用と React Compiler](side-effects-and-compiler.md)の lint 設定を組み合わせる。
 
@@ -25,36 +23,34 @@ TypeScript の `compilerOptions.paths` とビルドの両方に対応する alia
 
 ## ブラウザとサーバーの境界
 
-ボタンを隠しても、ブラウザから直接要求を送れる。許可・拒否はサーバーで判定し、操作の主体はサーバーで認証した結果から特定する。ブラウザが送る利用者 ID は本人のものだと確かめられないため、主体として使わない。画面は入力漏れや形式の誤りを早く知らせる。業務上の拒否理由は API の結果に従って表示する。
+画面での検査は、入力漏れや形式の誤りを早く知らせるために行う。業務上の拒否理由は API の結果に従って表示する。
 
 ブラウザだけで動く構成では、公開可能なコードと設定だけをビルドに含める。権限や共有データの確定が必要なら API を通す。React のアプリにサーバー側がある構成では、サーバー専用処理は `src/server/`、ブラウザ側の組み立ては `src/app/client/` に置く。共通の型や変換は公開可能なモジュールに置き、レスポンスや props は必要な項目に絞る。
 
 Server Components では `'use client'` が推移的な依存をクライアント側に含める。パスだけでサーバー専用コードを分離できない場合は、導入先が提供するサーバー専用のマーカーを使う。Client Component からそのコードを import するとビルドが失敗することを確かめる。Next.js の場合は、サーバー専用モジュールに `import 'server-only'` を置く。
 
-公開する `'use server'` の Server Function は、呼び出しごとに引数を検証し、サーバーで確認した主体を使って認可する。SSR した HTML はブラウザの初回レンダーと一致させる。API やサーバー連携は、導入先で解決された `react`、`react-dom` とサーバー連携の version で利用できるか確認する。
+SSR した HTML はブラウザの初回レンダーと一致させる。API やサーバー連携は、導入先で解決された `react`、`react-dom` とサーバー連携の version で利用できるか確認する。
 
 ## 更新の受付と冪等キー
 
-初回の冪等キーを失うと、同じ注文の再送でも、サーバーは新しい注文として受け付けうる。画面を開き直したときは、まずサーバーから成否を読み直す。成否がまだ不明で、開き直した後も再送を許すなら、初回のキーと送信内容を、サーバー側の操作記録など、画面を閉じても残り、開き直した後に読み出せる場所に保持する。保持できない場合は成否の確認だけを行う。
+画面を開き直したときは、まずサーバーから成否を読み直す。成否がまだ不明で、開き直した後も再送を許すなら、初回のキーと送信内容を、サーバー側の操作記録など、画面を閉じても残り、開き直した後に読み出せる場所に保持する。保持できない場合は成否の確認だけを行う。
 
-連打されても、応答が返るまでに受け付ける送信は一度だけにする。`useRef` のフラグで実現するなら、イベントハンドラーで非同期処理を始める前にフラグを立てる。送信中の表示は state から求めるため、レンダー中に受付フラグを読む必要はない。
+受付フラグは、イベントハンドラーの中だけで読み書きする。送信中の表示は state から求め、レンダー中に ref を読まない。
 
 - 冪等キーに対応する API では、受付時に操作ごとのキーを作り、送信内容とともに保持する。成功または拒否が確定したらフラグを解除し、拒否後の再試行は新しいキーで受け付ける。
 - 成否不明の間はフラグを保持し、成否の確認か、同じキーと同じ内容での再送だけを許す。API が冪等キーに対応しない場合は成否確認だけを行う。
 
 ## 画面の状態と実行時の検証
 
-真偽値を別々に持つと、成功と失敗が同時に表示されうる。排他的な状態は、TypeScript の判別可能な union で表す。`status` のリテラルで種類を決め、各種類に必要な値だけを持たせる。読み取りの `loading`、`failed`、`empty`、`ready` と、送信の `idle`、`pending`、`rejected`、`outcomeUnknown` は別々の状態にする。これにより、一覧を表示したまま送信結果を待てる。描画の `switch` は各状態を明示的に扱う。
+`status` のリテラルで種類を決め、各種類に必要な値だけを持たせる。読み取りは `loading`、`failed`、`empty`、`ready`、送信は `idle`、`pending`、`rejected`、`outcomeUnknown` に分ける。描画の `switch` は各状態を明示的に扱う。
 
-API レスポンスなどの外部入力は `unknown` で受け、実行時に必要なフィールドと値の形式を検証してから、画面が使う型へ変換する。型アサーションを使うだけでは、実際の値が型と違っても検出できない。
+外部入力は、必要なフィールドと値の形式を検証してから、画面が使う型へ変換する。型アサーションは検証の代わりにならない。
 
 ## Vite+ で静的検査をそろえる
 
-型検査、lint、整形、テスト、ビルドを別々に入れると、一つを更新しただけで、違反を止めていた検査が黙って効かなくなることがある。Vite+ は、検証済みの組み合わせを一つの version で固定する。
+Vite+ は、型検査、lint、整形、テスト、ビルドの検証済みの組み合わせを一つの version で固定する。手元と CI で同じ lockfile と [`vp run check`](#手元と-ci-で同じ検査を呼ぶ)、`vp test`、`vp build` を使う。同梱の道具は `vp toolchain` で確かめる。
 
-Vite を使う新規アプリでは Vite+ の version を固定し、手元と CI で同じ lockfile と [`vp run check`](#手元と-ci-で同じ検査を呼ぶ)、`vp test`、`vp build` を使う。同梱の道具は `vp toolchain` で確かめる。
-
-Vite を使わない場合や、個別に更新しても同じ違反を止められる場合は別の構成を選べる。乗り換え時は既存の違反例で確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
+Vite を使わない構成や、すでに別の道具で同じ違反を止めている repository では、その構成を保つ。Vite+ へ移すときは、いま止めている違反例が移した後も止まることを確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
 
 以下は Vite+ の統合設定例である。テスト環境には `jsdom` を追加する。Compiler の選び方は [導入条件](side-effects-and-compiler.md#react-compiler-の導入)を参照する。
 
@@ -251,7 +247,7 @@ export default defineConfig({
 
 TypeScript では `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`noUncheckedSideEffectImports` を有効にする。この例では数値を真偽値に使う式や、数値と文字列の暗黙の加算を止める。型付き lint は `allowJs` で対象に含めた JavaScript にも働く規則がある。TypeScript に限定する規則は JavaScript の override で明示的に無効にし、両方のファイルで確認する。alias の未解決は型検査とビルドで、循環は import の規則で検出する。
 
-型付き lint と型診断が必要範囲を満たせば `tsc --noEmit` を重ねない。走査外の型診断、固定した TypeScript の診断、project references のビルドや型生成が要る場合はその工程を残す。診断差の照合には `TSRS_FAST=0` も使う。規則の例外はファイルと規則を限定し、コメントを残す場合は理由をレビューする。新規アプリでは抑制コメントをレビューで除き、既存の抑制が多い場合は未使用の抑制を止めるところから始める。
+型付き lint と型診断が必要範囲を満たせば `tsc --noEmit` を重ねない。走査外の型診断、固定した TypeScript の診断、project references のビルドや型生成が要る場合はその工程を残す。[`files: []` のルート設定](https://www.typescriptlang.org/docs/handbook/project-references.html#overall-structure)では `tsc -b` で参照先を検査する。診断差の照合には `TSRS_FAST=0` も使う。規則の例外はファイルと規則を限定し、コメントを残す場合は理由をレビューする。新規アプリでは抑制コメントをレビューで除き、既存の抑制が多い場合は未使用の抑制を止めるところから始める。
 
 Fast Refresh で export の制約を検査する場合は `react/only-export-components` を追加する。未使用ファイル・export・依存が増えたら Knip などで検出し、動的な入口と生成物を設定する。
 
