@@ -31,6 +31,7 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
+        "initial-assessment": "./internal/initial-assessment",
         "implementation-principles": "./internal/implementation-principles",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
