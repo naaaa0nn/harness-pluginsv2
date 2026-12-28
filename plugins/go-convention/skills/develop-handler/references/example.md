@@ -35,6 +35,23 @@ var policies = map[string]policy{
 }
 ```
 
+### sum type を応答へ移す
+
+形ごとに持つ値が違う結果は、ここで型 switch を書いて応答へ移す。`query.Availability` は、本が借りられるかを表すリードモデルで、`Available` か `LentOut` である。
+
+```go
+func availabilityToResponse(a query.Availability) (*loanv1.GetAvailabilityResponse, error) {
+	switch a := a.(type) {
+	case query.Available:
+		return &loanv1.GetAvailabilityResponse{Available: true}, nil
+	case query.LentOut:
+		return &loanv1.GetAvailabilityResponse{DueOn: a.Due.String()}, nil
+	default:
+		return nil, ErrUnknownAvailability
+	}
+}
+```
+
 ## 最も外の interceptor
 
 記録、認証、認可の順に組む。外側が ctx に `log.Operation` を載せ、認証が得た主体を記録と認可に渡す。認証が失敗しても外側で記録する。
@@ -105,7 +122,7 @@ func Authenticate(verify func(context.Context, http.Header) (authn.Subject, erro
 }
 ```
 
-`defer` で panic を回収したら、同じ `op` を使い[ログの属性](../../write-logs/SKILL.md#3-errerror-をログに渡さない)に従って ERROR を一行記録し、分類不能を返す。
+`defer` で panic を回収したら、同じ `op` を使い[ログの属性](../../write-logs/SKILL.md#3-外部の文言を信じずerrerror-を渡さない)に従って ERROR を一行記録し、分類不能を返す。
 
 ## main と組み立て
 

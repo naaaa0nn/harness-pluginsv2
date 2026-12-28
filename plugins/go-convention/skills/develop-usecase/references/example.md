@@ -55,7 +55,7 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 }
 ```
 
-本を返す command は、`FindLoan` で和型の `Loan` を得て `Return` を呼び、`ApplyReturned` に渡すだけで、返却済みかどうかを調べない。拒むのは返却済みの型の `Return` である。
+本を返す command は、`FindLoan` で sum type の `Loan` を得て `Return` を呼び、`ApplyReturned` に渡すだけで、返却済みかどうかを調べない。拒むのは返却済みの型の `Return` である。
 
 ## 手順：延滞の通知の発行
 
@@ -173,7 +173,7 @@ sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog
 |---|---|
 | 流れと保存 | 代表の一件で、`Find` とコマンドを通り、結果が保存される |
 | コミットの範囲 | 一緒に確定する書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
-| 複数の事実の照合 | 照合の成否と、コミットまでに事実が変わる場合。この層が照合を担うときだけ確かめる |
+| 複数の集約の事実で決まる可否 | ドメインが断ったら何も保存しないこと。読んだ事実がコミットまでに変わる場合 |
 | 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。拒否も再送に返す仕様なら、処理済みの記録と再送の結果も見る |
 | 時刻と ID | 入力の時刻と、発行した ID が、出力と保存に使われる |
 | 過負荷の制限 | 上限に達していると `Run` が始まらず、具体エラーが返る |
