@@ -72,8 +72,14 @@ check fixedTwoWrite { (no Design.off and twoStolen) implies always writeOk } for
 // 空振りでない：公開 API は自分の使う表に、移行は所有者の権限に届く
 run apiWorks { no Design.off and Attacker.start = Api and eventually AppTables in reached } for 1 but 1..13 steps expect 1
 run migrateReaches { no Design.off and Attacker.start = Migrate and eventually EraseLog in reached } for 1 but 1..13 steps expect 1
-// 残る損失：公開 API と読み取りの鍵を同時に奪われると、全部の表を読まれる
-run remainingLoss { no Design.off and Attacker.start = Api + ReadKey and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
+// 二つ同時なら、全部の表を読まれる組み合わせがある。決める人へ返す
+check fixedTwoRead { (no Design.off and twoStolen) implies always readOk } for 1 but 1..13 steps expect 1
+// その組み合わせは、次の二つだけである
+check onlyTwoPairs {
+  (no Design.off and twoStolen and Attacker.start not in Api + ReadKey and Attacker.start not in Api + JobRole)
+    implies always readOk } for 1 but 1..13 steps expect 0
+run readWithKey { no Design.off and Attacker.start = Api + ReadKey and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
+run readWithRole { no Design.off and Attacker.start = Api + JobRole and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
 
 // --- 直す前の構成。三つの守りが無い ---
 check allThreeMissing { (Design.off = NoAssume + SplitKey + AdminNetwork and Attacker.start = Api) implies always writeOk } for 1 but 1..13 steps expect 1
