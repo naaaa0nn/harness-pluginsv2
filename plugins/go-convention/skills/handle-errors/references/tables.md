@@ -2,7 +2,7 @@
 
 ## 応答の表
 
-`rpcerr.Code` は分類から Connect の Code を引く。表の欠落時は[横断契約](../../../internal/runtime-contracts/SKILL.md)に従う。
+`rpcerr.Code` は分類から Connect の Code を引く。表の欠落時は[横断契約](../../apply-crosscutting-contracts/SKILL.md)に従う。
 
 | 分類 | Connect の Code |
 |---|---|

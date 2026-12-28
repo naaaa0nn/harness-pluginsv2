@@ -71,4 +71,6 @@ description: それを作るか、続けるか、やめるかを決める。相�
 
 ## 返すもの
 
-[何を作るか](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の「賭けるか」（[三つの事業の見本](../../internal/worked-examples/SKILL.md)）。決めるのに要ることを、まだだれも見ていなければ、決めずに、それを確かめる一手と使ってよい上限を返す。だれが何を決めるかは、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
+[何を作るか](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の「賭けるか」。決めるのに要ることを、まだだれも見ていなければ、決めずに、それを確かめる一手と使ってよい上限を返す。だれが何を決めるかは、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
+
+判断を保留するときの書き方に迷ったら、[三つの事業の見本](../../internal/worked-examples/SKILL.md)から「何を作るか」の「賭けるか」を開き、まだ決められない理由と、確かめる一手に使ってよい上限がどう書かれているかを見る。

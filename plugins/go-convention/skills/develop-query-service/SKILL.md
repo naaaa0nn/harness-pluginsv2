@@ -5,8 +5,6 @@ description: usecase が所有する読み取りポートを満たすクエリ�
 
 # develop-query-service
 
-初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
-
 **取得仕様から次の事実を確認する。** 資料には依頼、合意済みのテストとスキーマも含む。矛盾は仕様の持ち主へ返す。
 
 - 返す項目、並び順と同順位の扱い、件数と次ページの取得方法、0件・拒否・不明の区別
@@ -16,7 +14,9 @@ description: usecase が所有する読み取りポートを満たすクエリ�
 
 この入口は表示や選択のためのリードモデルを取得する。コマンドを呼べる集約の復元はリポジトリの Find が担う。インデックスは計測を根拠にスキーマへ置く。
 
-接続とエラー翻訳は[横断契約](../../internal/runtime-contracts/SKILL.md)、ログは write-logs に従う。[延滞の一覧](references/example.md)に取得とテストの例を示す。
+取得と変換の実装方法を決めるときは、[勧める形の使い方](../../internal/using-recommendations/SKILL.md)に従い、対象の repository にある読み取りの設計を確かめる。
+
+接続とエラー翻訳は[横断契約](../apply-crosscutting-contracts/SKILL.md)、ログは write-logs に従う。[延滞の一覧](references/example.md)に取得とテストの例を示す。
 
 ## 読み取りの形：読み取り専用の接続だけから読む
 
@@ -28,7 +28,7 @@ Query の実装は、usecase が所有する読み取りポートを満たす。
 
 SQL は sqlc の query に書く。取得に必要なデータが無ければ、近い意味の列で代用せず、何を保存するかを決める人に不足を伝える。
 
-同じスナップショットが必要なら、一つの SQL にまとめる。複数の SQL が必要なら、その pool で `pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}` を指定し、全 SQL を同じトランザクションで実行する。後始末は[横断契約](../../internal/runtime-contracts/SKILL.md#トランザクションtxmanager-と-txoptions)に従う。
+同じスナップショットが必要なら、一つの SQL にまとめる。複数の SQL が必要なら、その pool で `pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}` を指定し、全 SQL を同じトランザクションで実行する。後始末は[横断契約](../apply-crosscutting-contracts/SKILL.md#トランザクションtxmanager-と-txoptions)に従う。
 
 sqlc はキャストした式（`MAX(x)::timestamptz`）を NULL にならない型で生成するので、NULL を返しうる式はキャストせず、有無を別の列（`(COUNT(x) > 0) AS has_x`）で返す。行が無いケースもテストする。
 
@@ -48,13 +48,13 @@ SQL の並び順には、合意した順序と同順位の扱いを反映する�
 
 返るべき行だけを用意すると、利用者を絞る条件を SQL から外してもテストが通る。
 
-主に担うのは、`Then:` を取得行で観測できる BDD である。Given の行は[共通規約](../../internal/test-conventions/SKILL.md)に沿って作る。本番と同じ読み取りロールで `assert.Equal` により行を照合し、更新を伴う SQL が拒否されることも試す。絞り込み、並び、ページ、空、破損行のケースを補う。
+主に担うのは、`Then:` を取得行で観測できる BDD である。Given の行は[共通規約](../apply-go-test-convention/SKILL.md)に沿って作る。本番と同じ読み取りロールで `assert.Equal` により行を照合し、更新を伴う SQL が拒否されることも試す。絞り込み、並び、ページ、空、破損行のケースを補う。
 
 絞り込みの条件ごとに、その条件だけを外れる行を置く。
 
 いくつかの値の組で決まる区分（年と月と区切り、など）には、値ごとに一つだけ違う行（隣の区切り、前年の同じ区切り）を、閾値には返らない側で最も近い値（「より前」ならちょうどの値、「以上」なら一つ手前の値）を置き、どの条件にも関係しない主体の行（対象外の利用者どうしや、対象外の利用者が関わる相手の行）も置く。
 
-これらの返してはいけない行は、専用の一ケースではなく、どのケースにも共通の Before として [テストの共通規約](../../internal/test-conventions/SKILL.md) の作り方で作る。専用の一ケースにだけ置くと、ほかのケースが確かめる条件の取り違えを見つけられないからである。返る側の境界の値は共通の Before に置かず、対応するケースの Given に置く。
+これらの返してはいけない行は、専用の一ケースではなく、どのケースにも共通の Before として [テストの共通規約](../apply-go-test-convention/SKILL.md) の作り方で作る。専用の一ケースにだけ置くと、ほかのケースが確かめる条件の取り違えを見つけられないからである。返る側の境界の値は共通の Before に置かず、対応するケースの Given に置く。
 
 値は業務で起こり得るものにし、紛れ込めば取得結果が変わるものを選ぶ（合計なら0でない値、最大の一件を選ぶなら、どのケースの値よりも大きい値、一回に返す件数に上限があるなら、その上限の内側に並ぶ値）。共通の行の値と識別子は、各ケースの Given と重ならないようにする。重なると、期待がケースの Given だけで決まらなくなる。
 
@@ -68,7 +68,7 @@ SQL の並び順には、合意した順序と同順位の扱いを反映する�
 
 ## 機械検査
 
-[Go での検証の構成](../../internal/test-conventions/references/verification-commands.md)に従い、`go build ./...` と対象 package のテストを通す。`go tool sqlc generate` の後に `git diff --exit-code -- '*sqlcgen/*'` で差分を確認する。
+[Go での検証の構成](../apply-go-test-convention/SKILL.md#機械検査)に従い、`go build ./...` と対象 package のテストを通す。`go tool sqlc generate` の後に `git diff --exit-code -- '*sqlcgen/*'` で差分を確認する。
 
 ## 止まるとき
 

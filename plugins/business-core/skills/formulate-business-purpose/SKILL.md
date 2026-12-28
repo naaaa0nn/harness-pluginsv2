@@ -7,7 +7,7 @@ description: 業務領域に一つ、業務知識の決まりを導くための�
 
 **読み手が、何をする業務かを知り、放っておくと起きる問題から、目的が要る理由をたどれるようにする。** 業務知識の各決まりは、この資料の目的の少なくとも一つを根拠にする。
 
-業務、問題、定め、目的の書き方、値が選択か導出か、業務知識の範囲は[業務の目的と責任の範囲](../../internal/business-documents/references/business-purpose.md)が定める。
+何をする業務か、目的、責任と業務知識の範囲、値が選択か導出かは[業務の目的と責任の範囲](references/business-purpose.md)で確かめる。繰り返し起きる問題と、従うべき定めを分けるときは[問題](../../internal/business-documents/references/business-purpose.md#問題は本質から書く)と[定め](../../internal/business-documents/references/business-purpose.md#定めを問題に言い換えない)の区別に従う。
 
 **一つの資料は、一つの業務領域を扱う。** 対象が一つの業務領域に収まるかは[業務領域の境界](../../internal/business-documents/references/domain-boundaries.md)で確かめる。
 
@@ -21,5 +21,7 @@ description: 業務領域に一つ、業務知識の決まりを導くための�
 - 問題と定めのそれぞれに、応える目的がある。無いまま残すなら、誰がその不都合を引き受けるかを優先に書いた。
 - 目的ごとに、導ける決まりと、退けられる案を一つずつ挙げられる。
 - 定めごとに、どの箇所が何を要求しているかを示した。示せない定めは要照合にした。
+
+業務知識の資料と照合するときは、[双方向のトレーサビリティ](../../internal/business-documents/references/business-purpose.md#双方向のトレーサビリティを保つ)の条件に従い、目的と決まりが互いにたどれるかを確かめる。
 
 保存先の絶対パスを [業務の目的の検査](scripts/business_purpose.py) の `check` に渡し、[業務領域ID を宣言したディレクトリ](../../internal/business-documents/references/directory-layout.md)に置かれていることと、固定節が抜けていないことを検査する。[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

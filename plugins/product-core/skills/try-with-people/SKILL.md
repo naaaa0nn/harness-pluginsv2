@@ -59,4 +59,6 @@ description: 作り込む前に、現実の人の心と行動が動くかを確�
 
 ## 返すもの
 
-[何を作るか](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の「現実で確かめたこと」（[三つの事業の見本](../../internal/worked-examples/SKILL.md)）。始める前なら、相手、触れてもらうもの、外れの条件まで。見たことと想像の分け方は、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
+[何を作るか](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の「現実で確かめたこと」。始める前なら、相手、触れてもらうもの、外れの条件まで。見たことと想像の分け方は、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
+
+試す前の計画と見た結果を分けて記録したいときは、[三つの事業の見本](../../internal/worked-examples/SKILL.md)の「何を作るか」で「現実で確かめたこと」を開く。外れとする条件を先に書き、観察していない欄は空けた例がある。

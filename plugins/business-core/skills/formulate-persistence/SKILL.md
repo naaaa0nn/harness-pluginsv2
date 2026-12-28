@@ -5,7 +5,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 # コマンド側の永続化を書く
 
-コマンドが読む確定済みの事実、一緒に確定する事実、依頼者の次の判断に必要な応答を[永続化の知識](../../internal/business-documents/references/persistence.md)に照らして書く。確定した論理テーブル、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
+コマンドが読む確定済みの事実、一緒に確定する事実、依頼者の次の判断に必要な応答を[永続化の知識](references/persistence.md)に照らして書く。確定した論理テーブル、キー、関係の多重度で表し、保証に関わる変化を Before と After の行で示す。
 
 [答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って確定した答えと根拠を集める。事実の意味や制約を定義した資料があれば参照し、状態不変条件は番号と名前で指す。
 

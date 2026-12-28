@@ -205,4 +205,4 @@ formatters:
 
 生成した型を手で直すと次の生成で修正が消える。SQL や proto だけを更新して生成物を残すと、実装は古い型を使い続ける。
 
-`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。生成物をコミットし、CI では再生成して差分を検査する。[CI のコマンド](../../../internal/test-conventions/references/verification-commands.md)を参照する。
+`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。生成物をコミットし、CI では再生成して差分を検査する。[CI のコマンド](../../apply-go-test-convention/SKILL.md#機械検査)を参照する。

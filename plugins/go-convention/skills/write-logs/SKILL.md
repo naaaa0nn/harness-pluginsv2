@@ -5,7 +5,7 @@ description: Go のログを log/slog で実装する。どの境界で記録す
 
 # write-logs
 
-初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
+ログの実装方法を決めるときは、[勧める形の使い方](../../internal/using-recommendations/SKILL.md)に従い、対象の repository の規約で必要な記録を残せるか確かめる。
 
 記録の判断とログレベルは[失敗とログの共通方針](../../internal/failures-and-logs/SKILL.md)に従う。
 
@@ -55,7 +55,7 @@ ID や時間をメッセージに埋め込むと、同じ事象でも文が変�
 
 許可した内部 ID を値オブジェクトから取り出す。氏名など値だけで本人が分かる情報、外部エラーの文言、panic 値は整形しても出力しない。panic は `panic=true` と `runtime.CallersFrames` で得た関数名・ソース位置を記録する。`ReplaceAttr` のキーによる伏せ字は追加の保護に使える。
 
-[属性の生成と受信・巡回の例](../../internal/runtime-contracts/references/contracts.md#ログの属性)を参照する。RPC と JSON 出力のテストは [develop-handler](../develop-handler/SKILL.md) の例に示す。
+RPC、受信、巡回の境界でログの属性を組み立てるときは、[ログの実装例](references/log-attributes.md)を読み、値を作る所と渡し方を決める。RPC と JSON 出力のテストは [develop-handler](../develop-handler/SKILL.md) の例に示す。
 
 ## 止まるとき
 

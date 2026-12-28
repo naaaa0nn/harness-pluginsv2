@@ -12,10 +12,7 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins",
-      "internalPlugins": {
-        "security-review": "./internal/security-review"
-      }
+      "marketplace": "harness-plugins"
     }
   }
 }

@@ -5,9 +5,9 @@ description: Go のコードを、層を問わない言語の書き方（値オ�
 
 # write-go-code
 
-初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
-
 失敗時に既定値を返すと、誤った値を使った箇所から失敗の原因を追うことになる。異なる業務の値をどちらも `string` にすると、取り違えてもコンパイルが通る。
+
+型や関数、検査の書き方を決めるときは、[勧める形の使い方](../../internal/using-recommendations/SKILL.md)に従い、対象の repository で決まっている方法と利用できる道具を確かめる。
 
 例は Go 1.27 で書いてある。対象の `go.mod` の version で使えないものは、対象にある道具で同じ結果を満たす。標準ライブラリや既存の依存で同じ誤りを防げるなら、その方法を使う。足りない道具だけを加える。
 
@@ -65,7 +65,7 @@ func ParseStatus(s string) (Status, error) {
 
 実装の全メソッドをポートに含めると、利用側が使っていない変更でも、差し替える実装すべてを直す必要がある。
 
-interface は、それを引数に取る package が呼ぶメソッドだけで定義し、実装側は具象の struct を返して `var _ Port = (*Impl)(nil)` で確かめる。集約の和型と永続化の契約は集約が所有し、時計や ID ジェネレーターなど共有する技術の契約は [横断契約](../../internal/runtime-contracts/SKILL.md) で定めた package が所有する。振る舞いが一つで状態を持たないなら関数型にする。
+interface は、それを引数に取る package が呼ぶメソッドだけで定義し、実装側は具象の struct を返して `var _ Port = (*Impl)(nil)` で確かめる。集約の和型と永続化の契約は集約が所有し、時計や ID ジェネレーターなど共有する技術の契約は [横断契約](../apply-crosscutting-contracts/SKILL.md) で定めた package が所有する。振る舞いが一つで状態を持たないなら関数型にする。
 
 状態を共有する場合は名前付きフィールドで持ち、外側の公開 API にメソッドが意図せず昇格しないようにする。
 
@@ -89,7 +89,7 @@ interface は、それを引数に取る package が呼ぶメソッドだけで�
 
 導入先の検査を通す。[lint と設定](references/tooling.md)、[ライブラリの選択](references/libraries.md)を参照する。`go fix ./...` の modernizer を先に実行して差分を読む。外部の型のエラーは `errors.AsType[T]` で判定する。goroutine は停止条件と終了を待つ処理を明示する。
 
-[Go での検証の構成](../../internal/test-conventions/references/verification-commands.md)に沿って検査し、依頼、業務の決まり、API の仕様からコード・テストの抜けを探し、追加した型・関数・分岐から根拠へ戻る。今回追加したもののうち要求されない公開面を外し、必要な振る舞いを削っていないことを確かめ、整えたら同じ検査を通す。
+[Go での検証の構成](../apply-go-test-convention/SKILL.md#機械検査)に沿って検査し、依頼、業務の決まり、API の仕様からコード・テストの抜けを探し、追加した型・関数・分岐から根拠へ戻る。今回追加したもののうち要求されない公開面を外し、必要な振る舞いを削っていないことを確かめ、整えたら同じ検査を通す。
 
 ## 止まるとき
 

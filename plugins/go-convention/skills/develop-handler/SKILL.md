@@ -5,9 +5,9 @@ description: RPC や HTTP の操作、受信境界、ワーカーの巡回のい
 
 # develop-handler
 
-初めに[勧める形の使い方](../../internal/using-recommendations/SKILL.md)を読む。
-
 資料、既存のスキーマとコード、依頼から、API の応答と保護契約（主体の要否、利用上限の単位・値・強制点）を確かめる。
+
+入口で応答と保護契約を満たす方法を決めるときは、[勧める形の使い方](../../internal/using-recommendations/SKILL.md)に従い、対象のプロトコルと既存の入口の作りを確かめる。
 
 [本を借りる RPC](references/example.md)は Connect v1 の例である。他のプロトコルでは interceptor を middleware に、Code をそのプロトコルの結果の種類に読み替える。
 
@@ -15,15 +15,15 @@ description: RPC や HTTP の操作、受信境界、ワーカーの巡回のい
 
 RPC とワーカーが資料番号の検証を個別に実装すると、一方で検証を漏らしたときに不正な値が保存処理まで届く。
 
-リクエストを値オブジェクトに変換し、欠けた値を既定値に丸めずに usecase に渡す。判断時刻は[横断契約](../../internal/runtime-contracts/SKILL.md)に従い、主体は認可の interceptor が ctx に載せた値を使う。主体と資源の持ち主の一致が要る場合は、その条件を保証する部品へ主体を渡す。
+リクエストを値オブジェクトに変換し、欠けた値を既定値に丸めずに usecase に渡す。判断時刻は[横断契約](../apply-crosscutting-contracts/SKILL.md)に従い、主体は認可の interceptor が ctx に載せた値を使う。主体と資源の持ち主の一致が要る場合は、その条件を保証する部品へ主体を渡す。
 
 handler の本文は、一つの usecase を呼び、エラーを `return nil, err` でそのまま返す。保存型と実装パターンは決まったものに従い、入口でイベント履歴の有無を決めない。`errors.Is` で分岐せず、`connect.NewError` を作らず、ログに記録しない。
 
 応答への変換は `<元>To<先>` の変換の関数に置き、値を取り出して詰めるだけにする。
 
-巡回の相手が command なら、巡回が [横断契約](../../internal/runtime-contracts/SKILL.md) に従って判断時点を得て、query の usecase で候補を選び、一件ずつ command を呼ぶ。巡回がループを持ち、個別の失敗を扱い、結果を記録する。相手が手順なら、巡回は `Execute` を一度呼び、一括の結果を受け取った境界が要約を記録する。
+巡回の相手が command なら、巡回が [横断契約](../apply-crosscutting-contracts/SKILL.md) に従って判断時点を得て、query の usecase で候補を選び、一件ずつ command を呼ぶ。巡回がループを持ち、個別の失敗を扱い、結果を記録する。相手が手順なら、巡回は `Execute` を一度呼び、一括の結果を受け取った境界が要約を記録する。
 
-受信境界は、メッセージを契約の型へ変換して手順を呼び、[処理契約](../../internal/runtime-contracts/SKILL.md#トランザクションtxmanager-と-txoptions)に従って受け取りの確定や再処理を扱う。コミット結果が不明な件は横断契約に従い、境界で採った扱いを記録する。
+受信境界は、メッセージを契約の型へ変換して手順を呼び、[処理契約](../apply-crosscutting-contracts/SKILL.md#トランザクションtxmanager-と-txoptions)に従って受け取りの確定や再処理を扱う。コミット結果が不明な件は横断契約に従い、境界で採った扱いを記録する。
 
 ## HTTP の上限と interceptor の並び
 
@@ -55,7 +55,7 @@ Connect v1 の unary は interceptor の前に本文を読む。HTTP サーバ�
 
 handler を直接呼ぶテストでは、認可 interceptor の登録漏れや並びの逆転を検出できない。
 
-`NewMux` を `httptest.NewServer` に載せ、生成したクライアントで認証と認可の interceptor を通す。Authorization ヘッダーのトークンと外部検証ポートで主体を切り替える。差し替えと前提データは[テストの共通規約](../../internal/test-conventions/SKILL.md)に従う。
+`NewMux` を `httptest.NewServer` に載せ、生成したクライアントで認証と認可の interceptor を通す。Authorization ヘッダーのトークンと外部検証ポートで主体を切り替える。差し替えと前提データは[テストの共通規約](../apply-go-test-convention/SKILL.md)に従う。
 
 RPC は API の仕様にあるリクエストと応答を通す。成功時は応答の内容と代表的な変更が反映されたことを確かめる。拒否時は分類に対応する Code と公開文言を確かめる。同じ Code で公開文言が変わる具体エラーは別のケースにし、回復不能と分類不能は固定の文言を確かめる。
 
@@ -67,7 +67,7 @@ RPC は API の仕様にあるリクエストと応答を通す。成功時は�
 
 ## 機械検査
 
-[Go での検証の構成](../../internal/test-conventions/references/verification-commands.md)に従い、`go build ./...` と対象 package のテストを通す。
+[Go での検証の構成](../apply-go-test-convention/SKILL.md#機械検査)に従い、`go build ./...` と対象 package のテストを通す。
 
 ## 止まるとき
 

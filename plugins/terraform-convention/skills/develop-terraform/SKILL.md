@@ -7,7 +7,7 @@ description: クラウド構成を Terraform のコードにし、要求した�
 
 依頼、対象環境、既存コードをもとに構成を Terraform で実装し、適用の判断に必要な情報を返す。製品と配置先、許可する主体と経路、保証（許容停止時間や許容データ損失など）、費用の上限は、資料、コード、依頼、利用者の回答から確認する。未決の設定が保証、費用、失われるものを変えるなら、設定の担当者に返す。それ以外は仮定を明記して進む。
 
-実装方法を選ぶ前に、[導入先の規約と推奨方法の適用基準](../../internal/using-recommendations/SKILL.md)を読む。構成を決めるときや state を設計・復旧するときは[構成と state](references/configuration.md)を使う。保証に合わせて検査を選ぶときや plan をレビューするときは[検査と実行時点](references/verification.md)を使う。
+構成、state、検査、設定の書き方を選ぶ前に、[導入先の規約と推奨方法の適用基準](../../internal/using-recommendations/SKILL.md)を読み、この repository の規約と、規約で決まらない場合に採る形を確かめる。構成を決めるときや state を設計・復旧するときは[構成と state](references/configuration.md)を使う。保証に合わせて検査を選ぶときや plan をレビューするときは[検査と実行時点](references/verification.md)を使う。
 
 ## 実環境に触れる操作は、許可を得てから行う
 

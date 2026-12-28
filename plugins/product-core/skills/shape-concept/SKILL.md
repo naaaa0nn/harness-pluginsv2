@@ -43,6 +43,8 @@ description: 製品のコンセプトと世界観を定める。起こしたい�
 
 ## 返すもの
 
-[コンセプト](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の一枚（[三つの事業の見本](../../internal/worked-examples/SKILL.md)）と、五つの案への答えの食い違い。選ぶ必要が残ったのに本人が決めていなければ、そこは空けて、迷っている二案を返す。決める人と AI の役は、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
+[コンセプト](../../internal/product-judgments/SKILL.md#資料は二枚だけ育てる)の一枚と、五つの案への答えの食い違い。選ぶ必要が残ったのに本人が決めていなければ、そこは空けて、迷っている二案を返す。決める人と AI の役は、[共通の判断](../../internal/product-judgments/SKILL.md)に従う。
 
 業務の決まり、画面、設計のやり方は、ここでは決めない。それを決める人が、迷ったときに照らすのがこの一枚である。
+
+選んだ体験で案を選り分けられるか確かめたいときは、[三つの事業の見本](../../internal/worked-examples/SKILL.md)の「コンセプト」で「選んだこと」と「足すか断るかの問い」を見比べる。

@@ -20,12 +20,13 @@ description: 業務の目的、業務知識、業務連携、永続化に何を�
 | 問い | 資料 |
 |---|---|
 | 答えが無い所は、解くことか | [だれが決めるか](../decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準) |
-| 何をする業務で、どんな問題と定めがあり、何が成り立ち続けるか | [業務の目的と責任の範囲](references/business-purpose.md) |
+| どんな問題と定めがあり、決まりがどの目的に応えるか | [問題・定めと目的のつながり](references/business-purpose.md) |
+| 何をする業務で、何が成り立ち続け、どこまでを業務知識に書くか | [業務の目的](../../skills/formulate-business-purpose/SKILL.md) |
 | 目的のために選んだ立場は何か | [業務の原理原則](references/principles.md) |
 | 業務領域を、どこで分けるか | [業務領域の境界](references/domain-boundaries.md) |
 | 何が業務の決まりに当たり、どの種類の決まりか | [業務知識](references/business-knowledge.md) |
 | 別々に確定する業務領域の間で、だれが何を引き受けるか | [業務連携](references/business-collaboration.md) |
-| コマンドが何を根拠に判定し、何を一緒に確定するか | [永続化](references/persistence.md) |
+| コマンドが何を根拠に判定し、何を一緒に確定するか | [永続化](../../skills/formulate-persistence/SKILL.md) |
 | 導くか、照合するか、だれに問うかが、どの条件で切り替わるか | [判断が切り替わる境界](references/decision-boundaries.md) |
 | 資料と形式モデルをどこに置き、`プロダクト全体.md` に何を書くか | [資料の置き場](references/directory-layout.md) |
 

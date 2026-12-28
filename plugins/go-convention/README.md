@@ -53,7 +53,7 @@ RPC とワーカーが貸出の可否をそれぞれ判断すると、上限を�
 
 残り一冊を二つの処理が同時に確認すると、それぞれの判断は正しくても両方が確定すれば在庫を超える。さらに pgx は ctx の中断だけでは自動ロールバックせず、コミットへの応答を受け取れなかった場合には成立済みの可能性もある。
 
-- いまのやり方は、[横断契約](internal/runtime-contracts/SKILL.md)に沿って `tx.Options` に分離レベルとリトライ条件を指定し、試行の後始末と成否不明時の照合を行う。
+- いまのやり方は、[横断契約](skills/apply-crosscutting-contracts/SKILL.md)に沿って `tx.Options` に分離レベルとリトライ条件を指定し、試行の後始末と成否不明時の照合を行う。
 - 切り替えてよいのは、競合する二件の書き込みで同じ制約が働き、応答だけが失われても同じ操作を二度成立させないとき。
 
 ### 公開応答、再処理、ログレベルはそれぞれの目的で決める
@@ -74,14 +74,14 @@ Connect v1 の unary は認証より前に本文を読むため、認証で拒�
 
 貸出の更新 SQL から同時更新を防ぐ条件を外しても、期待した呼び出しに成功を返す Go の mock ではテストが通る。実際の制約とロックを通し、二件が競合した後の応答と保存行を比べれば、どちらも成立してしまう誤りを見つけられる。
 
-- いまのやり方は、[公開 API と実 DB で結果と状態を観測する](internal/test-conventions/SKILL.md)。dockertest で本番と同じ tag の PostgreSQL を起動し、マイグレーション履歴からスキーマを作って反例を通す。
+- いまのやり方は、[公開 API と実 DB で結果と状態を観測する](skills/apply-go-test-convention/SKILL.md)。dockertest で本番と同じ tag の PostgreSQL を起動し、マイグレーション履歴からスキーマを作って反例を通す。
 - 切り替えてよいのは、同じ SQL・制約・ロックを実行でき、意図的に条件を外した実装でも同じ誤りを検出できるとき。
 
 ### コードだけから判定できる違反は、レビュー前に同じ条件で検出する
 
 Go のコンパイラは、状態を一つ増やしたときに `switch` の分岐を追加し忘れても止めない。ローカルと CI で検査ツールの version が異なると、手元で通った変更が CI で初めて失敗する。
 
-- いまのやり方は、[固定した lint、closedtypes、layers](skills/write-go-code/references/tooling.md)で検査する。[コミット前と CI](internal/test-conventions/references/verification-commands.md)で同じ静的検査とテストを通し、CI では生成物の差分と脆弱性も調べ、重要な変更行は変異テストで確かめる。PBT は毎晩、試行回数を増やす。
+- いまのやり方は、[固定した lint、closedtypes、layers](skills/write-go-code/references/tooling.md)で検査する。[コミット前と CI](skills/apply-go-test-convention/SKILL.md#機械検査)で同じ静的検査とテストを通し、CI では生成物の差分と脆弱性も調べ、重要な変更行は変異テストで確かめる。PBT は毎晩、試行回数を増やす。
 - 切り替えてよいのは、分岐漏れや依存違反の反例が新しい検査でも止まり、検査を実行する環境や時期を変えても必要な確認が残るとき。
 
 見本は Go 1.27 を使う。Connect v1 は通信方式の一例である。[ライブラリの選択](skills/write-go-code/references/libraries.md)には採用条件を示す。
