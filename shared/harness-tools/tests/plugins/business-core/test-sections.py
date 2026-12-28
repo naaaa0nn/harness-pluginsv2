@@ -54,7 +54,7 @@ class SectionsTest(SectionChecks, SharedRowChecks, unittest.TestCase):
         """制約に共通の条件を親の節に一度だけ書いた資料でも、条件の中の項目が欠ければ落とす。"""
         checker, _, _ = KINDS["永続化"]
         own = (DOMAINS / "3_入場/入場の永続化.md").read_text(encoding="utf-8")
-        head, *constraints, rest = re.split(r"(?=^#### 業務制約: |^### 操作が重なったとき)", own, flags=re.MULTILINE)
+        head, *constraints, rest = re.split(r"(?=^#### 業務制約: |^### 操作の競合)", own, flags=re.MULTILINE)
         parts = [re.split(r"(?=^\*\*満たすべき条件\*\*)", constraint, flags=re.MULTILINE) for constraint in constraints]
         text = head + parts[0][1] + "".join(constraint for constraint, _ in parts) + rest
         self.assertEqual(section_problems(templates(checker), text), [])

@@ -5,8 +5,8 @@
 検証の記録の形とモデルとの対応は、internal/formal-model の verification_record.py が判定する。
 <名前>の抽象モデル.md の節、表、記号は、隣の abstract_model.py が判定する。
 加えて、一つ上のディレクトリの資料が定める次の決まりが、検証の記録の「確かめる決まり」か「対象の決まり」からリンクされているかを判定する。
-  業務知識と業務連携の「いつも成り立つこと」の、太字で始まる一文。リンクの表示を同じ一文にして「いつも成り立つこと」へリンクする。節の中を ### で分けていれば、その見出しへリンクする。節が無いか、一つも読み取れなければ、それも知らせる。
-  永続化の「操作が重なったとき」の行。BDD があればその見出しへ、無ければ、リンクの表示を行の「判定に使った事実」と同じにして「操作が重なったとき」へリンクする。
+  業務知識と業務連携の「常に成り立つ条件」の、太字で始まる一文。リンクの表示を同じ一文にして「常に成り立つ条件」へリンクする。節の中を ### で分けていれば、その見出しへリンクする。節が無いか、一つも読み取れなければ、それも知らせる。
+  永続化の「操作の競合」の行。BDD があればその見出しへ、無ければ、リンクの表示を行の「判定に使った事実」と同じにして「操作の競合」へリンクする。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
 """
 
@@ -21,13 +21,13 @@ from abstract_model import SUFFIX, abstract_problems
 from markdown_text import anchor, cells
 from verification_record import HEADING, LINK, NONE, main, parts, prose, targets
 
-ALWAYS, ALWAYS_ITEM = "いつも成り立つこと", re.compile(r"(?:-\s+)?\*\*(.+?)\*\*.*")
-PENDING, OVERLAP_TITLE = "未決", "操作が重なったとき"
+ALWAYS, ALWAYS_ITEM = "常に成り立つ条件", re.compile(r"(?:-\s+)?\*\*(.+?)\*\*.*")
+PENDING, OVERLAP_TITLE = "未決", "操作の競合"
 OVERLAP = ["判定に使った事実", "確定するまでに変わったとき", "BDD"]
 
 
 def always(path, lines):
-    """「いつも成り立つこと」の項目を返す。黙って見落とさないように、読み取れないことも一件として返す。"""
+    """「常に成り立つ条件」の項目を返す。黙って見落とさないように、読み取れないことも一件として返す。"""
     found = []
     for _, title, inner in parts(lines, 2):
         if title != ALWAYS:
@@ -49,7 +49,7 @@ def always(path, lines):
 def rules(directory):
     """資料が定める決まりを (資料, アンカー, 名前) で返す。重なりの行は、BDD の見出しのアンカーで返す。
 
-    「いつも成り立つこと」の一文と、BDD の無い重なりの行には見出しが無いので、節のアンカーと、その文を返す。
+    「常に成り立つ条件」の一文と、BDD の無い重なりの行には見出しが無いので、節のアンカーと、その文を返す。
     """
     for path in sorted(directory.glob("*.md")):
         lines = prose(path)

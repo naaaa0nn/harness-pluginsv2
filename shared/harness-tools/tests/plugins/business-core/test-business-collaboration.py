@@ -19,15 +19,15 @@ SCENARIO = """# 受付の取り決め
 
 業務連携ID: `ROOM-RESERVATION`
 
-## はじめに
+## 概要
 
 該当なし。検査の題材なので扱わない。
 
-## 何が起きると、何が変わるか
+## 出来事と業務への影響
 
 該当なし。検査の題材なので扱わない。
 
-## 渡す事実と、同じ一件の見分け方
+## 連携する事実と識別方法
 
 該当なし。検査の題材なので扱わない。
 
@@ -35,11 +35,11 @@ SCENARIO = """# 受付の取り決め
 
 該当なし。検査の題材なので扱わない。
 
-## いつも成り立つこと
+## 常に成り立つ条件
 
 該当なし。検査の題材なので扱わない。
 
-## 間違えやすいところ
+## 誤解しやすい点
 
 該当なし。検査の題材なので扱わない。
 
@@ -53,7 +53,7 @@ When: 受付を確かめる
 Then: 依頼の受付が分かる
 ```
 
-## まだ決まっていないこと
+## 未決事項
 
 該当なし。検査の題材なので扱わない。
 """
@@ -159,7 +159,7 @@ sequenceDiagram
             for result, status in (("BDD-ROOM-RESERVATION-001", 0), ("未決", 0), ("「届いた依頼は、翌日までに答える」", 0),
                                    ("BDD-ROOM-RESERVATION-009", 1), ("「届いた依頼は、当日中に答える」", 1), ("答える", 1)):
                 with self.subTest(result=result):
-                    path.write_text(SCENARIO.replace("## いつも成り立つこと", figure.replace("RESULT", result) + "\n## いつも成り立つこと"), encoding="utf-8")
+                    path.write_text(SCENARIO.replace("## 常に成り立つ条件", figure.replace("RESULT", result) + "\n## 常に成り立つ条件"), encoding="utf-8")
                     checked = check(path)
                     self.assertEqual(status, checked.returncode, checked.stderr)
 
@@ -178,9 +178,9 @@ sequenceDiagram
     def test_sections_out_of_order_are_rejected(self):
         """固定の節の順を替えるか、取り決めを真ん中の外に置くと落ちる。"""
         middle = "## 依頼には、受付が答える\n\n該当なし。検査の題材なので扱わない。\n\n"
-        always = "## いつも成り立つこと\n\n該当なし。検査の題材なので扱わない。\n\n"
+        always = "## 常に成り立つ条件\n\n該当なし。検査の題材なので扱わない。\n\n"
         cases = [
-            (SCENARIO.replace(always, "").replace("## はじめに", always + "## はじめに"), "より後にある"),
+            (SCENARIO.replace(always, "").replace("## 概要", always + "## 概要"), "より後にある"),
             (SCENARIO.replace(middle, "") + "\n" + middle, "真ん中の節の場所の外にある"),
             (SCENARIO.replace(middle, ""), "一つも無い"),
         ]

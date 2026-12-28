@@ -13,7 +13,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 確定した保存の保証を変更前後で確かめる
 
-業務知識は、いつも成り立つことと、操作ごとの条件だけを書く。操作の重なり、再送、中断があってもそれを破らないために、だれに何が成立するかは、永続化が決める。重なりは、保存の保証の中の「操作が重なったとき」にまとめ、ほかの節に散らさない。書き方は[操作が重なったときを書く](references/operation-overlap.md)に従う。
+業務知識は、常に成り立つ条件と、操作ごとの条件だけを書く。操作の重なり、再送、中断があってもそれを破らないために、だれに何が成立するかは、永続化が決める。重なりは、保存の保証の中の「操作の競合」にまとめ、ほかの節に散らさない。書き方は[操作の競合の書き方](references/operation-overlap.md)に従う。
 
 保存する事実、復元できる時点、制約や確定範囲の不足や食い違いは、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って返す。
 
@@ -43,7 +43,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 BDD は固定の `## BDD` の節に置く。永続化が定める答えを例にすると、どの記録が残り、次の判定に何を使えるかを確かめられる。ID は `BDD-<業務領域>-<番号>` で、番号は業務領域で使っている最大の次を使う。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、場面は[選び方](../../internal/bdd/references/choose-scenarios.md)、ステップは[書き方](../../internal/bdd/references/write-steps.md)、ID は[付け方](../../internal/bdd/references/scenario-ids.md)に従う。
 
-業務知識や業務連携に置く場面は、[資料の境界](../../internal/document-boundaries/SKILL.md#どの場面をどの資料に置くか)に従う。
+業務知識や業務連携に置く場面は、[資料の境界](../../internal/document-boundaries/SKILL.md#場面を置く資料)に従う。
 
 拒むときは理由、保つもの、利用者に示す事実を書き、[文面は書かない](../../internal/document-boundaries/SKILL.md#拒否の文面は業務の資料に書かない)。守る仕組みの名前も書かず、制約ごとの「満たすべき条件」と「破れる順序」に書く。
 
@@ -53,7 +53,7 @@ BDD は固定の `## BDD` の節に置く。永続化が定める答えを例に
 
 テーブルや関係の数に関係なく、ER 図を erDiagram で置き、列と関係を省略しない。関係は ER 図だけに書く。ほかの資料のテーブルを外部キーで指すときは[参照の一覧](references/columns.md#ほかの資料のテーブルを外部キーで指すときは参照の一覧を置く)を置く。
 
-順序が答えを変える場面の図は[操作が重なったときの図](references/operation-overlap.md#図)と[図の規約](../../internal/diagrams/SKILL.md)に従う。
+順序が答えを変える場面の図は[操作の競合の図](references/operation-overlap.md#図)と[図の規約](../../internal/diagrams/SKILL.md)に従う。
 
 ## 見本
 

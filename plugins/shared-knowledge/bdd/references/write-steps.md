@@ -1,4 +1,4 @@
-# Given、When、Then をどう書くか
+# Given、When、Then の書き方
 
 BDD では、業務の具体例を Gherkin の Given（前提）、When（要求や出来事）、Then（結果）で書く。
 

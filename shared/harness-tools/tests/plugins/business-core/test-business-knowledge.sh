@@ -57,12 +57,12 @@ done < <(find "$examples" -type f -name '*の業務知識.md' -print0)
 
 # 固定の節の有無と順
 fresh; edit "$owner" 's/^## BDD — 取り消す$/## BDD/m'; accepts "固定の節の補足を省いた資料を通す" check "$owner"
-fresh; edit "$owner" 's/^## いつも成り立つこと\n.*?(?=^## )//ms'; rejects "固定の節が無い資料を拒否" "「## いつも成り立つこと」の節が無い" check "$owner"
-fresh; edit "$owner" 's/^(## はじめに\n.*?)(?=^## )(## 概念と関係\n.*?)(?=^## )/$2$1/ms'; rejects "固定の節の順が違う資料を拒否" "「はじめに」が「概念と関係」より後にある" check "$owner"
+fresh; edit "$owner" 's/^## 常に成り立つ条件\n.*?(?=^## )//ms'; rejects "固定の節が無い資料を拒否" "「## 常に成り立つ条件」の節が無い" check "$owner"
+fresh; edit "$owner" 's/^(## 概要\n.*?)(?=^## )(## 概念と関係\n.*?)(?=^## )/$2$1/ms'; rejects "固定の節の順が違う資料を拒否" "「概要」が「概念と関係」より後にある" check "$owner"
 fresh; edit "$owner" 's/^## 人がすると起きること\n.*?(?=^## )//ms'; rejects "真ん中の節が一つも無い資料を拒否" "が一つも無い" check "$owner"
-fresh; edit "$owner" 's/^## まだ決まっていないこと$/## 確かめたこと\n\n本文。\n\n$&/m'; rejects "真ん中の場所の外にある見出しを拒否" "固定の節に無い見出し「確かめたこと」" check "$owner"
-fresh; edit "$owner" 's/^## いつも成り立つこと$/## 空き方の一覧\n\n本文。\n\n$&/m'; accepts "真ん中の節をいくつ置いても、どんな名前でも通す" check "$owner"
-fresh; edit "$owner" 's/^(## いつも成り立つこと)\n.*?(?=^## )/$1\n\n該当なし\n\n/ms'; rejects "理由の無い該当なしを拒否" "「該当なし」に理由が無い" check "$owner"
+fresh; edit "$owner" 's/^## 未決事項$/## 確かめたこと\n\n本文。\n\n$&/m'; rejects "真ん中の場所の外にある見出しを拒否" "固定の節に無い見出し「確かめたこと」" check "$owner"
+fresh; edit "$owner" 's/^## 常に成り立つ条件$/## 空き方の一覧\n\n本文。\n\n$&/m'; accepts "真ん中の節をいくつ置いても、どんな名前でも通す" check "$owner"
+fresh; edit "$owner" 's/^(## 常に成り立つ条件)\n.*?(?=^## )/$1\n\n該当なし\n\n/ms'; rejects "理由の無い該当なしを拒否" "「該当なし」に理由が無い" check "$owner"
 
 # 図
 fresh; edit "$owner" 's/ : 取り消す$//m'; rejects "きっかけの無い状態の移りを拒否" "状態の移りにきっかけが無い" check "$owner"
@@ -72,7 +72,7 @@ fresh; edit "$user" 's/\[会議室の予約の業務知識\]/[BDD-ROOM-RESERVATI
 fresh; edit "$user" 's/\[会議室の予約の業務知識\]/[BDD-ROOM-RESERVATION-0001]/'; accepts "リンクで指定した資料の BDD ID を桁違いでも照合できる" check "$user"
 fresh; edit "$owner" 's/^(### \[BDD-ROOM-RESERVATION-001\][^\n]*\n.*?)(```gherkin.*?```)/$1$2\n\n$2/ms'; rejects "一つの ID に二つの Gherkin ブロックがあると拒否" "一件の BDD に gherkin のブロックを一つ置く" check "$owner"
 fresh; edit "$owner" 's/^### \[BDD-ROOM-RESERVATION-001\] /### /m'; rejects "ID のない Gherkin ブロックを拒否" "Gherkin ブロックに対応する BDD ID が無い" check "$owner"
-fresh; edit "$owner" 's/^## BDD — 取り消す\n.*(?=^## まだ決まっていないこと)/## BDD\n\n該当なし。この資料で定めるのは値の成立範囲である。\n\n/ms'; accepts "BDD の節に理由付きの該当なしを一行で置ける" check "$owner"
+fresh; edit "$owner" 's/^## BDD — 取り消す\n.*(?=^## 未決事項)/## BDD\n\n該当なし。この資料で定めるのは値の成立範囲である。\n\n/ms'; accepts "BDD の節に理由付きの該当なしを一行で置ける" check "$owner"
 fresh; edit "$user" 's#\.\./予約/business-knowledge\.md#../無い/business-knowledge.md#g'; unverified "前提のリンク先が無ければ未確認として通す" check-set "$user"
 fresh; edit "$owner" 's/^(When: [^\n]*\n)/$1Then: 取り消される\nWhen: もう一度予約する\n/m'; rejects "二つの When を持つシナリオを拒否" "When が二つ以上ある" check "$owner"
 fresh; edit "$owner" 's/BDD-ROOM-RESERVATION-002/BDD-ROOM-RESERVATION-0001/'; rejects "桁の違う同じシナリオ番号を拒否" "業務シナリオの番号が" check "$owner"

@@ -42,6 +42,6 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 ## 5. 抜けを探し、検査する
 
-1. [答えの抜けを探す](references/check-completeness.md)。答えが決まらない所は、埋めずに「まだ決まっていないこと」に書き、決める人に問う。
+1. [答えの抜けを探す](references/check-completeness.md)。答えが決まらない所は、埋めずに「未決事項」に書き、決める人に問う。
 2. 保存先の絶対パスを、[検査](scripts/business_knowledge.py)の `check` に渡す。固定の節の有無と順、BDD の番号と形、資料への参照、同じ業務領域の業務の目的を指しているかを判定する。答えが正しいかは判定しない。
 3. [資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。選んだ節とその理由、残った問いも報告する。

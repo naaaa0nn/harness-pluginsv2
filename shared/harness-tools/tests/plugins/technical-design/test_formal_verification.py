@@ -45,7 +45,7 @@ class FormalVerificationTest(unittest.TestCase):
 
     def test_omission_needs_who_accepted_what(self):
         accepted, loss = "省いた：遠野が2026年11月2日に引き受けた。自分だけが使う。", "一日分のメモが消える"
-        head = "# 予約の検証の記録\n\n## 確かめていないこと\n\n| 確かめていないこと | 対象の決まり | 確かめない根拠 | 分からないまま残ること |\n|---|---|---|---|\n"
+        head = "# 予約の検証の記録\n\n## 未検証の範囲\n\n| 確かめていないこと | 対象の決まり | 確かめない根拠 | 分からないまま残ること |\n|---|---|---|---|\n"
         self.root.joinpath("形式検証/予約の形式検証.md").unlink()
 
         def check(reason, loss, status, message=""):
