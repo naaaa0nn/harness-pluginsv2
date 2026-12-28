@@ -36,12 +36,15 @@ HCP Terraform や Terraform Enterprise で環境ごとの workspace に state �
 
 **確認時と違う CLI や provider を使うと、同じコードでも plan が変わりうる。** 手元と CI で Terraform CLI を揃え、root module に `required_version` と `required_providers` を宣言する。root module ごとの `.terraform.lock.hcl` を管理し、CI でも使う。外部 module は registry では version の完全一致、Git では commit で固定する。更新時は依存関係の差分と plan を確認する。
 
+**検査の道具も、CI で権限のそばで動く依存として固定する。** 配布元が改ざんされると、検査の job が持つ認証情報や plan を読まれる。
+
 配布する child module が CLI や provider を一つの version に固定すると、呼び出し側で他の module の条件と両立せず、共通の version を選べないことがある。child module には互換性の制約を書き、具体的な version は root module で選ぶ。
 
 | 固定する対象 | 固定方法と製品仕様 |
 |---|---|
 | CLI と外部 module の指定 | `required_version` は実行する CLI が制約に合うかを検査する。registry の module は `version`、Git の module は `source` の `ref` で指定する。[依存の固定](https://developer.hashicorp.com/terraform/language/style#version-pinning)、[Git の module source](https://developer.hashicorp.com/terraform/language/modules/configuration#install-a-specific-version-of-the-module) |
 | provider の実際の選択 | `.terraform.lock.hcl` が provider の version とチェックサムを記録する。外部 module の選択は記録しない。[依存関係の lock ファイル](https://developer.hashicorp.com/terraform/language/files/dependency-lock) |
+| CI で使う検査の道具 | 後から指す先を変えられるタグではなく、GitHub Actions の action は commit SHA、コンテナイメージは digest で指定する。直接取得する実行ファイルは、記録したチェックサムと照合する。[action の固定](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) |
 
 ## state の保護と復旧
 
