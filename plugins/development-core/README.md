@@ -106,9 +106,10 @@
 
 方法は中立に並べず、次を勧める。リポジトリですでに決まっている方法があれば、[そちらに従う](internal/using-recommendations/SKILL.md)。
 
-- **[ドメイン駆動設計](skills/implementation-strategy/references/model/domain-driven-design.md)**：判定を業務のモデルに置く。入口ごとに置くと、片方だけ直したときに答えが食い違う。
+- **[ドメイン駆動設計](skills/implementation-strategy/references/model/domain-driven-design.md)**：業務の理解を、業務の言葉のままコードに写し、写せない所を決める人へ返して、また直す。集約や値オブジェクトは、そのための道具である。判定を入口ごとに置くと、理解が変わったときに直し忘れる。
 - **[CQRS](skills/implementation-strategy/references/model/cqrs.md)**：表示だけが別に変わるなら、読み取りと書き込みの型を分ける。同じ型を使うと、表示の項目を足すだけで判定に影響する。
-- **[純粋関数](skills/implementation-strategy/SKILL.md#業務の判定と副作用を分ける)と[インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)**：判定を DB や時計から離し、そこから先に作る。混ざっていると、判定を試すだけでも DB や画面の準備が要る。
+- **[純粋関数](skills/implementation-strategy/SKILL.md#業務の判定と副作用を分ける)と[インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)**：判定を DB や時計から離し、落ちるテストを先に書いて、そこから作る。赤を見ていないテストは、何も見張っていなくても緑になる。判定に DB や時計が混ざると、試すだけでも準備が要る。
+- **[ミューテーションテスト](skills/verification-strategy/references/tests/design-test-cases.md#ミューテーションテストで検査が失敗しない場合)**：できあがったコードをわざと壊し、見ていなかった赤を後から見る。落ちなければ、テストが足りないか、別の所が防いでいるか、誰にも頼まれていない条件である。決まりの読み違いは、これでは見つからない。
 - **[古典派のテスト](skills/verification-strategy/references/tests/design-test-cases.md#テストダブルとテストデータで再現条件を作る)**：本番と同じ製品の DB を使い、操作の結果と、その後の状態を見る。呼び出しだけを見ると、SQL の間違いを見逃す。
 - **[標準の検証戦略](skills/verification-strategy/references/strategy/recommended-strategy.md)**：何をいつ検査するかが決まっていなければ、ここから始める。
 
