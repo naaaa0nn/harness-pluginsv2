@@ -50,7 +50,7 @@ API レスポンスなどの外部入力は `unknown` で受け、実行時に�
 
 ## Vite+ で静的検査をそろえる
 
-ツールの更新で検査が違反を見逃さないよう、Vite+ が検証した型検査・lint・整形・テスト・ビルドの組み合わせを使う。
+型検査、lint、整形、テスト、ビルドを別々に入れると、一つを更新しただけで、違反を止めていた検査が黙って効かなくなることがある。Vite+ は、検証済みの組み合わせを一つの version で固定する。
 
 Vite を使う新規アプリでは Vite+ の version を固定し、手元と CI で同じ lockfile と [`vp run check`](#手元と-ci-で同じ検査を呼ぶ)、`vp test`、`vp build` を使う。同梱の道具は `vp toolchain` で確かめる。
 
@@ -231,7 +231,7 @@ export default defineConfig({
 
 後の override は同じ規則の設定を置き換える。機能名に英小文字・数字・ハイフンを使い、`group` の `!` は後に置く。依存のインストール先は Git 管理外でも走査から除外する。
 
-自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
+別名で import した React から Effect を呼べると、禁止したはずの同期が気づかれずに画面へ戻る。自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
 
 ### 手元と CI で同じ検査を呼ぶ
 
