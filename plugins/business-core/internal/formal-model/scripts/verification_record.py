@@ -7,7 +7,7 @@
   「未検証の範囲」のほかは、どの節も一つの検証である。見出しは場面の名前で、番号を付けない。欄がすべて書かれている。まだ動かしていない検証は、モデルの欄が「まだ検証していない。」で始まり、書いたモデルがあれば続けて挙げる。
   道具に Alloy か Quint があり、その道具のモデルを挙げている。形式検証/ の直下のモデルは、どれかの検証に挙がっている。
   二つの例と、違反とみなすことが挙げる名前と、コマンドが使うファイルと名前が、モデルの中にある。
-  条件の表の結果が、決めた三つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
+  条件の表の結果が、決めた五つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
   どの検証にも「見つかった」が一つはあり、_直す前 のモデルにある step… は、どれも記録に挙がり、件数が表と合う。
   「未検証の範囲」の表に空欄が無い。無ければ「該当なし。<理由>」の一行がある。
 資料
@@ -36,6 +36,8 @@ RUN_FIELDS = (NORMAL, REACHED, "前提に置いたこと", "省いたこと")
 PENDING = "まだ検証していない。"
 CONDITIONS = ["条件", "外したモデル", "落ちた性質", "外すと起きたこと", "結果"]
 FOUND, PREVENTED, UNKNOWN = "見つかった", "ほかの条件か前提が防ぐ", "未確認"
+USELESS, SAME = "どの外し方でも結果が変わらない", "起こりうることが同じ"
+RESULTS = (FOUND, PREVENTED, UNKNOWN, USELESS, SAME)
 UNCHECKED = "未検証の範囲"
 UNCHECKED_RULE = "対象の決まり"
 UNCHECKED_COLUMNS = ["確かめていないこと", UNCHECKED_RULE, "確かめない根拠", "分からないまま残ること"]
@@ -48,7 +50,7 @@ TABLES = {
 RULE_FIELDS = ("変えると", "検証範囲")
 NUMBERED = re.compile(r"検証\s*[0-9]+(?:\s.*)?")
 FIELD = re.compile(r"(?:-\s+)?\*\*(.+?)\*\*：\s*(.*)")
-COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件。")
+COUNTS = re.compile(rf"\*\*条件\*\*：([0-9]+)件。{FOUND}([0-9]+)件、{PREVENTED}([0-9]+)件、{UNKNOWN}([0-9]+)件(?:、{USELESS}([0-9]+)件、{SAME}([0-9]+)件)?。")
 OMITTED = re.compile(r"省いた：[^\s、。：][^。：]*?が、?[0-9]{4}年[0-9]{1,2}月[0-9]{1,2}日に引き受けた。\s*\S.*")
 EXCLUDED = re.compile(r"順序でも組み合わせでも変わらない：\s*[^\s。].*")
 NONE = re.compile(r"該当なし。\s*(\S.*)")
@@ -185,9 +187,9 @@ def condition_problems(path, number, title, lines, code):
         kind, _, reason = result.partition("：")
         if BLANK.fullmatch(condition):
             yield f"{path}:{line}: 外した条件が書かれていない"
-        if kind not in (FOUND, PREVENTED, UNKNOWN) or (kind == FOUND) != (not reason) or kind != FOUND and BLANK.fullmatch(reason):
-            yield f"{path}:{line}: 結果が「{FOUND}」「{PREVENTED}：<何が>」「{UNKNOWN}：<理由>」のどれでもない: {result}"
-        needed = {FOUND: [("外したモデル", model), ("落ちた性質", broken)], PREVENTED: [("外したモデル", model)]}.get(kind, [])
+        if kind not in RESULTS or (kind == FOUND) != (not reason) or kind != FOUND and BLANK.fullmatch(reason):
+            yield f"{path}:{line}: 結果が「{FOUND}」「{PREVENTED}：<何が>」「{UNKNOWN}：<理由>」「{USELESS}：<残すかを決める人か、残す理由>」「{SAME}：<理由>」のどれでもない: {result}"
+        needed = {FOUND: [("外したモデル", model), ("落ちた性質", broken)], **dict.fromkeys((PREVENTED, USELESS, SAME), [("外したモデル", model)])}.get(kind, [])
         for column, cell in needed:
             if not NAME.findall(cell):
                 yield f"{path}:{line}: 「{kind}」の条件に、{column}の名前が無い"
@@ -295,10 +297,10 @@ def record_problems(path, unlisted, front):
             for step in missing(STEP.findall(models[name].read_text(encoding="utf-8")), text):
                 yield f"{path}:1: {name} の {step} が、記録に無い"
     if results:
-        counted = [len(results)] + [results.count(kind) for kind in (FOUND, PREVENTED, UNKNOWN)]
+        counted = [len(results)] + [results.count(kind) for kind in RESULTS]
         written = COUNTS.search(text)
-        if not written or [int(value) for value in written.groups()] != counted:
-            yield f"{path}:1: 「**条件**：」の件数が、表の {counted[0]}件（{FOUND}{counted[1]}、{PREVENTED}{counted[2]}、{UNKNOWN}{counted[3]}）と合わない"
+        if not written or [int(value or 0) for value in written.groups()] != counted:
+            yield f"{path}:1: 「**条件**：」の件数が、表の {counted[0]}件（{FOUND}{counted[1]}、{PREVENTED}{counted[2]}、{UNKNOWN}{counted[3]}、{USELESS}{counted[4]}、{SAME}{counted[5]}）と合わない"
     section = next(((number, inner) for number, title, inner in parts(prose(path), 2) if title == UNCHECKED), None)
     if section is None:
         yield f"{path}:1: 「{UNCHECKED}」の節が無い"

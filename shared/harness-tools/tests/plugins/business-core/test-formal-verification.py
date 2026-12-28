@@ -293,6 +293,19 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect_record(found + "\n", "", "外すと違反が見つかった条件が無い")
         self.expect_record("| 条件 | 外したモデル |", "| 決まり | 外したモデル |", "外した条件の表が一つだけあり")
 
+    def test_condition_that_changes_nothing_is_recorded_and_counted(self):
+        counts = "未確認1件。"
+        for result in ("どの外し方でも結果が変わらない", "起こりうることが同じ"):
+            changed = RECORDED.replace("ほかの条件か前提が防ぐ：数え直しが断る", f"{result}：店長が残すかを決める")
+            self.write(RECORD, changed)
+            self.expect(1, "件数が、表の 3件")
+            useless = int(result.startswith("どの"))
+            counted = changed.replace("防ぐ1件、" + counts, f"防ぐ0件、未確認1件、どの外し方でも結果が変わらない{useless}件、起こりうることが同じ{1 - useless}件。")
+            self.write(RECORD, counted)
+            self.expect(0)
+            self.expect_changed(RECORD, counted, f"{result}：店長が残すかを決める", result, "のどれでもない")
+            self.expect_changed(RECORD, counted, "`stepTwice`", "―", "外したモデルの名前が無い")
+
     def test_condition_left_out_of_the_record_is_reported(self):
         self.expect_changed(f"{PLACE}/定員_直す前.qnt", MUTANT, "stepTwice", "stepThrice", "定員_直す前.qnt の stepThrice が、記録に無い")
         self.expect_record("見つかった1件", "見つかった2件", "件数が、表の 3件")
