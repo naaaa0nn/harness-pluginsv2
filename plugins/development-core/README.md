@@ -10,9 +10,9 @@
 
 | 戦略 | 選ぶとき | 判断の範囲 |
 |---|---|---|
-| [実装の戦略](skills/design-implementation-strategy/SKILL.md) | 業務の決まりがどの入口からも守られるように設計する | 決まりが見る範囲から、値、集約、トランザクション、クエリの範囲を導く。再送と失敗の表し方も決める |
-| [検証の戦略](skills/design-verification-strategy/SKILL.md) | 違反を早く見つけ、漏れても立ち直れるようにする | 仕様の確認から多層の検査、リリース後の検知、復旧と再発防止 |
-| [単純に保つ戦略](skills/simplify-code/SKILL.md) | 不要な処理を減らし、継ぎ足した構造を直す | 合意した振る舞いを保ち、外との約束が変わるときは承認を得る |
+| [実装の戦略](skills/design-implementation-strategy/SKILL.md) | 業務の決まりがどの入口からも守られるように設計する | 判定に使う値、集約、トランザクション、クエリの範囲を決める。再送や失敗の扱い、[切り替え途中でも決まりを守る手順](skills/design-implementation-strategy/SKILL.md#10-動いているシステムを変える)も決める |
+| [検証の戦略](skills/design-verification-strategy/SKILL.md) | 違反を早く見つけ、起きた影響から復旧できるようにする | 仕様を確認し、各層で何を検査するかを決める。切り替えと切り戻しの試験、本番での検知、復旧と再発防止も扱う |
+| [単純に保つ戦略](skills/simplify-code/SKILL.md) | 不要な処理を減らし、構造を直す | 合意した振る舞いを保つ。既存の利用者への保証やデータに影響する変更は承認を得る。並行稼働を終える条件を決める |
 
 ## テーマの詳細
 
@@ -22,6 +22,11 @@
 ## 実装の原則
 
 開発コアのどの入口でも、[実装の四つの原則](internal/implementation-principles/SKILL.md)を満たす。具体的な設計と検証方法は、原則を満たす範囲でプロジェクトが選べる。
+
+- 合意済みの仕様に従うには、[実装の戦略の第1節](skills/design-implementation-strategy/SKILL.md#1-決まりを文にして否定する)で成立と拒否の条件を決める。
+- 業務上の同じ判定を一か所に置くには、[実装の戦略の第3節](skills/design-implementation-strategy/SKILL.md#3-一緒に守る単位を決める)で判定を担う箇所を定め、[単純に保つ戦略](skills/simplify-code/SKILL.md)で重複を減らす。
+- 違反を検出できる最も早い段階で止めるには、[検証の戦略](skills/design-verification-strategy/SKILL.md)で違反を見つける層を選ぶ。
+- 検査が狙った違反を検出できるかは、[欠陥を入れて検査が失敗することを確かめる](skills/design-verification-strategy/SKILL.md#検査自身と想定の外を調べる)。
 
 ### 合意済みの仕様に従う
 
