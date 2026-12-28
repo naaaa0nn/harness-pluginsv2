@@ -11,12 +11,12 @@ description: 業務とユーザー体験の約束をもとに、設計の案を�
 
 | 工程 | すること | 次へ進む条件 |
 |---|---|---|
-| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、パターンの比較の資料を作り、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) と [`run-formal-verification`](../run-formal-verification/SKILL.md) でパターンを同じ失敗に当て、話し合って一つに絞る | 候補に残したすべてのパターンを同じ問いで形式検証したか、[省く決まり](../../internal/formal-model/SKILL.md#検証を省けるのは決める人が失うものを引き受けた時だけである)に従って省いた。そのうえで、決める人が選んだか、答えを待つ問いと、仮に進めるパターンを示した |
+| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、**優先することと失ってよいものを決める人に聞いてから**、パターンの比較の資料を作り、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) と [`run-formal-verification`](../run-formal-verification/SKILL.md) でパターンを同じ失敗に当て、**案ごとに失うものを見せ、対話で**一つに絞る | 候補に残したすべてのパターンを同じ問いで形式検証したか、[省く決まり](../../internal/formal-model/SKILL.md#検証を省けるのは決める人が失うものを引き受けた時だけである)に従って省いた。そのうえで、決める人が選んだか、答えを待つ問いと、仮に進めるパターンを示した |
 | 2 | [`formulate-system-design`](../formulate-system-design/SKILL.md) で、機能の一覧、機能をまたぐ約束、部品を先に書く | どの機能も、最優先することと譲ることを一文で言い切れる。またぐ約束に、破れる一件と、それぞれの機能がすることがある |
 | 3 | [`formulate-feature-design`](../formulate-feature-design/SKILL.md) で、機能ごとに一枚を書き、工程1と同じ二つの skill で壊れ方を形式検証する。取り返せない損失がある機能から始める | どの約束にも、満たすものか、満たせない理由がある。どの壊れ方にも、戻し方と確かめ方がある。検証したものに反例が残っておらず、省いたものは引き受けた人と失うものを記録した |
 | 4 | [`formulate-system-design`](../formulate-system-design/SKILL.md) で、構成、費用、権限、全体の戻し方を書き、全体の戻し方を形式検証する | 頼る保証ごとに、得られるかと、費用が制約内かを、分けて示した。既存の配置を使う場合も、その環境で確かめた |
 
-**工程1で何を守り、何を失ってよいかが決まるか変わったら、まだ当てていない故障や重なりから、決めたとおりにすると受け入れにくい結果になる一件を探す。** 見つかれば、だれがどの負担を、いつまで負うかを技術の言葉を使わずに示し、決める人に[受け入れにくい一件で確かめる](../../internal/decisions-and-mismatches/SKILL.md#合意から導かれる受け入れにくい結果の確認)。AI の推奨は、答えと理由を聞き終えるまで見せない。
+**工程1で何を守り、何を失ってよいかが決まるか変わったら、まだ当てていない故障や重なりから、決めたとおりにすると受け入れにくい結果になる一件を探す。** 見つかれば、だれがどの負担を、いつまで負うかを技術の言葉を使わずに示し、決める人に[受け入れにくい一件で確かめる](../../internal/decisions-and-mismatches/SKILL.md#合意から導かれる受け入れにくい結果の確認)。**この一件に限り、** 答えと理由を聞き終えるまで AI の推奨を見せない。案を選んでもらう時は、推奨と失うものを初めから添える。
 
 全体と機能のどちらに約束を書き、どの壊れ方を形式検証で確かめるか迷ったら、[事業ごとの見本](../../internal/worked-examples/SKILL.md)から近い一件を選び、同じ約束が全体の一枚、機能の一枚、検証の記録でどうつながるかを追う。
 
@@ -27,7 +27,7 @@ description: 業務とユーザー体験の約束をもとに、設計の案を�
 | 一つの機能の中で直せる反例 | 工程3。その一枚だけを直す |
 | 片方の機能だけを直すと、ほかの機能の約束が破れる | 工程2。またぐ約束を直し、関わる一枚をすべて直す |
 | 得られない保証、予算超過、分割のせいで起きる違反 | 工程1。別の分割と構成、その費用を試す |
-| 別の案でも満たせないか、設計が原因でない | 一件を、その要件を決めた人へ返して待つ。答えで目標の値が変われば、工程3にも戻る |
+| 別の案でも満たせないか、設計が原因でない | 避けられない損の一件を、その要件を決めた人に見せ、だれが引き受けるか、約束を直すかを対話で決める。答えで目標の値が変われば、工程3にも戻る |
 
 原因の見分け方は [`design-decisions`](../../internal/design-decisions/SKILL.md)、未決は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)、返し方は[満たせない要件の返し方](../../internal/decisions-and-mismatches/references/return-mismatches.md#要件を満たせない場合の判定と報告)に従う。
 
