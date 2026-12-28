@@ -194,7 +194,7 @@ formatters:
 | sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`&Lost{}` |
 | 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。写しの項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
+正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
 
 usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、永続化ポートが返す型）を分ける所と、そのメソッドかポートが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 

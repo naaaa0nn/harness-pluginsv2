@@ -50,7 +50,7 @@ tools/                             この repository の検査
 | `domain/vo` | — | `errors`、`shared/vo` |
 | `domain` | 自分の `domain/vo` | `errors`、`shared/vo` |
 | `usecase/command` | 自分の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
-| `orchestration` の command | 同じ文脈の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
+| `orchestration` の command | 同じ配備単位の `domain`、`domain/vo`（別の文脈も含む） | `tx`、`errors`、`idgen`、`shared/vo` |
 | `usecase/query` | 同じ文脈の `domain/vo` | `tx`、`errors`、`shared/vo` |
 | `repository` | 自分の `repository/marshaller`、`domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
 | `repository/marshaller` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
@@ -70,7 +70,7 @@ tools/                             この repository の検査
 - **実装を知るのは、組み立てだけである。** `repository`、`query`、`external` を import するのは `app` と `cmd` に限る。ほかは、使う側が所有するポートだけを知る。
 - **トランザクションを始めるのは usecase だけである。** `tx` を import できるのは `usecase` と組み立てに限る。`repository` と `query` は、`rdb.ExecutorFromContext` で受け取ったものだけを使い、pool を持たない。
 - **変換は、時計も ID も記録も使わない。** `marshaller` と `dto` は `clock`、`idgen`、`log` を import できない。要る値は、呼ぶ側が渡す。行からリードモデルへの変換は `query` の中の純粋関数に置く。行を読んで形を移すことが `query` の仕事のほとんどなので、package は分けない。
-- **別の業務文脈の変更とは、一緒に確定しない。** 一緒に確定しないと困るなら、業務文脈の分け方を先に見直す。いつも一緒に変わるものを分けると、片方だけが残る状態を自分で作る。
+- **一つの業務の操作で一緒に成り立つべき変更は、同じ DB にあるなら、業務文脈をまたいでも一つのトランザクションで確定する。** 分けて確定すると、間でクラッシュした時に片方だけが残る。始めるのは、その操作を持つ文脈の `orchestration` の command で、保存はそれぞれの集約のリポジトリが行う。結果整合性は、業務の責任者が不整合を引き受けると決めた時に選ぶ。いつも一緒に変わっているなら、文脈の分け方も疑う。
 - **配備単位は、互いの業務のコードを使わない。** Go の `internal` の決まりで、コンパイラが止める。協調するときは、`contracts` のメッセージか、相手が公開する入口を通す。
 
 ## 分け方の理由

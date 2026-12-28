@@ -9,7 +9,7 @@ import (
 // parsing は、標準の interface が、ポインタで受けて自分を書き換えると決めているメソッドである。
 var parsing = map[string]bool{"UnmarshalText": true, "UnmarshalJSON": true, "UnmarshalJSONFrom": true, "UnmarshalBinary": true, "GobDecode": true, "Scan": true}
 
-// changes は、作った値を、後から書き換える所を見る。写しの項目だけを変える書き方は、元の値を変えないので通す。
+// changes は、作った値を、後から書き換える所を見る。複製した値の項目だけを変える書き方は、元の値を変えないので通す。
 func (c *checker) changes(n ast.Node, stack []ast.Node) {
 	if len(stack) > 1 {
 		if fn, ok := stack[1].(*ast.FuncDecl); ok && fn.Recv != nil && parsing[fn.Name.Name] {

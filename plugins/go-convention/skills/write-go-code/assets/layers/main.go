@@ -36,7 +36,7 @@ var allowed = map[string][]string{
 	"domain/vo":             {"errors", "shared/vo"},
 	"domain":                {"自分の domain/vo", "errors", "shared/vo"},
 	"usecase/command":       {"自分の domain", "自分の domain/vo", "tx", "errors", "idgen", "shared/vo"},
-	"orchestration":         {"文脈の domain", "文脈の domain/vo", "tx", "errors", "idgen", "shared/vo"},
+	"orchestration":         {"domain", "domain/vo", "tx", "errors", "idgen", "shared/vo"},
 	"usecase/query":         {"文脈の domain/vo", "tx", "errors", "shared/vo"},
 	"repository":            {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/marshaller", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
 	"repository/marshaller": {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/sqlcgen", "rdb", "errors", "shared/vo", "contracts"},
