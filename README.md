@@ -27,7 +27,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/development-core/README.md) | 「この変更を引き渡せるか見て」 |
 | 本番で、いま被害が出ている | [`development-core`](plugins/development-core/README.md) | 「本番で被害が出ている」 |
-| 認可の漏れや脆弱性が心配である | [`security-design`](plugins/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/security-design/README.md) | 「この変更で守りが破れないか見て」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
@@ -47,7 +47,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`security-design`](plugins/security-design/README.md) | だれにどの損失を許さないかを決め、攻撃がそこへ至る経路と止める所を設計し、いまの実装で成立する経路を調べる |
+| [`security-design`](plugins/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
 | [`go-convention`](plugins/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
 | [`react-convention`](plugins/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
 | [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、どの設定が保証を満たすかと、適用すると何が消えるかを示す |
