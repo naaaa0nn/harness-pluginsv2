@@ -5,8 +5,9 @@
 ## command：本を借りる
 
 ```go
-// borrowTxOptions は、業務制約「貸出上限」を守る。数えた貸出が確定まで変わらないように SERIALIZABLE にし、直列化の失敗だけを最大3回やり直す。
-var borrowTxOptions = tx.Options{Isolation: tx.Serializable, RetryOn: tx.SerializationFailure, MaxRetries: 3}
+// borrowTxOptions は、業務制約「貸出上限」を守る。FindBorrower が利用者の行をロックしてから数えるので、
+// 同じ利用者への貸出は一件ずつ進む。待った後に最新の件数を読むため、READ COMMITTED にする。
+var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}
 
 // BorrowBook は、利用者が本を借りる。
 type BorrowBook struct {
@@ -68,8 +69,8 @@ var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "別の中継が
 // PublishOverdueNotices は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNotices struct {
 	tx        tx.Manager
-	requests  OverdueNoticeRequests // 手順が所有する口
-	publisher NoticePublisher       // 手順が所有する外部の副作用の口
+	requests  OverdueNoticeRequests // 手順が所有するポート
+	publisher NoticePublisher       // 手順が所有する、外部へ送るポート
 	logger    *slog.Logger
 	relay     contract.RelayID
 	batch     contract.BatchSize
@@ -166,3 +167,19 @@ loans := repository.NewLoanRepository(clk, ids)
 sut := command.NewReturnBook(tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)), loans)
 ```
 
+## テストで観測する結果
+
+| 対象 | 確かめること |
+|---|---|
+| 流れと保存 | 代表の一件で、`Find` とコマンドを通り、結果が保存される |
+| コミットの範囲 | 一緒に確定する書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
+| 複数の事実の照合 | 照合の成否と、コミットまでに事実が変わる場合。この層が照合を担うときだけ確かめる |
+| 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。拒否も再送に返す仕様なら、処理済みの記録と再送の結果も見る |
+| 時刻と ID | 入力の時刻と、発行した ID が、出力と保存に使われる |
+| 過負荷の制限 | 上限に達していると `Run` が始まらず、具体エラーが返る |
+| 依存から外した相手 | 相手が停止していても、決めた結果が返る |
+| 直すための操作 | 二度呼んでも結果が同じで、限った対象の外を拒む |
+| 手順の途中の失敗 | それより前にコミットした変更が残る。一件に閉じた失敗では次へ進み、全体に及ぶ失敗では残りを試さない。失敗後の要求の状態が処理契約どおりになる |
+| 手順の送信 | 送信ポートの mock が呼ばれた時点で、その件の回収がコミットされていて、冪等キーが渡る |
+
+同時実行とリトライは、永続化が担うなら永続化のテストで確かめる。同じ実 DB を共有するので、直列で走らせる。

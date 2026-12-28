@@ -1,6 +1,22 @@
-# ログの実装例
+# ログの属性と実装例
 
-## ログの属性
+## 属性
+
+氏名のように値だけで本人が分かる情報は出さず、許可した内部 ID を値オブジェクトから取り出す。
+
+| キー | Go の型・値 | 値を設定する箇所 |
+|---|---|---|
+| `actor_type`、`actor_id` | `string`。種別は `user`、`service`、`scheduled_job`、`unauthenticated`。未認証なら ID を省略する | 認証が確認した内部 ID を設定する。受信境界は確認済みの送信元、ワーカーは組み立てで定めたジョブ名を使う |
+| `on_behalf_of_id` | `string`。代理された主体の内部 ID | 代理関係を確認する認可処理 |
+| `operation`、対象別の ID（`book_id` など） | `string`。操作名には Connect の `req.Spec().Procedure` を使える | 境界が操作名を、入力の変換や対象の解決を行う処理が検証済みの ID を設定する |
+| `outcome` | `string`。`accepted`、`success`、`partial_success`、`rejected`、`failed`、`unknown` | 結果が確定した境界。成否が不明なら処理契約による照合の結果を使う |
+| `error_category`、`reason`、`sqlstate` | `string`。分類、承認済みの固定理由コード、SQLSTATE | 分類と SQLSTATE は `log.ErrorAttrs`、理由は拒否・失敗の根拠を知る箇所。RPC で個別の理由が無い場合は公開 Code を使う |
+| `request_id`、`operation_id` | `string`。呼び出し単位の ID と、受付以降をたどる処理 ID | 呼び出しの境界、処理の受付を確定する箇所 |
+| `failed_step` | `string`。失敗箇所を指す定型値 | 具体エラーの発生箇所 |
+| `duration_ms` | `int64` の経過ミリ秒 | 記録する境界 |
+| `scope`、`processed_count`、`failed_count` | `string` の処理範囲、`int` の処理件数・失敗件数 | 手順が結果の型で返し、巡回境界が一件で記録する。一部成功の要約は INFO。対象別の失敗は処理した箇所で WARN または ERROR にし、同じ処理 ID を使う |
+
+## 境界で属性を組み立てる
 
 並行処理から同じ記録用の値を書き換えると、記録時に一部の属性が欠けたり、別の処理の値で上書きされたりする。
 

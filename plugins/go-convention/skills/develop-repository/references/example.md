@@ -27,11 +27,15 @@ func (r *LoanRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) 
 	return sqlcgen.New(executor), nil
 }
 
-// FindBorrower は、利用者の貸出状況を読み、本を借りようとしている利用者を返す。借りられるかは判断しない。
+// FindBorrower は、利用者の行をロックしてから貸出状況を数え、本を借りようとしている利用者を返す。借りられるかは判断しない。
 func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book vo.BookNo) (domain.Borrower, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return domain.Borrower{}, err
+	}
+	// ロックと集計を一つの SQL 文にすると、待った後も、待つ前の冊数が返る。
+	if _, err := q.LockUser(ctx, user.Value()); err != nil {
+		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
 	}
 	row, err := q.GetUserLoanStanding(ctx, user.Value())
 	if err != nil {
@@ -51,7 +55,12 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 }
 ```
 
-同じ本を二人が同時に借りると、後の一方の `InsertLoan` が部分一意インデックス `loans_book_active_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
+```sql
+-- name: LockUser :one
+SELECT user_no FROM users WHERE user_no = $1 FOR UPDATE;
+```
+
+利用者の冊数を増やす書き込みは、どれも先に `LockUser` を呼ぶ。同じ本を二人が同時に借りると、後の一方の `InsertLoan` が部分一意インデックス `loans_book_active_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
 
 ## marshaller と Apply
 

@@ -6,7 +6,7 @@
 
 ローカルと CI が別の Go や lint の version を選ぶと、同じコードの合否が変わる。実行時に PATH や最新の version に任せず、作業環境で version をそろえる。
 
-対象の Go version を明示し（例は `go 1.27`）。CI でパッチ version まで指定する。
+対象の Go version を明示し（例は `go 1.27`）、CI ではパッチ version まで指定する。
 
 `go.mod` の `tool` に開発ツールの package を登録し、`require` にその module の version を記録する。登録した道具は `go tool <名前>` で実行する。本番の module に `replace` を残さない。
 
