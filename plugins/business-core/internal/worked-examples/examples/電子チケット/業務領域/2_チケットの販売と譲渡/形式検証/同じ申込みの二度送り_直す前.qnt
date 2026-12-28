@@ -23,12 +23,7 @@ module same_application_before {
   // 破れる性質：refusedWhenNot
   action stepByPerson = stepWith({ ...NOW, byPerson: true })
 
-  // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、販売期間の開始時刻より前に受けた購入の申込みを、答えを決める時点が開始時刻以降でも断る。
-  // 申込みを受けた時刻を見ず、答えを決める時に販売期間中なら売る。
-  // 破れる性質：refusedWhenNot
-  action stepIgnoreReceived = stepWith({ ...NOW, ignoreReceived: true })
 
-  run soldBeforeStartTest = begin(1).then(read(1)).then(open).then(confirm(1, { ...NOW, ignoreReceived: true })).expect(not(refusedWhenNot))
   // 保有上限枚数が2枚で、二度とも「まだ購入が無い」と読むと、二度購入できる。
   run boughtTwiceTest = begin(2).then(open).then(read(1)).then(read(2)).then(confirm(1, { ...NOW, asRead: true }))
     .then(confirm(2, { ...NOW, asRead: true })).expect(not(onlyOnce))

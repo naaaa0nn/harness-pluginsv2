@@ -120,8 +120,7 @@ pred canBuy[off: set Rule, p: Person, k: Kind, want: set Ticket] {
   some want and want in kind.k - sold
   // チケットの販売と譲渡の業務知識「購入」：申し込まれたチケット種別が発売されている
   BuyReleased in off or k in Released
-  // チケットの販売と譲渡の業務知識「購入」：購入の申込みを受けた時も、答えを決める時も、販売期間中である
-  // 一つの操作の前と後だけを見るので、受けた時と答えを決める時は同じ時刻である。
+  // チケットの販売と譲渡の業務知識「購入」：販売期間中である
   BuyOnSale in off or onSale[k.event]
   // チケットの販売と譲渡の業務知識「購入」：開催が中止されていない
   BuyNotCancelled in off or no k.event.cancelled

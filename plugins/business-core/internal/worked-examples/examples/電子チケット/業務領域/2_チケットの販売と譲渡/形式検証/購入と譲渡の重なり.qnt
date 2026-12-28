@@ -11,8 +11,8 @@ module sale_overlap {
   type Offer = { id: int, from: str, to: str }
   // kind は「購入」「譲渡の申し出」「譲渡の承諾」「取下げか辞退」。
   // 「取下げか辞退」は、譲渡の申し出の取下げか、譲渡の辞退である。どちらも、回答待ちの譲渡の申し出を終わらせるだけである。
-  // receivedIn は、購入の申込みを受けた時の phase。購入のほかでは空にする。okAtRead は、読んだ時に条件を満たしていたか。
-  type Request = { kind: str, person: str, count: int, ticket: int, offer: Offer, receivedIn: str, okAtRead: bool }
+  // okAtRead は、読んだ時に条件を満たしていたか。
+  type Request = { kind: str, person: str, count: int, ticket: int, offer: Offer, okAtRead: bool }
   type State = {
     holder: int -> str,            // 売れたチケットの、持ち主
     offers: int -> Set[Offer],     // チケットごとの、回答待ちの譲渡の申し出
@@ -24,9 +24,9 @@ module sale_overlap {
   // 依頼を確定した後の、持ち主と、回答待ちの譲渡の申し出。
   type Kept = { holder: int -> str, offers: int -> Set[Offer] }
   // 条件を外す所。どれも偽なら、いまの決まりである。
-  type Rule = { buyAsRead: bool, ignoreReceived: bool, part: bool, limitAsRead: bool, offerGone: bool, offerByPeople: bool,
+  type Rule = { buyAsRead: bool, part: bool, limitAsRead: bool, offerGone: bool, offerByPeople: bool,
     offerAsRead: bool, endOnRefuse: bool }
-  pure val NOW = { buyAsRead: false, ignoreReceived: false, part: false, limitAsRead: false, offerGone: false, offerByPeople: false,
+  pure val NOW = { buyAsRead: false, part: false, limitAsRead: false, offerGone: false, offerByPeople: false,
     offerAsRead: false, endOnRefuse: false }
   var s: State
 
@@ -36,12 +36,12 @@ module sale_overlap {
   def open = s.phase == "販売期間中"
   def sold = s.holder.keys().size()
   def held(p: str): int = s.holder.keys().filter(t => s.holder.get(t) == p).size()
-  // チケットの販売と譲渡の業務知識「購入」：購入の申込みを受けた時も、答えを決める時も、販売期間中である
+  // チケットの販売と譲渡の業務知識「購入」：販売期間中である
   // チケットの販売と譲渡の業務知識「購入」：開催が中止されていない
   // チケットの販売と譲渡の業務知識「購入」：申し込まれた枚数が、残り枚数を超えない
   // チケットの販売と譲渡の業務知識「購入」：購入した後の保有枚数が、保有上限枚数を超えない
-  def buyFits(p: str, n: int, receivedIn: str): bool =
-    and { receivedIn == "販売期間中", open, sold + n <= SALE_LIMIT, held(p) + n <= PERSON_LIMIT }
+  def buyFits(p: str, n: int): bool =
+    and { open, sold + n <= SALE_LIMIT, held(p) + n <= PERSON_LIMIT }
   // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：販売期間中である
   // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：開催が中止されていない
   // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：譲渡を申し出たのが、持ち主である
@@ -69,31 +69,30 @@ module sale_overlap {
     s.waiting.get(i) == Set(), s' = { ...s, waiting: s.waiting.set(i, Set(r)), faults: Set() },
   }
   action readBuy(i: int, p: str, n: int): bool =
-    hold(i, { kind: "購入", person: p, count: n, ticket: 0, offer: NO_OFFER, receivedIn: s.phase, okAtRead: buyFits(p, n, s.phase) })
+    hold(i, { kind: "購入", person: p, count: n, ticket: 0, offer: NO_OFFER, okAtRead: buyFits(p, n) })
   action readOffer(i: int, t: int, target: str): bool = all {
     s.holder.keys().contains(t), s.holder.get(t) != target,
     val from = s.holder.get(t)
-    hold(i, { kind: "譲渡の申し出", person: from, count: 0, ticket: t, offer: { id: 0, from: from, to: target }, receivedIn: "",
+    hold(i, { kind: "譲渡の申し出", person: from, count: 0, ticket: t, offer: { id: 0, from: from, to: target },
       okAtRead: offerFits(t, from) }),
   }
   action readAccept(i: int, t: int): bool = all {
     s.holder.keys().contains(t),
     nondet o = s.offers.get(t).oneOf()
-    hold(i, { kind: "譲渡の承諾", person: o.to, count: 0, ticket: t, offer: o, receivedIn: "", okAtRead: limitFits(o.to) }),
+    hold(i, { kind: "譲渡の承諾", person: o.to, count: 0, ticket: t, offer: o, okAtRead: limitFits(o.to) }),
   }
   action readEnd(i: int, t: int): bool = all {
     s.holder.keys().contains(t),
     nondet o = s.offers.get(t).oneOf()
-    hold(i, { kind: "取下げか辞退", person: "", count: 0, ticket: t, offer: o, receivedIn: "", okAtRead: true }),
+    hold(i, { kind: "取下げか辞退", person: "", count: 0, ticket: t, offer: o, okAtRead: true }),
   }
 
   // チケットの販売と譲渡の業務知識「操作」：プロダクトは、操作への答えを決める時点の時刻と枚数で条件を確かめる。
   // チケットの販売と譲渡の永続化「操作の競合」：何人かの操作が重なっても、先に成立した結果を見てから、後の答えを決める。
   def decide(r: Request, rule: Rule): Kept =
     if (r.kind == "購入") {
-      val receivedIn = if (rule.ignoreReceived) s.phase else r.receivedIn
-      val fits = if (rule.buyAsRead) r.okAtRead else buyFits(r.person, r.count, receivedIn)
-      val n = if (fits) r.count else if (rule.part and buyFits(r.person, 1, receivedIn)) 1 else 0
+      val fits = if (rule.buyAsRead) r.okAtRead else buyFits(r.person, r.count)
+      val n = if (fits) r.count else if (rule.part and buyFits(r.person, 1)) 1 else 0
       { holder: (1).to(sold + n).mapBy(t => if (t <= sold) s.holder.get(t) else r.person),
         offers: (1).to(sold + n).mapBy(t => if (t <= sold) s.offers.get(t) else Set()) }
     } else if (r.kind == "譲渡の申し出") {
@@ -140,8 +139,7 @@ module sale_overlap {
   // 確定する直前の状態 b に、依頼 r を断る理由があるか。表の「満たさないとき」を一つずつ書く。
   pure def mustRefuse(b: State, r: Request): bool =
     if (r.kind == "購入") or {
-      // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、販売期間の開始時刻より前に受けた購入の申込みを、答えを決める時点が開始時刻以降でも断る。
-      r.receivedIn == "販売期間の前",
+      // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、答えを決める時点が販売期間の開始時刻より前なら、購入の申込みを断る。
       // チケットの販売と譲渡の業務知識「販売期間の終了」：販売期間の終了時刻の直前に購入の申込みや譲渡の承諾があっても、プロダクトは答えを決める時点が販売期間の終了時刻以降なら断る。
       b.phase != "販売期間中",
       // チケットの販売と譲渡の業務知識「残り枚数と保有枚数」：プロダクトは、販売枚数からすでに売れた枚数を引いて残り枚数を求める。
@@ -246,7 +244,4 @@ module sale_overlap {
       .expect(s.holder.get(1) == "購入者A" and s.offers.get(1).map(o => o.to) == Set("譲渡の相手B"))
       .then(readAccept(1, 1)).then(confirm(1, NOW)).expect(s.holder.get(1) == "譲渡の相手B")
   run beforeStartRefusedTest = init.then(bought(1, "購入者A", 1)).expect(sold == 0)
-  // 販売期間の開始時刻より前に受けた購入の申込みは、始まった後に答えを決めても断る。
-  run receivedBeforeStartTest = init.then(readBuy(1, "購入者A", 1)).then(start).then(confirm(1, NOW)).expect(sold == 0)
-    .then(bought(1, "購入者A", 1)).expect(sold == 1)
 }

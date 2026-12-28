@@ -4,7 +4,7 @@ open チケットと譲渡の申し出の集合と操作
 
 // チケットの販売と譲渡の業務知識「購入」：申し込まれたチケット種別が発売されている
 check offBuyReleased { (inv and oneStep[BuyReleased]) implies after soldOnlyReleased } for 4 but 5 Int, 2 steps expect 1
-// チケットの販売と譲渡の業務知識「購入」：購入の申込みを受けた時も、答えを決める時も、販売期間中である
+// チケットの販売と譲渡の業務知識「購入」：販売期間中である
 check offBuyOnSale { (inv and oneStep[BuyOnSale]) implies stoppedKept } for 4 but 5 Int, 2 steps expect 1
 // チケットの販売と譲渡の業務知識「購入」：開催が中止されていない
 check offBuyNotCancelled { (inv and oneStep[BuyNotCancelled]) implies stoppedKept } for 4 but 5 Int, 2 steps expect 1

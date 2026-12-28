@@ -2,8 +2,8 @@
 // 検証する資料：チケットの販売と譲渡の業務知識、チケットの販売と譲渡の永続化。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 一人が、申込みAを二度、申込みBを一度送る。どれも1枚の購入で、どの順に確定してもよい。
 module same_application {
-  // receivedIn は、申込みを受けた時の phase。sawMade は、成立した購入があると読んだか。確定した後は、どちらも空にする。
-  type Send = { application: str, state: str, receivedIn: str, sawMade: bool }
+  // sawMade は、成立した購入があると読んだか。確定した後は、偽に戻す。
+  type Send = { application: str, state: str, sawMade: bool }
   pure val APPLICATIONS = Set("申込みA", "申込みB")
   pure val SENDS = Set(1, 2, 3)
   pure val SALE_LIMIT = 2
@@ -18,26 +18,26 @@ module same_application {
     faults: Set[str],          // 検査用。確定の前と後を比べて見つけた、決まりと違う結果
   }
   // 条件を外す所。どれも偽なら、いまの決まりである。
-  type Rule = { asRead: bool, ignoreReceived: bool, forgetGiven: bool, onSaleFirst: bool, keepRefusal: bool, byPerson: bool }
-  pure val NOW = { asRead: false, ignoreReceived: false, forgetGiven: false, onSaleFirst: false, keepRefusal: false, byPerson: false }
+  type Rule = { asRead: bool, forgetGiven: bool, onSaleFirst: bool, keepRefusal: bool, byPerson: bool }
+  pure val NOW = { asRead: false, forgetGiven: false, onSaleFirst: false, keepRefusal: false, byPerson: false }
   var s: State
 
   pure def start(limit: int): State = {
-    sends: SENDS.mapBy(i => { application: if (i == 3) "申込みB" else "申込みA", state: "送る前", receivedIn: "", sawMade: false }),
+    sends: SENDS.mapBy(i => { application: if (i == 3) "申込みB" else "申込みA", state: "送る前", sawMade: false }),
     made: APPLICATIONS.mapBy(_ => 0), given: Set(), soldToOthers: 0, phase: "販売期間の前", personLimit: limit, faults: Set() }
   action init = { nondet limit = Set(1, 2).oneOf() s' = start(limit) }
 
   def bought = s.made.get("申込みA") + s.made.get("申込みB")
-  // チケットの販売と譲渡の業務知識「購入」：購入の申込みを受けた時も、答えを決める時も、販売期間中である
+  // チケットの販売と譲渡の業務知識「購入」：販売期間中である
   // チケットの販売と譲渡の業務知識「購入」：開催が中止されていない
   // チケットの販売と譲渡の業務知識「購入」：申し込まれた枚数が、残り枚数を超えない
   // チケットの販売と譲渡の業務知識「購入」：購入した後の保有枚数が、保有上限枚数を超えない
-  def fits(receivedIn: str): bool = and { receivedIn == "販売期間中", s.phase == "販売期間中", bought + s.soldToOthers + 1 <= SALE_LIMIT,
+  def fits = and { s.phase == "販売期間中", bought + s.soldToOthers + 1 <= SALE_LIMIT,
     bought - s.given.size() + 1 <= s.personLimit }
 
   action read(i: int): bool = all {
     s.sends.get(i).state == "送る前",
-    s' = { ...s, sends: s.sends.setBy(i, x => { ...x, state: "読んだ", receivedIn: s.phase, sawMade: s.made.get(x.application) > 0 }) },
+    s' = { ...s, sends: s.sends.setBy(i, x => { ...x, state: "読んだ", sawMade: s.made.get(x.application) > 0 }) },
   }
   // チケットの販売と譲渡の永続化「業務制約: 同じ申込みを、二度成立させない」：成立していれば、新しい行も支払いも残さず、一度目で成立したと答える。
   // 成立した購入があるかを先に確かめる。確かめ直すことと残すことを、一つの操作で行う。
@@ -51,13 +51,13 @@ module same_application {
       else if (rule.byPerson) bought > 0
       else hasBought
     val refusedBefore = SENDS.exists(j => s.sends.get(j).application == a and s.sends.get(j).state == "断られた")
-    val creates = and { not(already), fits(if (rule.ignoreReceived) s.phase else x.receivedIn), not(rule.keepRefusal and refusedBefore) }
+    val creates = and { not(already), fits, not(rule.keepRefusal and refusedBefore) }
     val ok = already or creates
     all {
       x.state == "読んだ",
       val answer = if (ok) "成立した" else "断られた"
       val made = if (creates) s.made.setBy(a, n => n + 1) else s.made
-      s' = { ...s, sends: s.sends.set(i, { ...x, state: answer, receivedIn: "", sawMade: false }),
+      s' = { ...s, sends: s.sends.set(i, { ...x, state: answer, sawMade: false }),
         made: made, faults: s.faults.union(faultsOf(s, x, answer, made)) },
     }
   }
@@ -83,8 +83,7 @@ module same_application {
   pure def mustRefuse(b: State, x: Send): bool = {
     val soldToPerson = APPLICATIONS.filter(a => b.made.get(a) > 0)
     or {
-      // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、販売期間の開始時刻より前に受けた購入の申込みを、答えを決める時点が開始時刻以降でも断る。
-      x.receivedIn == "販売期間の前",
+      // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、答えを決める時点が販売期間の開始時刻より前なら、購入の申込みを断る。
       // チケットの販売と譲渡の業務知識「販売期間の終了」：その時刻ちょうどから、購入も譲渡もできない。
       b.phase != "販売期間中",
       // チケットの販売と譲渡の業務知識「残り枚数と保有枚数」：プロダクトは、販売枚数からすでに売れた枚数を引いて残り枚数を求める。
@@ -121,9 +120,6 @@ module same_application {
     .expect(APPLICATIONS.forall(a => s.made.get(a) == 1))
   run resendAfterRefusalTest = begin(1).then(read(1)).then(confirm(1, NOW)).expect(s.sends.get(1).state == "断られた")
     .then(open).then(read(2)).then(confirm(2, NOW)).expect(s.made.get("申込みA") == 1)
-  // 販売期間の開始時刻より前に受けた申込みは、始まった後に答えを決めても断る。始まった後に受けた送り直しでは購入できる。
-  run receivedBeforeStartTest = begin(1).then(read(1)).then(open).then(confirm(1, NOW)).expect(s.sends.get(1).state == "断られた")
-    .then(read(2)).then(confirm(2, NOW)).expect(s.made.get("申込みA") == 1 and s.sends.get(2).state == "成立した")
   run bothReadFirstTest = begin(2).then(open).then(read(1)).then(read(2))
     .expect(not(s.sends.get(1).sawMade) and not(s.sends.get(2).sawMade))
     .then(confirm(1, NOW)).then(confirm(2, NOW)).expect(s.made.get("申込みA") == 1 and s.sends.get(2).state == "成立した")

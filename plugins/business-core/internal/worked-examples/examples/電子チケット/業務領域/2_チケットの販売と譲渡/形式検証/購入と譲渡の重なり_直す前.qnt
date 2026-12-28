@@ -7,17 +7,12 @@ module sale_overlap_before {
   pure val LIMIT_AS_READ = { ...NOW, limitAsRead: true }
   pure val OFFER_GONE = { ...NOW, offerGone: true }
   pure val OFFER_BY_PEOPLE = { ...NOW, offerByPeople: true }
-  pure val IGNORE_RECEIVED = { ...NOW, ignoreReceived: true }
   pure val OFFER_AS_READ = { ...NOW, offerAsRead: true }
 
   // チケットの販売と譲渡の業務知識「操作」：プロダクトは、操作への答えを決める時点の時刻と枚数で条件を確かめる。
   // 購入を、読んだ時の残り枚数・保有枚数・期間で決める。
   // 破れる性質：soldWithinLimit、heldWithinLimit、nothingAfterStop、acceptedWhenOk
   action stepBuyAsRead = stepWith(BUY_AS_READ)
-  // チケットの販売と譲渡の業務知識「販売期間の開始」：プロダクトは、販売期間の開始時刻より前に受けた購入の申込みを、答えを決める時点が開始時刻以降でも断る。
-  // 購入の申込みを受けた時刻を見ず、答えを決める時に販売期間中なら売る。
-  // 破れる性質：refusedWhenNot
-  action stepIgnoreReceived = stepWith(IGNORE_RECEIVED)
   // チケットの販売と譲渡の業務知識「購入」：購入の申込みどおりに購入すると残り枚数か保有上限枚数を超える場合、プロダクトは一枚も売らない。
   // 申し込んだ枚数が収まらなければ、収まる分だけ売る。
   // 破れる性質：allOrNothing
@@ -61,7 +56,6 @@ module sale_overlap_before {
   run staleAcceptTakenTest =
     init.then(start).then(bought(1, "購入者A", 1)).then(offered(1, 1, "譲渡の相手B")).then(readAccept(1, 1)).then(readEnd(2, 1))
       .then(confirm(2, NOW)).then(offered(2, 1, "譲渡の相手B")).then(confirm(1, OFFER_BY_PEOPLE)).expect(not(onlyByOffer))
-  run soldBeforeStartTest = init.then(readBuy(1, "購入者A", 1)).then(start).then(confirm(1, IGNORE_RECEIVED)).expect(not(refusedWhenNot))
   run offerEndedOnRefusalTest =
     init.then(start).then(bought(1, "購入者A", 1)).then(bought(1, "譲渡の相手B", 2)).then(offered(1, 1, "譲渡の相手B"))
       .then(readAccept(1, 1)).then(confirm(1, { ...NOW, endOnRefuse: true })).expect(not(offerKeptOnRefusal))
