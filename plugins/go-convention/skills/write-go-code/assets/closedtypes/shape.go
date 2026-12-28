@@ -13,7 +13,10 @@ func (c *checker) own(named *types.Named) bool {
 	return pkg != nil && c.Module != nil && (pkg.Path() == c.Module.Path || strings.HasPrefix(pkg.Path(), c.Module.Path+"/"))
 }
 
-// closedInterface は、封じた interface かを見る。
+// failureType は、error である。
+var failureType = types.Universe.Lookup("error").Type().Underlying().(*types.Interface) //nolint:errcheck,forcetypeassert // 言語が決めている
+
+// closedInterface は、封じた interface かを見る。error を満たすものは、作れる所を限るために封じるので、場合を数えない。
 // ほかの package の公開していない interface は、protobuf の oneof のように、未設定の nil に意味があるので外す。
 func (c *checker) closedInterface(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
@@ -21,7 +24,7 @@ func (c *checker) closedInterface(t types.Type) bool {
 		return false
 	}
 	iface, ok := named.Underlying().(*types.Interface)
-	if !ok {
+	if !ok || types.Implements(iface, failureType) {
 		return false
 	}
 	for m := range iface.Methods() {
@@ -32,7 +35,28 @@ func (c *checker) closedInterface(t types.Type) bool {
 	return false
 }
 
-// variant は、値の型が、同じ package の封じた interface を満たすかを見る。
+// open は、domain の公開した interface を、同じ package の二つ以上の型が満たすのに、封じていないかを見る。
+// 永続化ポートは、満たす型が別の package にあるので当たらない。
+func (c *checker) open(named *types.Named) bool {
+	iface, ok := named.Underlying().(*types.Interface)
+	if !ok || !named.Obj().Exported() || !placed(named.Obj().Pkg(), "domain") || iface.NumMethods() == 0 || types.Implements(iface, failureType) || c.closedInterface(named) {
+		return false
+	}
+	n, scope := 0, named.Obj().Pkg().Scope()
+	for _, name := range scope.Names() {
+		if tn, ok := scope.Lookup(name).(*types.TypeName); ok && !tn.IsAlias() && !types.IsInterface(tn.Type()) && satisfies(tn.Type(), named) {
+			n++
+		}
+	}
+	return n >= 2
+}
+
+// satisfies は、型の値かポインタが、interface を満たすかを見る。
+func satisfies(t, iface types.Type) bool {
+	return types.AssignableTo(t, iface) || types.AssignableTo(types.NewPointer(t), iface)
+}
+
+// variant は、型の値かポインタが、同じ package の、状態の型が共通して満たす interface を満たすかを見る。
 func (c *checker) variant(named *types.Named) bool {
 	if types.IsInterface(named) {
 		return false
@@ -40,7 +64,11 @@ func (c *checker) variant(named *types.Named) bool {
 	scope := named.Obj().Pkg().Scope()
 	for _, name := range scope.Names() {
 		tn, ok := scope.Lookup(name).(*types.TypeName)
-		if ok && c.closedInterface(tn.Type()) && types.AssignableTo(named, sameArguments(tn.Type(), named)) {
+		if !ok {
+			continue
+		}
+		iface, ok := types.Unalias(tn.Type()).(*types.Named)
+		if ok && (c.closedInterface(iface) || c.open(iface)) && satisfies(named, sameArguments(iface, named)) {
 			return true
 		}
 	}
@@ -48,14 +76,13 @@ func (c *checker) variant(named *types.Named) bool {
 }
 
 // sameArguments は、型引数を持つ interface を、variant と同じ型引数で具体化する。
-func sameArguments(iface types.Type, variant *types.Named) types.Type {
-	generic, ok := iface.(*types.Named)
-	if !ok || variant.TypeArgs().Len() == 0 || generic.TypeParams().Len() != variant.TypeArgs().Len() {
-		return iface
+func sameArguments(generic, variant *types.Named) types.Type {
+	if variant.TypeArgs().Len() == 0 || generic.TypeParams().Len() != variant.TypeArgs().Len() {
+		return generic
 	}
 	instance, err := types.Instantiate(nil, generic, slices.Collect(variant.TypeArgs().Types()), false)
 	if err != nil {
-		return iface
+		return generic
 	}
 	return instance
 }

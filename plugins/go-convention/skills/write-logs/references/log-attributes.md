@@ -47,8 +47,10 @@ func WithOperation(ctx context.Context, operation *Operation) context.Context {
 }
 
 func OperationFromContext(ctx context.Context) *Operation {
-	operation, _ := ctx.Value(operationKey{}).(*Operation)
-	return operation
+	if operation, ok := ctx.Value(operationKey{}).(*Operation); ok {
+		return operation
+	}
+	return nil // 境界を通らない呼び出しでは、記録用の値が無い
 }
 
 func (o Operation) Attrs(duration time.Duration) []slog.Attr {
@@ -81,15 +83,14 @@ func (o Operation) Attrs(duration time.Duration) []slog.Attr {
 
 // FailureDefaults は境界まで届いた失敗の運用上の既定を返す。
 func FailureDefaults(err error) (string, slog.Level) {
-	if errors.Is(err, errors.ErrCommitOutcomeUnknown) {
-		return "unknown", slog.LevelError
-	}
 	switch errors.Category(err) {
 	case errors.ErrInvalidInput, errors.ErrUnauthenticated, errors.ErrForbidden,
 		errors.ErrNotFound, errors.ErrAlreadyExists, errors.ErrPrecondition, errors.ErrUnimplemented:
 		return "rejected", slog.LevelInfo
 	case errors.ErrRateLimited, errors.ErrConflict, errors.ErrExhausted, errors.ErrTimeout, errors.ErrUnavailable:
 		return "failed", slog.LevelWarn
+	case errors.ErrOutcomeUnknown:
+		return "unknown", slog.LevelError
 	case errors.ErrCanceled:
 		return "failed", slog.LevelInfo // 呼び出し元による中断
 	default:

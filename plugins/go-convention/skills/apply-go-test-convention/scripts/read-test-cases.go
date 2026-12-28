@@ -18,7 +18,6 @@ import (
 type field struct {
 	Line  int    `json:"line"`
 	Value string `json:"value"`
-	Raw   bool   `json:"raw"`
 }
 
 type testCase struct {
@@ -124,10 +123,13 @@ func testCases(files *token.FileSet, fn *ast.FuncDecl) []testCase {
 			return false
 		case *ast.RangeStmt:
 			table := caseTableLiteral(node.X)
-			row, ok := node.Value.(*ast.Ident)
-			if table != nil && !seen[table] && ok && row.Obj != nil &&
-				isCaseTable(table) && runsCase(node.Body, params[0].Obj, row.Obj) {
-				cases = append(cases, readCases(files, table)...)
+			if table == nil || seen[table] {
+				return true
+			}
+			rows := tableRows(table)
+			id := idField(rows)
+			if runsCase(node, params[0].Obj, id) {
+				cases = append(cases, readCases(files, rows, id)...)
 				seen[table] = true
 			}
 		}
@@ -136,7 +138,7 @@ func testCases(files *token.FileSet, fn *ast.FuncDecl) []testCase {
 	return cases
 }
 
-// range が直接使うリテラルか、変数を宣言したときのリテラルを読む。
+// range が直接使うリテラルか、変数を宣言したときのリテラルを読む。スライスと配列だけを表とみなす。
 func caseTableLiteral(expr ast.Expr) *ast.CompositeLit {
 	expr = ast.Unparen(expr)
 	if variable, ok := expr.(*ast.Ident); ok && variable.Obj != nil {
@@ -151,42 +153,146 @@ func caseTableLiteral(expr ast.Expr) *ast.CompositeLit {
 			}
 		}
 	}
-	table, _ := expr.(*ast.CompositeLit)
+	table, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return nil
+	}
+	if _, ok := table.Type.(*ast.ArrayType); !ok {
+		return nil
+	}
 	return table
 }
 
-func runsCase(body *ast.BlockStmt, test, row *ast.Object) bool {
+type tableRow struct {
+	pos    token.Pos
+	fields map[string]*ast.KeyValueExpr // 値が文字列リテラルの項目
+}
+
+// tableRows は、行の型が無名でも名前付きでも、行に書いた項目名から読む。
+func tableRows(table *ast.CompositeLit) []tableRow {
+	var rows []tableRow
+	for _, element := range table.Elts {
+		if indexed, ok := element.(*ast.KeyValueExpr); ok {
+			element = indexed.Value
+		}
+		row := tableRow{pos: element.Pos(), fields: make(map[string]*ast.KeyValueExpr)}
+		if pointer, ok := element.(*ast.UnaryExpr); ok {
+			element = pointer.X
+		}
+		if literal, ok := element.(*ast.CompositeLit); ok {
+			for _, entry := range literal.Elts {
+				pair, ok := entry.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				key, ok := pair.Key.(*ast.Ident)
+				if _, isText := text(pair.Value); ok && isText {
+					row.fields[key.Name] = pair
+				}
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func text(expr ast.Expr) (string, bool) {
+	literal, ok := expr.(*ast.BasicLit)
+	if !ok || literal.Kind != token.STRING {
+		return "", false
+	}
+	value, err := strconv.Unquote(literal.Value)
+	return value, err == nil
+}
+
+// idField は、ID を持つ項目の名前を返す。id が無ければ、BDD の ID を値に持つただ一つの項目とする。
+func idField(rows []tableRow) string {
+	found := make(map[string]bool)
+	for _, row := range rows {
+		if row.fields["id"] != nil {
+			return "id"
+		}
+		for key, pair := range row.fields {
+			value, _ := text(pair.Value)
+			if key != "name" && key != "description" && strings.HasPrefix(strings.TrimPrefix(value, "["), "BDD-") {
+				found[key] = true
+			}
+		}
+	}
+	if len(found) == 1 {
+		for key := range found {
+			return key
+		}
+	}
+	return "id"
+}
+
+// runsCase は、行の ID か name を名前にしてサブテストを走らせるかを見る。
+func runsCase(loop *ast.RangeStmt, test *ast.Object, id string) bool {
+	row := caseRow{table: loop.X, variables: make(map[*ast.Object]bool)}
+	if value, ok := loop.Value.(*ast.Ident); ok && value.Obj != nil {
+		row.variables[value.Obj] = true
+	}
+	if index, ok := loop.Key.(*ast.Ident); ok {
+		row.index = index.Obj
+	}
 	found := false
-	ast.Inspect(body, func(node ast.Node) bool {
+	ast.Inspect(loop.Body, func(node ast.Node) bool {
 		if _, nested := node.(*ast.FuncLit); nested || found {
 			return false
 		}
-		call, ok := node.(*ast.CallExpr)
-		if !ok || len(call.Args) != 2 {
-			return true
-		}
-		method, ok := call.Fun.(*ast.SelectorExpr)
-		if ok && method.Sel.Name == "Run" && refersTo(method.X, test) {
-			found = caseNameUsesRow(call.Args[0], row)
+		switch node := node.(type) {
+		case *ast.AssignStmt: // tt := tests[i] と tt := tt
+			if len(node.Lhs) == 1 && len(node.Rhs) == 1 && node.Tok == token.DEFINE && row.is(node.Rhs[0]) {
+				if name, ok := node.Lhs[0].(*ast.Ident); ok && name.Obj != nil {
+					row.variables[name.Obj] = true
+				}
+			}
+		case *ast.CallExpr:
+			method, ok := node.Fun.(*ast.SelectorExpr)
+			if ok && len(node.Args) == 2 && method.Sel.Name == "Run" && refersTo(method.X, test) {
+				found = row.names(node.Args[0], id)
+			}
 		}
 		return !found
 	})
 	return found
 }
 
-func caseNameUsesRow(name ast.Expr, row *ast.Object) bool {
-	id, title := false, false
+// caseRow は、ループの本体で一つの行を指す式を見分ける。
+type caseRow struct {
+	table     ast.Expr
+	index     *ast.Object
+	variables map[*ast.Object]bool
+}
+
+func (r caseRow) is(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+	if pointer, ok := expr.(*ast.UnaryExpr); ok && pointer.Op == token.AND {
+		expr = ast.Unparen(pointer.X)
+	}
+	switch expr := expr.(type) {
+	case *ast.Ident:
+		return expr.Obj != nil && r.variables[expr.Obj]
+	case *ast.IndexExpr:
+		table, ok := ast.Unparen(r.table).(*ast.Ident)
+		return ok && table.Obj != nil && r.index != nil && refersTo(expr.X, table.Obj) && refersTo(expr.Index, r.index)
+	}
+	return false
+}
+
+func (r caseRow) names(name ast.Expr, id string) bool {
+	found := false
 	ast.Inspect(name, func(node ast.Node) bool {
 		if _, nested := node.(*ast.FuncLit); nested {
 			return false
 		}
-		if field, ok := node.(*ast.SelectorExpr); ok && refersTo(field.X, row) {
-			id = id || field.Sel.Name == "id"
-			title = title || field.Sel.Name == "name"
+		if field, ok := node.(*ast.SelectorExpr); ok && r.is(field.X) {
+			found = found || field.Sel.Name == id || field.Sel.Name == "name"
 		}
-		return !(id && title)
+		return !found
 	})
-	return id && title
+	return found
 }
 
 func refersTo(expr ast.Expr, object *ast.Object) bool {
@@ -194,61 +300,22 @@ func refersTo(expr ast.Expr, object *ast.Object) bool {
 	return ok && ident.Obj == object
 }
 
-func isCaseTable(literal *ast.CompositeLit) bool {
-	slice, ok := literal.Type.(*ast.ArrayType)
-	if !ok || slice.Len != nil {
-		return false
-	}
-	row, ok := slice.Elt.(*ast.StructType)
-	if !ok {
-		return false
-	}
-	names := make(map[string]bool)
-	for _, member := range row.Fields.List {
-		if isIdent(member.Type, "string") {
-			for _, name := range member.Names {
-				names[name.Name] = true
-			}
-		}
-	}
-	return names["id"] && names["name"] && names["description"]
-}
-
-func readCases(files *token.FileSet, table *ast.CompositeLit) []testCase {
+func readCases(files *token.FileSet, rows []tableRow, id string) []testCase {
 	var cases []testCase
-	for _, element := range table.Elts {
-		if indexed, ok := element.(*ast.KeyValueExpr); ok {
-			element = indexed.Value
+	for _, row := range rows {
+		c := testCase{Line: files.PositionFor(row.pos, false).Line, Fields: make(map[string]field)}
+		for key, source := range map[string]string{"id": id, "name": "name", "description": "description"} {
+			pair := row.fields[source]
+			if pair == nil {
+				continue
+			}
+			value, _ := text(pair.Value)
+			if inner, ok := strings.CutPrefix(value, "["); ok && key == "id" {
+				value = strings.TrimSuffix(inner, "]")
+			}
+			c.Fields[key] = field{Line: files.PositionFor(pair.Pos(), false).Line, Value: value}
 		}
-		c := testCase{Line: files.PositionFor(element.Pos(), false).Line, Fields: make(map[string]field)}
 		cases = append(cases, c)
-		row, ok := element.(*ast.CompositeLit)
-		if !ok {
-			continue
-		}
-		for _, entry := range row.Elts {
-			pair, ok := entry.(*ast.KeyValueExpr)
-			if !ok {
-				continue
-			}
-			key, ok := pair.Key.(*ast.Ident)
-			if !ok || key.Name != "id" && key.Name != "name" && key.Name != "description" {
-				continue
-			}
-			literal, ok := pair.Value.(*ast.BasicLit)
-			if !ok || literal.Kind != token.STRING {
-				continue
-			}
-			value, err := strconv.Unquote(literal.Value)
-			if err != nil {
-				continue
-			}
-			c.Fields[key.Name] = field{
-				Line:  files.PositionFor(pair.Pos(), false).Line,
-				Value: value,
-				Raw:   strings.HasPrefix(literal.Value, "`"),
-			}
-		}
 	}
 	return cases
 }

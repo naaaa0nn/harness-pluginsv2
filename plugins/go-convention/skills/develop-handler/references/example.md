@@ -40,9 +40,9 @@ var policies = map[string]policy{
 package dto
 
 func BorrowBookRequestToLoanRequest(msg *loanv1.BorrowBookRequest, user vo.UserID, lentAt loanvo.LentAt) (command.LoanRequest, error) {
-	book, err := vo.ParseBookID(msg.GetBookId())
+	book, err := vo.ParseBookID(msg.GetBookId()) // 拒む時は、公開する理由コードを持つ具体エラーを返す
 	if err != nil {
-		return command.LoanRequest{}, err
+		return command.LoanRequest{}, errors.InField(err, "book_id")
 	}
 	return command.LoanRequest{User: user, Book: book, LentAt: lentAt}, nil
 }
@@ -108,7 +108,7 @@ func OperationLogger(logger *slog.Logger, now func() time.Time, requestID func(c
 			}
 			attrs = append(attrs, log.ErrorAttrs(err)...)
 			logger.LogAttrs(ctx, level, "RPCを完了できなかった", attrs...)
-			return nil, connect.NewError(code, fmt.Errorf("%s", errors.Message(publicErr)))
+			return nil, rpcerr.New(code, publicErr)
 		}
 	}
 }
@@ -130,6 +130,24 @@ func Authenticate(verify func(context.Context, http.Header) (authn.Subject, erro
 			return next(authn.WithSubject(ctx, subject), req)
 		}
 	}
+}
+```
+
+応答には、公開してよい文言と拒否の詳細だけを載せる。`commonv1.Rejection` は、この API の proto で定めたメッセージである。
+
+```go
+package rpcerr
+
+func New(code connect.Code, err error) *connect.Error {
+	res := connect.NewError(code, fmt.Errorf("%s", errors.Message(err)))
+	for _, r := range errors.RejectionsOf(err) {
+		detail, err := connect.NewErrorDetail(&commonv1.Rejection{Field: r.Field, Reason: r.Reason})
+		if err != nil { // 固定の値を変換できないのは、実装の間違いである
+			return connect.NewError(connect.CodeInternal, fmt.Errorf("%s", errors.Message(errors.ErrUnclassified)))
+		}
+		res.AddDetail(detail)
+	}
+	return res
 }
 ```
 
@@ -194,7 +212,7 @@ client := loanv1connect.NewLoanServiceClient(server.Client(), server.URL)
 | 入口 | 確かめること |
 |---|---|
 | RPC の成功 | 応答の内容と、代表的な変更の反映 |
-| RPC の拒否 | 分類に対応する Code と公開文言。同じ Code で文言が違う具体エラーは別のケースにする。回復不能と分類不能は、固定の文言になる |
+| RPC の拒否 | 分類に対応する Code と公開文言。同じ Code で文言が違う具体エラーは別のケースにする。公開すると決めた拒否の詳細は、項目と理由も見る。成否が不明なら、失敗とは別の Code になる。回復不能と分類不能は、固定の文言になる |
 | 保護 | 主体が無い、許可されない主体、欠けた値、不正な入力 |
 | 再送を受ける RPC | キーの欠落、同じ要求の再送、別の要求による同じキーの使用 |
 | 受信 | 本番と同じ登録と変換を通す。反映と受け取りの確定、再処理できる失敗の再配信、再処理しない拒否の扱い、欠けた入力で業務の処理が呼ばれないこと |
@@ -258,7 +276,7 @@ Then: 認証と RPC の実装に届かず ResourceExhausted が返る`,
 				connect.WithReadMaxBytes(maxMessageBytes), connect.WithInterceptors(auth),
 			)
 			body := strings.NewReader(`"` + strings.Repeat("x", tt.payloadBytes) + `"`)
-			req := httptest.NewRequest(http.MethodPost, "/test.Service/Call", body)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/test.Service/Call", body)
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Connect-Protocol-Version", "1")
 			rec := httptest.NewRecorder()
@@ -323,8 +341,8 @@ Then: failed を ERROR で記録する`,
 When: コミットの成否を確認できない
 Then: unknown を ERROR で記録する`,
 			token: "Bearer " + secret, actorType: "user", actorID: userA, bookID: bookA,
-			wantErr: errors.ErrCommitOutcomeUnknown, outcome: "unknown", reason: "internal",
-			category: "内部エラーが発生した", level: "ERROR", code: connect.CodeInternal},
+			wantErr: errors.ErrOutcomeUnknown, outcome: "unknown", reason: "unknown",
+			category: "成否が不明", level: "ERROR", code: connect.CodeUnknown},
 		{id: "383add", name: "業務の拒否",
 			description: `Given: 認証済みのリクエスト
 When: 貸出の条件を満たさない
@@ -374,7 +392,7 @@ Then: 受付と完了が同じ処理 ID で一行ずつ記録される`,
 				},
 				connect.WithInterceptors(interceptor, handler.Authenticate(verifier.Verify)),
 			)
-			req := httptest.NewRequest(http.MethodPost, procedure, strings.NewReader(`"`+bookA+`"`))
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, procedure, strings.NewReader(`"`+bookA+`"`))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Connect-Protocol-Version", "1")
 			req.Header.Set("Authorization", tt.token)

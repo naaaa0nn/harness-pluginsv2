@@ -183,22 +183,25 @@ formatters:
 
 | 止めるもの | 例 |
 |---|---|
-| usecase が、集約の状態を見て判断する | `usecase/command` での `l.(type)`、`l.(domain.Returned)`、`l.Status() == domain.StatusReturned` |
+| usecase が、読んだ集約の状態を見て判断する | `usecase/command` での `l.(type)`、`l.(domain.Returned)`、`l.Status() == domain.StatusReturned` |
 | 封じた値の漏れ | `Status` の `switch` か対応表に、`StatusLost` が無い。`if s == A` と `else if s == B` を並べて分ける |
 | 知らない値を成功にする | error を返す関数の `switch` に `default` が無い、`default` で `return 0, nil` |
 | `gochecksumtype` に見えない分岐 | `switch any(l).(type)` |
-| 元の値まで変わる書き換え | ポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
+| 元の値まで変わる書き換え | 状態の型のポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
 | 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、対応表に無いキーの一つの値での読み取り |
-| 書き忘れた項目 | `Receipt{Status: s}` に `Borrower` が無い |
+| 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |
 | sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`&Lost{}` |
-| 封じ損ね | `//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
+| 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。写しの項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値である。usecase の検査は、`domain` の下の型だけを見る。ID の比較と `(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
+正しい書き方は止めない。写しの項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
+
+usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、永続化ポートが返す型）を分ける所と、そのメソッドかポートが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 
 次は見つけられないので、レビューで見る。
 
-- usecase での `if l.IsReturned()`。状態を bool で返すメソッドは、業務の判断かを型の形で見分けられない。
+- usecase での `if l.IsReturned()` と、bool を組み合わせた条件。業務の判断かを、型の形で見分けられない。
+- 書かなかった回数や文字列。空のままで意味を持つかは、型の形で見分けられない。
 - 一つだけの `if s == StatusLost`（usecase の外）と、error を返さない関数の `default`。
 - `make([]T, n)` の空の要素。`append` で作れば生じない。
 - 代入だけで中身を共有した map と slice を、別の変数や関数を通して書き換える所。
@@ -208,6 +211,8 @@ formatters:
 
 `layers` は、置き場から import してよい相手を確かめる、同梱の検査である。[勧める構成](package-layout.md)の表を、そのまま `allowed` に持つ。集約や文脈を足しても直さずに済み、置き場を変えたら `allowed` と `locate` を直す。[ソース](../assets/layers/main.go)を `tools/layers/` に写し、`go tool layers ./...` で走らせる。
 
+**導入したら、実際の業務の package に禁止した import を一つ置き、検出されることを確かめてから戻す。** 置き場の読み取り方が構成と合わなければ、検査は何も守らない。`layers` は、読み取れない package を「木に無い置き場」として落とす。落ちたら除外を足さず、`locate` を構成に合わせる。
+
 | 止めるもの | 例 |
 |---|---|
 | 読む側と入口が、集約に触れる | `query` が `domain` を import する |
@@ -216,7 +221,7 @@ formatters:
 | usecase と組み立ての外が、トランザクションを始める | `query` や `internal/auth` が `tx` を import する |
 | 組み立ての外が、実装を知る | `handler` が `repository` を import する |
 | 別の集約の内側を使う | `loan/domain` が `book/domain` を import する |
-| 木に無い置き場 | `loan/model`、`internal/common` |
+| 木に無い置き場 | `loan/model`、`internal/common`、`contexts/loan/domain`（`tools/` の下だけは見ない） |
 
 外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。
 

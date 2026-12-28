@@ -2,8 +2,8 @@
 
 ## ケース表
 
-- 無名 struct のスライスリテラルで初期化し、その変数を `range` する。`t.Run(tt.id+" "+tt.name, ...)` にすると、`go test -run 'TestX/BDD-SHOP-001'` で一件だけ走る。照合コマンドも、`id` と `name` が `t.Run` に渡ることで表を見分ける。
-- フィールドは、`id`、`name`、`description`、Given、When、Then の順に並べる。
+- **各ケースの ID、名前、説明を、文字列リテラルで `id`、`name`、`description` に書く。** 照合コマンドは、スライスか配列のリテラルを `range` し、`t.Run` の名前に ID か `name` を渡すものを表と読む。行の型に名前があっても、添字で引いても、ID の項目名が `scenarioID` などでも読む。map、別の関数へ渡した表、項目名を省いた行は読まない。
+- 推奨は、無名 struct のスライスに、`id`、`name`、`description`、Given、When、Then の順で並べ、`t.Run(tt.id+" "+tt.name, ...)` とする形である。`go test -run 'TestX/BDD-SHOP-001'` で一件だけ走る。
 - テスト関数の名前に `_` を使わず、観点は `name` に書く。
 - 各ケースは、単独でも、順序を変えても通るようにする。
 - テストファイルのファイルスコープには、`Test*`、`Benchmark*`、`const` と、差し替え用の小さな型だけを置く。
@@ -19,7 +19,7 @@
 
 - `id`、`name`、`description` に、資料の ID、見出し、gherkin を、字下げと `NOTE:` も含めてそのまま写す。
 - 資料に無いケースは、生成した ID（`7c2e19`）を使う。`id` と `name` は同じ package で一意にし、消した ID を再利用しない。
-- `description` は改行した raw string にし、`Given:`、`When:`、`Then:` を行頭にこの順で一度ずつ置く。`And:` は `Given:` か `Then:` の後にだけ置く。
+- `description` は、改行した raw string が読みやすい。`Given:`、`When:`、`Then:` を行頭にこの順で一度ずつ置く。`And:` は `Given:` か `Then:` の後にだけ置く。
 - 資料の ID を写すファイルには、`// BDD の資料: <repository 相対の path>` を一つだけ書く。
 - どの層のテストも担わない BDD は、最も担いそうな層のテストファイルの末尾に、`// どのテストも担わない BDD:` に続けて、ID と理由を一行ずつ書く。理由には、それを確かめる Go の外のテストを示す。示せなければ、未確認として報告する。
 - 不変条件の PBT は、列を始めるコマンドのテストで、BDD の後に `t.Run("<生成した6桁の16進> <不変条件の番号と名前>", ...)` として置く。

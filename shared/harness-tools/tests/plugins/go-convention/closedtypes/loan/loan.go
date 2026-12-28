@@ -45,10 +45,46 @@ func NewBorrowerID(s string) (BorrowerID, error) {
 	return BorrowerID{s}, nil
 }
 
+// Draft は、空の値から始める。
+type Draft struct{ note string }
+
+func NewDraft() Draft { return Draft{} }
+
+// NewReturned は、必須の値が空なら拒む。
+func NewReturned(id BorrowerID) (Returned, error) {
+	if id == (BorrowerID{}) {
+		return Returned{}, errors.New("empty")
+	}
+	return Returned{By: id}, nil
+}
+
+func NewAnonymous() (BorrowerID, error) { return BorrowerID{}, nil } // 指摘: 検証を通っていない
+
 type Receipt struct {
 	Borrower BorrowerID
 	Status   Status
 }
+
+// Slip の Memo、Copies、Note は、空のままで意味を持つ。
+type Slip struct {
+	Receipt Receipt
+	Memo    string
+	Copies  int
+	Note    *string
+}
+
+// Failure は、error を土台にできるものを限るために封じる。場合を数えないので、印も値レシーバも求めない。
+type Failure interface {
+	error
+	failure()
+}
+
+type Broken struct{ text string }
+
+func (b *Broken) Error() string { return b.text }
+func (b *Broken) failure()      {}
+
+func NewFailure() Failure { return &Broken{text: "壊れている"} }
 
 type Desk struct {
 	mu   sync.Mutex
@@ -61,4 +97,10 @@ func (d *Desk) Open() bool {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	return d.open
+}
+
+// Shelving は、sum type の項目を持つ。
+type Shelving struct {
+	Loan Loan
+	Memo string
 }

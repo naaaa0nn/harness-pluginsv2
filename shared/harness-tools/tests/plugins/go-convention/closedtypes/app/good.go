@@ -67,6 +67,9 @@ func receipt(id loan.BorrowerID) loan.Receipt {
 	return loan.Receipt{Borrower: id, Status: loan.StatusOnLoan}
 }
 
+// optional は、空のままで意味を持つ項目を書かない。
+func optional(r loan.Receipt) loan.Slip { return loan.Slip{Receipt: r} }
+
 func failureAfterSwitch(l loan.Loan) (int, error) {
 	switch l.(type) {
 	case loan.OnLoan:

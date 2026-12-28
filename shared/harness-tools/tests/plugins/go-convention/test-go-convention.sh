@@ -97,6 +97,9 @@ edits = {
         'tests := []struct',
         'var scenarios = []struct',
     ),
+    "no-description": ("\t\t\tdescription: `", "\t\t\tnote: `"),
+    "partial-table": ("range tests", "range tests[:1]"),
+    "unrelated-run-name": ('tt.id+" "+tt.name', '"case"'),
 }
 old, new = edits[sys.argv[2]]
 if old not in text:
@@ -162,6 +165,9 @@ mutated_case "被験体のidフィールド（ケースと見なさない）" su
 mutated_case "エスケープした引用符を含むname" escaped-quote-name accept
 mutated_case "TestMainだけを持つmain_test.go（Test*として扱わない）" testmain-accepted accept
 mutated_case "同じフィールドを持つ入力データしか無いテスト" input-only reject "に id:"
+mutated_case "description の無いケース" no-description reject "description の文字列リテラルが無い"
+mutated_case "表の一部だけを走らせるテスト" partial-table reject "に id:"
+mutated_case "ケースの名前を使わないサブテスト" unrelated-run-name reject "に id:"
 mutated_case "変数宣言とサブテスト名の組み立て方を変えたケース表" case-table-format accept
 
 # check-bdd-coverage.py（repository 全体の BDD の追跡）: tests/bdd-coverage を正例に、1 点だけ変えた複製を反例・境界例にする
@@ -184,6 +190,7 @@ bdd_mutated() {
   rm -rf "$dir"; cp -R "$BDD_FIXTURE" "$dir"
   python3 - "$dir" "$key" <<'PY'
 from pathlib import Path
+import re
 import sys
 root, key = Path(sys.argv[1]), sys.argv[2]
 domain = root / "lending/loan/domain/borrower_test.go"
@@ -241,6 +248,24 @@ elif key == "input-only":
 elif key == "case-table-format":
     edit(domain, "tests := []struct", "var scenarios = []struct")
     edit(domain, "range tests", "range scenarios")
+elif key in ("other-form", "other-form-missing", "other-form-title", "other-form-description", "other-form-duplicate"):
+    # 行の型に名前を付け、配列を添字で引き、ID の項目名を変え、name だけを t.Run に渡す
+    text = domain.read_text()
+    start, end = text.index("tests := []struct {"), text.index("\n\t}{\n")
+    row = text[start:end].replace("tests := []struct {", "type scenario struct {").replace("\t\tid ", "\t\tscenarioID ")
+    text = text[:start] + row + "\n\t}\n\ttests := [...]scenario{\n" + text[end + len("\n\t}{\n"):]
+    text = re.sub(r'\bid:(\s+)"(BDD-[^"]+)"', r'scenarioID:\1"[\2]"', text)
+    text = re.sub(r'\bid:(\s+)"', r'scenarioID:\1"', text)
+    text = text.replace("for _, tt := range tests {", "for i := range tests {\n\t\ttt := &tests[i]")
+    domain.write_text(re.sub(r"t\.Run\([^,]+,", "t.Run(tt.name,", text))
+    if key == "other-form-missing":
+        edit(domain, '"[BDD-LENDING-003]"', '"9e41b7"')
+    elif key == "other-form-title":
+        edit(domain, '"5冊借りている利用者は6冊目を借りられない"', '"6冊目を借りられる"')
+    elif key == "other-form-description":
+        edit(domain, "Then: 貸出は生まれない", "Then: 貸出が生まれる")
+    elif key == "other-form-duplicate":
+        edit(usecase, '"5d2a90"', '"BDD-LENDING-001"')
 elif key == "changed-title":
     edit(domain, 'name: "5冊借りている利用者は6冊目を借りられない"', 'name: "6冊目を借りられる"')
 elif key == "changed-description":
@@ -290,6 +315,11 @@ bdd_mutated "区切りを欠く BDD 見出し" missing-heading-separator reject 
 bdd_mutated "見出しの深さと空白だけが異なる BDD" heading-format accept
 bdd_mutated "ケース表と同じフィールドを持つ入力データのみの BDD" input-only reject "どのテストの id: にも"
 bdd_mutated "変数宣言を変えたケース表の BDD" case-table-format accept
+bdd_mutated "型名、配列、添字、別の ID の項目名、name だけのサブテスト名で書いた表" other-form accept
+bdd_mutated "別の書き方の表に無い BDD" other-form-missing reject "どのテストの id: にも"
+bdd_mutated "別の書き方の表で変えたケース名" other-form-title reject "name が資料と一致しない"
+bdd_mutated "別の書き方の表で変えた結果" other-form-description reject "description が資料と一致しない"
+bdd_mutated "別の書き方の表と別の package の同じ BDD" other-form-duplicate reject "か所に現れる"
 bdd_mutated "資料から変えたケース名" changed-title reject "name が資料と一致しない"
 bdd_mutated "資料から変えた結果の記述" changed-description reject "description が資料と一致しない"
 bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"

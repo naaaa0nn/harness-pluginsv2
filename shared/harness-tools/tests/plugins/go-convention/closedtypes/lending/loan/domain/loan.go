@@ -2,6 +2,7 @@
 package domain
 
 import (
+	"context"
 	"errors"
 	"maps"
 )
@@ -17,6 +18,40 @@ type Loan interface {
 }
 
 type ReturnResult struct{ Next Loan }
+
+// Repository は、集約の永続化ポートである。満たす型は、この package に無い。
+type Repository interface {
+	Find(ctx context.Context, id LoanID) (Loan, error)
+	FindBorrower(ctx context.Context, id LoanID) (Borrower, error)
+	FindStatus(ctx context.Context, id LoanID) (Status, error)
+}
+
+// Step は、集約が決めた「次にすること」である。集約の状態ではない。
+//
+//sumtype:decl
+type Step interface{ step() }
+
+type (
+	Notify struct{ Kind Notice }
+	Finish struct{}
+)
+
+func (Notify) step() {}
+func (Finish) step() {}
+
+// Notice は、知らせの種類である。
+type Notice struct{ v string }
+
+var (
+	NoticeMail = Notice{"mail"}
+	NoticeSMS  = Notice{"sms"}
+)
+
+// Borrower は、一つの型で足りる集約である。
+type Borrower struct{ rank Status }
+
+func (b Borrower) Rank() Status { return b.rank }
+func (b Borrower) Next() Step   { return Finish{} }
 
 type LoanID struct{ v string }
 

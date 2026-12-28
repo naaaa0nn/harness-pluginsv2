@@ -11,7 +11,7 @@ var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetr
 
 // BorrowBook は、利用者が本を借りる。
 type BorrowBook struct {
-	tx       tx.Manager
+	tx       *tx.Manager
 	loans    domain.LoanRepository
 	ids      idgen.Generator
 	calendar loanvo.LibraryCalendar
@@ -32,26 +32,20 @@ type LoanReceipt struct {
 
 func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt, error) {
 	loanID := loanvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
-	var receipt LoanReceipt
-	err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) error {
+	return u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (LoanReceipt, error) {
 		borrower, err := u.loans.FindBorrower(ctx, req.User, req.Book)
 		if err != nil {
-			return err
+			return LoanReceipt{}, err
 		}
 		res, err := borrower.Borrow(loanID, req.LentAt, u.calendar)
 		if err != nil {
-			return err
+			return LoanReceipt{}, err
 		}
 		if err := u.loans.ApplyLent(ctx, res.Event); err != nil {
-			return err
+			return LoanReceipt{}, err
 		}
-		receipt = LoanReceipt{Loan: res.Event.LoanID(), Due: res.Event.Due()}
-		return nil
+		return LoanReceipt{Loan: res.Event.LoanID(), Due: res.Event.Due()}, nil
 	})
-	if err != nil {
-		return LoanReceipt{}, err
-	}
-	return receipt, nil
 }
 ```
 
@@ -71,28 +65,22 @@ type MyLoansReader interface {
 
 // ViewMyLoans は、いま借りている冊数と、返却期限の近い本を返す。
 type ViewMyLoans struct {
-	tx    tx.ReadManager
+	tx    *tx.ReadManager
 	loans MyLoansReader
 }
 
 func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, error) {
-	var view MyLoans
-	err := u.tx.Read(ctx, myLoansTxOptions, func(ctx context.Context) error {
+	return u.tx.Read(ctx, myLoansTxOptions, func(ctx context.Context) (MyLoans, error) {
 		count, err := u.loans.CountActive(ctx, user)
 		if err != nil {
-			return err
+			return MyLoans{}, err
 		}
 		due, err := u.loans.ListDueSoonest(ctx, user)
 		if err != nil {
-			return err
+			return MyLoans{}, err
 		}
-		view = MyLoans{ActiveCount: count, DueSoonest: due}
-		return nil
+		return MyLoans{ActiveCount: count, DueSoonest: due}, nil
 	})
-	if err != nil {
-		return MyLoans{}, err
-	}
-	return view, nil
 }
 ```
 
@@ -107,7 +95,7 @@ var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "別の中継が
 
 // PublishOverdueNotices は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNotices struct {
-	tx        tx.Manager
+	tx        *tx.Manager
 	requests  OverdueNoticeRequests // 手順が所有するポート
 	publisher NoticePublisher       // 手順が所有する、外部へ送るポート
 	logger    *slog.Logger
@@ -122,12 +110,10 @@ type SweepResult struct {
 
 func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.OperationID) (SweepResult, error) {
 	result := SweepResult{Scope: "overdue_notices"}
-	var candidates []contract.ClaimCandidate
-	if err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) error {
-		var err error
-		candidates, err = u.requests.ListClaimable(ctx, u.batch)
-		return err
-	}); err != nil {
+	candidates, err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) ([]contract.ClaimCandidate, error) {
+		return u.requests.ListClaimable(ctx, u.batch)
+	})
+	if err != nil {
 		return result, err
 	}
 	for _, c := range candidates {
@@ -142,7 +128,7 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.Ope
 		if err == nil {
 			continue
 		}
-		if !errors.Is(err, errors.ErrCommitOutcomeUnknown) {
+		if !errors.Is(err, errors.ErrOutcomeUnknown) {
 			result.FailedCount++
 		}
 		if ctx.Err() != nil {
@@ -167,20 +153,19 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.Ope
 
 // publishOne は、回収と記録をそれぞれのトランザクションで確定させ、送るのはその間の外で行う。
 func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.ClaimCandidate) error {
-	var claim contract.Claim
-	if err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) error {
-		var err error
-		claim, err = u.requests.Claim(ctx, u.relay, c)
-		return err
-	}); err != nil {
+	claim, err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) (contract.Claim, error) {
+		return u.requests.Claim(ctx, u.relay, c)
+	})
+	if err != nil {
 		return err
 	}
 	if err := u.publisher.Publish(ctx, claim.RequestID(), claim.Notice()); err != nil {
 		return err
 	}
-	return u.tx.Run(ctx, recordTxOptions, func(ctx context.Context) error {
-		return u.requests.RecordSucceeded(ctx, claim)
+	_, err = u.tx.Run(ctx, recordTxOptions, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, u.requests.RecordSucceeded(ctx, claim)
 	})
+	return err
 }
 ```
 

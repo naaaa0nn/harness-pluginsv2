@@ -1,8 +1,8 @@
 # エラーの分類
 
-# 15の分類
+# 16の分類
 
-分類は、想定する失敗を意味で分けた14個と、「分類不能」1個である。分類は受け取った人が取れる対応で分ける。業務が増えても、同じ対応に当たる失敗には既存の分類を使う。
+分類は、想定する失敗を意味で分けた15個と、「分類不能」1個である。分類は受け取った人が取れる対応で分ける。業務が増えても、同じ対応に当たる失敗には既存の分類を使う。
 
 | 分類 | 変数 | 意味 |
 |---|---|---|
@@ -19,6 +19,7 @@
 | 容量の上限を超えた | `ErrExhausted` | 接続数や依存先の全体の上限など、容量を超えた |
 | 時間切れ | `ErrTimeout` | 期限内に完了できなかった |
 | 依存先が利用できない | `ErrUnavailable` | 依存先が一時的に利用できない |
+| 成否が不明 | `ErrOutcomeUnknown` | 操作が成立したか確かめられない |
 | 回復不能 | `ErrInternal` | 運用者がデータか環境を直すまで解決しない |
 | 分類不能 | `ErrUnclassified` | 実装の間違いか、翻訳の漏れ |
 
@@ -26,7 +27,9 @@
 
 業務が定める数量の上限（一人が借りられる冊数）は「業務ルールに反する」である。「利用上限に達した」は、サービスを守るために入口が課す時間当たりの回数の上限だけに使う。
 
-「回復不能」は、もう一度処理しても直らず、運用者がデータか環境を直すまで解決しないもの（設定や環境の不備、保存されたデータの破損、外部の依存先が契約を破った応答）だけに使う。コミットの成否が分からない失敗にも使い、専用の具体エラーで区別し、結果は処理契約に従って照合する。
+「回復不能」は、もう一度処理しても直らず、運用者がデータか環境を直すまで解決しないもの（設定や環境の不備、保存されたデータの破損、外部の依存先が契約を破った応答）だけに使う。
+
+コミットの応答を待つ間の切断のように、操作が成立したか分からない失敗は「成否が不明」である。「回復不能」や「依存先が利用できない」で返すと、呼び手は照合せずに送り直し、二重に成立させうる。
 
 一時的な不在、時間切れ、競合には「回復不能」を使わない。分類が分からなければそのまま返し、境界で分類不能と判定する。
 
@@ -37,12 +40,13 @@
 分類は `internal/crosscutting/errors` が持つ。標準の `errors` を import してよいのはこの package だけで、ほかは同じ名前で提供する `Is` と `AsType` を使う。分類を経ずにエラーを作れないよう、`depguard` で import を制限する。
 
 ```go
-// errors は、失敗の意味を表す15の分類と、それを土台にした具体エラーを定義する。
+// errors は、失敗の意味を表す16の分類と、それを土台にした具体エラーを定義する。
 package errors
 
 import (
 	"context"
 	stderrors "errors"
+	"slices"
 )
 
 // Base は、具体エラーの土台にできるものである。分類と具体エラーだけが満たす。
@@ -67,18 +71,17 @@ var (
 	ErrExhausted       = &category{text: "容量の上限を超えた"}
 	ErrTimeout         = &category{text: "時間切れ"}
 	ErrUnavailable     = &category{text: "依存先が利用できない"}
+	ErrOutcomeUnknown  = &category{text: "成否が不明"}
 	ErrInternal        = &category{text: internalMessage}
 	ErrUnclassified    = &category{text: "分類不能"}
 )
 
 const internalMessage = "内部エラーが発生した"
 
-var ErrCommitOutcomeUnknown = Define(ErrInternal, "コミット結果が不明")
-
 var categories = []*category{
 	ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound, ErrAlreadyExists,
 	ErrPrecondition, ErrRateLimited, ErrUnimplemented, ErrCanceled, ErrConflict,
-	ErrExhausted, ErrTimeout, ErrUnavailable, ErrInternal, ErrUnclassified,
+	ErrExhausted, ErrTimeout, ErrUnavailable, ErrOutcomeUnknown, ErrInternal, ErrUnclassified,
 }
 
 // aliases は、標準ライブラリのエラーを同じ意味の分類として扱う。
@@ -89,9 +92,10 @@ var aliases = map[*category]error{
 
 // Error は、分類を土台にした具体エラーである。文言は、応答で利用者に見せてよい内容だけを持つ。
 type Error struct {
-	of Base
-	text string
-	details Details
+	of         Base
+	text       string
+	details    Details
+	rejections []Rejection
 }
 
 // Details は、具体エラーの発生箇所で記録を許可した値を持つ。
@@ -100,7 +104,7 @@ type Details struct {
 }
 
 func (e *Error) WithDetails(details Details) *Error {
-	return &Error{of: e, text: e.text, details: details}
+	return &Error{of: e, text: e.text, details: details, rejections: e.rejections}
 }
 
 func DetailsOf(err error) Details {
@@ -108,6 +112,38 @@ func DetailsOf(err error) Details {
 		return concrete.details
 	}
 	return Details{}
+}
+
+// Rejection は、公開すると決めた拒否の詳細である。
+type Rejection struct {
+	Field  string // 直す項目の、API での名前。項目に結び付かない拒否では空にする
+	Reason string // 固定の理由コード
+}
+
+func (e *Error) WithRejections(rejections ...Rejection) *Error {
+	return &Error{of: e, text: e.text, details: e.details, rejections: slices.Clone(rejections)}
+}
+
+// InField は、値オブジェクトの拒否に、直す項目の API での名前を付ける。公開する理由を持たないエラーは、そのまま返す。
+func InField(err error, field string) error {
+	concrete, ok := AsType[*Error](err)
+	if !ok || len(concrete.rejections) == 0 {
+		return err
+	}
+	named := slices.Clone(concrete.rejections)
+	for i := range named {
+		named[i].Field = field
+	}
+	return concrete.WithRejections(named...)
+}
+
+// RejectionsOf は、応答に載せてよい拒否の詳細を返す。
+func RejectionsOf(err error) []Rejection {
+	concrete, ok := AsType[*Error](err)
+	if !ok || concealed(err) {
+		return nil
+	}
+	return slices.Clone(concrete.rejections)
 }
 
 func Define(base Base, text string) *Error {
@@ -123,7 +159,8 @@ func AsType[T error](err error) (T, bool) {
 }
 
 // Category は、連鎖が土台にする分類を返す。どれにも当たらなければ ErrUnclassified、nil には nil を返す。
-func Category(err error) error {
+// 分類は包まれていないので、== と switch で比べてよい。
+func Category(err error) *category {
 	if err == nil {
 		return nil
 	}
@@ -152,14 +189,19 @@ func Classified(err error) bool {
 
 // Message は、応答に載せてよい文言を返す。回復不能と分類不能は、固定の文言だけを返す。
 func Message(err error) string {
-	c := Category(err)
-	if stderrors.Is(c, ErrInternal) || stderrors.Is(c, ErrUnclassified) {
+	if concealed(err) {
 		return internalMessage
 	}
 	if specific, ok := stderrors.AsType[*Error](err); ok {
 		return specific.text
 	}
-	return c.Error()
+	return Category(err).Error()
+}
+
+// concealed は、中身を応答に載せない分類かを返す。
+func concealed(err error) bool {
+	c := Category(err)
+	return c == ErrInternal || c == ErrUnclassified
 }
 
 func (c *category) Error() string { return c.text }

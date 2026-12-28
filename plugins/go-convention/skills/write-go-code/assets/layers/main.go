@@ -1,7 +1,8 @@
 // layers は、package の置き場から、import してよい相手を確かめる。
 //
 // 表と置き場の読み取り方は package-layout.md の構成に合わせてある。別の構成で使うなら、allowed と locate を直す。
-// テストのコードと、生成したコードは見ない。
+// 置き場を読み取れない package は、違反として出す。読み取り方が構成と合わないまま、何も検査せずに通さないためである。
+// テストのコード、生成したコード、tools の下は見ない。
 package main
 
 import (
@@ -84,13 +85,13 @@ func run(pass *analysis.Pass) (any, error) {
 	return nil, nil //nolint:nilnil // analysis は、結果を渡さない検査に nil を求める
 }
 
-// locate は、置き場を読み取る。木の対象でない package（ほかの module、tools など）では false を返す。
+// locate は、置き場を読み取る。ほかの module と tools では false を返し、読み取れない package には空の置き場を返す。
 func locate(module, path string) (place, bool) {
-	rel, ok := strings.CutPrefix(path, module+"/")
-	if !ok {
+	rel, ok := strings.CutPrefix(path+"/", module+"/")
+	if !ok || strings.HasPrefix(rel, "tools/") {
 		return place{layer: "", context: "", unit: ""}, false
 	}
-	segments := strings.Split(rel, "/")
+	segments := strings.Split(strings.TrimSuffix(rel, "/"), "/")
 	only := func(layer string) (place, bool) { return place{layer: layer, context: "", unit: ""}, true }
 	if slices.ContainsFunc(segments, func(s string) bool { return slices.Contains(testOnly, s) }) {
 		return only("テストの置き場")
@@ -102,7 +103,7 @@ func locate(module, path string) (place, bool) {
 		if slices.Contains(segments, "cmd") {
 			return only("app")
 		}
-		return place{layer: "", context: "", unit: ""}, false
+		return only("")
 	case root == 0:
 		return only(shared(segments[1:]))
 	default:

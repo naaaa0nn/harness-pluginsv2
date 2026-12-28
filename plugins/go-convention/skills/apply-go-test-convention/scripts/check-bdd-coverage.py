@@ -242,8 +242,7 @@ def main(argv: list[str]) -> int:
             if case is not None:
                 if case.get("name", {}).get("value") != scenario.title:
                     problems.append(f"{where}: {bdd_id} の name が資料と一致しない")
-                description = case.get("description", {})
-                if not description.get("raw") or description.get("value") != scenario.description:
+                if case.get("description", {}).get("value") != scenario.description:
                     problems.append(f"{where}: {bdd_id} の description が資料と一致しない")
 
     counted = 0

@@ -30,6 +30,14 @@ func omitted() loan.Receipt {
 	return loan.Receipt{Status: loan.StatusOnLoan} // 指摘: Borrower
 }
 
+func omittedSum() loan.Shelving {
+	return loan.Shelving{Memo: "急ぎ"} // 指摘: Loan
+}
+
+func omittedNested() loan.Slip {
+	return loan.Slip{Memo: "急ぎ"} // 指摘: Receipt
+}
+
 func successWithZero() (loan.Receipt, error) {
 	return loan.Receipt{}, nil // 指摘: Borrower, Status
 }

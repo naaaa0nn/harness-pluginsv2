@@ -1,6 +1,6 @@
 // closedtypes は、取りうる形が決まっている型を、漏れなく、検証した値だけで使っているかを確かめる。
 //
-// 封じた interface（非公開のメソッドを持つ）、封じた値（非公開の項目だけの struct と、二つ以上の package 変数）、
+// 封じた interface（非公開のメソッドを持つ。error は除く）、封じた値（非公開の項目だけの struct と、二つ以上の package 変数）、
 // 検証する型（非公開の項目だけの struct と、それを返す New* か Parse*）を対象にする。
 // どれも型の形と置き場だけで決まるので、同じコードには、いつも同じ答えを返す。生成したコードは見ない。
 //
@@ -29,7 +29,7 @@ type checker struct {
 	*analysis.Pass
 	results  *types.Tuple        // いま見ている関数の戻り値
 	unset    map[*types.Var]bool // 宣言しただけで、一度も値を入れていない error の変数
-	allowed  map[ast.Node]bool   // 失敗と一緒に返す空の値、comma-ok で受ける式、代入の左辺
+	allowed  map[ast.Node]bool   // 失敗と一緒に返す空の値、比べる空の値、comma-ok で受ける式、代入の左辺
 	replaced map[place]bool      // 局所変数の値の項目のうち、新しい値を入れたもの
 }
 
@@ -42,11 +42,12 @@ func run(pass *analysis.Pass) (any, error) {
 		c.declarations(file)
 		test := strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go")
 		ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
-			if _, ok := n.(*ast.ReturnStmt); ok {
+			if ret, ok := n.(*ast.ReturnStmt); ok {
 				c.results = c.enclosing(stack)
+				c.initial(ret, stack)
 			}
 			c.closedUse(n)
-			if !test && !c.judged(n) {
+			if !test && !c.judged(n, stack) {
 				c.unverified(n)
 				c.branches(n, stack)
 				c.changes(n, stack)
@@ -56,6 +57,14 @@ func run(pass *analysis.Pass) (any, error) {
 		})
 	}
 	return nil, nil //nolint:nilnil // analysis は、結果を渡さない検査に nil を求める
+}
+
+// initial は、失敗を返さない New* が、自分の型の空の値を返す所を通す。空の値から始めると、型の持ち主が決めている。
+func (c *checker) initial(ret *ast.ReturnStmt, stack []ast.Node) {
+	fn, ok := stack[len(stack)-2].(*ast.FuncDecl)
+	if ok && strings.HasPrefix(fn.Name.Name, "New") && c.results.Len() == 1 && len(ret.Results) == 1 {
+		c.allowed[ast.Unparen(ret.Results[0])] = true
+	}
 }
 
 // enclosing は、return が属する関数の戻り値の型を返す。
@@ -88,6 +97,9 @@ func (c *checker) declarations(file *ast.File) {
 				named, ok := c.TypesInfo.Defs[spec.Name].Type().(*types.Named)
 				if !ok {
 					continue
+				}
+				if c.open(named) {
+					c.Reportf(spec.Pos(), "状態の型が共通して満たす %s が、封じられていない。非公開のメソッドを足し、//sumtype:decl を付ける", spec.Name.Name)
 				}
 				if c.closedInterface(named) && !marked(gen.Doc) && !marked(spec.Doc) {
 					c.Reportf(spec.Pos(), "封じた interface %s に //sumtype:decl が無い", spec.Name.Name)
@@ -212,6 +224,10 @@ func (c *checker) unverified(n ast.Node) {
 				c.absent(r, c.results.At(i).Type())
 			}
 		}
+	case *ast.BinaryExpr:
+		if n.Op == token.EQL || n.Op == token.NEQ { // 空の値と比べて、拒むためである
+			c.allowed[ast.Unparen(n.X)], c.allowed[ast.Unparen(n.Y)] = true, true
+		}
 	case *ast.AssignStmt:
 		for _, lhs := range n.Lhs {
 			c.allowed[ast.Unparen(lhs)] = true
@@ -310,7 +326,7 @@ func (c *checker) nilElement(lit *ast.CompositeLit) {
 	}
 }
 
-// omitted は、struct の書き忘れた項目を見る。Go は、書かなかった項目を黙って空の値にするからである。
+// omitted は、書き忘れると不正な値が残る項目を見る。空のままで意味を持つ項目（任意の文字列、回数、ポインタなど）は、書かなくてよい。
 func (c *checker) omitted(lit *ast.CompositeLit) {
 	named, ok := types.Unalias(c.TypesInfo.TypeOf(lit)).(*types.Named)
 	if !ok || !c.own(named) {
@@ -318,10 +334,6 @@ func (c *checker) omitted(lit *ast.CompositeLit) {
 	}
 	s, ok := named.Underlying().(*types.Struct)
 	if !ok {
-		return
-	}
-	// protobuf の生成型は、書かないことに意味がある。
-	if m, _, _ := types.LookupFieldOrMethod(named, true, nil, "ProtoReflect"); m != nil {
 		return
 	}
 	written := map[string]bool{}
@@ -336,19 +348,34 @@ func (c *checker) omitted(lit *ast.CompositeLit) {
 	}
 	var names []string
 	for f := range s.Fields() {
-		if !written[f.Name()] && (f.Exported() || f.Pkg() == c.Pkg) && !readyWhenZero(f.Type()) {
+		if !written[f.Name()] && (f.Exported() || f.Pkg() == c.Pkg) && c.invalidWhenZero(f.Type()) {
 			names = append(names, f.Name())
 		}
 	}
 	if len(names) > 0 {
-		c.Reportf(lit.Pos(), "%s に、書いていない項目がある: %s", typeName(named), strings.Join(names, ", "))
+		c.Reportf(lit.Pos(), "%s に、書き忘れると不正な値が残る項目がある: %s", typeName(named), strings.Join(names, ", "))
 	}
 }
 
-// readyWhenZero は、空の値のまま使うと決まっている、同期のための型かを見る。
-func readyWhenZero(t types.Type) bool {
+// invalidWhenZero は、空の値が不正な型か、それを項目に持つ struct かを見る。
+func (c *checker) invalidWhenZero(t types.Type) bool {
+	if c.verified(t) || c.closedInterface(t) {
+		return true
+	}
 	named, ok := types.Unalias(t).(*types.Named)
-	return ok && named.Obj().Pkg() != nil && (named.Obj().Pkg().Path() == "sync" || named.Obj().Pkg().Path() == "sync/atomic")
+	if !ok || !c.own(named) {
+		return false
+	}
+	s, ok := named.Underlying().(*types.Struct)
+	if !ok {
+		return false
+	}
+	for f := range s.Fields() {
+		if c.invalidWhenZero(f.Type()) {
+			return true
+		}
+	}
+	return false
 }
 
 // absent は、封じた interface に、何でもない値（nil）を渡しているかを見る。

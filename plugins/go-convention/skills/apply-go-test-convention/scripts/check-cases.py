@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Go のテストの識別を検査する。
 
-外部テスト package の各テスト関数に、無名 struct のスライスでケース表を置く。
+外部テスト package の各テスト関数に、スライスか配列のケース表を置く。
 テスト関数の名前には _ を入れない。
-ケースの id と name は空にせず、同じディレクトリ内でそれぞれ一意にする。
+ケースには id、name、description を書く。id と name は空にせず、同じディレクトリ内でそれぞれ一意にする。
 コード内の文字列値で比較するので、行の折り方やエスケープ表記は判定に影響しない。
 
 使い方: check-cases.py <dir>
@@ -29,6 +29,8 @@ def check_file(path: Path, parsed: dict, seen: dict[str, dict[str, str]]) -> lis
         if not function["cases"]:
             problems.append(f"{path}:{function['line']}: {function['name']} に id: を持つケースが無い")
         for case in function["cases"] or []:
+            if "description" not in case["fields"]:
+                problems.append(f"{path}:{case['line']}: description の文字列リテラルが無い")
             for key, occurrences in seen.items():
                 field = case["fields"].get(key)
                 if field is None:

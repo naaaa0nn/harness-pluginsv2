@@ -18,3 +18,21 @@ var (
 	ShelfOpen   = Shelf{"open"}
 	ShelfClosed = Shelf{"closed"}
 )
+
+// Period は、自分の型を返すメソッドを持つ値オブジェクトである。集約ではない。
+type Period struct {
+	days int
+	unit Unit
+}
+
+type Unit struct{ v string }
+
+var (
+	UnitDay  = Unit{"day"}
+	UnitWeek = Unit{"week"}
+)
+
+func NewPeriod(days int, unit Unit) Period { return Period{days: days, unit: unit} }
+
+func (p Period) Longer() Period { return Period{days: p.days + 1, unit: p.unit} }
+func (p Period) Unit() Unit     { return p.unit }

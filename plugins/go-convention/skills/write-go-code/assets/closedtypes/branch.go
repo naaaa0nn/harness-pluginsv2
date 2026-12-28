@@ -165,8 +165,9 @@ func (c *checker) compared(cond ast.Expr) string {
 	return types.ExprString(subject)
 }
 
-// judged は、usecase が集約の状態を見て可否を決める所を見る。置き場と型の形だけで決める。
-func (c *checker) judged(n ast.Node) bool {
+// judged は、usecase が、読んだ集約の状態を見て可否を決める所を見る。置き場と型の形だけで決める。
+// コマンドの結果と入力の種類を分ける所は、業務が決めた答えに応じて手順を進めるだけなので通す。
+func (c *checker) judged(n ast.Node, stack []ast.Node) bool {
 	if !deciding(c.Pkg) {
 		return false
 	}
@@ -188,16 +189,117 @@ func (c *checker) judged(n ast.Node) bool {
 		}
 	}
 	for _, expr := range exprs {
-		t := c.TypesInfo.TypeOf(expr)
-		if inner := c.throughAny(expr); inner != nil {
-			t = inner
-		}
-		if !c.closedInterface(t) && len(c.values(t)) == 0 {
-			continue
-		}
-		if named, ok := types.Unalias(t).(*types.Named); ok && placed(named.Obj().Pkg(), "domain") {
+		if t := c.stateRead(c.origin(expr, stack)); t != nil {
 			c.Reportf(n.Pos(), "usecase が集約の %s を見分けている。集約のメソッドに判断させ、その結果を使う", typeName(t))
 			return true
+		}
+	}
+	return false
+}
+
+// origin は、式が any への変換なら元の式を、一度だけ値を入れた局所変数なら入れた式を返す。
+func (c *checker) origin(expr ast.Expr, stack []ast.Node) ast.Expr {
+	expr = ast.Unparen(expr)
+	if call, ok := expr.(*ast.CallExpr); ok && c.throughAny(call) != nil {
+		return c.origin(call.Args[0], stack)
+	}
+	id, ok := expr.(*ast.Ident)
+	if !ok || len(stack) < 2 {
+		return expr
+	}
+	var from []ast.Expr
+	ast.Inspect(stack[1], func(n ast.Node) bool {
+		if assign, ok := n.(*ast.AssignStmt); ok {
+			for i, lhs := range assign.Lhs {
+				if to, ok := lhs.(*ast.Ident); ok && c.TypesInfo.ObjectOf(to) == c.TypesInfo.ObjectOf(id) {
+					from = append(from, assign.Rhs[min(i, len(assign.Rhs)-1)])
+				}
+			}
+		}
+		return true
+	})
+	if len(from) != 1 {
+		return expr
+	}
+	return ast.Unparen(from[0])
+}
+
+// stateRead は、式が読んだ集約の状態なら、その型を返す。
+// 集約そのものか、集約のメソッドか項目が返す封じた値か、永続化ポートが返す封じた値である。
+func (c *checker) stateRead(expr ast.Expr) types.Type {
+	t := c.TypesInfo.TypeOf(expr)
+	if tuple, ok := t.(*types.Tuple); ok && tuple.Len() > 0 {
+		t = tuple.At(0).Type()
+	}
+	from := expr
+	if call, ok := expr.(*ast.CallExpr); ok {
+		from = ast.Unparen(call.Fun)
+	}
+	sel, selected := from.(*ast.SelectorExpr)
+	if c.closedInterface(t) && c.aggregate(t) {
+		if selected && from == expr && !c.aggregate(c.TypesInfo.TypeOf(sel.X)) {
+			return nil // コマンドの結果に入っている値である
+		}
+		return t
+	}
+	if !selected || len(c.values(t)) == 0 || !domainType(t) {
+		return nil
+	}
+	if owner := c.TypesInfo.TypeOf(sel.X); c.aggregate(owner) || port(c.TypesInfo.TypeOf(sel)) && domainType(owner) {
+		return t
+	}
+	return nil
+}
+
+func domainType(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+	return ok && named.Obj().Pkg() != nil && placed(named.Obj().Pkg(), "domain")
+}
+
+// aggregate は、値オブジェクトを除く domain の型のうち、次の状態を返すコマンドを持つか、永続化ポートが読んで返すものかを見る。
+func (c *checker) aggregate(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+	if !ok || !domainType(named) || placed(named.Obj().Pkg(), "vo") || !types.IsInterface(named) && len(c.values(named)) > 0 {
+		return false
+	}
+	for method := range types.NewMethodSet(named).Methods() {
+		if sig, ok := method.Type().(*types.Signature); ok && gives(sig, named) {
+			return true
+		}
+	}
+	scope := named.Obj().Pkg().Scope()
+	for _, name := range scope.Names() {
+		iface, ok := scope.Lookup(name).Type().Underlying().(*types.Interface)
+		if !ok {
+			continue
+		}
+		for m := range iface.Methods() {
+			if port(m.Type()) && gives(m.Signature(), named) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// port は、context.Context を受ける、永続化ポートのメソッドかを見る。
+func port(t types.Type) bool {
+	sig, ok := t.(*types.Signature)
+	return ok && sig.Params().Len() > 0 && types.TypeString(sig.Params().At(0).Type(), nil) == "context.Context"
+}
+
+// gives は、戻り値に、その型か、その型を項目に持つ struct があるかを見る。
+func gives(sig *types.Signature, want types.Type) bool {
+	for v := range sig.Results().Variables() {
+		if types.Identical(v.Type(), want) {
+			return true
+		}
+		if s, ok := v.Type().Underlying().(*types.Struct); ok {
+			for f := range s.Fields() {
+				if types.Identical(f.Type(), want) {
+					return true
+				}
+			}
 		}
 	}
 	return false

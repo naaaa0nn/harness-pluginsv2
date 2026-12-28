@@ -44,7 +44,7 @@ class ClosedTypes(unittest.TestCase):
 
     def assert_findings(self, found: dict, mark: str) -> None:
         want = expected(self.module, mark)
-        self.assertEqual(sorted(found), sorted(want))
+        self.assertEqual(sorted(found), sorted(want), found)
         for place, text in want.items():
             self.assertIn(text, found[place])
 

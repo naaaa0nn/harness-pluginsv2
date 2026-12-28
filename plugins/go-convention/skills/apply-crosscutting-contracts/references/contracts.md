@@ -7,16 +7,27 @@
 ```go
 package tx
 
-// Manager は、fn を一つのトランザクションの中で実行する。参加できるのは PostgreSQL だけである。
-type Manager interface {
-	Run(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
+// Manager は、書き込みのトランザクションを始める。参加できるのは PostgreSQL だけである。
+type Manager struct {
+	pool   *pgxpool.Pool
+	logger *slog.Logger // 後始末の失敗を記録する
 }
 
-// ReadManager は、fn を READ ONLY のトランザクションの中で実行する。読み取り専用のロールの pool で組み立てる。
-// Run と名前を分け、書き込みの Manager を渡せないようにする。
-type ReadManager interface {
-	Read(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
+func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
+
+// Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
+func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
+
+// ReadManager は、READ ONLY のトランザクションを始める。読み取り専用のロールの pool で組み立てる。
+type ReadManager struct {
+	pool   *pgxpool.Pool
+	logger *slog.Logger
 }
+
+func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
+
+// Read は、値の返し方を Run と同じにする。
+func (m *ReadManager) Read[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // Options は、業務制約を守る分離レベルとやり直しである。どの項目も省略しない。
 type Options struct {
@@ -25,6 +36,8 @@ type Options struct {
 	MaxRetries int       // RetryOn に当たったとき、fn を最初から呼び直す上限の回数
 }
 ```
+
+型引数を持つメソッドを使えない Go では、`tx.Run(ctx, m, opts, fn)` の形の package 関数にする。返す値が無い操作は、`struct{}` を返す。
 
 ## rdb.Executor
 
