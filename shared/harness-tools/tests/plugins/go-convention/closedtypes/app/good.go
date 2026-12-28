@@ -21,7 +21,7 @@ func failureSetLater(steps []func() error) (loan.BorrowerID, error) {
 			return loan.BorrowerID{}, err
 		}
 	}
-	return loan.NewBorrowerID("U-001")
+	return loan.NewBorrowerID("borrower-a")
 }
 
 func unchanged(changed bool, r loan.Receipt) (loan.Receipt, bool) {

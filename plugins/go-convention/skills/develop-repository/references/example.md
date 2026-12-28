@@ -9,11 +9,11 @@
 ```sql
 CREATE TABLE loan (                  -- 貸した事実
   loan_id uuid PRIMARY KEY,
-  user_no text NOT NULL REFERENCES users,
-  book_no text NOT NULL,
+  user_id uuid NOT NULL REFERENCES users,
+  book_id uuid NOT NULL,
   lent_at timestamptz NOT NULL,
   due_on  date NOT NULL,
-  UNIQUE (loan_id, book_no, user_no)
+  UNIQUE (loan_id, book_id, user_id)
 );
 CREATE TABLE loan_overdue (          -- 延滞になった事実
   loan_id    uuid PRIMARY KEY REFERENCES loan,
@@ -25,21 +25,21 @@ CREATE TABLE loan_return (           -- 返した事実
 );
 CREATE TABLE active_loan (           -- いま貸出中であること。返却で消す
   loan_id uuid PRIMARY KEY,
-  book_no text NOT NULL CONSTRAINT active_loan_book_no_key UNIQUE, -- 一冊に貸出中は一件
-  user_no text NOT NULL,
+  book_id uuid NOT NULL CONSTRAINT active_loan_book_id_key UNIQUE, -- 一冊に貸出中は一件
+  user_id uuid NOT NULL,
   version bigint NOT NULL,           -- 状態が変わるたびに一つ進む
-  FOREIGN KEY (loan_id, book_no, user_no) REFERENCES loan (loan_id, book_no, user_no)
+  FOREIGN KEY (loan_id, book_id, user_id) REFERENCES loan (loan_id, book_id, user_id)
 );
 ```
 
 ```sql
 -- name: LockUser :one
-SELECT user_no FROM users WHERE user_no = $1 FOR UPDATE;
+SELECT user_id FROM users WHERE user_id = $1 FOR UPDATE;
 
 -- name: GetUserLoanStanding :one
 SELECT count(*) AS active_count, count(o.loan_id) > 0 AS has_overdue
 FROM active_loan a LEFT JOIN loan_overdue o USING (loan_id)
-WHERE a.user_no = $1;
+WHERE a.user_id = $1;
 
 -- name: GetLoan :one
 SELECT l.loan_id, l.due_on,
@@ -57,7 +57,7 @@ WHERE l.loan_id = $1;
 DELETE FROM active_loan WHERE loan_id = @loan_id AND version = @read_version;
 ```
 
-`INSERT` の query は省く。利用者の冊数を増やす書き込みは、どれも先に `LockUser` を呼ぶ。同じ本を二人が同時に借りると、後の一方の `InsertActiveLoan` が `active_loan_book_no_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
+`INSERT` の query は省く。利用者の冊数を増やす書き込みは、どれも先に `LockUser` を呼ぶ。同じ本を二人が同時に借りると、後の一方の `InsertActiveLoan` が `active_loan_book_id_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
 
 ## 翻訳の対応と Find
 
@@ -70,7 +70,7 @@ var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に�
 
 // loanConstraints は、永続化の制約の名前から、永続化が決めた業務の結果の具体エラーへの対応である。
 var loanConstraints = rdb.Constraints{
-	"active_loan_book_no_key": domain.ErrBookOnLoan,
+	"active_loan_book_id_key": domain.ErrBookOnLoan,
 }
 
 var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
@@ -84,23 +84,23 @@ func (r *LoanRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) 
 }
 
 // FindBorrower は、利用者の行をロックしてから貸出状況を数え、本を借りようとしている利用者を返す。借りられるかは判断しない。
-func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book vo.BookNo) (domain.Borrower, error) {
+func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserID, book vo.BookID) (domain.Borrower, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return domain.Borrower{}, err
 	}
 	// ロックと集計を一つの SQL 文にすると、待った後も、待つ前の冊数が返る。
-	if _, err := q.LockUser(ctx, user.Value()); err != nil {
+	if _, err := q.LockUser(ctx, rdb.UUIDColumn(user.Value())); err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
 	}
-	row, err := q.GetUserLoanStanding(ctx, user.Value())
+	row, err := q.GetUserLoanStanding(ctx, rdb.UUIDColumn(user.Value()))
 	if err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
 	}
 	lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 	if err != nil {
 		return domain.Borrower{}, ErrStoredLentCount.WithDetails(errors.Details{
-			TargetKey: "user_id", TargetID: user.Value(), FailedStep: "restore_lent_count",
+			TargetKey: "user_id", TargetID: user.String(), FailedStep: "restore_lent_count",
 		})
 	}
 	overdue := loanvo.NoOverdue
@@ -209,11 +209,13 @@ SELECT * FROM loan ORDER BY loan_id;
 
 ```go
 func TestLoanRepositoryApplyReturned(t *testing.T) {
-	loanID := loanvo.NewLoanIDFromUUID(uuid.MustParse(loanL001))
-	rowL001 := rdb.UUIDColumn(loanID.Value())
+	loanID := loanvo.NewLoanIDFromUUID(uuid.MustParse(loanA))
+	userID := vo.NewUserIDFromUUID(uuid.MustParse(userA))
+	bookID := vo.NewBookIDFromUUID(uuid.MustParse(bookA))
+	rowLoan, rowUser, rowBook := rdb.UUIDColumn(loanID.Value()), rdb.UUIDColumn(userID.Value()), rdb.UUIDColumn(bookID.Value())
 	lentAt := time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)
 	returnedAt := time.Date(2026, 10, 8, 10, 0, 0, 0, time.UTC)
-	loan := testsqlcgen.Loan{LoanID: rowL001, UserNo: "U-001", BookNo: "B-001", LentAt: lentAt, DueOn: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC)}
+	loan := testsqlcgen.Loan{LoanID: rowLoan, UserID: rowUser, BookID: rowBook, LentAt: lentAt, DueOn: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC)}
 	repo := repository.NewLoanRepository(fixedClock{now: returnedAt})
 	txm := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 
@@ -226,19 +228,19 @@ func TestLoanRepositoryApplyReturned(t *testing.T) {
 		{
 			id:   "4b7d02",
 			name: "返すと貸出中の行が消え、返した事実が残る",
-			description: `Given: 利用者 U-001 が本 B-001 を借りている
+			description: `Given: 利用者Aが本Aを借りている
 When: 本を返す
 Then: 貸した事実と返した事実が残り、貸出中ではなくなる`,
 			wantLoans:           []testsqlcgen.Loan{loan},
-			wantActiveAfterLent: []testsqlcgen.ActiveLoan{{LoanID: rowL001, BookNo: "B-001", UserNo: "U-001", Version: 1}},
-			wantReturns:         []testsqlcgen.LoanReturn{{LoanID: rowL001, ReturnedAt: returnedAt}},
+			wantActiveAfterLent: []testsqlcgen.ActiveLoan{{LoanID: rowLoan, BookID: rowBook, UserID: rowUser, Version: 1}},
+			wantReturns:         []testsqlcgen.LoanReturn{{LoanID: rowLoan, ReturnedAt: returnedAt}},
 		},
 	}
 	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			suite.Run(t) // 全テーブルを空にする
 			ctx := t.Context()
-			builders.NewLoanBuilder().WithID(loanID).WithLentAt(lentAt).Build(ctx, t) // 本番の Borrow と ApplyLent を通す
+			builders.NewLoanBuilder().WithID(loanID).WithUser(userID).WithBook(bookID).WithLentAt(lentAt).Build(ctx, t) // 本番の Borrow と ApplyLent を通す
 			rows := testsqlcgen.New(suite.Reader)
 			assertRows := func(wantActive []testsqlcgen.ActiveLoan, wantReturns []testsqlcgen.LoanReturn) {
 				t.Helper()
@@ -275,7 +277,7 @@ Then: 貸した事実と返した事実が残り、貸出中ではなくなる`,
 }
 ```
 
-`loanL001` はファイルスコープの `const`（`"0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"`）である。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
+`loanA`、`userA`、`bookA` は、固定の UUID を持つファイルスコープの `const` である。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
 
 同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、`loan` と `active_loan` がどちらも一行だけであることを確かめる。
 

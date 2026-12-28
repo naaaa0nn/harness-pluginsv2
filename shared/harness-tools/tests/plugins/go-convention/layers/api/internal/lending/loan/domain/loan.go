@@ -9,7 +9,7 @@ import (
 // LoanRepository は、永続化ポートである。
 type LoanRepository interface {
 	FindLoan(ctx context.Context, id loanvo.LoanID) (Loan, error)
-	FindBorrower(ctx context.Context, user vo.UserNo) (Borrower, error)
+	FindBorrower(ctx context.Context, user vo.UserID) (Borrower, error)
 	ApplyReturned(ctx context.Context, evt Returned) error
 }
 
@@ -36,8 +36,8 @@ type ReturnResult struct {
 
 type Returned struct{ ID loanvo.LoanID }
 
-type Borrower struct{ user vo.UserNo }
+type Borrower struct{ user vo.UserID }
 
-func NewBorrower(user vo.UserNo) Borrower { return Borrower{user} }
+func NewBorrower(user vo.UserID) Borrower { return Borrower{user} }
 
 func (b Borrower) Borrow(id loanvo.LoanID) (Loan, error) { return onLoan{id}, nil }

@@ -4,4 +4,4 @@ import (
 	"example.com/library/internal/shared/vo"
 )
 
-var _ vo.UserNo
+var _ vo.UserID

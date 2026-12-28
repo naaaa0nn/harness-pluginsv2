@@ -9,4 +9,4 @@ type Verifier struct{}
 
 var _ auth.TokenVerifier = Verifier{}
 
-func (Verifier) Verify(token string) (vo.UserNo, error) { return vo.NewUserNo(token) }
+func (Verifier) Verify(token string) (vo.UserID, error) { return vo.NewUserID(token) }

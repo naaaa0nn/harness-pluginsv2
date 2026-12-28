@@ -7,4 +7,4 @@ import (
 
 type Clock interface{ Now() time.Time }
 
-var _ vo.UserNo
+var _ vo.UserID

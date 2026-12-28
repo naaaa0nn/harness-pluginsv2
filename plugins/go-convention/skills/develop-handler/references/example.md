@@ -10,15 +10,15 @@ func (s *LoanServer) BorrowBook(ctx context.Context, req *connect.Request[loanv1
 	if err != nil {
 		return nil, err
 	}
-	book, err := vo.NewBookNo(req.Msg.GetBookNumber())
+	book, err := vo.ParseBookID(req.Msg.GetBookId())
 	if err != nil {
 		return nil, err
 	}
 	if op := log.OperationFromContext(ctx); op != nil {
-		op.Target = slog.String("book_id", book.Value())
+		op.Target = slog.String("book_id", book.String())
 	}
 	receipt, err := s.borrowBook.Execute(ctx, command.LoanRequest{
-		User:   actor.UserNo(),
+		User:   actor.UserID(),
 		Book:   book,
 		LentAt: loanvo.NewLentAt(s.clock.Now()), // 返却期限を決める時刻は入口で一度だけ取る
 	})
@@ -147,7 +147,7 @@ func (v fixedTokenVerifier) Verify(_ context.Context, header http.Header) (authn
 ```
 
 ```go
-verifier := fixedTokenVerifier{token: "token-U-0001", subject: subjectU0001}
+verifier := fixedTokenVerifier{token: "token-user-a", subject: subjectUserA}
 
 server := httptest.NewServer(app.NewMux(app.Deps{
 	Pool:          suite.Database.Client(),
@@ -259,8 +259,10 @@ func TestOperationLogger(t *testing.T) {
 	t.Parallel()
 	const secret = "private-log-marker"
 	const procedure = "/test.Service/Call"
+	const userA = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"
+	const bookA = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"
 	operationID := log.OperationID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
-	verifier := fixedTokenVerifier{token: secret, subject: authn.UserSubject("user-42")}
+	verifier := fixedTokenVerifier{token: secret, subject: authn.UserSubject(userA)}
 	tests := []struct {
 		id, name, description string
 		token, actorType, actorID, bookID, outcome, reason, category, sqlState string
@@ -279,27 +281,27 @@ Then: 認証拒否を表すログを一行記録する`,
 			description: `Given: 内部 ID を確認できるトークンがある
 When: RPC の実行中に外部エラーが起きる
 Then: 主体と対象と結果をログに一行記録し、秘密値は含めない`,
-			token: "Bearer " + secret, actorType: "user", actorID: "user-42",
-			bookID: "B-123", outcome: "failed", reason: "concurrent_update", category: "同時更新で競合した", sqlState: "40001", level: "WARN", code: connect.CodeAborted},
+			token: "Bearer " + secret, actorType: "user", actorID: userA,
+			bookID: bookA, outcome: "failed", reason: "concurrent_update", category: "同時更新で競合した", sqlState: "40001", level: "WARN", code: connect.CodeAborted},
 		{id: "c1b982", name: "保存値の破損",
 			description: `Given: 認証済みのリクエスト
 When: 破損した保存値を読む
 Then: failed を ERROR で記録する`,
-			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			token: "Bearer " + secret, actorType: "user", actorID: userA, bookID: bookA,
 			wantErr: errors.Define(errors.ErrInternal, "保存値が破損した").WithDetails(errors.Details{FailedStep: "restore_loan"}),
 			outcome: "failed", reason: "internal", category: "内部エラーが発生した", level: "ERROR", code: connect.CodeInternal},
 		{id: "e106cd", name: "コミット結果が不明",
 			description: `Given: 認証済みのリクエスト
 When: コミットの成否を確認できない
 Then: unknown を ERROR で記録する`,
-			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			token: "Bearer " + secret, actorType: "user", actorID: userA, bookID: bookA,
 			wantErr: errors.ErrCommitOutcomeUnknown, outcome: "unknown", reason: "internal",
 			category: "内部エラーが発生した", level: "ERROR", code: connect.CodeInternal},
 		{id: "383add", name: "業務の拒否",
 			description: `Given: 認証済みのリクエスト
 When: 貸出の条件を満たさない
 Then: rejected を INFO で記録する`,
-			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			token: "Bearer " + secret, actorType: "user", actorID: userA, bookID: bookA,
 			wantErr: errors.ErrPrecondition, outcome: "rejected", reason: "failed_precondition",
 			category: "業務ルールに反する", level: "INFO", code: connect.CodeFailedPrecondition},
 		{id: "46acb9", name: "読み取りの成功",
@@ -324,7 +326,7 @@ Then: 受付と完了が同じ処理 ID で一行ずつ記録される`,
 				func(string) bool { return !tt.readOnly }, func(string) { readSuccesses++ })
 			handler := connect.NewUnaryHandler(procedure,
 				func(ctx context.Context, req *connect.Request[wrapperspb.StringValue]) (*connect.Response[wrapperspb.StringValue], error) {
-					if req.Msg.GetValue() != "B-123" {
+					if req.Msg.GetValue() != bookA {
 						return nil, errors.ErrInvalidInput
 					}
 					op := log.OperationFromContext(ctx)
@@ -344,7 +346,7 @@ Then: 受付と完了が同じ処理 ID で一行ずつ記録される`,
 				},
 				connect.WithInterceptors(interceptor, handler.Authenticate(verifier.Verify)),
 			)
-			req := httptest.NewRequest(http.MethodPost, procedure, strings.NewReader(`"B-123"`))
+			req := httptest.NewRequest(http.MethodPost, procedure, strings.NewReader(`"`+bookA+`"`))
 			req.Header.Set("Content-Type", "application/json")
 			req.Header.Set("Connect-Protocol-Version", "1")
 			req.Header.Set("Authorization", tt.token)

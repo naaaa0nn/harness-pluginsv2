@@ -27,12 +27,12 @@ Go では、層ごとに `fmt.Errorf("find loan: %w", err)` と文脈を足す�
 
 ## 4. 値オブジェクトの拒否は、値の出どころで付け替える
 
-`NewUserNo` は「入力が不正」を返す。DB から読んだ値で拒まれた時も、そのまま返すか。**値の出どころを知る箇所で一度だけ「回復不能」に付け替え、元のエラーは連鎖に残さない。** 残すと、利用者は直しようのない入力の修正を求められる。設定値の拒否も同じである。
+`NewLentCount` は、負の冊数に「入力が不正」を返す。DB から読んだ値で拒まれた時も、そのまま返すか。**値の出どころを知る箇所で一度だけ「回復不能」に付け替え、元のエラーは連鎖に残さない。** 残すと、利用者は直しようのない入力の修正を求められる。設定値の拒否も同じである。
 
 ```go
-user, err := vo.NewUserNo(row.UserNo)
+lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 if err != nil {
-	return nil, ErrStoredLoanCorrupted
+	return domain.Borrower{}, ErrStoredLoanCorrupted
 }
 ```
 

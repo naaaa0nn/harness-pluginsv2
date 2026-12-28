@@ -4,4 +4,4 @@ import (
 	"example.com/library/internal/shared/vo"
 )
 
-type Request struct{ To vo.UserNo }
+type Request struct{ To vo.UserID }

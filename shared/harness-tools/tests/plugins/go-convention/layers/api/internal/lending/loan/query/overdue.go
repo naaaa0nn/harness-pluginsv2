@@ -12,7 +12,7 @@ import (
 type OverdueQuery struct{}
 
 func (OverdueQuery) ListOverdue(context.Context) ([]query.Overdue, error) {
-	row := sqlcgen.Row{ID: "L-001"}
+	row := sqlcgen.Row{ID: "loan-a"}
 	id, err := vo.NewLoanID(row.ID)
 	if err != nil {
 		return nil, rdb.Translate(err)

@@ -5,5 +5,5 @@ import (
 )
 
 type TokenVerifier interface {
-	Verify(token string) (vo.UserNo, error)
+	Verify(token string) (vo.UserID, error)
 }

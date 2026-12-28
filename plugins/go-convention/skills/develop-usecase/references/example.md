@@ -19,8 +19,8 @@ type BorrowBook struct {
 
 // LoanRequest は、利用者が出す貸出の申し込みである。
 type LoanRequest struct {
-	User   vo.UserNo
-	Book   vo.BookNo
+	User   vo.UserID
+	Book   vo.BookID
 	LentAt loanvo.LentAt
 }
 

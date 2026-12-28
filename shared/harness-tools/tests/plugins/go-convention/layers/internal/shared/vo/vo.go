@@ -4,11 +4,11 @@ import (
 	"example.com/library/internal/crosscutting/errors"
 )
 
-type UserNo struct{ v string }
+type UserID struct{ v string }
 
-func NewUserNo(v string) (UserNo, error) {
+func NewUserID(v string) (UserID, error) {
 	if v == "" {
-		return UserNo{}, errors.Define("空")
+		return UserID{}, errors.Define("空")
 	}
-	return UserNo{v}, nil
+	return UserID{v}, nil
 }
