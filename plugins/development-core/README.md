@@ -33,7 +33,7 @@
 | 場面 | 使う前 | 使った後に目指す状態 |
 |---|---|---|
 | 変更を出す | テストが全部通ったので出す | 間違うと困る決まりは、決まりだけから出した答えとも比べてから出す。まだ誰も見ていない所も言える |
-| 決まりを実装する | 入口が増えるたびに、同じ条件を書く | 新しい入口も同じ判定を通る。通らないコードは、コンパイルか検査で止まる |
+| 決まりを実装する | 入口が増えるたびに、同じ条件を書く | 新しい入口も同じ判定を通る。通らないコードは、できるだけコンパイルか検査で止める |
 | 本番で間違いが起きる | 利用者の問い合わせで知り、コードだけを直す | 自分たちで気づいて影響を止め、誤ったデータも直す |
 | 要求が変わる | 今の形に分岐を足す | 分岐を足す案と、判定を一か所に集める案を比べてから選ぶ |
 
@@ -108,7 +108,7 @@
 
 - **[ドメイン駆動設計](skills/implementation-strategy/references/model/domain-driven-design.md)**：業務の理解を、業務の言葉のままコードに写し、写せない所を決める人へ返して、また直す。集約や値オブジェクトは、そのための道具である。判定を入口ごとに置くと、理解が変わったときに直し忘れる。
 - **[CQRS](skills/implementation-strategy/references/model/cqrs.md)**：表示だけが別に変わるなら、読み取りと書き込みの型を分ける。同じ型を使うと、表示の項目を足すだけで判定に影響する。
-- **[純粋関数](skills/implementation-strategy/SKILL.md#業務の判定と副作用を分ける)と[インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)**：判定を DB や時計から離し、落ちるテストを先に書いて、そこから作る。赤を見ていないテストは、何も見張っていなくても緑になる。判定に DB や時計が混ざると、試すだけでも準備が要る。
+- **[純粋関数](skills/implementation-strategy/references/model/place-rules.md#業務上の判定を実装するコンポーネント)と[インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)**：判定を DB や時計から離し、落ちるテストを先に書いて、そこから作る。赤を見ていないテストは、何も見張っていなくても緑になる。判定に DB や時計が混ざると、試すだけでも準備が要る。
 - **[ミューテーションテスト](skills/verification-strategy/references/tests/design-test-cases.md#ミューテーションテストで検査が失敗しない場合)**：できあがったコードをわざと壊し、見ていなかった赤を後から見る。落ちなければ、テストが足りないか、別の所が防いでいるか、誰にも頼まれていない条件である。決まりの読み違いは、これでは見つからない。
 - **[古典派のテスト](skills/verification-strategy/references/tests/design-test-cases.md#テストダブルとテストデータで再現条件を作る)**：本番と同じ製品の DB を使い、操作の結果と、その後の状態を見る。呼び出しだけを見ると、SQL の間違いを見逃す。
 - **[標準の検証戦略](skills/verification-strategy/references/strategy/recommended-strategy.md)**：何をいつ検査するかが決まっていなければ、ここから始める。
