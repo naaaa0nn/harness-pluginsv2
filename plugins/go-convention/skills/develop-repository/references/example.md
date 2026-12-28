@@ -1,6 +1,63 @@
 # 例：図書館の貸出の永続化
 
-イミュータブルデータモデルで図書館の貸出を保存する場合の `LoanRepository` とテストを示す。テーブルと制約は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
+図書館の貸出を保存する `LoanRepository` とテストを示す。テーブルと制約は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
+
+## テーブル
+
+出来事の `loan` と `loan_return` は追記だけにし、貸出中であることは `active_loan` の行で表す。
+
+```sql
+CREATE TABLE loan (                  -- 貸した事実
+  loan_id uuid PRIMARY KEY,
+  user_no text NOT NULL REFERENCES users,
+  book_no text NOT NULL,
+  lent_at timestamptz NOT NULL,
+  due_on  date NOT NULL,
+  UNIQUE (loan_id, book_no, user_no)
+);
+CREATE TABLE loan_overdue (          -- 延滞になった事実
+  loan_id    uuid PRIMARY KEY REFERENCES loan,
+  overdue_at timestamptz NOT NULL
+);
+CREATE TABLE loan_return (           -- 返した事実
+  loan_id     uuid PRIMARY KEY REFERENCES loan,
+  returned_at timestamptz NOT NULL
+);
+CREATE TABLE active_loan (           -- いま貸出中であること。返却で消す
+  loan_id uuid PRIMARY KEY,
+  book_no text NOT NULL CONSTRAINT active_loan_book_no_key UNIQUE, -- 一冊に貸出中は一件
+  user_no text NOT NULL,
+  version bigint NOT NULL,           -- 状態が変わるたびに一つ進む
+  FOREIGN KEY (loan_id, book_no, user_no) REFERENCES loan (loan_id, book_no, user_no)
+);
+```
+
+```sql
+-- name: LockUser :one
+SELECT user_no FROM users WHERE user_no = $1 FOR UPDATE;
+
+-- name: GetUserLoanStanding :one
+SELECT count(*) AS active_count, count(o.loan_id) > 0 AS has_overdue
+FROM active_loan a LEFT JOIN loan_overdue o USING (loan_id)
+WHERE a.user_no = $1;
+
+-- name: GetLoan :one
+SELECT l.loan_id, l.due_on,
+  (a.loan_id IS NOT NULL)::boolean AS is_active,
+  (o.loan_id IS NOT NULL)::boolean AS is_overdue,
+  (r.loan_id IS NOT NULL)::boolean AS is_returned,
+  COALESCE(a.version, 0)::bigint AS version -- is_active の時だけ使う
+FROM loan l
+LEFT JOIN active_loan a USING (loan_id)
+LEFT JOIN loan_overdue o USING (loan_id)
+LEFT JOIN loan_return r USING (loan_id)
+WHERE l.loan_id = $1;
+
+-- name: DeleteActiveLoan :execrows
+DELETE FROM active_loan WHERE loan_id = @loan_id AND version = @read_version;
+```
+
+`INSERT` の query は省く。利用者の冊数を増やす書き込みは、どれも先に `LockUser` を呼ぶ。同じ本を二人が同時に借りると、後の一方の `InsertActiveLoan` が `active_loan_book_no_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
 
 ## 翻訳の対応と Find
 
@@ -8,13 +65,12 @@
 // ErrStoredLoanCorrupted は、保存された貸出を値オブジェクトへ戻せないことを表す。運用者がデータを直すまで解決しない。
 var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
 
-// ErrLoanVersionConflict は、同じ貸出の同じ version が先に記録されたことを表す。
+// ErrLoanVersionConflict は、読んだ後に、別の操作が貸出の状態を変えたことを表す。
 var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に更新された")
 
 // loanConstraints は、永続化の制約の名前から、永続化が決めた業務の結果の具体エラーへの対応である。
 var loanConstraints = rdb.Constraints{
-	"loans_book_active_key":             domain.ErrBookOnLoan,
-	"loan_base_events_loan_version_key": ErrLoanVersionConflict,
+	"active_loan_book_no_key": domain.ErrBookOnLoan,
 }
 
 var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
@@ -53,151 +109,174 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	}
 	return domain.NewBorrower(user, book, loanvo.NewStanding(lent, overdue)), nil
 }
-```
 
-```sql
--- name: LockUser :one
-SELECT user_no FROM users WHERE user_no = $1 FOR UPDATE;
+// FindLoan は、どのテーブルに行があるかで状態の型を選ぶ。両立しない組は、書き忘れか破損である。
+func (r *LoanRepository) FindLoan(ctx context.Context, id loanvo.LoanID) (domain.Loan, error) {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return nil, err
+	}
+	row, err := q.GetLoan(ctx, rdb.UUIDColumn(id.Value()))
+	if err != nil {
+		return nil, rdb.Translate(ctx, err, nil)
+	}
+	switch {
+	case row.IsActive && !row.IsReturned && row.IsOverdue:
+		return domain.RestoreOverdue(id, loanvo.NewVersion(row.Version))
+	case row.IsActive && !row.IsReturned:
+		return domain.RestoreOnLoan(id, loanvo.NewDue(row.DueOn), loanvo.NewVersion(row.Version))
+	case !row.IsActive && row.IsReturned:
+		return domain.RestoreReturned(id)
+	default:
+		return nil, ErrStoredLoanCorrupted.WithDetails(errors.Details{
+			TargetKey: "loan_id", TargetID: id.String(), FailedStep: "restore_loan",
+		})
+	}
+}
 ```
-
-利用者の冊数を増やす書き込みは、どれも先に `LockUser` を呼ぶ。同じ本を二人が同時に借りると、後の一方の `InsertLoan` が部分一意インデックス `loans_book_active_key` の違反になり、翻訳で「貸出中の本を借りる」になる。
 
 ## marshaller と Apply
 
 ```go
 package marshaller
 
-// eventTypeReturned は、基底イベントの種類の列に書く返却の値である。
-const eventTypeReturned = "returned"
-
-// Stamps は、一回の保存で共有する出来事の時点と識別子である。
-type Stamps struct {
-	OccurredAt time.Time
-	EventID    pgtype.UUID
-}
-
-func ReturnedToInsertLoanBaseEventParams(evt domain.Returned, st Stamps) sqlcgen.InsertLoanBaseEventParams {
-	return sqlcgen.InsertLoanBaseEventParams{
-		EventID:    st.EventID,
-		LoanID:     rdb.UUIDColumn(evt.LoanID().Value()),
-		EventType:  eventTypeReturned,
-		Version:    evt.Version().Value(),
-		OccurredAt: st.OccurredAt,
+// ReturnedToDeleteActiveLoanParams は、読んだ version（イベントの version の一つ前）を削除の条件にする。
+func ReturnedToDeleteActiveLoanParams(evt domain.Returned) sqlcgen.DeleteActiveLoanParams {
+	return sqlcgen.DeleteActiveLoanParams{
+		LoanID:      rdb.UUIDColumn(evt.LoanID().Value()),
+		ReadVersion: evt.Version().Value() - 1,
 	}
 }
 
-// ReturnedToUpdateLoanStateParams は、読んだ version（イベントの version の一つ前）を条件に、状態と version を進める引数を作る。
-func ReturnedToUpdateLoanStateParams(evt domain.Returned) sqlcgen.UpdateLoanStateParams {
-	return sqlcgen.UpdateLoanStateParams{
-		LoanID:         rdb.UUIDColumn(evt.LoanID().Value()),
-		Status:         loanvo.StatusReturned.Value(),
-		CurrentVersion: evt.Version().Value(),
-		ReadVersion:    evt.Version().Value() - 1,
+func ReturnedToInsertLoanReturnParams(evt domain.Returned, returnedAt time.Time) sqlcgen.InsertLoanReturnParams {
+	return sqlcgen.InsertLoanReturnParams{
+		LoanID:     rdb.UUIDColumn(evt.LoanID().Value()),
+		ReturnedAt: returnedAt,
 	}
 }
 ```
 
 ```go
-// ApplyReturned は、返却の出来事を記録し、貸出の状態を返却済みにする。
-// 返却は時刻で何も判断しないので、出来事の時点を時計から一度だけ取る。
+// ApplyLent は、貸した事実と、貸出中であることを記録する。時点はイベントが持つので、時計を読まない。
+func (r *LoanRepository) ApplyLent(ctx context.Context, evt domain.Lent) error {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return err
+	}
+	if err := q.InsertLoan(ctx, marshaller.LentToInsertLoanParams(evt)); err != nil {
+		return rdb.Translate(ctx, err, loanConstraints)
+	}
+	if err := q.InsertActiveLoan(ctx, marshaller.LentToInsertActiveLoanParams(evt)); err != nil {
+		return rdb.Translate(ctx, err, loanConstraints)
+	}
+	return nil
+}
+
+// ApplyReturned は、貸出中の行を消し、返した事実を記録する。
 func (r *LoanRepository) ApplyReturned(ctx context.Context, evt domain.Returned) error {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return err
 	}
-	// この時点と ID は、取り消される記録に閉じ、確定前に外へ出ない。
-	st := marshaller.Stamps{OccurredAt: r.clock.Now(), EventID: rdb.UUIDColumn(r.ids.NewID())}
-	if err := q.InsertLoanBaseEvent(ctx, marshaller.ReturnedToInsertLoanBaseEventParams(evt, st)); err != nil {
-		return rdb.Translate(ctx, err, loanConstraints)
-	}
-	if err := q.InsertLoanReturnedEvent(ctx, st.EventID); err != nil {
-		return rdb.Translate(ctx, err, loanConstraints)
-	}
-	updated, err := q.UpdateLoanState(ctx, marshaller.ReturnedToUpdateLoanStateParams(evt))
+	deleted, err := q.DeleteActiveLoan(ctx, marshaller.ReturnedToDeleteActiveLoanParams(evt))
 	if err != nil {
 		return rdb.Translate(ctx, err, loanConstraints)
 	}
-	if updated == 0 { // 先に別の操作が version を進めた
+	if deleted == 0 { // 先に別の操作が状態を変えた
 		return ErrLoanVersionConflict
+	}
+	// 返却は時刻で何も判断しないので、時点はここで時計から一度だけ取る。
+	if err := q.InsertLoanReturn(ctx, marshaller.ReturnedToInsertLoanReturnParams(evt, r.clock.Now())); err != nil {
+		return rdb.Translate(ctx, err, loanConstraints)
 	}
 	return nil
 }
 ```
 
-`ApplyLent` は、返却期限を決めるのに使った貸出の時点（イベントが持つ）を `Stamps` の `OccurredAt` にし、時計を読まない。`ApplyOverdue` は、延滞の出来事と同じ `Stamps` から延滞の通知のリクエストの引数も作り、リクエストの時点を延滞の出来事の時点と同じ値にする。
+`ApplyOverdue` は、`loan_overdue` の行、進めた `version`、延滞の通知のリクエストを一緒に書き、時点を同じ値にする。
 
-## テスト専用の読み取りと突き合わせ
+## テスト：貸した後と返した後の行を読む
 
 ```sql
--- db/query/lending_loan_test_support.sql。本番と別の生成の package（testsqlcgen）へ生成する。
+-- db/query/loan_test_support.sql。本番と別の生成の package（testsqlcgen）へ生成する。
 -- name: ListLoansForTest :many
-SELECT * FROM loans ORDER BY loan_id;
+SELECT * FROM loan ORDER BY loan_id;
 
--- name: ListLoanBaseEventsForTest :many
-SELECT * FROM loan_base_events ORDER BY event_id;
-
--- name: ListLoanReturnedEventsForTest :many
-SELECT * FROM loan_returned_events ORDER BY event_id;
+-- active_loan と loan_return も同じ形にする。
 ```
 
-資料の After の表は、生成された行の型でケースに写す。資料の識別子は、表の前で一度だけ変換しておく。
+`active_loan` を書き忘れても、制約には当たらない。貸した後にも行を読んで見つける。
 
 ```go
-// 資料の L-001。固定の UUID の文字列を、表の前で値オブジェクトと行の型へ一度ずつ変換する。
-loanID := loanvo.NewLoanIDFromUUID(uuid.MustParse(loanL001))
-rowL001 := rdb.UUIDColumn(loanID.Value())
-```
+func TestLoanRepositoryApplyReturned(t *testing.T) {
+	loanID := loanvo.NewLoanIDFromUUID(uuid.MustParse(loanL001))
+	rowL001 := rdb.UUIDColumn(loanID.Value())
+	lentAt := time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)
+	returnedAt := time.Date(2026, 10, 8, 10, 0, 0, 0, time.UTC)
+	loan := testsqlcgen.Loan{LoanID: rowL001, UserNo: "U-001", BookNo: "B-001", LentAt: lentAt, DueOn: time.Date(2026, 10, 15, 0, 0, 0, 0, time.UTC)}
+	repo := repository.NewLoanRepository(fixedClock{now: returnedAt})
+	txm := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 
-```go
-wantLoans: []testsqlcgen.Loan{
-	{LoanID: rowL001, UserNo: "U-001", BookNo: "B-001", Status: "returned", DueOn: dueOn, CurrentVersion: 2},
-},
-wantBaseEvents: []testsqlcgen.LoanBaseEvent{
-	{EventID: rowLentEvent, LoanID: rowL001, EventType: "lent", Version: 1, OccurredAt: lentAt},
-	{EventID: rowReturnedEvent, LoanID: rowL001, EventType: "returned", Version: 2, OccurredAt: returnedAt},
-},
-wantReturnedEvents: []pgtype.UUID{rowReturnedEvent}, // 列が一つのテーブルは、その列の型の一覧になる
-```
-
-```go
-for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
-	t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-		suite.Run(t) // 全テーブルを空にする
-		ctx := t.Context()
-		tt.before(ctx, t) // 持ち主の書き込み経路で Before を作る Builder
-		excluded := []string{"loans", "loan_base_events", "loan_returned_events"}
-		before := dbassert.RowDigestsExcept(t, suite.Reader, excluded...)
-
-		err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}, func(ctx context.Context) error { // 本番と同じトランザクションの管理
-			loan, err := repo.FindLoan(ctx, loanID)
-			if err != nil {
-				return err
+	tests := []struct {
+		id, name, description string
+		wantLoans             []testsqlcgen.Loan       // 貸した後も、返した後も同じ
+		wantActiveAfterLent   []testsqlcgen.ActiveLoan // 返した後は空
+		wantReturns           []testsqlcgen.LoanReturn // 貸した後は空
+	}{
+		{
+			id:   "4b7d02",
+			name: "返すと貸出中の行が消え、返した事実が残る",
+			description: `Given: 利用者 U-001 が本 B-001 を借りている
+When: 本を返す
+Then: 貸した事実と返した事実が残り、貸出中ではなくなる`,
+			wantLoans:           []testsqlcgen.Loan{loan},
+			wantActiveAfterLent: []testsqlcgen.ActiveLoan{{LoanID: rowL001, BookNo: "B-001", UserNo: "U-001", Version: 1}},
+			wantReturns:         []testsqlcgen.LoanReturn{{LoanID: rowL001, ReturnedAt: returnedAt}},
+		},
+	}
+	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			suite.Run(t) // 全テーブルを空にする
+			ctx := t.Context()
+			builders.NewLoanBuilder().WithID(loanID).WithLentAt(lentAt).Build(ctx, t) // 本番の Borrow と ApplyLent を通す
+			rows := testsqlcgen.New(suite.Reader)
+			assertRows := func(wantActive []testsqlcgen.ActiveLoan, wantReturns []testsqlcgen.LoanReturn) {
+				t.Helper()
+				loans, err := rows.ListLoansForTest(ctx)
+				require.NoError(t, err)
+				active, err := rows.ListActiveLoansForTest(ctx)
+				require.NoError(t, err)
+				returns, err := rows.ListLoanReturnsForTest(ctx)
+				require.NoError(t, err)
+				assert.Equal(t, tt.wantLoans, loans)
+				assert.Equal(t, wantActive, active)
+				assert.Equal(t, wantReturns, returns)
 			}
-			res, err := loan.Return()
-			if err != nil {
-				return err
-			}
-			return repo.ApplyReturned(ctx, res.Event)
+			assertRows(tt.wantActiveAfterLent, nil)
+			others := dbassert.RowDigestsExcept(t, suite.Reader, "loan", "active_loan", "loan_return")
+
+			err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}, func(ctx context.Context) error {
+				loan, err := repo.FindLoan(ctx, loanID)
+				if err != nil {
+					return err
+				}
+				res, err := loan.Return()
+				if err != nil {
+					return err
+				}
+				return repo.ApplyReturned(ctx, res.Event)
+			})
+
+			require.NoError(t, err)
+			assertRows(nil, tt.wantReturns)
+			assert.Equal(t, others, dbassert.RowDigestsExcept(t, suite.Reader, "loan", "active_loan", "loan_return"))
 		})
-
-		require.ErrorIs(t, err, tt.wantErr)
-		rows := testsqlcgen.New(suite.Reader)
-		loans, err := rows.ListLoansForTest(ctx)
-		require.NoError(t, err)
-		baseEvents, err := rows.ListLoanBaseEventsForTest(ctx)
-		require.NoError(t, err)
-		returnedEvents, err := rows.ListLoanReturnedEventsForTest(ctx)
-		require.NoError(t, err)
-		assert.Equal(t, tt.wantLoans, loans)
-		assert.Equal(t, tt.wantBaseEvents, baseEvents)
-		assert.Equal(t, tt.wantReturnedEvents, returnedEvents)
-		assert.Equal(t, before, dbassert.RowDigestsExcept(t, suite.Reader, excluded...))
-	})
+	}
 }
 ```
 
-`loanL001` はファイルスコープの `const`（`"0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"`）で、変換はテスト関数の中で一度だけ行うので、helper 関数も、同じ変換を繰り返す無名関数も要らない。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
+`loanL001` はファイルスコープの `const`（`"0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"`）である。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
 
-同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、貸出の行が一行だけであることを確かめる。
+同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、`loan` と `active_loan` がどちらも一行だけであることを確かめる。
 
 `RowDigestsExcept` は対象外のテーブルを除き、行全体を安定した順序で直列化してテーブルごとのハッシュを返す。同じ行が複数ある場合も件数分を含める。

@@ -42,7 +42,7 @@ func ExecutorFromContext(ctx context.Context) (Executor, error)
 ## rdb.Translate
 
 ```go
-// Constraints は、制約（一意、外部キー、CHECK）の名前から具体エラーへの対応である。例: "loans_book_active_key" → domain.ErrBookOnLoan。
+// Constraints は、制約（一意、外部キー、CHECK）の名前から具体エラーへの対応である。例: "active_loan_book_no_key" → domain.ErrBookOnLoan。
 type Constraints map[string]*errors.Error
 
 func Translate(ctx context.Context, err error, constraints Constraints) error

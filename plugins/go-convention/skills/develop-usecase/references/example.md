@@ -160,11 +160,11 @@ func (g fixedIDGenerator) NewID() uuid.UUID { return g.id }
 テストでは返す時刻と ID を指定して組み立てる。
 
 ```go
-clk := fixedClock{now: returnedAt}
-ids := fixedIDGenerator{id: eventID}
+clk := fixedClock{now: now}
+ids := fixedIDGenerator{id: loanID}
 
-loans := repository.NewLoanRepository(clk, ids)
-sut := command.NewReturnBook(tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)), loans)
+loans := repository.NewLoanRepository(clk)
+sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)), loans, ids, calendar)
 ```
 
 ## テストで観測する結果
