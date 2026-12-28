@@ -1,13 +1,13 @@
-// 申請、修正、承認、否認、取消しがどの順に重なっても、同じ支払いを二度認めず、認めた内容が変わらないかを調べる。
+// 申請、修正、承認、否認、取消しがどの順に重なっても、同じ支払いを二度承認せず、承認した内容が変わらないかを調べる。
 // 検証する資料：立替の申請と承認の抽象モデル。注記の I、A、O、P は、その資料の記号である。
 // 領収書は二枚、申請は二件まで。従業員は二人（1と2）、事業主は一人（9）。
 // 内容は、申請できる条件を満たす二通り（1と2）と、満たさない一通り（0）とする。
 module claim_overlap {
   // st は none（無い）、asking（申請の答えを待つ）、pending（申請中）、denied（否認）、approved（承認）、cancelled（取消し）。
-  // writing は、直せる状態だと読んで、修正を書いている間。
+  // writing は、修正できる状態だと読んで、修正を書いている間。
   // seen は、事業主が画面で見た内容。まだ見ていなければ -1。sawFree は、申請を始めた時に、取り消していない立替が無いと読んだか。
-  // okSeen は、承認した時に事業主が見ていた内容。承認したことが無ければ -1。okAll は、額の全部を認めたか。
-  // why は、否認か取消しの理由。二通り（1と2）あり、0 は無いことを表す。
+  // okSeen は、承認した時に事業主が見ていた内容。承認したことが無ければ -1。okAll は、支払額の全部を承認したか。
+  // why は、否認理由か取消し理由。二通り（1と2）あり、0 は無いことを表す。
   type Claim = { st: str, owner: int, receipt: int, body: int, sawFree: bool, writing: bool, seen: int, okSeen: int, okAll: bool, why: int }
   pure val IDS: Set[int] = Set(1, 2)
   pure val BOSS: int = 9
@@ -16,7 +16,7 @@ module claim_overlap {
 
   var claims: int -> Claim
   // ここから下は、検査のためだけに持つ。
-  var lost: bool          // 立替が消えたか、本人、領収書、承認、取消しが書き換わったことがある
+  var lost: bool          // 立替が消えたか、申請者、領収書、承認、取消しが書き換わったことがある
   var stranger: bool      // してよい人でない人が、立替を変えたことがある
   var needless: bool      // 条件がそろっているのに断ったことがある
   var careless: bool      // 条件が欠けているのに受けたことがある
@@ -44,7 +44,7 @@ module claim_overlap {
   // must は、受けるべき場面か。操作の条件（may…）を使わず、状態の名前から書き直す。ok は、実際に受けたか。
   def receiptIsFree(i: int, r: int): bool =
     IDS.filter(j => j != i and claims.get(j).receipt == r and claims.get(j).st.in(Set("pending", "denied", "approved"))) == Set()
-  // wanted は、求めた人の望んだ結果がもう成り立っている場面か。already は、もうそうなっていると答えたか。そのときは何も変えない。
+  // wanted は、依頼した人が望んだ結果がもう成り立っている場面か。already は、もうそうなっていると答えたか。そのときは何も変えない。
   action settle(i: int, who: int, must: bool, may: bool, wanted: bool, already: bool, yes: Claim, no: Claim): bool = {
     val ok = may and not(already)
     val old = claims.get(i)
@@ -79,7 +79,7 @@ module claim_overlap {
       else noLive(i, c.receipt),
     }
   }
-  // O2 直す
+  // O2 修正する
   def maySave(off: str, i: int, who: int, r: int, b: int): bool = {
     val c = claims.get(i)
     and {
@@ -89,7 +89,7 @@ module claim_overlap {
       off == "saveOtherReceipt" or r == c.receipt,
     }
   }
-  // O3 認める。all は、額の全部を認めたか。
+  // O3 承認する。all は、支払額の全部を承認したか。
   def mayApprove(off: str, i: int, who: int, full: bool): bool = {
     val c = claims.get(i)
     and {
@@ -99,7 +99,7 @@ module claim_overlap {
       off == "approvePart" or full,
     }
   }
-  // O4 断る
+  // O4 否認する
   def mayDeny(off: str, i: int, who: int, why: int): bool = {
     val c = claims.get(i)
     and {
@@ -120,13 +120,13 @@ module claim_overlap {
   }
 
   // ---- もうそうなっている、と答える条件。どれも、確定する時点の立替だけで見分ける ----
-  // 本人の、同じ領収書で同じ内容の、取り消していない立替がある。
+  // 申請者の、同じ領収書で同じ内容の、取り消していない立替がある。
   def submitted(off: str, i: int, b: int): bool = off != "refuseAgain" and IDS.exists(j => j != i and live(claims.get(j)) and and {
     claims.get(j).receipt == claims.get(i).receipt,
     off == "sameForAnyone" or claims.get(j).owner == claims.get(i).owner,
     off == "sameForAnyBody" or claims.get(j).body == b,
   })
-  // 答えや取消しが、同じ内容と同じ理由で、もう付いている。直した内容が、そのまま認められている。
+  // 承認、否認、取消しが、同じ内容と同じ理由で、もう付いている。修正した内容が、そのまま承認されている。
   def answered(off: str, i: int, who: int, st: str, sameContent: bool): bool =
     off != "refuseAgain" and claims.get(i).st == st and who == BOSS and sameContent
   def saved(off: str, i: int, who: int, r: int, b: int): bool = {
@@ -146,7 +146,7 @@ module claim_overlap {
       IDS.filter(j => placed(claims.get(j)) and claims.get(j).st != "cancelled").map(j => (claims.get(j).owner, claims.get(j).receipt, claims.get(j).body)).contains((c.owner, c.receipt, b)),
       submitted(off, i, b), { ...c, st: "pending", body: b, sawFree: false }, EMPTY) }
   }
-  // 直せる状態だと読んで、書き始める。書いている間に、答えが出ることがある。
+  // 修正できる状態だと読んで、書き始める。書いている間に、答えが出ることがある。
   action write(i: int): bool = {
     val c = claims.get(i)
     all { open(c), not(c.writing), claims' = claims.set(i, { ...c, writing: true }), keepChecks }
@@ -192,7 +192,7 @@ module claim_overlap {
     nondet who = PEOPLE.oneOf()
     nondet r = Set(1, 2).oneOf()
     nondet b = Set(0, 1, 2).oneOf()
-    nondet full = Set(true, false).oneOf()    // 額の全部を認めたか
+    nondet full = Set(true, false).oneOf()    // 支払額の全部を承認したか
     nondet why = Set(0, 1, 2).oneOf()         // 書いた理由
     any {
       ask(i, who, r), submit(off, i, b), write(i), save(off, i, who, r, b), look(i),
@@ -212,13 +212,13 @@ module claim_overlap {
   val bodyIsValid = IDS.forall(i => placed(claims.get(i)) implies claims.get(i).body != 0)
   // I5 否認と取消しには、理由がある。
   val reasonGiven = IDS.forall(i => claims.get(i).st.in(Set("denied", "cancelled")) implies claims.get(i).why != 0)
-  // I6 承認したのは、立替の額の全部である。
+  // I6 承認したのは、立替の支払額の全部である。
   val approvedInFull = IDS.forall(i => wasApproved(claims.get(i)) implies claims.get(i).okAll)
-  // I7 立替は消えず、本人、領収書、承認、取消しは書き換わらない。
+  // I7 立替は消えず、申請者、領収書、承認、取消しは書き換わらない。
   val recordsStay = not(lost)
-  // I8 内容を変えたのは本人であり、答えと取消しを出したのは事業主である。
+  // I8 内容を変えたのは申請者であり、承認、否認、取消しをしたのは事業主である。
   val onlyByRightPerson = not(stranger)
-  // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。A3 事業主が見ていない内容を、断ったことにしない。
+  // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。A3 事業主が見ていない内容を、否認したことにしない。
   val refusedOnlyWhenUnmet = not(needless)
   val acceptedOnlyWhenMet = not(careless)
   val deniedAsSeen = not(blindDenial)
@@ -227,7 +227,7 @@ module claim_overlap {
   val sameRequestAnswered = not(deaf)
   val alreadyOnlyWhenTrue = not(hasty)
 
-  // 断られ、直し、見直されて、承認される。
+  // 否認され、修正し、見直されて、承認される。
   run deniedThenApprovedTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(deny("", 1, BOSS, 1))
     .then(write(1)).then(save("", 1, 1, 1, 2)).then(look(1)).then(approve("", 1, BOSS, true))
     .expect(claims.get(1).st == "approved" and claims.get(1).body == 2)
@@ -244,14 +244,14 @@ module claim_overlap {
   // 書いている間に承認される。承認した内容は変わらない。
   run approvedWhileWritingTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1))
     .then(approve("", 1, BOSS, true)).then(save("", 1, 1, 1, 2)).expect(claims.get(1).st == "approved" and claims.get(1).body == 1)
-  // 書いている間に否認される。直した内容が残り、申請中に戻る。
+  // 書いている間に否認される。修正した内容が残り、申請中に戻る。
   run deniedWhileWritingTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1))
     .then(deny("", 1, BOSS, 1)).then(save("", 1, 1, 1, 2)).expect(claims.get(1).st == "pending" and claims.get(1).body == 2)
-  // 事業主が見た後に直される。そのままでは、承認も否認もできない。
+  // 事業主が見た後に修正される。そのままでは、承認も否認もできない。
   run editedAfterLookTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1)).then(save("", 1, 1, 1, 2))
     .then(approve("", 1, BOSS, true)).expect(claims.get(1).st == "pending")
     .then(deny("", 1, BOSS, 1)).expect(claims.get(1).st == "pending" and refusedOnlyWhenUnmet)
-  // 認めた後に、同じ申請と、同じ答えがもう一度届く。
+  // 承認した後に、同じ申請と、同じ承認がもう一度届く。
   run sentAgainTest = init.then(ask(1, 1, 1)).then(ask(2, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(approve("", 1, BOSS, true))
     .then(submit("", 2, 1)).then(approve("", 1, BOSS, true)).expect(claims.get(1).st == "approved" and claims.get(2).st == "none" and sameRequestAnswered)
   // 取り消した後に、別の理由の取消しが届く。前の理由のまま残る。

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務の目的、業務知識、永続化が、業務領域のディレクトリに置かれているかの検査を確かめる。"""
+"""業務の約束、業務知識、永続化が、業務領域のディレクトリに置かれているかの検査を確かめる。"""
 
 import re
 import shutil
@@ -12,11 +12,11 @@ from pathlib import Path
 PACKAGE = Path(__file__).resolve().parents[5] / "plugins/business-core"
 EXAMPLES = PACKAGE / "internal/worked-examples/examples"
 CHECKS = {
-    "業務の目的": PACKAGE / "skills/formulate-business-purpose/scripts/business_purpose.py",
+    "業務の約束": PACKAGE / "skills/formulate-business-promise/scripts/business_promise.py",
     "業務知識": PACKAGE / "skills/formulate-business-knowledge/scripts/business_knowledge.py",
     "永続化": PACKAGE / "skills/formulate-persistence/scripts/immutable_model.py",
 }
-PURPOSE_LINK = re.compile(r"\]\(([^/()]+の業務の目的\.md)")
+PROMISE_LINK = re.compile(r"\]\(([^/()]+の業務の約束\.md)")
 OUTSIDE = "業務領域のディレクトリの外にある"
 
 
@@ -78,28 +78,28 @@ class DomainPlacementTest(unittest.TestCase):
                     self.expect(kind, path, 1, message)
             readme.write_text(text, encoding="utf-8")
 
-    def test_knowledge_pointing_to_a_purpose_in_another_domain_is_rejected(self):
+    def test_knowledge_pointing_to_a_promise_in_another_domain_is_rejected(self):
         paired = set()
         for path in sorted(self.root.rglob("*の業務知識.md")):
             text = path.read_text(encoding="utf-8")
-            names = set(PURPOSE_LINK.findall(text))
+            names = set(PROMISE_LINK.findall(text))
             self.assertEqual(len(names), 1, path)
-            purpose = path.parent / names.pop()
-            paired.add(purpose)
+            promise = path.parent / names.pop()
+            paired.add(promise)
             with self.subTest(path.name):
                 neighbor = path.parents[1] / "別の業務領域"
                 neighbor.mkdir(exist_ok=True)
                 (neighbor / "README.md").write_text("業務領域ID: `ROOM-ENTRY`\n", encoding="utf-8")
-                other = neighbor / purpose.name
-                purpose.rename(other)
-                path.write_text(text.replace(f"]({purpose.name}", f"](../別の業務領域/{purpose.name}"), encoding="utf-8")
-                self.expect("業務知識", path, 1, "業務の目的と業務領域ID が一致しない")
-                other.rename(purpose)
+                other = neighbor / promise.name
+                promise.rename(other)
+                path.write_text(text.replace(f"]({promise.name}", f"](../別の業務領域/{promise.name}"), encoding="utf-8")
+                self.expect("業務知識", path, 1, "業務の約束と業務領域ID が一致しない")
+                other.rename(promise)
                 path.write_text(text, encoding="utf-8")
-        self.assertEqual(paired, set(self.root.rglob("*の業務の目的.md")))
+        self.assertEqual(paired, set(self.root.rglob("*の業務の約束.md")))
 
     def test_unreadable_document(self):
-        self.expect("業務の目的", self.root / "missing.md", 2)
+        self.expect("業務の約束", self.root / "missing.md", 2)
 
 
 if __name__ == "__main__":

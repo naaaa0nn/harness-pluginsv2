@@ -1,28 +1,28 @@
-// 一つの種類（販売3枚、一人2枚）で、購入、申し出、受け取り、申し出を終える求めが、二件まで重なる。
+// 一つのチケット種別（販売3枚、一人2枚）で、購入、譲渡の申し出、譲渡の承諾、譲渡の申し出を終える依頼が、二件まで重なる。
 // 検証する資料：チケットの販売と譲渡の抽象モデル。注記の I、A、O、P は、その資料の記号である。
-// stop は、販売期間が終わるか、開催が中止になることを表す。どちらも、買えず、譲れず、申し出が終わる。
+// stop は、販売期間が終わるか、開催が中止になることを表す。どちらも、購入できず、譲渡もできず、譲渡の申し出が終わる。
 module sale_overlap {
   pure val SALE_LIMIT = 3
   pure val PERSON_LIMIT = 2
   pure val PEOPLE = Set("購入者A", "利用者B", "利用者C")
   pure val SLOTS = Set(1, 2)
 
-  // from は申し出た人、to は申し出を受けた相手。
+  // from は譲渡を申し出た人、to は譲渡の相手。
   type Offer = { from: str, to: str }
   // kind は「買う」「申し出る」「受け取る」「終える」。
-  // 「終える」は、申し出た人の取下げか、相手の辞退である。どちらも、答えを待つ申し出を終わらせるだけである。
+  // 「終える」は、譲渡を申し出た人の取下げか、譲渡の相手の辞退である。どちらも、回答待ちの譲渡の申し出を終わらせるだけである。
   type Request = { kind: str, person: str, count: int, ticket: int, offer: Offer, okAtRead: bool }
   type State = {
-    holder: int -> str,            // 売れたチケットの、今の持ち主
-    offers: int -> Set[Offer],     // チケットごとの、答えを待つ申し出
-    waiting: int -> Set[Request],  // 確定を待つ求め
+    holder: int -> str,            // 売れたチケットの、持ち主
+    offers: int -> Set[Offer],     // チケットごとの、回答待ちの譲渡の申し出
+    waiting: int -> Set[Request],  // 確定を待つ依頼
     phase: str,                    // 「始まる前」「販売中」「止まった」
     atStop: Set[int -> str],       // 止まった時の持ち主
-    partlySold: bool,              // 求めた枚数の一部だけが売れた
-    takenWithoutOffer: bool,       // 答えを待つ申し出が無いのに、持ち主が替わった
+    partlySold: bool,              // 申し込んだ枚数の一部だけが売れた
+    takenWithoutOffer: bool,       // 回答待ちの譲渡の申し出が無いのに、持ち主が替わった
     refusedThoughOk: bool,         // 条件がそろっているのに断った
     acceptedThoughNot: bool,       // 条件が欠けているのに成立した
-    offerLost: bool,               // 受け取りを断ったのに、答えを待つ申し出が終わった
+    offerLost: bool,               // 譲渡の承諾を断ったのに、回答待ちの譲渡の申し出が終わった
   }
   // 条件を外す所。どれも偽なら、いまの決まりである。
   type Rule = { buyAsRead: bool, part: bool, limitAsRead: bool, offerGone: bool, offerAsRead: bool, endOnRefuse: bool }
@@ -111,19 +111,19 @@ module sale_overlap {
 
   // I1 売れた枚数は、販売枚数を超えない。
   val soldWithinLimit = sold <= SALE_LIMIT
-  // I2 一人が持っている枚数は、一人の上限を超えない。
+  // I2 一人の保有枚数は、保有上限枚数を超えない。
   val heldWithinLimit = PEOPLE.forall(p => held(p) <= PERSON_LIMIT)
-  // I5 販売期間の終わりか中止の後は、売れず、持ち主が替わらず、答えを待つ申し出が無い。
+  // I5 販売期間の終了時刻か中止の後は、売れず、持ち主が替わらず、回答待ちの譲渡の申し出が無い。
   val nothingAfterStop = s.atStop.forall(h => h == s.holder and s.offers.keys().forall(t => s.offers.get(t) == Set()))
   // I9 申し込んだ枚数の、一部だけが売れることは無い。
   val allOrNothing = not(s.partlySold)
-  // I7 持ち主が替わるのは、答えを待つ申し出が受け取られた時だけである。
+  // I7 持ち主が替わるのは、回答待ちの譲渡の申し出が承諾された時だけである。
   val onlyByOffer = not(s.takenWithoutOffer)
-  // I6 答えを待つ申し出は、一枚に多くても一つで、申し出た人は今の持ち主である。
+  // I6 回答待ちの譲渡の申し出は、一枚に多くても一つで、譲渡を申し出た人は持ち主である。
   val oneOfferByHolder = s.offers.keys().forall(t => and {
     s.offers.get(t).size() <= 1, s.offers.get(t).forall(o => o.from == s.holder.get(t)) })
 
-  // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。A3 受け取りを断っても、申し出は終わらない。
+  // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。A3 譲渡の承諾を断っても、譲渡の申し出は終わらない。
   val acceptedWhenOk = not(s.refusedThoughOk)
   val refusedWhenNot = not(s.acceptedThoughNot)
   val offerKeptOnRefusal = not(s.offerLost)
@@ -149,7 +149,7 @@ module sale_overlap {
   run stoppedWhileWaitingTest =
     init.then(start).then(bought(1, "購入者A", 1)).then(offered(1, 1, "利用者B")).then(readAccept(1, 1)).then(stop)
       .then(confirm(1, NOW)).expect(s.holder.get(1) == "購入者A" and s.offers.get(1) == Set())
-  // 上限のために断られた人が、自分の一枚を譲ってから、同じ申し出を受け取る。
+  // 保有上限枚数のために断られた人が、自分の一枚を譲渡してから、同じ譲渡の申し出を承諾する。
   run acceptAfterMakingRoomTest =
     init.then(start).then(bought(1, "購入者A", 1)).then(bought(1, "利用者B", 2)).then(offered(1, 1, "利用者B"))
       .then(readAccept(1, 1)).then(confirm(1, NOW)).expect(s.holder.get(1) == "購入者A" and s.offers.get(1) != Set())

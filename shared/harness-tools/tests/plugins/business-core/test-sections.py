@@ -18,14 +18,14 @@ DOMAINS = WORKED / "電子チケット/業務領域"
 FIXTURES = Path(__file__).resolve().parent / "fixtures/section-checks"
 # 名前: (検査, 当てるひな形, 見本)
 KINDS = {
-    "業務の目的": (CORE / "formulate-business-purpose/scripts/business_purpose.py", "business-purpose.md", FIXTURES / "packing/business-purpose.md"),
+    "業務の約束": (CORE / "formulate-business-promise/scripts/business_promise.py", "business-promise.md", FIXTURES / "packing/business-promise.md"),
     "業務知識": (CORE / "formulate-business-knowledge/scripts/business_knowledge.py", "business-knowledge.md", FIXTURES / "packing/business-knowledge.md"),
     "業務連携": (CORE / "formulate-business-collaboration/scripts/business_collaboration.py", "business-collaboration.md", WORKED / "電子チケット/業務連携/開催の中止の業務連携.md"),
     "永続化": (CORE / "formulate-persistence/scripts/immutable_model.py", "command-data-model.md", WORKED / "経費精算/業務領域/2_立替の返済/立替の返済の永続化.md"),
 }
 
 EXAMPLES = {
-    "業務の目的": sorted(WORKED.glob("*/業務領域/*/*業務の目的.md")),
+    "業務の約束": sorted(WORKED.glob("*/業務領域/*/*業務の約束.md")),
     "業務知識": sorted(WORKED.glob("*/業務領域/*/*業務知識.md")),
     "業務連携": sorted(WORKED.glob("*/業務連携/*の業務連携.md")),
     "永続化": sorted(WORKED.glob("*/業務領域/*/*永続化.md")),

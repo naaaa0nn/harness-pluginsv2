@@ -94,13 +94,13 @@ def problems(root):
                 yield f"{domain}: 日本語の名前と同じ題と、業務領域ID を持つ README.md が無い"
             elif not re.search(rf"^\| \[{re.escape(title)}\]\([^)]*\) \| `{name[1]}` \|", listed, re.MULTILINE):
                 yield f"{domain}: 業務領域の一覧に、名前と業務領域ID の対応が無い"
-            for kind, most in (("の業務の目的.md", 1), ("の業務知識.md", None), ("の永続化.md", None)):
+            for kind, most in (("の業務の約束.md", 1), ("の業務知識.md", None), ("の永続化.md", None)):
                 count = len(list(domain.glob(f"*{kind}")))
                 if not count or most and count > most:
                     yield f"{domain}: 「{kind}」の数が {count} である"
             yield from model_problems(domain)
             yield from figure_problems(domain)
-            yield from extra_problems(domain, {"README.md"}, ("の業務の目的.md", "の業務知識.md", "の永続化.md"))
+            yield from extra_problems(domain, {"README.md"}, ("の業務の約束.md", "の業務知識.md", "の永続化.md"))
         seam = business / "業務連携"
         if seam.is_dir():
             if not list(seam.glob("*の業務連携.md")):

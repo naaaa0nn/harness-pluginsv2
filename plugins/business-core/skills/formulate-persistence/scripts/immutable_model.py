@@ -719,7 +719,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     model = read_model(label, texts[subject], problems)
     models[subject] = model
     if issue := domain_problem(subject, texts[subject]):
-        problems.append(Problem(label, issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
+        problems.append(Problem(label, issue, "業務の約束、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
     prose, fences = split_fences(texts[subject].splitlines())
     given = check_given_sources(label, prose, problems)
     for line, issue in section_problems(TEMPLATES, texts[subject]):

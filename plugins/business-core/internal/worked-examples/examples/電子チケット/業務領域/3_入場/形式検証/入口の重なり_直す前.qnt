@@ -8,10 +8,10 @@ module gate_overlap_before {
   // エリアを分けず、チケットだけで、だれかが中にいるかを見る。
   // 破れる性質：acceptedWhenOk
   action stepByTicket = stepWith({ ...NOW, byTicket: true })
-  // 退場を記録しないエリアで、前の人はもう出たとみなして入れる。
+  // 退場を記録しないエリアで、前の人はもう出たとみなして入場させる。
   // 破れる性質：oneInside
   action stepGuess = stepWith({ ...NOW, guess: true })
-  // 譲る前に示していたチケットか、種類に含まれないエリアでも入れる。
+  // 譲渡前のチケットか、チケット種別に含まれないエリアでも入場できる。
   // 破れる性質：enteredRightly
   action stepAnyShown = stepWith({ ...NOW, anyShown: true })
   action stepAnyArea = stepWith({ ...NOW, anyArea: true })

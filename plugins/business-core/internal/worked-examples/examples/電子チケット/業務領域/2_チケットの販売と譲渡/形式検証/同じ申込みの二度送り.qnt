@@ -1,4 +1,4 @@
-// 来場者が同じ購入の申込みを二度送っても、購入が一度で済み、答えが食い違わないかを調べる。
+// 購入者が同じ購入の申込みを二度送っても、購入が一度で済み、答えが食い違わないかを調べる。
 // 検証する資料：チケットの販売と譲渡の抽象モデル。注記の I、A、O、P は、その資料の記号である。
 // 一人が、申込みAを二度、申込みBを一度送る。どれも1枚の購入で、どの順に確定してもよい。
 module same_application {
@@ -9,11 +9,11 @@ module same_application {
 
   type State = {
     sends: int -> Send,
-    made: str -> int,          // 申込みごとの、成立した購入の数。譲ったチケットの購入も数える
-    given: Set[str],           // 買ったチケットを譲った申込み
+    made: str -> int,          // 申込みごとの、成立した購入の数。譲渡したチケットの購入も数える
+    given: Set[str],           // 購入したチケットを譲渡した申込み
     soldToOthers: int,         // ほかの人に売れた枚数
-    phase: str,                // 「始まる前」「販売中」「止まった」。止まるのは、販売期間の終わりか中止
-    personLimit: int,          // 一人の上限
+    phase: str,                // 「始まる前」「販売中」「止まった」。止まるのは、販売期間の終了時刻か中止
+    personLimit: int,          // 保有上限枚数
     refusedThoughMade: bool,   // 検査用。成立した購入があるのに断った
     refusedThoughOk: bool,     // 検査用。まだ成立しておらず、条件がそろっているのに断った
     acceptedThoughNot: bool,   // 検査用。条件が欠けたまま成立したか、購入が無いのに成立したと答えた
@@ -30,7 +30,7 @@ module same_application {
   action init = { nondet limit = Set(1, 2).oneOf() s' = start(limit) }
 
   def bought = s.made.get("申込みA") + s.made.get("申込みB")
-  // O1 ②③④⑤ 販売期間中で中止されておらず、残り枚数と一人の上限に収まる。
+  // O1 ②③④⑤ 販売期間中で中止されておらず、残り枚数と保有上限枚数に収まる。
   def fits = and { s.phase == "販売中", bought + s.soldToOthers + 1 <= SALE_LIMIT,
     bought - s.given.size() + 1 <= s.personLimit }
 

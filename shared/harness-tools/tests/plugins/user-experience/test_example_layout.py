@@ -27,7 +27,7 @@ NUMBERED = re.compile(r"(?<![A-Za-z0-9_-])(?!BDD-)[A-Za-z]+(?:-[A-Za-z]+)*[-_][0
 BDD = re.compile(r"BDD-[A-Z]+(?:-[A-Z]+)*-[0-9]+")
 BDD_HEADING = re.compile(r"^#+ \[(BDD-[A-Z-]+-[0-9]+)\]", re.MULTILINE)
 # 「<節の名前>」（<業務の資料名>）の形で、見本の外の資料を指す所。
-OUTSIDE = re.compile(r"」（[^（）\n]*(?:業務の目的|業務知識|業務連携|永続化)）")
+OUTSIDE = re.compile(r"」（[^（）\n]*(?:業務の約束|業務知識|業務連携|永続化)）")
 
 
 def layout_problems(business):

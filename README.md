@@ -71,7 +71,7 @@ flowchart TD
     subgraph BDD["business-core"]
         W["discover-purpose<br/>なぜこの業務があるかを掘る"]
         X["discover-business<br/>業務の実態を一件からたどる"]
-        B["formulate-*<br/>業務の目的・業務知識<br/>業務連携・永続化"]
+        B["formulate-*<br/>業務の約束・業務知識<br/>業務連携・永続化"]
         V["formulate-formal-verification<br/>run-formal-verification<br/>形式検証で反例を探す"]
         EF["examine-feedback<br/>届いた一件を疑って確かめる"]
         W -->|理由と受益者| B

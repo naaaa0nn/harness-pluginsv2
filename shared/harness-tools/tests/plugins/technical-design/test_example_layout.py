@@ -15,7 +15,7 @@ SUBJECT, COMPARISON, SYSTEM = "題材の説明.md", "設計パターンの比較
 FILES, PLACES = {SUBJECT, COMPARISON, SYSTEM}, {"全体.assets", "機能", "形式検証"}
 FORMAL = "形式検証"
 BDD = re.compile(r"(?<![A-Za-z0-9])BDD-[A-Z]+(?:-[A-Z]+)*-[0-9]+")
-OUTSIDE = re.compile(r"の業務の目的|の目的[0-9]|の結果[0-9]")
+OUTSIDE = re.compile(r"の業務の約束|の目的[0-9]|の結果[0-9]")
 
 
 def reference_problems(business):

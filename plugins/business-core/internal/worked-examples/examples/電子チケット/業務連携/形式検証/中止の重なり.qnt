@@ -1,44 +1,44 @@
-// 二枚まで売れる開催で、発売・購入・申し出・受け取り・入場の求め一件と、中止の求め一件が重なる。
+// 二枚まで売れる開催で、発売・購入・譲渡の申し出・譲渡の承諾・入場の依頼一件と、中止の依頼一件が重なる。
 // 検証する資料：開催の中止の抽象モデル。注記の I、A、O、P は、その資料の記号である。
-// 一枚目は1,000円、二枚目は2,000円。販売期間が終わってから開場する。まだ発売していない種類が一つある。
+// 一枚目は1,000円、二枚目は2,000円。販売期間が終わってから開場する。まだ発売していないチケット種別が一つある。
 module cancel_overlap {
   pure val PEOPLE = Set("購入者A", "利用者B")
   pure def price(t: int): int = t * 1000
 
-  // kind は「発売する」「買う」「申し出る」「受け取る」「入る」。発売する時と買う時の ticket は 0。
-  // person は、その操作をする人。申し出る時だけは、申し出の相手を表す。
+  // kind は「発売する」「買う」「申し出る」「受け取る」「入る」。発売する時と購入する時の ticket は 0。
+  // person は、その操作をする人。譲渡を申し出る時だけは、譲渡の相手を表す。
   type Request = { kind: str, person: str, ticket: int }
   type Ticket = { buyer: str, holder: str }
   // 中止で止まるもの。
   type Frozen = { released: bool, tickets: int -> Ticket, offers: int -> Set[str] }
   type CancelRequest = { byOrganizer: bool, reason: bool, okAtRead: bool, seen: int -> Ticket }
   type State = {
-    now: Frozen,                         // 二つめの種類を発売したか、売れたチケット、チケットごとの申し出の相手
+    now: Frozen,                         // 二つめのチケット種別を発売したか、売れたチケット、チケットごとの譲渡の相手
     entered: Set[int],
     phase: str,                          // 販売中、販売終了、開場
     cancelledAt: Set[str],               // 中止した時期。中止していなければ空
     firstCancelledAt: Set[str],          // 検査用。最初に中止した時期
-    waiting: Set[Request],               // 確定を待つ求め
-    cancelWaiting: Set[CancelRequest],   // 確定を待つ中止の求めと、読んだ時のチケットの一覧
+    waiting: Set[Request],               // 確定を待つ依頼
+    cancelWaiting: Set[CancelRequest],   // 確定を待つ中止の依頼と、読んだ時のチケットの一覧
     paid: str -> int,                    // 一人ずつが実際に払った額
-    refund: str -> int,                  // 一人ずつに返すと決めた額
+    refund: str -> int,                  // 一人ずつへの返金額
     atCancel: Set[Frozen],               // 検査用。最初に中止した時の姿
-    wrongCancel: bool,                   // 検査用。主催者でない人の求めか、理由の無い求めで、中止が成立した
+    wrongCancel: bool,                   // 検査用。主催者でない人の依頼か、理由の無い依頼で、中止が成立した
     refusedThoughOk: bool,               // 検査用。条件がそろっているのに断った
     acceptedThoughNot: bool,             // 検査用。条件が欠けているのに成立した
     refusedThoughSo: bool,               // 検査用。もう中止されているのに、主催者の中止を断った
   }
   // 条件を外す所。
   type Rule = {
-    blind: Set[str],   // ここに入る種類の求めは、確定する時に中止を確かめない
-    stopEarly: bool,   // 中止を求めただけで、ほかの求めを断る
+    blind: Set[str],   // ここに入る種類の依頼は、確定する時に中止を確かめない
+    stopEarly: bool,   // 中止を依頼しただけで、ほかの依頼を断る
     late: bool,        // 中止を、開場前かを確かめ直さずに成立させる
     twice: bool,       // 中止した開催を、もう一度中止できる
     refuseTwice: bool, // 中止した開催の、二度目の中止を断る
     anyone: bool,      // 主催者でない人も中止できる
     noReason: bool,    // 理由が無くても中止できる
-    oldList: bool,     // 中止を求めた時の一覧で、返す額を決める
-    toHolder: bool,    // 今の持ち主へ返す
+    oldList: bool,     // 中止を依頼した時の一覧で、返金額を決める
+    toHolder: bool,    // 持ち主へ返す
   }
   pure val NOW = { blind: Set(), stopEarly: false, late: false, twice: false, refuseTwice: false, anyone: false, noReason: false,
     oldList: false, toHolder: false }
@@ -58,7 +58,7 @@ module cancel_overlap {
       s.now.tickets.get(r.ticket).holder != r.person }
     else if (r.kind == "受け取る") s.phase == "販売中" and s.now.offers.get(r.ticket).contains(r.person)
     else s.phase == "開場" and s.now.tickets.get(r.ticket).holder == r.person and not(s.entered.contains(r.ticket))
-  // 求めは、中止の後にも届く。中止済みかは、確定する時に確かめる。
+  // 依頼は、中止の後にも届く。中止済みかは、確定する時に確かめる。
   action read(r: Request): bool = all { s.waiting == Set(), fits(r), s' = { ...s, waiting: Set(r) } }
   // 確かめ直すことと残すことを、一歩で行う（P1）。
   action confirm(rule: Rule): bool = {
@@ -92,7 +92,7 @@ module cancel_overlap {
   action confirmCancel(rule: Rule): bool = {
     nondet c = s.cancelWaiting.oneOf()
     val meets = canCancel(c.byOrganizer, c.reason, NOW)
-    // もう中止されていれば、断らず、中止した時も返す額も変えない（A3）。
+    // もう中止されていれば、断らず、中止した時も返金額も変えない（A3）。
     val isSo = cancelled and c.byOrganizer
     val so = isSo and not(rule.twice) and not(rule.refuseTwice)
     val ok = if (so) false else if (rule.late) c.okAtRead else canCancel(c.byOrganizer, c.reason, rule)
@@ -121,13 +121,13 @@ module cancel_overlap {
   }
   action step = stepWith(NOW)
 
-  // I1 中止した開催では、一人ずつに返す額が、その人が払った額と同じである。
+  // I1 中止した開催では、一人ずつへの返金額が、その人が払った額と同じである。
   val refundEqualsPaid = cancelled implies s.refund == s.paid
-  // I2 中止の後は、発売した種類、売れたチケット、持ち主、申し出が変わらない。
+  // I2 中止の後は、発売したチケット種別、売れたチケット、持ち主、譲渡の申し出が変わらない。
   val frozenAfterCancel = s.atCancel.forall(f => f == s.now)
   // I3 中止した開催に、入場は無い。
   val nobodyEntered = cancelled implies s.entered == Set()
-  // I4 中止したのは主催者で、理由があり、開場より前である。
+  // I4 中止したのは主催者で、理由があり、開場時刻より前である。
   val cancelledRightly = not(s.wrongCancel) and not(s.cancelledAt.contains("開場"))
   // I5 一度中止したら、中止した時は変わらない。
   val cancelKept = s.cancelledAt == s.firstCancelledAt

@@ -5,32 +5,32 @@ module area_overlap_before {
   // エリアを足すことを、読んだ時の答えで決める。
   // 破れる性質：areasKept、oneVenue、acceptedWhenOk
   action stepAddAsRead = stepWith({ ...NOW, asRead: Set("足す") })
-  // 設定の変更を、読んだ時の答えで決める。
+  // 退場を記録するかの設定の変更を、読んだ時の答えで決める。
   // 破れる性質：settingKept
   action stepSettingAsRead = stepWith({ ...NOW, asRead: Set("設定") })
-  // 発売した後でも、エリアを足せるか、設定を変えられる。
+  // 発売した後でも、エリアを足せるか、退場を記録するかの設定を変えられる。
   // 破れる性質：areasKept、settingKept
   action stepAfterRelease = stepWith({ ...NOW, off: Set("発売") })
-  // どの種類でも一つ発売したら、すべてのエリアの設定を変えられない。
+  // どのチケット種別でも一つ発売したら、すべてのエリアの設定を変えられない。
   // 破れる性質：acceptedWhenOk
   action stepAnyKindFreezes = stepWith({ ...NOW, off: Set("どの種類でも") })
   // 会場を二つ足せる。
   // 破れる性質：oneVenue
   action stepTwoVenues = stepWith({ ...NOW, off: Set("会場は一つ") })
-  // 中のエリアの中に、エリアを足せる。
+  // 会場内のエリアの中に、エリアを足せる。
   // 破れる性質：oneVenue
   action stepNested = stepWith({ ...NOW, off: Set("中の中") })
   // 主催者でない人も変えられる。
   // 破れる性質：onlyByOrganizer
   action stepAnyone = stepWith({ ...NOW, off: Set("主催者") })
 
-  // 発売で、主催者が見たエリアと設定から変わったかを比べない。
+  // 発売で、主催者が見たエリアと退場を記録するかの設定から変わったかを比べない。
   // 破れる性質：releasedAsSeen
   action stepReleaseUnseen = stepWith({ ...NOW, off: Set("見た内容") })
-  // もう望んだ結果になっている依頼を断る。
+  // 依頼どおりになっている依頼を断る。
   // 破れる性質：sameAnswer
   action stepRefuseTwice = stepWith({ ...NOW, off: Set("二度目を断る") })
-  // 二度届いた依頼を見分けず、別の中のエリアとして足す。
+  // 二度届いた依頼を見分けず、別の会場内のエリアとして足す。
   // 破れる性質：addedOnce
   action stepAddTwin = stepWith({ ...NOW, off: Set("見分けない") })
 

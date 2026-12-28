@@ -1,6 +1,6 @@
-// 二つの画面からの振込の記録、取消し、時刻の進みがどの順に重なっても、返す額と返してもらう額が正しいかを調べる。
+// 二つの画面からの振込の記録、取消し、時刻の進みがどの順に重なっても、未返済額と従業員から返してもらう額が正しいかを調べる。
 // 検証する資料：立替の返済の抽象モデル。注記の I、A、O は、その資料の記号である。
-// 立替は一件で、額は1とする。時刻は0から3まで進む。従業員は時刻1に払ったので、時刻0の振込は払う前である。返す期限は時刻2の終わりで、時刻3から期限を過ぎる。
+// 立替は一件で、額は1とする。時刻は0から3まで進む。従業員は時刻1に払ったので、時刻0の振込は払う前である。返済期限は時刻2の終わりで、時刻3から返済期限を過ぎる。
 module transfer_and_cancel {
   type Transfer = { at: int, full: bool }
   // 画面が、記録を送ってから答えを待つ間。at は送った振込の時刻。sawNone は、記録が無いと読んだか。sawLive は、取り消されていないと読んだか。
@@ -12,12 +12,12 @@ module transfer_and_cancel {
   pure val IDLE: Entry = { busy: false, at: 0, sawNone: false, sawLive: false }
 
   var now: int
-  var approvedAt: int            // 認めた時刻。まだなら -1。取り消しても残る
-  var cancelledAt: int           // 取り消した時刻。まだなら -1
+  var approvedAt: int            // 承認した時刻。まだなら -1。取り消しても残る
+  var cancelledAt: int           // 取消し日時。まだなら -1
   var rows: List[Transfer]       // 残った振込の記録
   var screens: int -> Entry
   // ここから下は、検査のためだけに持つ。
-  var vanished: bool             // 振込の記録も取消しも無いのに、返す額が減ったことがある
+  var vanished: bool             // 振込の記録も取消しも無いのに、未返済額が減ったことがある
   var lost: bool                 // 残った記録が、消えたか変わったことがある
   var stranger: bool             // 事業主でない人が記録したことがある
   var needless: bool             // 条件がそろっているのに断ったことがある
@@ -38,7 +38,7 @@ module transfer_and_cancel {
   action keepChecks = all { lost' = lost, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
   action keepRest = all { screens' = screens, rows' = rows, keepChecks }
 
-  // 認めることと取り消すことは、申請と承認の業務が決める。
+  // 承認することと取り消すことは、申請と承認の業務が決める。
   action approve = all { not(approved), now >= PAID_ON, approvedAt' = now, now' = now, cancelledAt' = cancelledAt, vanished' = vanished, keepRest }
   action cancel(off: str): bool = all {
     live, cancelledAt' = now, rows' = if (off == "eraseOnCancel") [] else rows, lost' = (lost or (off == "eraseOnCancel" and rows != [])),
@@ -48,7 +48,7 @@ module transfer_and_cancel {
     now < LAST, now' = now + 1, vanished' = (vanished or owed(off, now + 1) < owed(off, now)),
     approvedAt' = approvedAt, cancelledAt' = cancelledAt, keepRest,
   }
-  // 事業主が、振り込んだ時刻を入れて送る。まだ来ていない時刻を入れることもある。
+  // 事業主が、振込日時を入れて送る。まだ来ていない時刻を入れることもある。
   action begin(w: int, at: int): bool = all {
     not(screens.get(w).busy),
     screens' = screens.set(w, { busy: true, at: at, sawNone: rows.length() == 0, sawLive: cancelledAt == -1 }),
@@ -108,21 +108,21 @@ module transfer_and_cancel {
 
   // I1 一件の立替の振込の記録は、一つまでである。
   val onlyOnce = rows.length() <= 1
-  // I2 振込を記録した立替は、認めたことがある。
+  // I2 振込を記録した立替は、承認したことがある。
   val approvedFirst = rows.length() > 0 implies approved
   // I3 記録した振込は、その立替の全額である。
   val fullAmount = rows.indices().forall(i => rows[i].full)
-  // I4 振り込んだ時刻は、今より後ではない。
+  // I4 振込日時は、今より後ではない。
   val notFuture = rows.indices().forall(i => rows[i].at <= now)
   // I5 取り消した立替の振込は、取り消した時か、それより前である。
   val beforeCancel = cancelledAt != -1 implies rows.indices().forall(i => rows[i].at <= cancelledAt)
-  // I6 返す額は、振込の記録か取消しのほかでは減らない。
+  // I6 未返済額は、振込の記録か取消しのほかでは減らない。
   val owedStays = not(vanished)
-  // I7 残った振込の記録は、消えず、変わらない。だから、返してもらう額も残る。
+  // I7 残った振込の記録は、消えず、変わらない。だから、従業員から返してもらう額も残る。
   val recordStays = not(lost)
   // I8 振込を記録したのは、事業主である。
   val onlyByBoss = not(stranger)
-  // I9 振り込んだ日は、従業員が払った日か、その後である。
+  // I9 振込日は、従業員の支払日か、その後である。
   val afterPaid = rows.indices().forall(i => rows[i].at >= PAID_ON)
   // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。
   val refusedOnlyWhenUnmet = not(needless)
@@ -131,19 +131,19 @@ module transfer_and_cancel {
   val sameRequestAnswered = not(deaf)
   val alreadyOnlyWhenTrue = not(hasty)
 
-  // 払った日になり、認める。
+  // 支払日になり、承認する。
   run start = init.then(tick("")).then(approve)
-  // 期限を過ぎてから振り込んで記録する。返す額が無くなる。
+  // 返済期限を過ぎてから振り込んで記録する。未返済額が無くなる。
   run lateTransferTest = start.then(tick("")).then(tick("")).expect(owed("", now) == 1)
     .then(begin(1, 3)).then(record("", 1, true, true)).expect(owed("", now) == 0 and back == 0 and rows.length() == 1)
-  // 認める前の、払った日と同じ日に振り込み、認めた後で記録する。返す額が無くなる。
+  // 承認する前の、支払日と同じ日に振り込み、承認した後で記録する。未返済額が無くなる。
   run transferBeforeApprovalTest = init.then(tick("")).then(tick("")).then(approve).then(begin(1, 1)).then(record("", 1, true, true))
     .expect(approvedAt == 2 and rows == [{ at: 1, full: true }] and owed("", now) == 0)
-  // 認める前に振り込み、記録も送る。認めていないので断る。
+  // 承認する前に振り込み、記録も送る。承認していないので断る。
   run recordBeforeApprovalTest = init.then(tick("")).then(begin(1, 1)).then(record("", 1, true, true)).expect(rows == [])
-  // 払った日より前の振込を記録しようとする。断る。
+  // 支払日より前の振込を記録しようとする。断る。
   run transferBeforePaidTest = start.then(begin(1, 0)).then(record("", 1, true, true)).expect(rows == [] and owed("", now) == 1)
-  // 返した後で取り消す。返した額が、返してもらう額になる。
+  // 返済した後で取り消す。返済した額が、従業員から返してもらう額になる。
   run cancelAfterRecordTest = start.then(begin(1, 1)).then(record("", 1, true, true)).then(cancel("")).expect(owed("", now) == 0 and back == 1)
   // 二つの画面が、どちらも記録は無いと読み、同じ振込を送る。一つだけ残り、後には、もう記録してあると答える。
   run bothRecordTest = start.then(begin(1, 1)).then(begin(2, 1)).then(record("", 1, true, true)).then(record("", 2, true, true))

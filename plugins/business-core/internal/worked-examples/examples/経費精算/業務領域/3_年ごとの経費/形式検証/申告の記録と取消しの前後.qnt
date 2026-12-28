@@ -2,7 +2,7 @@
 // 検証する資料：年ごとの経費の抽象モデル。注記の I、A、O は、その資料の記号である。
 // 年は二つ（1と2）。時刻は年で表し、3になると二つとも終わっている。立替は三件で、1年目に2円が二件、2年目に1円が一件ある。
 module filing_and_cancel {
-  type Claim = { st: str, late: bool }               // late は、払った年が終わってから認めたか
+  type Claim = { st: str, late: bool }               // late は、支払年が終わってから承認したか
   type Filing = { items: Set[int], total: int }
   type Entry = { year: int, sawNone: bool }          // year が 0 なら、記録を送っていない
   pure val CLAIMS: Set[int] = Set(1, 2, 3)
@@ -47,7 +47,7 @@ module filing_and_cancel {
   }
   action keepChecks = all { twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
 
-  // 認めることと取り消すことは、申請と承認の業務が決める。払う前の立替は無い。
+  // 承認することと取り消すことは、申請と承認の業務が決める。払う前の立替は無い。
   action approve(c: int): bool = all {
     claims.get(c).st == "pending", PAID.get(c) <= now, claims' = claims.set(c, { st: "approved", late: now > PAID.get(c) }),
     now' = now, filings' = filings, screens' = screens, keepChecks,
@@ -116,7 +116,7 @@ module filing_and_cancel {
   // 今の決まり：どの条件も外さない。
   action step = plan("")
 
-  // I1 認めていて取り消していない立替は、払った日の年にだけ、一度数える。
+  // I1 承認していて取り消していない立替は、支払年にだけ、一度数える。
   def countedOnce(off: str): bool = CLAIMS.forall(c => claims.get(c).st == "approved" implies YEARS.union(Set(3)).filter(y => c.in(counted(off, y))) == Set(PAID.get(c)))
   val countedInPaidYear = countedOnce("")
   // I2 一つの年の申告の記録は、一つまでである。
@@ -125,11 +125,11 @@ module filing_and_cancel {
   val yearIsOver = YEARS.forall(y => filed(y) implies y < now)
   // I4 内訳の立替は、その年の経費に入っているか、入っていたことがある。
   val itemsBelong = YEARS.forall(y => filings.get(y).items.subseteq(everCounted(y)))
-  // I5 記録した合計は、内訳の額を足した額である。
+  // I5 申告の合計は、内訳の額を足した額である。
   val totalIsSum = YEARS.forall(y => filed(y) implies filings.get(y).total == sum(filings.get(y).items))
   // I6 記録は、事業主が申告に使ったと送った合計と内訳のままで、変わらない。
   val filedAsSent = not(changed)
-  // I7 差の額は、増えた立替の額から、減った立替の額を引いたものである。内訳が違えば、違う立替をすべて見せる。
+  // I7 差額は、増えた立替の支払額から、減った立替の支払額を引いたものである。内訳が違えば、違う立替をすべて見せる。
   val gapExplained = YEARS.forall(y => filed(y) implies gap(y) == sum(added(y)) - sum(removed(y)))
   def changeShown(off: str): bool = YEARS.forall(y => filed(y) implies
     CLAIMS.forall(c => c.in(shown(off, y)) iff (c.in(filings.get(y).items) != c.in(counted("", y)))))
@@ -144,18 +144,18 @@ module filing_and_cancel {
   val alreadyOnlyWhenTrue = not(hasty)
 
   action fileOk(w: int, items: Set[int]): bool = file("", w, true, { items: items, total: sum(items) })
-  // 申告を記録した後に取り消す。差はマイナス2になる。
+  // 申告を記録した後に取り消す。申告との差はマイナス2になる。
   run cancelAfterRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1))
     .expect(gap(1) == -2 and removed(1) == Set(1) and added(1) == Set())
-  // 申告を記録した後に、遅れて認める。払った年の経費が増える。
+  // 申告を記録した後に、遅れて承認する。支払年の経費が増える。
   run lateApprovalTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(approve(2))
     .expect(gap(1) == 2 and added(1) == Set(2) and counted("", 2) == Set())
-  // 内訳なし、合計0円で記録した後に、遅れて認める。
+  // 内訳なし、合計0円で記録した後に、遅れて承認する。
   run emptyFilingTest = init.then(newYear).then(begin(1, 1)).then(fileOk(1, Set())).then(approve(1)).expect(filed(1) and gap(1) == 2)
-  // 申告した後、記録する前に取り消す。申告に使った内訳のまま残る。
+  // 申告した後、記録する前に取り消す。申告の内訳のまま残る。
   run cancelBeforeRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(cancel(1)).then(fileOk(1, Set(1)))
     .expect(filings.get(1).total == 2 and gap(1) == -2)
-  // 取り消した額と、遅れて認めた額が同じである。差が0円でも、二件を見せる。
+  // 取り消した立替の支払額と、遅れて承認した立替の支払額が同じである。申告との差が0円でも、二件を見せる。
   run sameTotalTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
     .expect(gap(1) == 0 and shown("", 1) == Set(1, 2))
   // 二つの画面が、どちらも記録は無いと読み、同じ申告を送る。一つだけ残り、後には、もう記録してあると答える。

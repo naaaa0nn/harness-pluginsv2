@@ -104,26 +104,26 @@ def check_links(path, prose, problems, unverified, sources):
                 problems.append(Problem(where, f"参照した資料で {label} が重複している", "資料内の番号を一意にする"))
 
 
-def check_purpose_domain(path, prose, domains, problems):
-    """業務の目的を指すなら、この資料と同じ業務領域の業務の目的を一つは指しているかを見る。"""
+def check_promise_domain(path, prose, domains, problems):
+    """業務の約束を指すなら、この資料と同じ業務領域の業務の約束を一つは指しているかを見る。"""
     found = {}
     for number, line in prose:
         for _, link in LINK.findall(line):
             target = local_reference(path, link)
-            if target and target.name.endswith("業務の目的.md") and target.is_file():
+            if target and target.name.endswith("業務の約束.md") and target.is_file():
                 found.setdefault(target, (number + 1, readme_declaration(target)[1]))
-    if found and not any(len(purpose) == 1 and purpose == domains for _, purpose in found.values()):
-        target, (number, purpose) = next(iter(found.items()))
-        names = ["、".join(sorted(words)) or "宣言が無い" for words in (domains, purpose)]
+    if found and not any(len(promise) == 1 and promise == domains for _, promise in found.values()):
+        target, (number, promise) = next(iter(found.items()))
+        names = ["、".join(sorted(words)) or "宣言が無い" for words in (domains, promise)]
         problems.append(Problem(f"{path}.line[{number}]",
-                                f"業務の目的と業務領域ID が一致しない（この資料: {names[0]}、{target.name}: {names[1]}）",
-                                "業務知識と、それが指す業務の目的を、同じ業務領域のディレクトリに置く"))
+                                f"業務の約束と業務領域ID が一致しない（この資料: {names[0]}、{target.name}: {names[1]}）",
+                                "業務知識と、それが指す業務の約束を、同じ業務領域のディレクトリに置く"))
 
 
 def check_document(path, text, problems, unverified, sources):
     domains = readme_declaration(path)[1]
     if issue := domain_problem(path, text):
-        problems.append(Problem(str(path), issue, "業務の目的、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
+        problems.append(Problem(str(path), issue, "業務の約束、業務知識、永続化は業務領域のディレクトリに置き、業務領域ID はその README.md に一度だけ宣言する"))
     for line, issue in section_problems([TEMPLATE], text):
         problems.append(Problem(f"{path}.line[{line}]", issue, "固定の節は名前を変えずにすべて残し、真ん中の節を一つ以上置く"))
     for line, issue, howto in section_order_problems(TEMPLATE, text):
@@ -133,7 +133,7 @@ def check_document(path, text, problems, unverified, sources):
     check_scenarios(path, prose, fences, domains, problems)
     check_state_diagrams(path, fences, problems)
     check_links(path, prose, problems, unverified, sources)
-    check_purpose_domain(path, prose, domains, problems)
+    check_promise_domain(path, prose, domains, problems)
 
 
 def read_all(paths: list[Path]) -> dict[Path, str] | None:

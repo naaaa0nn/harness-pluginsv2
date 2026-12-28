@@ -1,4 +1,4 @@
-// 申込みと貸さない時間の登録で、決まりの条件を一つずつ外したもの。
+// 申込みと貸出停止時間の指定で、決まりの条件を一つずつ外したもの。
 module reservation_overlap_before {
   import reservation_overlap.* from "./申込みと貸さない時間の重なり"
 
@@ -6,14 +6,14 @@ module reservation_overlap_before {
 
   def timely(id: int): bool = inTime(id, requests.get(id).start)
 
-  // 申込みは、先に読んだ空きのまま成立させる。
+  // 申込みを、先に確かめた空き時間のまま成立させる。
   // 破れる性質：noOverlap
   action stepBookByOldView = {
     nondet id = REQUESTS.oneOf()
     nondet start = 1.to(5).oneOf()
     any { others(id, start), commit(id, timely(id) and if (id == LENDER) free(id, requests.get(id).start) else requests.get(id).sawFree) }
   }
-  // 貸さない時間は、先に読んだ空きのまま登録する。
+  // 貸出停止時間を、先に確かめた空き時間のまま指定する。
   // 破れる性質：noOverlap
   action stepCloseByOldView = {
     nondet id = REQUESTS.oneOf()
@@ -28,7 +28,7 @@ module reservation_overlap_before {
     any { others(id, start), commit(id, timely(id) and otherActive(id).forall(o =>
       used(id, requests.get(id).start).intersect(used(o, requests.get(o).start)) == Set())) }
   }
-  // 取り消した予約の時間も、ふさがったままとみなす。
+  // 取消済みの予約の時間を、空き時間に戻さない。
   // 破れる性質：refusedOnlyWhenTaken
   action stepKeepCancelled = {
     nondet id = REQUESTS.oneOf()
@@ -37,7 +37,7 @@ module reservation_overlap_before {
       or not(Set("active", "unusable", "cancelled").contains(requests.get(o).state))
       or held(id, requests.get(id).start).intersect(held(o, requests.get(o).start)) == Set())) }
   }
-  // 使えなかった予約の残りの時間を、空ける。
+  // 利用不能の予約の、まだ過ぎていない時間を、空き時間に戻す。
   // 破れる性質：noOverlap
   action stepFreeUnusable = {
     nondet id = REQUESTS.oneOf()
@@ -45,7 +45,7 @@ module reservation_overlap_before {
     any { others(id, start), commit(id, timely(id) and REQUESTS.forall(o => o == id or requests.get(o).state != "active"
       or held(id, requests.get(id).start).intersect(held(o, requests.get(o).start)) == Set())) }
   }
-  // 申込みは、始まる前に確かめた答えのまま、始まった後でも成立させる。
+  // 申込みを、利用開始時刻より前に確かめた答えのまま、利用開始時刻から後でも成立させる。
   // 破れる性質：decidedBeforeStart
   action stepBookByOldTime = {
     nondet id = REQUESTS.oneOf()

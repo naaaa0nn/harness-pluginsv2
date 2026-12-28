@@ -5,19 +5,19 @@ module reservation_sets
 open util/ordering[Time] as ord
 
 sig Time {}
-sig Person {}                                  // 人。貸す人と借りる人が同じ人でもよい
+sig Person {}                                  // 人。貸主と借主が同じ人でもよい
 sig Room { lender: one Person }                // 部屋
 sig Request {                                  // 申込み。予約は、このうち成立したもの
   room: one Room, borrower: one Person,
   start: one Time, end: one Time,
   var bookedAt: lone Time,                     // 予約が成立した時刻
-  var cancelledAt: lone Time,                  // 取り消した時刻
-  var unusableAt: lone Time                    // 使えなかったという結果を受け付けた時刻
+  var cancelledAt: lone Time,                  // 取消時刻
+  var unusableAt: lone Time                    // 利用不能の受付時刻
 }
-sig Close { closeRoom: one Room, from: one Time, to: one Time }   // 貸さない時間の指定
-var sig Paid in Request {}                     // 支払いが成立した申込み
-var sig Closed in Close {}                     // 貸さない時間になった指定
-one sig Clock { var now: one Time, var by: one Person }  // 今の時刻と、操作を求めた人
+sig Close { closeRoom: one Room, from: one Time, to: one Time }   // 貸出停止時間の指定
+var sig Paid in Request {}                     // 利用料の支払いが成立した申込み
+var sig Closed in Close {}                     // 貸出停止時間になった指定
+one sig Clock { var now: one Time, var by: one Person }  // 今の時刻と、操作した人
 
 // 値の形。利用時間は1時間単位（ここでは1時間か2時間）で、清掃時間の終わりまで範囲に入れる。
 fact shape {
@@ -28,19 +28,19 @@ fact shape {
 // ---- 導く値 ----
 fun booked: set Request { bookedAt.Time }                                         // 予約
 fun usage[r: Request]: set Time { { t: Time | gte[t, r.start] and lt[t, r.end] } } // 利用時間
-fun cleaning[r: Request]: set Time { r.end }                                       // 清掃時間。利用の直後の1こま
-fun held[r: Request]: set Time { usage[r] + cleaning[r] }                          // ふさぐ時間
+fun cleaning[r: Request]: set Time { r.end }                                       // 清掃時間。利用時間の直後の1こま
+fun held[r: Request]: set Time { usage[r] + cleaning[r] }                          // 予約済み時間
 fun closedTime[c: Close]: set Time { { t: Time | gte[t, c.from] and lt[t, c.to] } }
-fun active: set Request { booked - cancelledAt.Time }                              // 有効な予約。使えなかった予約も含む
+fun active: set Request { booked - cancelledAt.Time }                              // 有効な予約。利用不能の予約も含む
 
-// ---- 予約の段階。五つの条件を、別々に書く ----
+// ---- 予約の状態。五つの条件を、別々に書く ----
 pred notStarted[r: Request] { r in booked and no r.cancelledAt and lt[Clock.now, r.start] }
 pred inUse[r: Request]      { r in booked and no r.cancelledAt and no r.unusableAt and gte[Clock.now, r.start] and lt[Clock.now, r.end] }
 pred used[r: Request]       { r in booked and no r.cancelledAt and no r.unusableAt and gte[Clock.now, r.end] }
 pred cancelled[r: Request]  { r in booked and some r.cancelledAt }
 pred unusable[r: Request]   { r in booked and some r.unusableAt }
 
-// ---- 部屋の時間の分け方。「空いている」は、どちらでもないこと ----
+// ---- 部屋の時間の分け方。「空き時間」は、予約済み時間でも貸出停止時間でもないこと ----
 pred reservedTime[m: Room, t: Time] { some r: active | r.room = m and t in held[r] }
 pred notForRent[m: Room, t: Time]   { some c: Closed | c.closeRoom = m and t in closedTime[c] }
 
@@ -104,7 +104,7 @@ pred refuseBook[off: set Rule, r: Request] {
   NoPayIfRefused not in off implies Paid' = Paid else (Paid in Paid' and Paid' in Paid + r)
   keepClosed and keepEndings and keepNow
 }
-// ---- 貸さない時間を決める ----
+// ---- 貸出停止時間を指定する ----
 pred canClose[off: set Rule, c: Close] {
   ByLender in off or Clock.by = c.closeRoom.lender
   CloseVsBooked in off or (all r: active & room.(c.closeRoom) | no held[r] & closedTime[c])
@@ -127,7 +127,7 @@ pred cancel[off: set Rule, r: Request] {
   unusableAt' = unusableAt
   keepBooked and keepClosed and keepNow
 }
-// ---- 使えなかったという結果を受け付ける ----
+// ---- 利用不能の合意を受け付ける ----
 pred canResult[off: set Rule, r: Request] {
   r in booked
   ResultAfterStart in off or gt[Clock.now, r.start]
@@ -140,7 +140,7 @@ pred result[off: set Rule, r: Request] {
   cancelledAt' = cancelledAt
   keepBooked and keepClosed and keepNow
 }
-// ---- 時刻が進む。使われたとみなすことは、時刻から導くので、操作を置かない ----
+// ---- 時刻が進む。利用済みへの変化は、時刻から導くので、操作を置かない ----
 pred tick { gt[Clock.now', Clock.now] and keepBooked and keepClosed and keepEndings }
 pred same { keepBooked and keepClosed and keepEndings and keepNow }
 
@@ -150,7 +150,7 @@ pred oneStep[off: set Rule] {
 }
 
 // ==== 作れる例 ====
-// 一つの部屋に、使われた予約、取り消された予約、使えなかった予約、貸さない時間がそろう。
+// 一つの部屋に、利用済みの予約、取消済みの予約、利用不能の予約、貸出停止時間がそろう。
 run allKinds { inv and one Room and some used_ and some cancelledAt and some unusableAt and some Closed } for 3 but 12 Time, 1 steps expect 1
 fun used_: set Request { { r: Request | used[r] } }
 run nothingYet { inv and no Request and no Close } for 3 but 9 Time, 1 steps expect 1
@@ -159,10 +159,10 @@ run bookNextToOther { inv and some r: Request | some active & room.(r.room) and 
 run closeNextToOther { inv and some c: Close | some active & room.(c.closeRoom) and close[none, c] } for 3 but 9 Time, 2 steps expect 1
 run cancelOne { inv and some r: Request | cancel[none, r] } for 3 but 9 Time, 2 steps expect 1
 run resultOne { inv and some r: Request | result[none, r] } for 3 but 9 Time, 2 steps expect 1
-// 前の清掃時間が終わる時刻から申し込める。貸す人も、自分の部屋を借りる人として予約できる。
+// ほかの予約の清掃時間が終わる時刻から申し込める。貸主も、自分の部屋を借主として予約できる。
 run rightAfterCleaning { inv and some r: Request, o: active | o.room = r.room and r.start = o.end.next and book[none, r] } for 3 but 9 Time, 2 steps expect 1
 run lenderBooksOwnRoom { inv and some r: Request | r.borrower = r.room.lender and book[none, r] } for 3 but 9 Time, 2 steps expect 1
-// 貸さない時間どうしは重なってよい。
+// 貸出停止時間どうしは重なってよい。
 run closedTwice { inv and some disj c, d: Closed | c.closeRoom = d.closeRoom and some closedTime[c] & closedTime[d] } for 3 but 9 Time, 1 steps expect 1
 
 // ==== 分割に、漏れと重なりが無い ====
@@ -181,11 +181,11 @@ check recordsKept { (inv and oneStep[none]) implies recordsStay } for 3 but 9 Ti
 check ownersKept { (inv and oneStep[none]) implies onlyByOwner } for 3 but 9 Time, 2 steps expect 0
 
 // ==== 決まりから導けると書いたこと ====
-// 前の予約が終わる時刻からも、貸さない時間が始まる時刻までも、申し込めない。
+// ほかの予約の利用終了時刻からも、清掃時間が貸出停止時間に重なる時間にも、申し込めない。
 check notFromEndOfPrevious { inv implies no r: Request - booked, o: active | o.room = r.room and r.start = o.end and canBook[none, r] } for 3 but 9 Time, 1 steps expect 0
 check notUntilClosedStarts { inv implies no r: Request - booked, c: Closed | c.closeRoom = r.room and r.end = c.from and canBook[none, r] } for 3 but 9 Time, 1 steps expect 0
-// 使えなかった予約は取り消せない。取消しの条件に書かなくても、始まる時刻の条件が断る。
+// 利用不能の予約は取り消せない。取消しの条件に書かなくても、利用開始時刻の条件が断る。
 check unusableIsNotCancelled { inv implies no r: unusableAt.Time | canCancel[none, r] } for 3 but 9 Time, 1 steps expect 0
 run unusableAndItsBorrower { inv and some r: unusableAt.Time | Clock.by = r.borrower } for 3 but 9 Time, 1 steps expect 1
-// 借りる人でない貸す人は、取り消せない。
+// 借主でない貸主は、その予約を取り消せない。
 check otherLenderCannotCancel { inv implies no r: booked | Clock.by = r.room.lender and r.borrower != r.room.lender and canCancel[none, r] } for 3 but 9 Time, 1 steps expect 0

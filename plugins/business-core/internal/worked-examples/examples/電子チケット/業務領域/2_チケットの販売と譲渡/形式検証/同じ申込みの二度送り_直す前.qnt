@@ -5,7 +5,7 @@ module same_application_before {
   // 成立した購入があるかを、先に読んだ答えで判断する。
   // 破れる性質：onlyOnce、sameAnswer
   action stepByOldView = stepWith({ ...NOW, asRead: true })
-  // 譲ったチケットの購入を、成立した購入に数えない。
+  // 譲渡したチケットの購入を、成立した購入に数えない。
   // 破れる性質：onlyOnce
   action stepForgetGiven = stepWith({ ...NOW, forgetGiven: true })
   // 成立した購入があっても、販売期間中でなければ断る。
@@ -18,10 +18,10 @@ module same_application_before {
   // 破れる性質：refusedWhenNot
   action stepByPerson = stepWith({ ...NOW, byPerson: true })
 
-  // 一人の上限が2枚で、二度とも「まだ購入が無い」と読むと、二度買える。
+  // 保有上限枚数が2枚で、二度とも「まだ購入が無い」と読むと、二度購入できる。
   run boughtTwiceTest = begin(2).then(open).then(read(1)).then(read(2)).then(confirm(1, { ...NOW, asRead: true }))
     .then(confirm(2, { ...NOW, asRead: true })).expect(not(onlyOnce))
-  // 一人の上限が1枚なら、買えているのに断られる。
+  // 保有上限枚数が1枚なら、購入できているのに断られる。
   run refusedThoughBoughtTest = begin(1).then(open).then(read(1)).then(read(2)).then(confirm(1, { ...NOW, asRead: true }))
     .then(confirm(2, { ...NOW, asRead: true })).expect(not(sameAnswer))
 }

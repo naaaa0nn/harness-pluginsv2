@@ -12,14 +12,14 @@ check offBookBeforeStart { (inv and oneStep[BookBeforeStart]) implies after book
 check offPayNeeded { (inv and oneStep[PayNeeded]) implies after paidIffBooked } for 3 but 9 Time, 2 steps expect 1
 check offNoPayIfRefused { (inv and oneStep[NoPayIfRefused]) implies after paidIffBooked } for 3 but 9 Time, 2 steps expect 1
 check offKeepUnusable { (inv and oneStep[KeepUnusable]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
-// 貸さない時間を決める
+// 貸出停止時間を指定する
 check offByLender { (inv and oneStep[ByLender]) implies onlyByOwner } for 3 but 9 Time, 2 steps expect 1
 check offCloseVsBooked { (inv and oneStep[CloseVsBooked]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
 // 予約を取り消す
 check offByBorrower { (inv and oneStep[ByBorrower]) implies onlyByOwner } for 3 but 9 Time, 2 steps expect 1
 check offCancelBeforeStart { (inv and oneStep[CancelBeforeStart]) implies after cancelledBeforeStart } for 3 but 9 Time, 2 steps expect 1
 check offCancelOnce { (inv and oneStep[CancelOnce]) implies recordsStay } for 3 but 9 Time, 2 steps expect 1
-// 使えなかったという結果を受け付ける
+// 利用不能の合意を受け付ける
 check offResultAfterStart { (inv and oneStep[ResultAfterStart]) implies after unusableAfterStart } for 3 but 9 Time, 2 steps expect 1
 check offResultNotCancelled { (inv and oneStep[ResultNotCancelled]) implies after oneEnding } for 3 but 9 Time, 2 steps expect 1
 check offResultOnce { (inv and oneStep[ResultOnce]) implies recordsStay } for 3 but 9 Time, 2 steps expect 1

@@ -1,6 +1,6 @@
 // 二つの入口と一つの出口が、二枚のチケットを、二つのエリアについて同時に読む。中止、開場、閉場が間に入る。
 // 検証する資料：入場の抽象モデル。注記の I、A、O、P は、その資料の記号である。
-// 会場は退場を記録し、エリアAは記録しない。1のチケットは両方に、2のチケットは会場だけに入れる種類である。
+// 会場は退場を記録し、エリアAは記録しない。1のチケットは両方に、2のチケットは会場だけに入場できるチケット種別である。
 module gate_overlap {
   pure val GATES = Set("入口A", "入口B")
   pure val TICKETS = Set(1, 2)
@@ -9,7 +9,7 @@ module gate_overlap {
   pure def entersWith(t: int): Set[str] = if (t == 1) AREAS else Set("会場")
 
   type Key = (int, str)
-  // current は、示されたのが今の持ち主のチケットか。譲る前に示していたものなら偽。
+  // current は、示されたのが持ち主のチケットか。譲渡前のものなら偽。
   type Request = { key: Key, current: bool, okAtRead: bool }
   type State = {
     record: Key -> str,            // 係が残した記録。「まだ」「中」「外」
@@ -19,7 +19,7 @@ module gate_overlap {
     phase: str,                    // 「開場前」「開場中」「閉場後」
     cancelled: bool,
     enteredOutOfTime: bool,        // 検査用。開場していない時か、中止された開催で、入場が成立した
-    enteredWrongly: bool,          // 検査用。今の持ち主のチケットでないか、種類に含まれないエリアで、入場が成立した
+    enteredWrongly: bool,          // 検査用。持ち主のチケットでないか、チケット種別に含まれないエリアで、入場が成立した
     refusedThoughOk: bool,         // 検査用。条件がそろっているのに、入場を断った
     leaveRefused: bool,            // 検査用。退場を記録するエリアから出る人の、退場を断った
   }
@@ -27,9 +27,9 @@ module gate_overlap {
   type Rule = {
     asRead: bool,         // 入場を、読んだ時の答えで決める
     byTicket: bool,       // エリアを分けず、チケットだけで、だれかが中にいるかを見る
-    guess: bool,          // 退場を記録しないエリアで、前の人はもう出たとみなして入れる
-    anyShown: bool,       // 譲る前に示していたチケットでも入れる
-    anyArea: bool,        // 種類に含まれないエリアにも入れる
+    guess: bool,          // 退場を記録しないエリアで、前の人はもう出たとみなして入場させる
+    anyShown: bool,       // 譲渡前のチケットでも入場できる
+    anyArea: bool,        // チケット種別に含まれないエリアにも入場できる
     leaveAnywhere: bool,  // 退場を記録しないエリアでも、退場を記録する
     leaveOnlyOpen: bool,  // 閉場した後の退場を断る
   }
@@ -87,11 +87,11 @@ module gate_overlap {
     s.inside.get((t, a)) > 0, not(s.leaving.contains((t, a))),
     s' = { ...s, inside: s.inside.setBy((t, a), n => n - 1) },
   }
-  // 開場と閉場の時刻が来る。
+  // 開場時刻と閉場時刻が来る。
   action nextPhase = all {
     s.phase != "閉場後", s' = { ...s, phase: if (s.phase == "開場前") "開場中" else "閉場後" },
   }
-  // O6 開催を中止する。開場より前だけである。
+  // O6 開催を中止する。開場時刻より前だけである。
   action cancel = all { s.phase == "開場前", not(s.cancelled), s' = { ...s, cancelled: true } }
 
   action stepWith(rule: Rule): bool = {
@@ -112,7 +112,7 @@ module gate_overlap {
   val noLeaveWhereNotRecorded = s.record.keys().forall(k => s.record.get(k) == "外" implies recordsLeaving(k._2))
   // I4、A2 入場は、中止されていない開催の、開場から閉場の前までに成立している。
   val enteredInTime = not(s.enteredOutOfTime)
-  // I5、A2 入場は、今の持ち主のチケットで、種類に含まれるエリアに成立している。
+  // I5、A2 入場は、持ち主のチケットで、チケット種別に含まれるエリアに成立している。
   val enteredRightly = not(s.enteredWrongly)
   // A1 入場の条件がそろえば断らない。A3 退場を記録するエリアから出る人の退場は、閉場の後でも断らない。
   val acceptedWhenOk = not(s.refusedThoughOk)
@@ -142,7 +142,7 @@ module gate_overlap {
       .then(confirm("入口A", NOW)).expect(s.record.get((1, "会場")) == "まだ")
   run cancelledThenShownTest =
     init.then(cancel).then(nextPhase).then(entered("入口A", 1, "会場")).expect(s.record.get((1, "会場")) == "まだ")
-  // 譲る前に示していたチケットと、会場だけに入れるチケットで、エリアAに入ろうとする。
+  // 譲渡前のチケットと、会場だけに入場できるチケットで、エリアAに入場しようとする。
   run wrongTicketRefusedTest =
     init.then(nextPhase).then(read("入口A", 1, "エリアA", false)).then(confirm("入口A", NOW)).then(entered("入口B", 2, "エリアA"))
       .expect(TICKETS.forall(t => s.record.get((t, "エリアA")) == "まだ"))

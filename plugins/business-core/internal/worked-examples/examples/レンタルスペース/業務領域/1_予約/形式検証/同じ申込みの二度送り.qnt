@@ -1,16 +1,16 @@
-// 借りる人が同じ申込みを二度送っても、予約と支払いが一件ずつで済み、答えが食い違わないかを調べる。
-// 検証する資料：予約の抽象モデル。注記の I、A、O は、その資料の記号である。
-// 一度目と二度目は、どちらが先に確定してもよい。間に、別の人の申込み、取消し、開始時刻の到来が入りうる。
+// 借主が同じ申込みを再送しても、予約と利用料の支払いが一件ずつで済み、答えが食い違わないかを調べる。
+// 検証する資料：予約の抽象モデル。注釈の I、A、O は、その資料の記号である。
+// 一度目と二度目は、どちらが先に確定してもよい。間に、別の借主の申込み、取消し、利用開始時刻が入りうる。
 module same_application {
-  type Send = { state: str, sawNone: bool }   // sawNone は、成立した予約がまだ無いと読んだか
+  type Send = { state: str, sawNone: bool }   // sawNone は、成立した予約がまだ無いと確かめたか
   pure val SENDS = Set(1, 2)                  // 同じ申込みの、一度目と二度目
 
   var sends: int -> Send
-  var made: int            // この申込みから成立した予約の数。取り消した予約も数える
-  var paid: int            // 成立した支払いの数
-  var cancelled: bool      // 成立した予約を、借りる人が取り消したか
-  var otherTook: bool      // 別の人の予約が、同じ時間に成立したか
-  var started: bool        // 利用が始まる時刻になったか
+  var made: int            // この申込みから成立した予約の数。取消済みの予約も数える
+  var paid: int            // 成立した利用料の支払いの数
+  var cancelled: bool      // 成立した予約を、借主が取り消したか
+  var otherTook: bool      // 別の借主の予約が、同じ時間に成立したか
+  var started: bool        // 利用開始時刻になったか
   var refusedThoughMade: bool   // 検査用。成立した予約があるのに断ったことがあるか
 
   def roomFree: bool = not(otherTook) and (made == 0 or cancelled)
@@ -58,7 +58,7 @@ module same_application {
     any { others(id), commitNow(id) }
   }
 
-  // I7、I2 一つの申込みから成立する予約と支払いは、一件ずつまでである。
+  // I7、I2 一つの申込みから成立する予約と利用料の支払いは、一件ずつまでである。
   val onlyOnce = made <= 1 and paid == made
   // A3 成立した予約がある申込みを、断ったと答えない。
   val sameAnswer = not(refusedThoughMade)

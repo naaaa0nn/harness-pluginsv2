@@ -9,7 +9,7 @@ module cancel_overlap_before {
   action stepOfferBlind = stepWith({ ...NOW, blind: Set("申し出る") })
   action stepAcceptBlind = stepWith({ ...NOW, blind: Set("受け取る") })
   action stepEnterBlind = stepWith({ ...NOW, blind: Set("入る") })
-  // 中止を求めただけで、まだ成立していないのに、ほかの求めを断る。
+  // 中止を依頼しただけで、まだ成立していないのに、ほかの依頼を断る。
   // 破れる性質：acceptedWhenOk
   action stepStopEarly = stepWith({ ...NOW, stopEarly: true })
   // 中止を確定する時に、開場前かを確かめ直さない。
@@ -21,14 +21,14 @@ module cancel_overlap_before {
   // もう中止した開催への、主催者の中止を断る。
   // 破れる性質：sameAnswer
   action stepRefuseTwice = stepWith({ ...NOW, refuseTwice: true })
-  // 主催者でない人か、理由の無い求めで、中止できる。
+  // 主催者でない人か、理由の無い依頼で、中止できる。
   // 破れる性質：cancelledRightly
   action stepCancelAnyone = stepWith({ ...NOW, anyone: true })
   action stepCancelNoReason = stepWith({ ...NOW, noReason: true })
-  // 中止を求めた時に読んだ一覧で、返す額を決める。
+  // 中止を依頼した時に読んだ一覧で、返金額を決める。
   // 破れる性質：refundEqualsPaid
   action stepOldList = stepWith({ ...NOW, oldList: true })
-  // 今の持ち主へ返す。
+  // 持ち主へ返す。
   // 破れる性質：refundEqualsPaid
   action stepRefundHolder = stepWith({ ...NOW, toHolder: true })
 
