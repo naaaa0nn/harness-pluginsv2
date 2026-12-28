@@ -111,7 +111,7 @@ flowchart TB
 | [`discover-purpose`](skills/discover-purpose/SKILL.md) | 理由を確かめたい業務か、依頼の断片。あれば、その業務を始めた人ややめる判断ができる人の答えと、定めの記録 | 業務がある理由の候補とそれぞれの根拠、受益者の一覧、残る問い |
 | [`discover-business`](skills/discover-business/SKILL.md) | 目的、実際の一件や当事者が望む場面。あれば資料・コード・運用記録 | 根拠のある事実・要求・合意・制約と、残る問い |
 | [`formulate-business-purpose`](skills/formulate-business-purpose/SKILL.md) | 業務がある理由と、合意した責任の範囲 | 業務の目的。だれがどんな場面で困るか、だれの何が変わるか、望みがぶつかるときに何を選びだれが引き受けるか、選べることを狭める定め |
-| [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的。その資料が無ければ、目的の一文と、確かめた人か根拠 | 業務知識。概念と関係、何をするとどうなるか、常に成り立つ条件、業務が返す答えごとの具体例 |
+| [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の目的。その資料が無ければ、目的の一文と、確かめた人か根拠 | 業務知識。概念とその関係、何をするとどうなるか、常に成り立つ条件、業務が返す答えごとの具体例 |
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各業務領域の業務知識が定める判断と保証 | 業務連携。何が起きると各業務の何が変わるか、渡す事実、取り決めと期限、業務領域をまたいで常に成り立つ条件 |
 | [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 業務知識と業務連携の決まり。後で何を、いつの時点で答える必要があるかを含む | 永続化。操作の重なり、再送、中断でも成り立つ保証と、変更前後のデータ |
 | [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 業務の目的、業務知識、永続化、業務連携 | 抽象モデル。検証の記録に、確かめる問いと使う道具、確かめない決まりとその根拠 |

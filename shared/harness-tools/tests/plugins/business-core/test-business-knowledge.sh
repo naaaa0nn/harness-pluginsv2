@@ -58,7 +58,7 @@ done < <(find "$examples" -type f -name '*の業務知識.md' -print0)
 # 固定の節の有無と順
 fresh; edit "$owner" 's/^## BDD — 取り消す$/## BDD/m'; accepts "固定の節の補足を省いた資料を通す" check "$owner"
 fresh; edit "$owner" 's/^## 常に成り立つ条件\n.*?(?=^## )//ms'; rejects "固定の節が無い資料を拒否" "「## 常に成り立つ条件」の節が無い" check "$owner"
-fresh; edit "$owner" 's/^(## 概要\n.*?)(?=^## )(## 概念と関係\n.*?)(?=^## )/$2$1/ms'; rejects "固定の節の順が違う資料を拒否" "「概要」が「概念と関係」より後にある" check "$owner"
+fresh; edit "$owner" 's/^(## 概要\n.*?)(?=^## )(## 概念とその関係\n.*?)(?=^## )/$2$1/ms'; rejects "固定の節の順が違う資料を拒否" "「概要」が「概念とその関係」より後にある" check "$owner"
 fresh; edit "$owner" 's/^## 人がすると起きること\n.*?(?=^## )//ms'; rejects "真ん中の節が一つも無い資料を拒否" "が一つも無い" check "$owner"
 fresh; edit "$owner" 's/^## 未決事項$/## 確かめたこと\n\n本文。\n\n$&/m'; rejects "真ん中の場所の外にある見出しを拒否" "固定の節に無い見出し「確かめたこと」" check "$owner"
 fresh; edit "$owner" 's/^## 常に成り立つ条件$/## 空き方の一覧\n\n本文。\n\n$&/m'; accepts "真ん中の節をいくつ置いても、どんな名前でも通す" check "$owner"
