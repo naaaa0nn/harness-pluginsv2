@@ -54,6 +54,7 @@ description: 業務ルールなどへの違反を、設計、コンパイル、�
 ## テストの参考資料
 
 - [標準の検証戦略。何を、どの検証で、いつ確かめるか](references/recommended-strategy.md)
+- [本番の不具合を検知し、修正をデプロイし、データまで直す手順](references/recover-in-production.md)
 - [テストの失敗（赤）と成功（緑）の判定](references/red-and-green.md)
 - [PBT の入力生成と期待値の定義](references/generated-cases.md)
 - [古典派のテストで確認する結果と状態](references/classical-tests.md)

@@ -79,7 +79,7 @@ flowchart TD
         EF -->|揺らいだ原則への答え| B
     end
     TD["technical-design<br/>機能ごとの作り方と戻し方<br/>機能をまたぐ約束と部品の分割<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
-    I["implementation-core<br/>決まりの置き場、API と DB のスキーマ、動く機能<br/>変更の受入の判定"]
+    I["development-core<br/>業務ルールの実装、API と DB のスキーマ<br/>検証と、本番の不具合からの復旧"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、果たす方法、動線"]
     F["react-convention<br/>表示と操作"]
@@ -107,15 +107,15 @@ flowchart TD
     SE -->|成立する経路と塞ぐ順| I
 ```
 
-### 実装の三つの層を、どこで分けるか
+### 開発の三つの層を、どこで分けるか
 
 | 層 | 答える問い | 持つもの | 例：ログ | 例：DB を使うテスト |
 |---|---|---|---|---|
-| `implementation-core` | どうあるべきか | 言語が変わっても変わらない考え方と、取る立場 | ログレベルは、運用する人に求める行動で決める。記録は一度だけ | DB は実物を使い、結果と残った状態を見る |
+| `development-core` | どうあるべきか | 言語が変わっても変わらない考え方と、取る立場 | ログレベルは、運用する人に求める行動で決める。記録は一度だけ | DB は実物を使い、結果と残った状態を見る |
 | `go-convention`、`react-convention` | その言語でやるなら、この実装でどうか | 道具、型の形、構成、lint まで踏み込んだ提案 | `log/slog` の JSON を、interceptor が一行で出す | dockertest で PostgreSQL を起動する |
 | 導入先の repository | ここではどうするか | 採ると決めた形と、その理由。決めた後は、これが勝つ | 使う logger と、項目の名前 | 使う製品と version |
 
-**迷ったら、別の言語に替えても同じ文が成り立つかを見る。** 成り立つなら `implementation-core` に、道具や型の名前を替えないと成り立たないなら、言語の plugin に書く。考え方を両方の plugin が使うときは、`plugins/shared-knowledge/` に一枚だけ置いて配る。
+**迷ったら、別の言語に替えても同じ文が成り立つかを見る。** 成り立つなら `development-core` に、道具や型の名前を替えないと成り立たないなら、言語の plugin に書く。考え方を両方の plugin が使うときは、`plugins/shared-knowledge/` に一枚だけ置いて配る。
 
 ### 配布物ごとに、受け持つ仕事を見る
 
@@ -128,7 +128,7 @@ flowchart TD
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、果たす方法と動線、画面を使うならワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 機能ごとに、何を約束し、どう作り、壊れたらどう戻すかを一枚に書き、機能をまたぐ約束、部品の分割、クラウドの構成と費用を全体の一枚に書く。頼る保証を予算内で得られるまで往復し、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
-| [`implementation-core`](plugins/implementation-core/README.md) | 業務の決まりを、置き場の設計から動く機能までコードにする。API と DB のスキーマ、不具合の修正、変更を受け入れられるかの判定、要らないロジックのレビュー |
+| [`development-core`](plugins/development-core/README.md) | 決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧 |
 | [`go-convention`](plugins/go-convention/README.md) | Go で勧める書き方。層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
 | [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す |

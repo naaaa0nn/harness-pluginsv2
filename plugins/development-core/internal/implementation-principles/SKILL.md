@@ -72,5 +72,6 @@ description: すべての入口が初めに読む実装の四つの原則。仕�
 | 失敗の分類、処理する責任の所在、ログレベルと記録内容 | [失敗とログ](../failures-and-logs/SKILL.md) |
 | 集約、分離性、履歴、クエリの設計 | [設計の選び方](../design-choices/SKILL.md) |
 | プロジェクトに検証戦略が無い場合の、検証の構成と実行時期 | [標準の検証戦略](../check-placement/references/recommended-strategy.md) |
+| 本番の不具合を検知し、正しい状態へ戻す手順 | [本番の不具合からの復旧](../check-placement/references/recover-in-production.md) |
 | どの段階で、何を再現して違反を検出するか | [検査の選び方](../check-placement/SKILL.md) |
 | 名前とコメント | [名前とコメント](references/names-and-comments.md) |
