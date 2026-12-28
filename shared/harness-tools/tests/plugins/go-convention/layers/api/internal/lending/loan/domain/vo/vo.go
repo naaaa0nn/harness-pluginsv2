@@ -15,7 +15,7 @@ func NewLoanID(v string) (LoanID, error) {
 
 func (id LoanID) Value() string { return id.v }
 
-// Status は、状態を表す値である。和型だが、集約ではない。
+// Status は、状態を表す値である。sum type だが、集約ではない。
 //
 //sumtype:decl
 type Status interface{ status() }

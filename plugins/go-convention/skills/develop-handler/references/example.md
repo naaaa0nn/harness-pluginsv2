@@ -10,22 +10,19 @@ func (s *LoanServer) BorrowBook(ctx context.Context, req *connect.Request[loanv1
 	if err != nil {
 		return nil, err
 	}
-	book, err := vo.ParseBookID(req.Msg.GetBookId())
+	// 返却期限を決める時刻は入口で一度だけ取る
+	loanReq, err := dto.BorrowBookRequestToLoanRequest(req.Msg, actor.UserID(), loanvo.NewLentAt(s.clock.Now()))
 	if err != nil {
 		return nil, err
 	}
 	if op := log.OperationFromContext(ctx); op != nil {
-		op.Target = slog.String("book_id", book.String())
+		op.Target = slog.String("book_id", loanReq.Book.String())
 	}
-	receipt, err := s.borrowBook.Execute(ctx, command.LoanRequest{
-		User:   actor.UserID(),
-		Book:   book,
-		LentAt: loanvo.NewLentAt(s.clock.Now()), // 返却期限を決める時刻は入口で一度だけ取る
-	})
+	receipt, err := s.borrowBook.Execute(ctx, loanReq)
 	if err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(loanReceiptToResponse(receipt)), nil
+	return connect.NewResponse(dto.LoanReceiptToResponse(receipt)), nil
 }
 
 // policies は、手続きごとに求める主体である。表に無い手続きは拒む。
@@ -35,12 +32,26 @@ var policies = map[string]policy{
 }
 ```
 
-### sum type を応答へ移す
+## dto
 
 形ごとに持つ値が違う結果は、ここで型 switch を書いて応答へ移す。`query.Availability` は、本が借りられるかを表すリードモデルで、`Available` か `LentOut` である。
 
 ```go
-func availabilityToResponse(a query.Availability) (*loanv1.GetAvailabilityResponse, error) {
+package dto
+
+func BorrowBookRequestToLoanRequest(msg *loanv1.BorrowBookRequest, user vo.UserID, lentAt loanvo.LentAt) (command.LoanRequest, error) {
+	book, err := vo.ParseBookID(msg.GetBookId())
+	if err != nil {
+		return command.LoanRequest{}, err
+	}
+	return command.LoanRequest{User: user, Book: book, LentAt: lentAt}, nil
+}
+
+func LoanReceiptToResponse(r command.LoanReceipt) *loanv1.BorrowBookResponse {
+	return &loanv1.BorrowBookResponse{LoanId: r.Loan.String(), DueOn: r.Due.String()}
+}
+
+func AvailabilityToResponse(a query.Availability) (*loanv1.GetAvailabilityResponse, error) {
 	switch a := a.(type) {
 	case query.Available:
 		return &loanv1.GetAvailabilityResponse{Available: true}, nil

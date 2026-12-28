@@ -57,6 +57,45 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 
 本を返す command は、`FindLoan` で sum type の `Loan` を得て `Return` を呼び、`ApplyReturned` に渡すだけで、返却済みかどうかを調べない。拒むのは返却済みの型の `Return` である。
 
+## query：借りている本を見る
+
+```go
+// myLoansTxOptions は、冊数と一覧の二つの SQL を同じ時点で答えさせるため、REPEATABLE READ にする。
+var myLoansTxOptions = tx.Options{Isolation: tx.RepeatableRead, RetryOn: tx.NoRetry, MaxRetries: 0}
+
+// MyLoansReader は、利用者の貸出を読むポートである。
+type MyLoansReader interface {
+	CountActive(ctx context.Context, user vo.UserID) (int, error)
+	ListDueSoonest(ctx context.Context, user vo.UserID) ([]DueLoan, error)
+}
+
+// ViewMyLoans は、いま借りている冊数と、返却期限の近い本を返す。
+type ViewMyLoans struct {
+	tx    tx.ReadManager
+	loans MyLoansReader
+}
+
+func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, error) {
+	var view MyLoans
+	err := u.tx.Read(ctx, myLoansTxOptions, func(ctx context.Context) error {
+		count, err := u.loans.CountActive(ctx, user)
+		if err != nil {
+			return err
+		}
+		due, err := u.loans.ListDueSoonest(ctx, user)
+		if err != nil {
+			return err
+		}
+		view = MyLoans{ActiveCount: count, DueSoonest: due}
+		return nil
+	})
+	if err != nil {
+		return MyLoans{}, err
+	}
+	return view, nil
+}
+```
+
 ## 手順：延滞の通知の発行
 
 `Claim` は回収と送信済みの記録を照合して再処理可能な要求だけを回収し、成否不明の要求は保留する。送信先は同じ冪等キーでの重複を防ぐ。
@@ -174,6 +213,7 @@ sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog
 | 流れと保存 | 代表の一件で、`Find` とコマンドを通り、結果が保存される |
 | コミットの範囲 | 一緒に確定する書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
 | 複数の集約の事実で決まる可否 | ドメインが断ったら何も保存しないこと。読んだ事実がコミットまでに変わる場合 |
+| query の時点 | 複数の SQL を使うなら、読み取りのポートを包み、SQL の間に別のコミットを挟んでも、同じ時点の答えになる |
 | 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。拒否も再送に返す仕様なら、処理済みの記録と再送の結果も見る |
 | 時刻と ID | 入力の時刻と、発行した ID が、出力と保存に使われる |
 | 過負荷の制限 | 上限に達していると `Run` が始まらず、具体エラーが返る |

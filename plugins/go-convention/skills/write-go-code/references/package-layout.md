@@ -19,14 +19,14 @@
         │   │   └── vo/            その集約の値オブジェクト
         │   ├── usecase/command/   集約を変える usecase
         │   ├── usecase/query/     読み取りのポート、リードモデル、読み取りの usecase
-        │   ├── repository/        永続化ポートの実装。marshaller/ と sqlcgen/ を持つ
+        │   ├── repository/        永続化ポートの実装。marshaller/（行との変換）と sqlcgen/ を持つ
         │   ├── query/             読み取りのポートの実装。sqlcgen/ を持つ
-        │   └── handler/           入口（RPC、受信境界、巡回）
+        │   └── handler/           入口（RPC、受信境界、巡回）。dto/（要求・応答との変換）を持つ
         ├── {procedure}/
         │   ├── domain/vo/         その手順の値オブジェクト
         │   ├── usecase/           手順と、手順が所有するポート
-        │   ├── repository/        手順のポートの実装
-        │   └── handler/           入口
+        │   ├── repository/        手順のポートの実装。marshaller/ と sqlcgen/ を持つ
+        │   └── handler/           入口。dto/ を持つ
         └── orchestration/
             └── usecase/command/   同じ時点で二つ以上の集約へ書くと決まった command
 internal/                          二つ以上の配備単位が使うもの
@@ -51,13 +51,15 @@ tools/                             この repository の検査
 | `domain` | 自分の `domain/vo` | `errors`、`shared/vo` |
 | `usecase/command` | 自分の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
 | `orchestration` の command | 同じ文脈の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
-| `usecase/query` | 同じ文脈の `domain/vo` | `errors`、`shared/vo` |
-| `repository` | 自分の `repository` の変換コード、`domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
+| `usecase/query` | 同じ文脈の `domain/vo` | `tx`、`errors`、`shared/vo` |
+| `repository` | 自分の `repository/marshaller`、`domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
+| `repository/marshaller` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
 | `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`log`、`shared/vo`、自分の `sqlcgen` |
 | 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`idgen`、`log`、`shared/vo`、`contracts` |
-| `handler` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
+| `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
+| `handler/dto` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo` | `errors`、`shared/vo`、`contracts`、`gen` |
 | `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、`{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
-| `{目的}` | — | `crosscutting`、`shared/vo`、`gen` |
+| `{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |
 | `app`、`cmd` | すべて | すべて |
 | `crosscutting` | — | `crosscutting` |
 | `shared/vo` | — | `errors`、`shared/vo` |
@@ -66,6 +68,8 @@ tools/                             この repository の検査
 - **集約に触れるのは、集約を変える側だけである。** `usecase/command` は `domain` を使い、`usecase/query`、`query`、`handler` は値オブジェクトだけを使う。読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
 - **書く側は、読む側を使わない。** コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集める。判断に使う事実は、コマンドのトランザクションでコミットまで保護する。
 - **実装を知るのは、組み立てだけである。** `repository`、`query`、`external` を import するのは `app` と `cmd` に限る。ほかは、使う側が所有するポートだけを知る。
+- **トランザクションを始めるのは usecase だけである。** `tx` を import できるのは `usecase` と組み立てに限る。`repository` と `query` は、`rdb.ExecutorFromContext` で受け取ったものだけを使い、pool を持たない。
+- **変換は、時計も ID も記録も使わない。** `marshaller` と `dto` は `clock`、`idgen`、`log` を import できない。要る値は、呼ぶ側が渡す。行からリードモデルへの変換は `query` の中の純粋関数に置く。行を読んで形を移すことが `query` の仕事のほとんどなので、package は分けない。
 - **配備単位は、互いの業務のコードを使わない。** Go の `internal` の決まりで、コンパイラが止める。協調するときは、`contracts` のメッセージか、相手が公開する入口を通す。
 
 ## 分け方の理由

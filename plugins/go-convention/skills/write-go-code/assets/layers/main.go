@@ -30,21 +30,23 @@ type place struct {
 }
 
 // allowed は、置き場ごとに import してよい相手である。
-// "自分の " は同じ集約か手順、"文脈の " は同じ業務文脈の中に限る。"crosscutting/*" は、横断的関心事のすべてを表す。
+// "自分の " は同じ集約か手順、"文脈の " は同じ業務文脈の中に限る。
 var allowed = map[string][]string{
-	"domain/vo":       {"errors", "shared/vo"},
-	"domain":          {"自分の domain/vo", "errors", "shared/vo"},
-	"usecase/command": {"自分の domain", "自分の domain/vo", "tx", "errors", "idgen", "shared/vo"},
-	"orchestration":   {"文脈の domain", "文脈の domain/vo", "tx", "errors", "idgen", "shared/vo"},
-	"usecase/query":   {"文脈の domain/vo", "errors", "shared/vo"},
-	"repository":      {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
-	"query":           {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "log", "shared/vo"},
-	"usecase":         {"文脈の domain/vo", "tx", "errors", "idgen", "log", "shared/vo", "contracts"},
-	"handler":         {"文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "log", "shared/vo", "contracts", "gen"},
-	"external":        {"usecase/command", "orchestration", "usecase", "目的", "domain/vo", "errors", "log", "shared/vo", "contracts"},
-	"目的":              {"crosscutting/*", "shared/vo", "gen"},
-	"shared/vo":       {"errors", "shared/vo"},
-	"contracts":       {"errors", "shared/vo"},
+	"domain/vo":             {"errors", "shared/vo"},
+	"domain":                {"自分の domain/vo", "errors", "shared/vo"},
+	"usecase/command":       {"自分の domain", "自分の domain/vo", "tx", "errors", "idgen", "shared/vo"},
+	"orchestration":         {"文脈の domain", "文脈の domain/vo", "tx", "errors", "idgen", "shared/vo"},
+	"usecase/query":         {"文脈の domain/vo", "tx", "errors", "shared/vo"},
+	"repository":            {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/marshaller", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
+	"repository/marshaller": {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/sqlcgen", "rdb", "errors", "shared/vo", "contracts"},
+	"query":                 {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "log", "shared/vo"},
+	"usecase":               {"文脈の domain/vo", "tx", "errors", "idgen", "log", "shared/vo", "contracts"},
+	"handler":               {"自分の handler/dto", "文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "log", "shared/vo", "contracts", "gen"},
+	"handler/dto":           {"文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "errors", "shared/vo", "contracts", "gen"},
+	"external":              {"usecase/command", "orchestration", "usecase", "目的", "domain/vo", "errors", "log", "shared/vo", "contracts"},
+	"目的":                    {"errors", "log", "clock", "idgen", "rdb", "config", "shared/vo", "gen"},
+	"shared/vo":             {"errors", "shared/vo"},
+	"contracts":             {"errors", "shared/vo"},
 }
 
 // crosscutting は、横断的関心事のうち、本番のコードが使うものである。
@@ -139,13 +141,11 @@ func business(root, rest []string) place {
 	context := strings.Join(slices.Concat(root, rest[:1]), "/")
 	at := place{layer: strings.Join(rest[2:], "/"), context: context, unit: context + "/" + rest[1]}
 	switch at.layer {
-	case "repository/marshaller":
-		at.layer = "repository"
 	case "usecase/command":
 		if rest[1] == "orchestration" {
 			at.layer = "orchestration"
 		}
-	case "domain", "domain/vo", "usecase", "usecase/query", "repository", "repository/sqlcgen", "query", "query/sqlcgen", "handler":
+	case "domain", "domain/vo", "usecase", "usecase/query", "repository", "repository/marshaller", "repository/sqlcgen", "query", "query/sqlcgen", "handler", "handler/dto":
 	default:
 		at.layer = ""
 	}
@@ -166,6 +166,6 @@ func permitted(from, to place) bool {
 		if layer, ok := strings.CutPrefix(rule, "文脈の "); ok {
 			return layer == to.layer && from.context == to.context
 		}
-		return rule == to.layer || rule == "crosscutting/*" && slices.Contains(crosscutting, to.layer)
+		return rule == to.layer
 	})
 }

@@ -62,9 +62,6 @@ DELETE FROM active_loan WHERE loan_id = @loan_id AND version = @read_version;
 ## 翻訳の対応と Find
 
 ```go
-// ErrStoredLoanCorrupted は、保存された貸出を値オブジェクトへ戻せないことを表す。運用者がデータを直すまで解決しない。
-var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
-
 // ErrLoanVersionConflict は、読んだ後に、別の操作が貸出の状態を変えたことを表す。
 var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に更新された")
 
@@ -72,8 +69,6 @@ var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に�
 var loanConstraints = rdb.Constraints{
 	"active_loan_book_id_key": domain.ErrBookOnLoan,
 }
-
-var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
 
 func (r *LoanRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
@@ -97,6 +92,34 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserID, book 
 	if err != nil {
 		return domain.Borrower{}, rdb.Translate(ctx, err, nil)
 	}
+	return marshaller.GetUserLoanStandingRowToBorrower(user, book, row)
+}
+
+// FindLoan は、貸出を、いまの状態の型で返す。
+func (r *LoanRepository) FindLoan(ctx context.Context, id loanvo.LoanID) (domain.Loan, error) {
+	q, err := r.queries(ctx)
+	if err != nil {
+		return nil, err
+	}
+	row, err := q.GetLoan(ctx, rdb.UUIDColumn(id.Value()))
+	if err != nil {
+		return nil, rdb.Translate(ctx, err, nil)
+	}
+	return marshaller.GetLoanRowToLoan(id, row)
+}
+```
+
+## marshaller と Apply
+
+```go
+package marshaller
+
+// ErrStoredLoanCorrupted は、保存された貸出を値オブジェクトへ戻せないことを表す。運用者がデータを直すまで解決しない。
+var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
+
+var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
+
+func GetUserLoanStandingRowToBorrower(user vo.UserID, book vo.BookID, row sqlcgen.GetUserLoanStandingRow) (domain.Borrower, error) {
 	lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 	if err != nil {
 		return domain.Borrower{}, ErrStoredLentCount.WithDetails(errors.Details{
@@ -110,16 +133,8 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserID, book 
 	return domain.NewBorrower(user, book, loanvo.NewStanding(lent, overdue)), nil
 }
 
-// FindLoan は、どのテーブルに行があるかで状態の型を選ぶ。両立しない組は、書き忘れか破損である。
-func (r *LoanRepository) FindLoan(ctx context.Context, id loanvo.LoanID) (domain.Loan, error) {
-	q, err := r.queries(ctx)
-	if err != nil {
-		return nil, err
-	}
-	row, err := q.GetLoan(ctx, rdb.UUIDColumn(id.Value()))
-	if err != nil {
-		return nil, rdb.Translate(ctx, err, nil)
-	}
+// GetLoanRowToLoan は、どのテーブルに行があるかで状態の型を選ぶ。両立しない組は、書き忘れか破損である。
+func GetLoanRowToLoan(id loanvo.LoanID, row sqlcgen.GetLoanRow) (domain.Loan, error) {
 	switch {
 	case row.IsActive && !row.IsReturned && row.IsOverdue:
 		return domain.RestoreOverdue(id, loanvo.NewVersion(row.Version))
@@ -133,12 +148,6 @@ func (r *LoanRepository) FindLoan(ctx context.Context, id loanvo.LoanID) (domain
 		})
 	}
 }
-```
-
-## marshaller と Apply
-
-```go
-package marshaller
 
 // ReturnedToDeleteActiveLoanParams は、読んだ version（イベントの version の一つ前）を削除の条件にする。
 func ReturnedToDeleteActiveLoanParams(evt domain.Returned) sqlcgen.DeleteActiveLoanParams {

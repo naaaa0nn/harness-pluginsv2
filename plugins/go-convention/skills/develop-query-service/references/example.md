@@ -2,6 +2,22 @@
 
 延滞一覧を取得する Query の例。テーブルと列は対象の資料から取る。
 
+## ctx のトランザクションで読む
+
+```go
+func (q *LoanQuery) CountActive(ctx context.Context, user vo.UserID) (int, error) {
+	executor, err := rdb.ExecutorFromContext(ctx)
+	if err != nil {
+		return 0, err
+	}
+	count, err := sqlcgen.New(executor).CountActiveLoans(ctx, rdb.UUIDColumn(user.Value()))
+	if err != nil {
+		return 0, rdb.Translate(ctx, err, nil)
+	}
+	return int(count), nil
+}
+```
+
 ## 破損行を一覧から除く場合
 
 個別修復が必要なため、復元に失敗した変換は `ErrStoredLoanCorrupted.WithDetails(errors.Details{TargetKey: "loan_id", TargetID: row.LoanID.String(), FailedStep: "restore_loan"})` を返す。

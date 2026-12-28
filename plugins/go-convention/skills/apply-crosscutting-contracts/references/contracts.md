@@ -2,7 +2,7 @@
 
 本文の契約を Go の型と関数で示す。
 
-## tx.Manager と tx.Options
+## tx.Manager、tx.ReadManager と tx.Options
 
 ```go
 package tx
@@ -10,6 +10,12 @@ package tx
 // Manager は、fn を一つのトランザクションの中で実行する。参加できるのは PostgreSQL だけである。
 type Manager interface {
 	Run(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
+}
+
+// ReadManager は、fn を READ ONLY のトランザクションの中で実行する。読み取り専用のロールの pool で組み立てる。
+// Run と名前を分け、書き込みの Manager を渡せないようにする。
+type ReadManager interface {
+	Read(ctx context.Context, opts Options, fn func(ctx context.Context) error) error
 }
 
 // Options は、業務制約を守る分離レベルとやり直しである。どの項目も省略しない。

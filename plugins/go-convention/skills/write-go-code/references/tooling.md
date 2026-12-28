@@ -47,6 +47,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | sum type の漏れ。`default` があっても止める | `gochecksumtype` |
 | 層が知ってはいけない外部の package | `depguard` |
 | 時刻と ID の直接の取得、`panic`、飛ばしたテスト | `forbidigo` |
+| usecase の外でのトランザクションの開始 | `forbidigo` が、pgx と `database/sql` の `Begin` の仲間を止める。`tx` の実装とテストの補助だけを除く。SQL の文字列で送る `BEGIN` と、自分の interface 越しの呼び出しは見つけられない |
 | 注入していない logger、値を埋め込んだメッセージ | `sloglint` |
 | struct に持たせた `context.Context` | `containedctx` |
 | 写しへの代入、時間どうしの掛け算 | `revive`、`durationcheck` |
@@ -108,6 +109,8 @@ linters:
           msg: 時刻は clock.Clock から得る
         - pattern: ^uuid\.New
           msg: ID は idgen.Generator から得る
+        - pattern: ^(pgx|pgxpool|sql)\.(\w+\.)?Begin(Tx|Func|TxFunc)?$
+          msg: トランザクションは usecase が tx の Run か Read で始める
         - pattern: ^testing\.(T|B|TB|F|common)\.Skip(f|Now)?$
           msg: テストを飛ばさない
     depguard:
@@ -155,6 +158,7 @@ linters:
   exclusions:
     rules:
       - {path: _test\.go$, linters: [forbidigo], text: '^use of `(fmt|log|slog|panic|time|uuid)'}
+      - {path: 'internal/crosscutting/(tx|dockertest|integrationtest)/', linters: [forbidigo], text: 'tx の Run か Read で始める'}
       - {path: internal/crosscutting/clock/, linters: [forbidigo], text: '^use of `time'}
       - {path: internal/crosscutting/idgen/, linters: [forbidigo], text: '^use of `uuid'}
       - {path-except: '/(repository|query|usecase)/', linters: [nilerr]}
@@ -208,6 +212,8 @@ formatters:
 |---|---|
 | 読む側と入口が、集約に触れる | `query` が `domain` を import する |
 | 書く側が、読む側を使う | `usecase/command` が `usecase/query` を import する |
+| 変換が、時計や記録を使う | `repository/marshaller` が `clock` を、`handler/dto` が `log` を import する |
+| usecase と組み立ての外が、トランザクションを始める | `query` や `internal/auth` が `tx` を import する |
 | 組み立ての外が、実装を知る | `handler` が `repository` を import する |
 | 別の集約の内側を使う | `loan/domain` が `book/domain` を import する |
 | 木に無い置き場 | `loan/model`、`internal/common` |
