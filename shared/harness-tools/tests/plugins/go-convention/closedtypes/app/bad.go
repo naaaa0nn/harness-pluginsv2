@@ -1,7 +1,10 @@
 // Package app は、closedtypes が指摘する書き方と、しない書き方の見本である。
 package app
 
-import "example.com/library/loan"
+import (
+	"example.com/library/loan"
+	"example.com/library/result"
+)
 
 func missingCase(s loan.Status) string {
 	switch s { // 指摘: StatusLost
@@ -58,3 +61,68 @@ func overwrite() {
 func missingKey(m map[string]loan.BorrowerID) loan.BorrowerID {
 	return m["x"] // 指摘: 対応表に無いとき
 }
+
+func defaultWithoutError(l loan.Loan) (int, error) {
+	switch l.(type) {
+	case loan.OnLoan:
+		return 1, nil
+	case loan.Returned, loan.Lost:
+		return 2, nil
+	default: // 指摘: 成功として通している
+		return 0, nil
+	}
+}
+
+func noDefault(s loan.Status) (int, error) {
+	n := 0
+	switch s { // 指摘: default が無い
+	case loan.StatusOnLoan:
+		n = 1
+	case loan.StatusReturned, loan.StatusLost:
+		n = 2
+	}
+	return n, nil
+}
+
+func ifChain(s loan.Status) int {
+	if s == loan.StatusOnLoan { // 指摘: if の並びで分けている
+		return 1
+	} else if loan.StatusReturned == s || s == loan.StatusLost {
+		return 2
+	}
+	return 0
+}
+
+func conditionSwitch(s loan.Status) int {
+	switch { // 指摘: if の並びで分けている
+	case s == loan.StatusOnLoan:
+		return 1
+	case s == loan.StatusLost:
+		return 2
+	}
+	return 0
+}
+
+func throughAny(l loan.Loan) int {
+	switch any(l).(type) { // 指摘: any に変えてから分けている
+	case loan.OnLoan:
+		return 1
+	}
+	return 0
+}
+
+func throughTypeParameter[L loan.Loan](l L) int {
+	switch any(l).(type) { // 指摘: any に変えてから分けている
+	case loan.OnLoan:
+		return 1
+	}
+	return 0
+}
+
+func nilElement() []loan.Loan { return []loan.Loan{nil} } // 指摘: nil
+
+func nilAppend(ls []loan.Loan) []loan.Loan { return append(ls, nil) } // 指摘: nil
+
+func genericPointer() result.Result[int] { return &result.Ok[int]{Value: 1} } // 指摘: ポインタ
+
+func genericZero() result.Box[int] { return result.Box[int]{} } // 指摘: 検証を通っていない

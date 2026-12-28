@@ -10,13 +10,14 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parents[4]
 SKILL = ROOT / "plugins/go-convention/skills/write-go-code"
-FINDING = re.compile(r"^(?:.*/)?((?:app|loan)/\w+\.go):(\d+):\d+: (.*)$", re.M)
+FINDING = re.compile(r"^(\S+\.go):(\d+):\d+: (.*)$", re.M)
 
 
 def expected(module: Path, mark: str) -> dict[tuple[str, int], str]:
     return {
         (path.relative_to(module).as_posix(), number): line.split(mark, 1)[1].strip()
-        for path in module.glob("*/*.go")
+        for path in module.rglob("*.go")
+        if path.relative_to(module).parts[0] != "tools"
         for number, line in enumerate(path.read_text().splitlines(), 1)
         if mark in line
     }
@@ -34,7 +35,10 @@ class ClosedTypes(unittest.TestCase):
     def run_tool(self, *command: str) -> dict[tuple[str, int], str]:
         result = subprocess.run(command, cwd=self.module, capture_output=True, text=True)
         output = result.stdout + result.stderr
-        found = {(file, int(line)): message for file, line, message in FINDING.findall(output)}
+        found = {
+            ((self.module / file).resolve().relative_to(self.module).as_posix(), int(line)): message
+            for file, line, message in FINDING.findall(output)
+        }
         self.assertTrue(found, output)
         return found
 

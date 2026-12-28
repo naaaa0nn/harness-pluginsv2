@@ -1,8 +1,10 @@
 // closedtypes は、取りうる形が決まっている型を、漏れなく、検証した値だけで使っているかを確かめる。
 //
-// 閉じた interface（非公開のメソッドを持つ）、閉じた値（非公開の項目だけの struct と、二つ以上の package 変数）、
+// 封じた interface（非公開のメソッドを持つ）、封じた値（非公開の項目だけの struct と、二つ以上の package 変数）、
 // 検証する型（非公開の項目だけの struct と、それを返す New* か Parse*）を対象にする。
-// どれも型の形だけで決まるので、同じコードには、いつも同じ答えを返す。生成したコードは見ない。
+// どれも型の形と置き場だけで決まるので、同じコードには、いつも同じ答えを返す。生成したコードは見ない。
+//
+// main.go は宣言と空の値、branch.go は場合の分け方、change.go は書き換えと捨てた結果を見る。shape.go は型の形を読む。
 package main
 
 import (
@@ -25,9 +27,10 @@ var analyzer = &analysis.Analyzer{
 
 type checker struct {
 	*analysis.Pass
-	results *types.Tuple        // いま見ている関数の戻り値
-	unset   map[*types.Var]bool // 宣言しただけで、一度も値を入れていない error の変数
-	allowed map[ast.Node]bool   // 失敗と一緒に返す空の値、comma-ok で受ける式、代入の左辺
+	results  *types.Tuple        // いま見ている関数の戻り値
+	unset    map[*types.Var]bool // 宣言しただけで、一度も値を入れていない error の変数
+	allowed  map[ast.Node]bool   // 失敗と一緒に返す空の値、comma-ok で受ける式、代入の左辺
+	replaced map[place]bool      // 局所変数の値の項目のうち、新しい値を入れたもの
 }
 
 func run(pass *analysis.Pass) (any, error) {
@@ -35,7 +38,7 @@ func run(pass *analysis.Pass) (any, error) {
 		if ast.IsGenerated(file) {
 			continue
 		}
-		c := &checker{Pass: pass, results: nil, unset: unsetErrors(pass.TypesInfo, file), allowed: map[ast.Node]bool{}}
+		c := &checker{Pass: pass, results: nil, unset: unsetErrors(pass.TypesInfo, file), allowed: map[ast.Node]bool{}, replaced: map[place]bool{}}
 		c.declarations(file)
 		test := strings.HasSuffix(pass.Fset.Position(file.Pos()).Filename, "_test.go")
 		ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
@@ -43,8 +46,11 @@ func run(pass *analysis.Pass) (any, error) {
 				c.results = c.enclosing(stack)
 			}
 			c.closedUse(n)
-			if !test {
+			if !test && !c.judged(n) {
 				c.unverified(n)
+				c.branches(n, stack)
+				c.changes(n, stack)
+				c.discarded(n)
 			}
 			return true
 		})
@@ -84,7 +90,7 @@ func (c *checker) declarations(file *ast.File) {
 					continue
 				}
 				if c.closedInterface(named) && !marked(gen.Doc) && !marked(spec.Doc) {
-					c.Reportf(spec.Pos(), "閉じた interface %s に //sumtype:decl が無い", spec.Name.Name)
+					c.Reportf(spec.Pos(), "封じた interface %s に //sumtype:decl が無い", spec.Name.Name)
 				}
 				if _, basic := named.Underlying().(*types.Basic); basic && c.constants(named) >= 2 {
 					c.Reportf(spec.Pos(), "列挙 %s は、型変換で列挙の外の値を作れる。非公開の項目を持つ struct と package 変数にする", spec.Name.Name)
@@ -110,7 +116,7 @@ func marked(doc *ast.CommentGroup) bool {
 	return false
 }
 
-// mapLiteral は、package 変数の対応表に、閉じた値がすべて載っているかを見る。
+// mapLiteral は、package 変数の対応表に、封じた値がすべて載っているかを見る。
 func (c *checker) mapLiteral(expr ast.Expr) {
 	lit, ok := expr.(*ast.CompositeLit)
 	if !ok {
@@ -129,7 +135,7 @@ func (c *checker) mapLiteral(expr ast.Expr) {
 	c.missing(lit, m.Key(), keys, "対応表")
 }
 
-// closedUse は、閉じた型の使い方を見る。テストのコードにも当てる。
+// closedUse は、封じた型の使い方を見る。テストのコードにも当てる。
 func (c *checker) closedUse(n ast.Node) {
 	switch n := n.(type) {
 	case *ast.SwitchStmt:
@@ -149,7 +155,7 @@ func (c *checker) closedUse(n ast.Node) {
 		}
 		for _, lhs := range n.Lhs {
 			if v := c.packageVar(lhs); v != nil && len(c.values(v.Type())) > 0 {
-				c.Reportf(lhs.Pos(), "閉じた値 %s を書き換えている", v.Name())
+				c.Reportf(lhs.Pos(), "封じた値 %s を書き換えている", v.Name())
 			}
 		}
 	case *ast.UnaryExpr:
@@ -157,12 +163,12 @@ func (c *checker) closedUse(n ast.Node) {
 			return
 		}
 		if named, ok := types.Unalias(c.TypesInfo.TypeOf(n.X)).(*types.Named); ok && c.own(named) && c.variant(named) {
-			c.Reportf(n.Pos(), "%s のポインタは、閉じた interface を満たすのに、値の case に当たらない", named.Obj().Name())
+			c.Reportf(n.Pos(), "%s のポインタは、封じた interface を満たすのに、値の case に当たらない", named.Obj().Name())
 		}
 	case *ast.StructType:
 		for _, field := range n.Fields.List {
 			if len(field.Names) == 0 && c.closedInterface(c.TypesInfo.TypeOf(field.Type)) {
-				c.Reportf(field.Pos(), "閉じた interface を埋め込むと、外から新しい形を足せる")
+				c.Reportf(field.Pos(), "封じた interface を埋め込むと、外から新しい形を足せる")
 			}
 		}
 	}
@@ -186,7 +192,7 @@ func (c *checker) missing(at ast.Node, t types.Type, exprs []ast.Expr, where str
 		}
 	}
 	if len(names) > 0 {
-		c.Reportf(at.Pos(), "%sに、閉じた値が足りない: %s", where, strings.Join(names, ", "))
+		c.Reportf(at.Pos(), "%sに、封じた値が足りない: %s", where, strings.Join(names, ", "))
 	}
 }
 
@@ -229,6 +235,7 @@ func (c *checker) unverified(n ast.Node) {
 			return
 		}
 		c.omitted(n)
+		c.nilElement(n)
 	case *ast.ValueSpec:
 		if n.Type == nil || len(n.Values) > 0 {
 			return
@@ -237,16 +244,12 @@ func (c *checker) unverified(n ast.Node) {
 			c.Reportf(n.Pos(), "%s の空の値は、検証を通っていない", typeName(t))
 		}
 	case *ast.CallExpr:
-		if sig, ok := types.Unalias(info.TypeOf(n.Fun)).(*types.Signature); ok && !sig.Variadic() && sig.Params().Len() == len(n.Args) {
+		if sig, ok := types.Unalias(info.TypeOf(n.Fun)).(*types.Signature); ok {
 			for i, arg := range n.Args {
-				c.absent(arg, sig.Params().At(i).Type())
+				c.absent(arg, parameter(sig, i, n.Ellipsis.IsValid()))
 			}
 		}
-		if id, ok := ast.Unparen(n.Fun).(*ast.Ident); ok && len(n.Args) == 1 {
-			if b, ok := info.Uses[id].(*types.Builtin); ok && b.Name() == "new" && info.Types[n.Args[0]].IsType() && c.verified(info.TypeOf(n.Args[0])) {
-				c.Reportf(n.Pos(), "%s の空の値は、検証を通っていない", typeName(info.TypeOf(n.Args[0])))
-			}
-		}
+		c.allocated(n)
 	case *ast.IndexExpr:
 		m, ok := info.TypeOf(n.X).Underlying().(*types.Map)
 		if ok && !c.allowed[n] && (c.verified(m.Elem()) || c.closedInterface(m.Elem())) {
@@ -254,8 +257,56 @@ func (c *checker) unverified(n ast.Node) {
 		}
 	case *ast.TypeAssertExpr:
 		if n.Type != nil && c.closedInterface(info.TypeOf(n.X)) {
-			c.Reportf(n.Pos(), "閉じた interface %s を型アサーションで分けている。型 switch か、interface のメソッドにする", typeName(info.TypeOf(n.X)))
+			c.Reportf(n.Pos(), "封じた interface %s を型アサーションで分けている。型 switch か、interface のメソッドにする", typeName(info.TypeOf(n.X)))
 		}
+	}
+}
+
+// parameter は、i 番目の引数を受ける型を返す。可変長の引数は、要素の型にする。
+func parameter(sig *types.Signature, i int, spread bool) types.Type {
+	last := sig.Params().Len() - 1
+	if !sig.Variadic() || i < last || spread {
+		if i > last {
+			return nil // f(g()) のように、一つの式が複数の引数を渡す形
+		}
+		return sig.Params().At(i).Type()
+	}
+	if s, ok := sig.Params().At(last).Type().(*types.Slice); ok {
+		return s.Elem()
+	}
+	return nil
+}
+
+// allocated は、new が作る、検証を通っていない空の値を見る。
+func (c *checker) allocated(call *ast.CallExpr) {
+	id, ok := ast.Unparen(call.Fun).(*ast.Ident)
+	if !ok || c.TypesInfo.Uses[id] != types.Universe.Lookup("new") || !c.TypesInfo.Types[call.Args[0]].IsType() {
+		return
+	}
+	if t := c.TypesInfo.TypeOf(call.Args[0]); c.verified(t) {
+		c.Reportf(call.Pos(), "%s の空の値は、検証を通っていない", typeName(t))
+	}
+}
+
+// nilElement は、struct の項目と、slice、配列、map の要素に、nil を書いているかを見る。
+func (c *checker) nilElement(lit *ast.CompositeLit) {
+	for i, elt := range lit.Elts {
+		value, to := elt, types.Type(nil)
+		pair, keyed := elt.(*ast.KeyValueExpr)
+		if keyed {
+			value = pair.Value
+		}
+		switch t := c.TypesInfo.TypeOf(lit).Underlying().(type) {
+		case *types.Struct:
+			if !keyed {
+				to = t.Field(i).Type()
+			} else if key, ok := pair.Key.(*ast.Ident); ok {
+				to = c.TypesInfo.TypeOf(key)
+			}
+		case interface{ Elem() types.Type }:
+			to = t.Elem()
+		}
+		c.absent(value, to)
 	}
 }
 
@@ -300,14 +351,14 @@ func readyWhenZero(t types.Type) bool {
 	return ok && named.Obj().Pkg() != nil && (named.Obj().Pkg().Path() == "sync" || named.Obj().Pkg().Path() == "sync/atomic")
 }
 
-// absent は、閉じた interface に、何でもない値（nil）を渡しているかを見る。
+// absent は、封じた interface に、何でもない値（nil）を渡しているかを見る。
 func (c *checker) absent(expr ast.Expr, to types.Type) {
 	id, ok := ast.Unparen(expr).(*ast.Ident)
 	if !ok || to == nil || !c.closedInterface(to) {
 		return
 	}
 	if _, isNil := c.TypesInfo.Uses[id].(*types.Nil); isNil {
-		c.Reportf(expr.Pos(), "閉じた interface %s に nil を入れている", typeName(to))
+		c.Reportf(expr.Pos(), "封じた interface %s に nil を入れている", typeName(to))
 	}
 }
 
@@ -370,132 +421,4 @@ func (c *checker) failure(last ast.Expr) bool {
 	}
 	id, ok := ast.Unparen(last).(*ast.Ident)
 	return ok && id.Name == "false"
-}
-
-// own は、型がこの module で宣言されているかを見る。ほかの module の空の値には、意味を持つもの（time.Time など）がある。
-func (c *checker) own(named *types.Named) bool {
-	pkg := named.Obj().Pkg()
-	return pkg != nil && c.Module != nil && (pkg.Path() == c.Module.Path || strings.HasPrefix(pkg.Path(), c.Module.Path+"/"))
-}
-
-func (c *checker) closedInterface(t types.Type) bool {
-	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || !c.own(named) {
-		return false
-	}
-	iface, ok := named.Underlying().(*types.Interface)
-	if !ok {
-		return false
-	}
-	for m := range iface.Methods() {
-		if !m.Exported() {
-			return true
-		}
-	}
-	return false
-}
-
-// variant は、値の型が、同じ package の閉じた interface を満たすかを見る。
-func (c *checker) variant(named *types.Named) bool {
-	if types.IsInterface(named) {
-		return false
-	}
-	scope := named.Obj().Pkg().Scope()
-	for _, name := range scope.Names() {
-		tn, ok := scope.Lookup(name).(*types.TypeName)
-		if ok && c.closedInterface(tn.Type()) && types.AssignableTo(named, tn.Type()) {
-			return true
-		}
-	}
-	return false
-}
-
-func hidden(t types.Type) (*types.Named, bool) {
-	named, ok := types.Unalias(t).(*types.Named)
-	if !ok {
-		return nil, false
-	}
-	s, ok := named.Underlying().(*types.Struct)
-	if !ok || s.NumFields() == 0 {
-		return nil, false
-	}
-	for f := range s.Fields() {
-		if f.Exported() {
-			return nil, false
-		}
-	}
-	return named, true
-}
-
-// values は、閉じた値の型なら、宣言された package 変数を返す。
-func (c *checker) values(t types.Type) []*types.Var {
-	named, ok := hidden(t)
-	if !ok || !c.own(named) {
-		return nil
-	}
-	scope := named.Obj().Pkg().Scope()
-	var vars []*types.Var
-	for _, name := range scope.Names() {
-		v, ok := scope.Lookup(name).(*types.Var)
-		if ok && types.Identical(v.Type(), named) && (v.Exported() || v.Pkg() == c.Pkg) {
-			vars = append(vars, v)
-		}
-	}
-	if len(vars) < 2 {
-		return nil
-	}
-	return vars
-}
-
-// verified は、作る入口が決まっている型かを見る。
-func (c *checker) verified(t types.Type) bool {
-	named, ok := hidden(t)
-	if !ok || !c.own(named) {
-		return false
-	}
-	if len(c.values(named)) > 0 {
-		return true
-	}
-	scope := named.Obj().Pkg().Scope()
-	for _, name := range scope.Names() {
-		fn, ok := scope.Lookup(name).(*types.Func)
-		if !ok || !strings.HasPrefix(name, "New") && !strings.HasPrefix(name, "Parse") {
-			continue
-		}
-		if results := fn.Signature().Results(); results.Len() > 0 && types.Identical(results.At(0).Type(), named) {
-			return true
-		}
-	}
-	return false
-}
-
-func (c *checker) constants(named *types.Named) int {
-	n, scope := 0, named.Obj().Pkg().Scope()
-	for _, name := range scope.Names() {
-		if k, ok := scope.Lookup(name).(*types.Const); ok && types.Identical(k.Type(), named) {
-			n++
-		}
-	}
-	return n
-}
-
-func (c *checker) packageVar(expr ast.Expr) *types.Var {
-	var id *ast.Ident
-	switch e := ast.Unparen(expr).(type) {
-	case *ast.Ident:
-		id = e
-	case *ast.SelectorExpr:
-		id = e.Sel
-	default:
-		return nil
-	}
-	v, ok := c.TypesInfo.Uses[id].(*types.Var)
-	if !ok || v.Pkg() == nil || v.Parent() != v.Pkg().Scope() {
-		return nil
-	}
-	return v
-}
-
-func typeName(t types.Type) string {
-	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
 }

@@ -43,8 +43,8 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | 構造体や配列のコピーに書き、原本が変わらない | `govet` の `unusedwrite` |
 | OpenTelemetry の span を終了し忘れる | OpenTelemetry を使う場合に `spancheck` |
 | `go.mod` と `go.sum` に依存の変更が反映されていない | CI の `go mod tidy -diff` |
-| 外部の列挙の `switch` に未処理の値があり、`default` も無い | `exhaustive`。自分の封じた値と和型は `closedtypes` と `gochecksumtype` が検査する |
-| 和型の漏れ。`default` があっても止める | `gochecksumtype` |
+| 外部の列挙の `switch` に未処理の値があり、`default` も無い | `exhaustive`。自分の封じた値と sum type は `closedtypes` と `gochecksumtype` が検査する |
+| sum type の漏れ。`default` があっても止める | `gochecksumtype` |
 | 層が知ってはいけない外部の package | `depguard` |
 | 時刻と ID の直接の取得、`panic`、飛ばしたテスト | `forbidigo` |
 | 注入していない logger、値を埋め込んだメッセージ | `sloglint` |
@@ -53,7 +53,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | 必ず通るアサーション、別の goroutine の `require` | `testifylint` |
 | `{pkg}_test` でないテストの package | `testpackage` |
 
-外部の大きな列挙では、個別の処理が不要な値を `default` にまとめられるよう、`exhaustive` の `default-signifies-exhaustive` を true にする。自分の封じた値と和型は `closedtypes` と `gochecksumtype` が検査する。
+外部の大きな列挙では、個別の処理が不要な値を `default` にまとめられるよう、`exhaustive` の `default-signifies-exhaustive` を true にする。自分の封じた値と sum type は `closedtypes` と `gochecksumtype` が検査する。
 
 新規 module の JSON 境界では `encoding/json/v2` を使う設定を勧める。既存 API は nil の slice の出力などが変わりうるため、互換性を確認できた箇所に import 禁止を適用する。
 
@@ -167,25 +167,38 @@ formatters:
 
 ## 型の漏れと、検証していない値を止める
 
-分岐漏れ、項目の指定漏れ、未検証のゼロ値を、検出できる最も早い段階で止める。
+**Go には sum type が無く、分岐の漏れ、ゼロ値、共有した中身の書き換え、捨てた結果を、コンパイラが黙って通す。その弱点を、型の形と置き場だけで決まる検査で補う。** 次の順で、早く止まる形を選ぶ。
 
-1. **interface のメソッドにする。** 具象型ごとに異なる振る舞いは、和型のメソッドに置く。具象型かメソッドを足すと、すべての具象型が interface を満たすまでコンパイルが通らない。
-2. **型 switch にする。** 和型の外で形ごとに変換するとき（応答や行への変換など）に使う。漏れは `gochecksumtype` が止める。
+1. **interface のメソッドにする。** 具象型ごとに異なる振る舞いは、sum type のメソッドに置く。具象型かメソッドを足すと、すべての具象型が interface を満たすまでコンパイルが通らない。
+2. **型 switch にする。** sum type の外で形ごとに変換するとき（応答や行への変換など）に使う。漏れは `gochecksumtype` が止める。
 3. **封じた値の `switch` か、package 変数の対応表にする。** 形ごとに持つ値が違わないときに使う。漏れは `closedtypes` が止める。
 
-`default` は書いて error を返す。実行時に未知の値が来た場合に拒否する。分岐漏れは専用の検査で検出する。
+型を全部並べても、`nil` とゼロ値は残る。`default` を書いて error を返す。
 
-`closedtypes` は、既存の lint が扱わない、封じた値の列挙漏れや未検証のゼロ値を検査する。[ソース](../assets/closedtypes/main.go)を対象の module の `tools/closedtypes/` に写し、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
+`closedtypes` は、既存の lint が扱わない漏れを検査する。[ソース](../assets/closedtypes/main.go)のある directory の `.go` をすべて、対象の module の `tools/closedtypes/` に写し、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
 
 | 止めるもの | 例 |
 |---|---|
-| 封じた値の漏れ | `Status` の `switch` か対応表に、`StatusLost` が無い |
+| usecase が、集約の状態を見て判断する | `usecase/command` での `l.(type)`、`l.(domain.Returned)`、`l.Status() == domain.StatusReturned` |
+| 封じた値の漏れ | `Status` の `switch` か対応表に、`StatusLost` が無い。`if s == A` と `else if s == B` を並べて分ける |
+| 知らない値を成功にする | error を返す関数の `switch` に `default` が無い、`default` で `return 0, nil` |
+| `gochecksumtype` に見えない分岐 | `switch any(l).(type)` |
+| 元の値まで変わる書き換え | ポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
+| 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、対応表に無いキーの一つの値での読み取り |
 | 書き忘れた項目 | `Receipt{Status: s}` に `Borrower` が無い |
-| 和型の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`l.(OnLoan)`、`&Lost{}` |
-| 封じ損ね | `//sumtype:decl` の無い和型、`const` で作った列挙、封じた値への代入 |
+| sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`&Lost{}` |
+| 封じ損ね | `//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-失敗（`nil` でない error か `false`）と一緒に返す空の値、`_test.go` の空の値、生成したコードは指摘しない。`if s == StatusLost` での分岐と、`make([]T, n)` の空の要素は見つけられない。全部の値で分けるなら `switch` を使い、slice は `append` で作る。
+正しい書き方は止めない。写しの項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値である。usecase の検査は、`domain` の下の型だけを見る。ID の比較と `(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
+
+次は見つけられないので、レビューで見る。
+
+- usecase での `if l.IsReturned()`。状態を bool で返すメソッドは、業務の判断かを型の形で見分けられない。
+- 一つだけの `if s == StatusLost`（usecase の外）と、error を返さない関数の `default`。
+- `make([]T, n)` の空の要素。`append` で作れば生じない。
+- 代入だけで中身を共有した map と slice を、別の変数や関数を通して書き換える所。
+- 別の module の型と、生成したコード。`_test.go` では、宣言の形、`switch` と対応表の漏れ、封じた値への代入、ポインタ、埋め込みだけを見る。
 
 ## 構成に合わせた検査
 
