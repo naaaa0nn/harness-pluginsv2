@@ -22,7 +22,8 @@ one sig NoAssume,      // 公開 API は、集計ジョブのロールを引き�
         AdminNetwork,  // 管理の DB ロールは、移行の部品からしか接続できない
         NoOwnerFunc    // 読み取りの DB ロールは、所有者の権限で動く関数を呼べない
         extends Guard {}
-one sig Design { off: set Guard }
+// extra と door には、余計な許可を一つ足して、何が破れるかを見る。
+one sig Design { off: set Guard, extra: Thing -> Thing, door: DbRole -> Component }
 fun when[g: Guard, r: Thing -> Thing]: Thing -> Thing { { a, b: Thing | a -> b in r and g in Design.off } }
 
 // 引き受け、鍵の読み取り、関数の呼び出しで、持つものから次に手に入るもの
@@ -32,12 +33,14 @@ fun gives: Thing -> Thing {
   + when[NoAssume, ApiRole -> JobRole]
   + when[SplitKey, JobRole -> AdminKey]
   + when[NoOwnerFunc, ReadDb -> OwnerDb]
+  + Design.extra
 }
 // 鍵は、接続できる場所も押さえて初めて使える
 fun opens: Secret -> DbRole { AppKey -> AppDb + ReadKey -> ReadDb + AdminKey -> OwnerDb }
 fun loginFrom: Thing -> Thing {
   AppDb -> Api + ReadDb -> (Api + Job) + OwnerDb -> Migrate
   + when[AdminNetwork, OwnerDb -> (Api + Job)]
+  + Design.door
 }
 
 abstract sig Power {}
@@ -59,37 +62,70 @@ fact trace {
 }
 fun reached: set Power { (Held & DbRole).can }
 
-// 許すこと。全部の表を読んでよいのは集計と移行、書き換えと記録の消去は移行だけ。
+// 許すこと。公開 API の表を使ってよいのは公開 API と移行、全部の表を読んでよいのは集計と移行、
+// 書き換えと記録の消去は移行だけ。
+pred asDesigned { no Design.off and no Design.extra and no Design.door }
 pred oneStolen { one Attacker.start }
 pred twoStolen { #Attacker.start = 2 }
 pred readOk { ReadAllTables in reached implies some Attacker.start & (Job + Migrate) }
+pred appOk { AppTables in reached implies some Attacker.start & (Api + Migrate) }
 pred writeOk { some reached & (WriteAllTables + EraseLog) implies Migrate in Attacker.start }
 
 // 増えるものは 12 個以下なので、13 時点あれば、すべての届き方が入る。
 // --- 直した構成。守りを一つも外さない ---
-check fixedOne { (no Design.off and oneStolen) implies always (readOk and writeOk) } for 1 but 1..13 steps expect 0
-check fixedTwoWrite { (no Design.off and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 0
+check fixedOne { (asDesigned and oneStolen) implies always (appOk and readOk and writeOk) } for 1 but 1..13 steps expect 0
+check fixedTwoWrite { (asDesigned and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 0
 // 空振りでない：公開 API は自分の使う表に、移行は所有者の権限に届く
-run apiWorks { no Design.off and Attacker.start = Api and eventually AppTables in reached } for 1 but 1..13 steps expect 1
-run migrateReaches { no Design.off and Attacker.start = Migrate and eventually EraseLog in reached } for 1 but 1..13 steps expect 1
+run apiWorks { asDesigned and Attacker.start = Api and eventually AppTables in reached } for 1 but 1..13 steps expect 1
+run migrateReaches { asDesigned and Attacker.start = Migrate and eventually EraseLog in reached } for 1 but 1..13 steps expect 1
 // 二つ同時なら、全部の表を読まれる組み合わせがある。決める人へ返す
-check fixedTwoRead { (no Design.off and twoStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check fixedTwoRead { (asDesigned and twoStolen) implies always readOk } for 1 but 1..13 steps expect 1
 // その組み合わせは、次の二つだけである
 check onlyTwoPairs {
-  (no Design.off and twoStolen and Attacker.start not in Api + ReadKey and Attacker.start not in Api + JobRole)
+  (asDesigned and twoStolen and Attacker.start not in Api + ReadKey and Attacker.start not in Api + JobRole)
     implies always readOk } for 1 but 1..13 steps expect 0
-run readWithKey { no Design.off and Attacker.start = Api + ReadKey and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
-run readWithRole { no Design.off and Attacker.start = Api + JobRole and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
+run readWithKey { asDesigned and Attacker.start = Api + ReadKey and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
+run readWithRole { asDesigned and Attacker.start = Api + JobRole and eventually ReadAllTables in reached } for 1 but 1..13 steps expect 1
 
 // --- 直す前の構成。三つの守りが無い ---
-check allThreeMissing { (Design.off = NoAssume + SplitKey + AdminNetwork and Attacker.start = Api) implies always writeOk } for 1 but 1..13 steps expect 1
-// 鍵だけを分けても、引き受けが残れば読まれる
-check onlyKeySplit { (Design.off = NoAssume and Attacker.start = Api) implies always readOk } for 1 but 1..13 steps expect 1
+pred onlyOff[g: set Guard] { Design.off = g and no Design.extra and no Design.door }
+check allThreeMissing { (onlyOff[NoAssume + SplitKey + AdminNetwork] and Attacker.start = Api) implies always writeOk } for 1 but 1..13 steps expect 1
 
-// --- 守りを一つずつ外す ---
-check withoutNoOwnerFunc { (Design.off = NoOwnerFunc and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
-// 一つを奪われただけなら、残る守りが防ぐ。二つなら破れる
-check withoutAdminNetworkOne { (Design.off = AdminNetwork and oneStolen) implies always (readOk and writeOk) } for 1 but 1..13 steps expect 0
-check withoutAdminNetworkTwo { (Design.off = AdminNetwork and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 1
-check withoutSplitKeyOne { (Design.off = SplitKey and oneStolen) implies always (readOk and writeOk) } for 1 but 1..13 steps expect 0
-check withoutSplitKeyTwo { (Design.off = SplitKey and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 0
+// --- 変異：守りを外す。四つの守りの外し方 16 通りを、全部試す ---
+// 一つを奪われて赤くなる、最も小さい外し方
+check offNoAssume { (onlyOff[NoAssume] and oneStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check offNoOwnerFunc { (onlyOff[NoOwnerFunc] and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+check offSplitKeyAndNetwork { (onlyOff[SplitKey + AdminNetwork] and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+// 上の三つのどれも含まない外し方は、赤くならない。生き残るのは、SplitKey だけと AdminNetwork だけである
+check offSurvivors {
+  (oneStolen and no Design.extra and no Design.door and no Design.off & (NoAssume + NoOwnerFunc)
+    and not (SplitKey + AdminNetwork in Design.off)) implies always (appOk and readOk and writeOk) } for 1 but 1..13 steps expect 0
+// 二つを奪われると、AdminNetwork だけでも赤くなる。SplitKey だけなら、書き換えは生き残る
+check offNetworkTwo { (onlyOff[AdminNetwork] and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+check offSplitKeyTwo { (onlyOff[SplitKey] and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 0
+
+// --- 変異：許可を一つ足す。引き受けと鍵の読み取り、DB ロールの継承、接続元の全部を試す ---
+pred oneAdded {
+  no Design.off and one Design.extra + Design.door
+  Design.extra in CloudRole -> (CloudRole + Secret) + DbRole -> DbRole
+}
+pred added[e: Thing -> Thing, d: DbRole -> Component] { oneAdded and Design.extra = e and Design.door = d }
+check addAssume { (added[ApiRole -> JobRole, none -> none] and oneStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check addReadKey { (added[ApiRole -> ReadKey, none -> none] and oneStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check addInheritRead { (added[AppDb -> ReadDb, none -> none] and oneStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check addInheritOwner { (added[AppDb -> OwnerDb, none -> none] and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+check addInheritOwnerFromRead { (added[ReadDb -> OwnerDb, none -> none] and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+check addOpenRead { (added[none -> none, ReadDb -> Internet] and oneStolen) implies always readOk } for 1 but 1..13 steps expect 1
+check addOpenOwner { (added[none -> none, OwnerDb -> Internet] and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+// 次の二つは、公開 API の表を見る appOk が無いと、赤くならない
+check addInheritApp { (added[ReadDb -> AppDb, none -> none] and oneStolen) implies always appOk } for 1 but 1..13 steps expect 1
+check addOpenApp { (added[none -> none, AppDb -> Internet] and oneStolen) implies always appOk } for 1 but 1..13 steps expect 1
+// 残りは赤くならない
+fun redExtra: Thing -> Thing { ApiRole -> (JobRole + ReadKey) + AppDb -> (ReadDb + OwnerDb) + ReadDb -> (AppDb + OwnerDb) }
+check addSurvivors {
+  (oneAdded and oneStolen and no Design.extra & redExtra and no Design.door & DbRole -> Internet)
+    implies always (appOk and readOk and writeOk) } for 1 but 1..13 steps expect 0
+// 管理の鍵へ届く許可が生き残るのは、接続元の制限が防ぐからである。一緒に外すと赤くなる
+pred adminKeyAdded { Design.off = AdminNetwork and no Design.door and one Design.extra }
+check addAssumeMigrateNoNetwork { (adminKeyAdded and Design.extra = ApiRole -> MigrateRole and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
+check addAdminKeyNoNetwork { (adminKeyAdded and Design.extra = ApiRole -> AdminKey and oneStolen) implies always writeOk } for 1 but 1..13 steps expect 1
