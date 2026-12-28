@@ -22,6 +22,8 @@ module filing_and_cancel {
   var stranger: bool                      // 事業主でない人が記録したことがある
   var needless: bool                      // 条件がそろっているのに断ったことがある
   var careless: bool                      // 条件が欠けているのに受けたことがある
+  var deaf: bool                          // もう望んだ結果になっているのに、そう答えなかったことがある
+  var hasty: bool                         // 望んだ結果になっていないのに、もうそうなっていると答えたことがある
 
   // ---- 導く値 ----
   pure def sum(s: Set[int]): int = s.fold(0, (a, c) => a + AMOUNT.get(c))
@@ -41,9 +43,9 @@ module filing_and_cancel {
 
   action init = all {
     now' = 1, claims' = CLAIMS.mapBy(_ => { st: "pending", late: false }), filings' = YEARS.mapBy(_ => NONE), screens' = Set(1, 2).mapBy(_ => IDLE),
-    twice' = false, changed' = false, stranger' = false, needless' = false, careless' = false,
+    twice' = false, changed' = false, stranger' = false, needless' = false, careless' = false, deaf' = false, hasty' = false,
   }
-  action keepChecks = all { twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless }
+  action keepChecks = all { twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
 
   // 認めることと取り消すことは、申請と承認の業務が決める。払う前の立替は無い。
   action approve(c: int): bool = all {
@@ -71,12 +73,19 @@ module filing_and_cancel {
     if (off == "asRead") e.sawNone else not(filed(e.year)),
     off != "refuseEmpty" or f.items != Set(),
   }
+  // もうそうなっている、と答える条件。同じ年の、同じ合計と内訳の申告が、もう記録されている。
+  def recorded(off: str, e: Entry, boss: bool, f: Filing): bool = and {
+    off != "refuseAgain", off != "asRead" or not(e.sawNone),
+    boss, filed(e.year), off == "sameForAnyItems" or filings.get(e.year) == f,
+  }
   action file(off: str, w: int, boss: bool, f: Filing): bool = {
     val e = screens.get(w)
-    val ok = mayFile(off, e, boss, f)
+    val already = e.year != 0 and recorded(off, e, boss, f)
+    val ok = mayFile(off, e, boss, f) and not(already)
     // 受けるべき場面か。mayFile を使わず、一件ずつの言葉で書き直す。
     val must = boss and now > e.year and filings.get(e.year).total == -1 and sum(f.items) == f.total and
       f.items.forall(c => PAID.get(c) == e.year and (claims.get(c).st == "approved" or claims.get(c).st == "cancelled"))
+    val wanted = boss and filings.get(e.year).items == f.items and filings.get(e.year).total == f.total
     val kept = if (off == "recordNow") { items: counted("", e.year), total: sum(counted("", e.year)) } else f
     all {
       e.year != 0, screens' = screens.set(w, IDLE), filings' = if (ok) filings.set(e.year, kept) else filings,
@@ -85,6 +94,8 @@ module filing_and_cancel {
       stranger' = (stranger or (ok and not(boss))),
       needless' = (needless or (must and not(ok))),
       careless' = (careless or (ok and not(must))),
+      deaf' = (deaf or (wanted and not(already))),
+      hasty' = (hasty or (already and not(wanted))),
       now' = now, claims' = claims,
     }
   }
@@ -128,6 +139,9 @@ module filing_and_cancel {
   // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。
   val refusedOnlyWhenUnmet = not(needless)
   val acceptedOnlyWhenMet = not(careless)
+  // A3 もう望んだ結果になっていれば、断らずにそう答える。なっていなければ、そう答えない。
+  val sameRequestAnswered = not(deaf)
+  val alreadyOnlyWhenTrue = not(hasty)
 
   action fileOk(w: int, items: Set[int]): bool = file("", w, true, { items: items, total: sum(items) })
   // 申告を記録した後に取り消す。差はマイナス2になる。
@@ -144,7 +158,10 @@ module filing_and_cancel {
   // 取り消した額と、遅れて認めた額が同じである。差が0円でも、二件を見せる。
   run sameTotalTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
     .expect(gap(1) == 0 and shown("", 1) == Set(1, 2))
-  // 二つの画面が、どちらも記録は無いと読む。先の一つだけが残る。
+  // 二つの画面が、どちらも記録は無いと読み、同じ申告を送る。一つだけ残り、後には、もう記録してあると答える。
+  run sameFilingTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(fileOk(2, Set(1)))
+    .expect(filings.get(1).items == Set(1) and sameRequestAnswered)
+  // 二つの画面が、どちらも記録は無いと読み、内訳の違う申告を送る。先の一つだけが残る。
   run bothRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(fileOk(2, Set()))
     .expect(filings.get(1).items == Set(1))
 }

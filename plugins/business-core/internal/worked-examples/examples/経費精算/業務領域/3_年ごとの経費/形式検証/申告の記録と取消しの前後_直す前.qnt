@@ -16,4 +16,7 @@ module filing_and_cancel_before {
   val countedAfterClosing = countedOnce("closeYear")     // 年末で締め切り、遅れて認めた分を数えない
   val countedByApproval = countedOnce("byApproval")      // 認めた日の年に数える
   val changeShownUnlessZero = changeShown("hideZero")    // 差の額が0円なら、変わった立替を見せない
+
+  action stepRefuseAgain = plan("refuseAgain")           // 二度目の同じ依頼を、断ったと答える。sameRequestAnswered
+  action stepSameForAnyItems = plan("sameForAnyItems")   // 合計や内訳が違う申告も、同じ依頼とみなす。alreadyOnlyWhenTrue
 }

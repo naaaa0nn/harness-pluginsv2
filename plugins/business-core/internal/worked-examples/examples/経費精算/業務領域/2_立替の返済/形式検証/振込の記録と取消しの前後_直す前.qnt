@@ -14,4 +14,8 @@ module transfer_and_cancel_before {
   action stepRefuseEarly = plan("refuseEarly")           // 認める前の振込を、認めた後でも断る。refusedOnlyWhenUnmet
   action stepEraseOnCancel = plan("eraseOnCancel")       // 取り消したら、振込の記録も消す。recordStays
   action stepDropOverdue = plan("dropOverdue")           // 期限を過ぎたら、返す額を無くす。owedStays
+  action stepBeforePaid = plan("beforePaid")             // O1 ⑦　afterPaid
+  action stepRefuseSameDay = plan("refuseSameDay")       // O1 ⑦　払った日と同じ日の振込も断る。refusedOnlyWhenUnmet
+  action stepRefuseAgain = plan("refuseAgain")           // 二度目の同じ依頼を、断ったと答える。sameRequestAnswered
+  action stepSameForAnyTime = plan("sameForAnyTime")     // 別の時刻の振込も、同じ依頼とみなす。alreadyOnlyWhenTrue
 }

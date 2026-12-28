@@ -21,4 +21,9 @@ module claim_overlap_before {
   action stepCancelByOther = plan("cancelByOther")         // O5 ①　onlyByRightPerson
   action stepCancelAnyState = plan("cancelAnyState")       // O5 ②　cancelledWasApproved
   action stepCancelNoReason = plan("cancelNoReason")       // O5 ③　reasonGiven
+
+  action stepRefuseAgain = plan("refuseAgain")             // 二度目の同じ依頼を、断ったと答える。sameRequestAnswered
+  action stepSameForAnyone = plan("sameForAnyone")         // ほかの従業員の申請も、同じ依頼とみなす。alreadyOnlyWhenTrue
+  action stepSameForAnyBody = plan("sameForAnyBody")       // 内容が違う申請も、同じ依頼とみなす。alreadyOnlyWhenTrue
+  action stepCancelAgain = plan("cancelAgain")             // 二度目の取消しで、理由を書き換える。recordsStay
 }
