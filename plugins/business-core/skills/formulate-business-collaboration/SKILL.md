@@ -22,7 +22,7 @@ description: 業務領域の間で、何を渡し、だれが何を引き受け�
 
 確定した答えと根拠を、[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従って集める。業務領域の境界、引き受けのきっかけ、期限や途中の結果で変わる保証は[業務連携が扱う判断](../../internal/business-documents/references/business-collaboration.md)をたどって照合する。
 
-ひな形を埋める前に、取り決めの要否を[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)で確かめ、[ひな形](assets/templates/business-collaboration.md)の注記の問いに答えながら書く。業務知識と同じく、関わる人が読んで思い描ける文にする。
+ひな形を埋める前に、取り決めの要否を[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)で確かめる。**取り決めに例外や「ただし」を足すことになったら、先に[決まりを作った理由と困った理由を並べる](../../internal/document-consistency/references/resolve-mismatches.md#例外を足す前に捉え方を疑う)。** その後、[ひな形](assets/templates/business-collaboration.md)の注記の問いに答えながら書く。業務知識と同じく、関わる人が読んで思い描ける文にする。
 
 「出来事と業務への影響」に、業務ごとの前後の答えの表と、だれがだれに何を渡すかのシーケンス図を置く。描き方は[図の規約](../../internal/diagrams/SKILL.md)に従う。その後に、取り決めを一つずつ、結論を言い切った見出しで置く。
 
@@ -67,4 +67,4 @@ description: 業務領域の間で、何を渡し、だれが何を引き受け�
 
 確定した取り決めから BDD の結果を導けることを確かめる。
 
-[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。
+[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)と、[決まりの文を見せずに理由と一件だけを渡す確認](../../internal/business-documents/SKILL.md#決まりの文を見せない確認)をして返す。
