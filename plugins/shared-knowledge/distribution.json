@@ -5,6 +5,6 @@
   "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design"],
   "verification-principles": ["business-core", "technical-design", "development-core"],
-  "using-recommendations": ["development-core", "go-convention"],
+  "using-recommendations": ["development-core", "go-convention", "react-convention", "terraform-convention"],
   "failures-and-logs": ["development-core", "go-convention"]
 }

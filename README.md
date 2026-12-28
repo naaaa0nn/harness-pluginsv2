@@ -107,15 +107,28 @@ flowchart TD
     SE -->|成立する経路と塞ぐ順| I
 ```
 
+### 原理は残し、やり方は乗り換える
+
+**長く残るのは原理で、道具や書き方は、いまその原理を満たすために選んだ手段である。** だから推奨には、それが無いと何がなぜ起きるかを先に書く。理由が分かれば、別の手段に替えても同じ問題を防げるかを判断でき、よりよい手段が出たら乗り換えられる。
+
+たとえば lint の原理は、規約違反を、レビュー前に毎回同じ基準で検出することである。ESLint でも Oxlint でも、この原理は変わらない。ESLint から Oxlint に替えて同じ違反をより速く検出できるなら、移行を検討する。検出できなくなる違反があれば、別の検査で補うか、移行を見送る。
+
+| 判断の条件 | 対応 |
+|---|---|
+| 今の方法で、原理が求める結果を得られない | 方法を変える |
+| 原理が求める結果をよりよく得られる方法がある | 効果が移行の手間を上回る場合に替える。今まで防げた誤りを新しい方法でも防げるか、違反例で確かめる |
+| ツールを替えても、原理が求める結果も、かかる時間や手間も変わらない | 今の方法を使う |
+| 原理で説明できない事例がある | 例外を足す前に、原理がその事例にも成り立つかを確かめ、原理を見直す |
+
 ### 開発の三つの層を、どこで分けるか
 
-| 層 | 答える問い | 持つもの | 例：ログ | 例：DB を使うテスト |
-|---|---|---|---|---|
-| `development-core` | どうあるべきか | 言語が変わっても変わらない考え方と、取る立場 | ログレベルは、運用する人に求める行動で決める。記録は一度だけ | DB は実物を使い、結果と残った状態を見る |
-| `go-convention`、`react-convention` | その言語でやるなら、この実装でどうか | 道具、型の形、構成、lint まで踏み込んだ提案 | `log/slog` の JSON を、interceptor が一行で出す | dockertest で PostgreSQL を起動する |
-| 導入先の repository | ここではどうするか | 採ると決めた形と、その理由。決めた後は、これが勝つ | 使う logger と、項目の名前 | 使う製品と version |
+| 層 | 答える問い | 示す内容 | ログ（Go） | 画面のテスト（React） | 違反の検出（Terraform） |
+|---|---|---|---|---|---|
+| `development-core` | 言語を問わず何を満たすか | 実装と検証の原則、推奨する設計 | 一件を調べると誰の対応が変わるかで、記録する出来事を選ぶ | 利用者が観測できる結果を確かめる | 違反を検出できる最も早い段階で止める |
+| `go-convention`、`react-convention`、`terraform-convention` | その言語やツールでどう実装するか | ツール、型、構成、lint の推奨 | interceptor が RPC の結果を `log/slog` の JSON 形式で記録する | ロールと名前で要素を探し、失敗の応答は HTTP の境界で差し替える | 変数の `validation`、モックを使うテスト、plan の JSON の検査を使い分ける |
+| 導入先の repository | このプロジェクトでは何を採用するか | 採用した方法と理由。決定済みの方法に従う | 使う logger と項目名 | 使うテストツールと対応するブラウザ | 必須の設定と CI の構成 |
 
-**迷ったら、別の言語に替えても同じ文が成り立つかを見る。** 成り立つなら `development-core` に、道具や型の名前を替えないと成り立たないなら、言語の plugin に書く。考え方を両方の plugin が使うときは、`plugins/shared-knowledge/` に一枚だけ置いて配る。
+言語やツールを替えても同じ判断が成り立つなら、`development-core` に書く。特定のツールや型が前提なら、それを扱う plugin に書く。複数の plugin が同じ判断を使う場合は、`plugins/shared-knowledge/` に一つだけ置いて配布する。
 
 ### 配布物ごとに、受け持つ仕事を見る
 
@@ -130,8 +143,8 @@ flowchart TD
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
 | [`development-core`](plugins/development-core/README.md) | 決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧 |
 | [`go-convention`](plugins/go-convention/README.md) | Go で勧める書き方。層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点 |
-| [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正 |
-| [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す |
+| [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正。機能ごとの構成、lint、テストと実行する時点の提案 |
+| [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す。ディレクトリと `state` の構成、検査と実行する時点の提案 |
 | [`explore-essence`](plugins/explore-essence/README.md) | 対象の本質を探究する。例外や個別の決まりを、同じ理由で説明できる捉え方にする。業務に限らず、単独で使う |
 | [`grill`](plugins/grill/README.md) | 成果を変える未決を、利用者と一問ずつ詰める |
 | [`work-while-away`](plugins/work-while-away/README.md) | 寝ている間など、質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻った利用者が短い時間で決められる報告を返す |
