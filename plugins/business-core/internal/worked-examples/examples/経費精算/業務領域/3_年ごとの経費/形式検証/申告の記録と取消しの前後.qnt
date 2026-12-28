@@ -63,6 +63,9 @@ module filing_and_cancel {
   // 申告を記録した後に取り消し、同じ額の別の立替を承認する。差は0でも、二件を示す。
   run sameTotalTest = init.then(approve(1)).then(file).then(begin(1)).then(record(1)).then(cancel(1)).then(approve(2))
     .expect(rows.forall(r => sum(now) - r.total == 0 and shown(r, now) == Set(1, 2)) and rows.size() == 1)
+  // 立替を一件も使わずに申告して記録した後に、遅れて承認する。差は1になり、増えた立替を示す。
+  run emptyFilingTest = init.then(file).then(begin(1)).then(record(1)).then(approve(3))
+    .expect(rows.forall(r => r.items == Set() and r.total == 0 and sum(now) - r.total == 1 and shown(r, now) == Set(3)) and rows.size() == 1)
   // 二つの画面が、どちらも記録は無いと読む。一つだけ残る。
   run bothRecordTest = init.then(approve(1)).then(file).then(begin(1)).then(begin(2)).then(record(1)).then(record(2)).expect(rows.map(r => r.by) == Set(1))
 }
