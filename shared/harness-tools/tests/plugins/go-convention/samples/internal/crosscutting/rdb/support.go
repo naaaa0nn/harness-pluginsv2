@@ -3,6 +3,8 @@ package rdb
 import (
 	"context"
 	"fmt"
+	"io"
+	"strings"
 	"uuid"
 
 	"github.com/jackc/pgx/v5"
@@ -37,6 +39,12 @@ func Translate(ctx context.Context, err error, constraints Constraints) error {
 		if specific, ok := constraints[pgErr.ConstraintName]; ok {
 			return fmt.Errorf("%w: %w", specific, err)
 		}
+	}
+	switch state := SQLState(err); {
+	case state == "40001":
+		return fmt.Errorf("%w: %w", errors.ErrConflict, err)
+	case strings.HasPrefix(state, "57P"), errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, pgconn.ErrConnClosed):
+		return fmt.Errorf("%w: %w", errors.ErrUnavailable, err)
 	}
 	return err
 }

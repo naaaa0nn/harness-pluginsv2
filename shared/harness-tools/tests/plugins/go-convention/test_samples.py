@@ -203,7 +203,7 @@ class Samples(unittest.TestCase):
         self.assertEqual(lint(self.module), {})
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", f"./{L}/handler")
+        self.run_go("test", f"./{L}/handler", "./internal/crosscutting/tx")
 
 
 if __name__ == "__main__":

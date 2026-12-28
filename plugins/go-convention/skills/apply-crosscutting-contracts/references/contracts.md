@@ -16,6 +16,7 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
+// コミットを要求した後に結果を確かめられなければ、Translate を通さず errors.ErrOutcomeUnknown を返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // ReadManager は、READ ONLY のトランザクションを始める。読み取り専用のロールの pool で組み立てる。

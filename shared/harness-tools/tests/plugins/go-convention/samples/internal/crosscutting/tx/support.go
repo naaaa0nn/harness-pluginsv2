@@ -3,6 +3,7 @@ package tx
 import (
 	"context"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -81,11 +82,26 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, o
 	if err != nil {
 		return zero, err
 	}
+	if ctx.Err() != nil {
+		return zero, rdb.Translate(ctx, ctx.Err(), nil)
+	}
+	if t.Conn().IsClosed() {
+		return zero, rdb.Translate(ctx, pgconn.ErrConnClosed, nil)
+	}
 	if err := t.Commit(ctx); err != nil {
-		if rdb.SQLState(err) == "" && opts.AccessMode == pgx.ReadWrite {
+		if opts.AccessMode == pgx.ReadWrite && !answered(err) {
 			return zero, errors.ErrOutcomeUnknown
 		}
 		return zero, rdb.Translate(ctx, err, nil)
 	}
 	return value, nil
+}
+
+// answered は、要求したコミットに、サーバーが失敗と答えたかを返す。
+func answered(err error) bool {
+	if errors.Is(err, pgx.ErrTxCommitRollback) {
+		return true
+	}
+	state := rdb.SQLState(err)
+	return state != "" && state != "40003" && !strings.HasPrefix(state, "08") && !strings.HasPrefix(state, "57P")
 }
