@@ -69,6 +69,6 @@ description: 合意済みの概念、事実、条件と結果を業務知識と�
 
 保存先の絶対パスを `scripts/business_knowledge.py check` に渡し、固定節の抜け、番号、Gherkin の構造、資料への参照、状態遷移図と状態の定義の一致、参照する業務の目的の資料との業務領域ID の一致を検査する。決まりと業務の目的を双方向に参照できることは[双方向のトレーサビリティ](../../internal/business-documents/references/business-purpose.md#双方向のトレーサビリティを保つ)の検査で確かめる。
 
-本文から業務シナリオの結果を導けること、定義と参照および図表の名前と結果が対応することを確かめる。条件を持つ決まりは[論理と集合で読み直し](../../internal/business-documents/references/business-knowledge.md#決まりの文を論理と集合で読み直す)、答えが無い場面と、答えが二つになる場面を探す。見つけるたびに、決まりを足す前に、[解くことか](../../internal/decisions-and-mismatches/SKILL.md#穴と数える前に解くことかを問う)を問う。
+本文から業務シナリオの結果を導けること、定義と参照および図表の名前と結果が対応することを確かめる。条件を持つ決まりは[論理と集合で読み直し](../../internal/business-documents/references/business-knowledge.md#決まりの文を論理と集合で読み直す)、答えが無い場面と、答えが二つになる場面を探す。見つけるたびに、決まりを足す前に、[解くことか](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)を問う。
 
 **重なりや再送で誰に何が成立するかの決まりは、業務知識に書く。** その場面を BDD にするなら、永続化に置く。どの記録で判定し、何を一緒に確定する必要があるかは、永続化の担当へ返す。[資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)をして返す。

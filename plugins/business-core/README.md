@@ -36,7 +36,7 @@
 
 ## 業務コアで扱う判断の条件
 
-**決まりは、プロダクトを主語にして、何を受けたら何を正しい結果とするかで書く。** [目的、決まり、前提、実現の分け方](internal/decisions-and-mismatches/SKILL.md#目的決まり前提実現を主語で分ける)と、[解くことかの問い](internal/decisions-and-mismatches/SKILL.md#穴と数える前に解くことかを問う)に従い、次のように分ける。
+**決まりは、プロダクトを主語にして、何を受けたら何を正しい結果とするかで書く。** [目的、決まり、前提、実現の分け方](internal/decisions-and-mismatches/SKILL.md#目的業務の決まり前提実現方法の区別)と、[解くことかの問い](internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)に従い、次のように分ける。
 
 | 決めること | 何に当たるか | 要る目的 | 持つのは |
 |---|---|---|---|

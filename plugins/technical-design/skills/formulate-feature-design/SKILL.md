@@ -41,4 +41,4 @@ description: 一つの機能について、最優先することと譲ること�
 1. この skill のディレクトリで `python3 -I scripts/feature_design.py <資料の絶対パス>` を動かす。固定の見出し、「壊れたら」の表の空欄と確かめ方、リンク先、番号、シーケンス図の相手を見る。判断の中身は見ない。
 2. [書いていない AI か人に、破れる一件を挙げさせる](../../internal/design-decisions/SKILL.md#書いていない人に破れる一件を挙げさせる)。
 
-保存先、選んだ作り方と決め手、利用者に見える失敗、全体の一枚に足すこと、満たせない約束と[返した一件](../../internal/decisions-and-mismatches/references/return-mismatches.md#満たせないと言えるのはどの案でも満たせないときである)、検査と読んだ人の結果、要照合、要観測、未決を返す。
+保存先、選んだ作り方と決め手、利用者に見える失敗、全体の一枚に足すこと、満たせない約束と[返した一件](../../internal/decisions-and-mismatches/references/return-mismatches.md#要件を満たせない場合の判定と報告)、検査と読んだ人の結果、要照合、要観測、未決を返す。

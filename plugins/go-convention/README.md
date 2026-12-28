@@ -47,7 +47,8 @@
 | 失敗は、受け取った人が次にできることで分ける | 15 の分類を値で持ち、具体エラーは定義の時に一つを選ぶ。応答の Code もログレベルも、分類から表で引く。[`handle-errors`](skills/handle-errors/SKILL.md) |
 | ログレベルは、運用する人に求める行動で決める。記録は一度だけ | `log/slog` の JSON を、interceptor など最も外の境界だけが出す。[`write-logs`](skills/write-logs/SKILL.md) |
 | 結果と、残った状態で確かめる。DB は実物を使う | dockertest で本番と同じ tag の PostgreSQL を起動し、migration の履歴からスキーマを作る。[テストの共通規約](internal/test-conventions/SKILL.md) |
-| 値だけで決め、読み書きを外側に置く | 値レシーバのコマンドが、次の状態と error を返す。時刻と ID は引数で渡し、`forbidigo` と `depguard` で直接の取得を止める。[`develop-domain-model`](skills/develop-domain-model/SKILL.md) |
+| 何をどの検証で確かめ、いつ実行するかを決める | Pull Request では静的検査、テスト、脆弱性、テストの見逃しを並列の job で、毎晩は試行回数を増やした PBT を実行する。[Go での検証の構成](internal/test-conventions/references/verification-commands.md) |
+| 業務上の判定を純粋関数で書き、副作用を分離する | 値レシーバのコマンドが、次の状態と error を返す。時刻と ID は引数で渡し、`forbidigo` と `depguard` で直接の取得を止める。[`develop-domain-model`](skills/develop-domain-model/SKILL.md) |
 | 変えてよいかの判断と、読む人への答えを分ける | `domain` と `query` の package を分け、`layers` が import を止める。[構成](skills/write-go-code/references/package-layout.md) |
 | 判断の前提を、コミットまで守る | 分離レベルとリトライを `tx.Options` に必ず書かせる。[横断契約](internal/runtime-contracts/SKILL.md) |
 

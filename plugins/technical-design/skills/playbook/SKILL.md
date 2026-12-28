@@ -16,7 +16,7 @@ description: 業務とユーザー体験の約束をもとに、設計の案を�
 | 3 | [`formulate-feature-design`](../formulate-feature-design/SKILL.md) で、機能ごとに一枚を書き、工程1と同じ二つの skill で壊れ方を形式検証する。取り返せない損失がある機能から始める | どの約束にも、満たすものか、満たせない理由がある。どの壊れ方にも、戻し方と確かめ方がある。検証したものに反例が残っておらず、省いたものは引き受けた人と失うものを記録した |
 | 4 | [`formulate-system-design`](../formulate-system-design/SKILL.md) で、構成、費用、権限、全体の戻し方を書き、全体の戻し方を形式検証する | 頼る保証ごとに、得られるかと、費用が制約内かを、分けて示した。既存の配置を使う場合も、その環境で確かめた |
 
-**工程1で何を守り、何を失ってよいかが決まるか変わったら、まだ当てていない故障や重なりから、決めたとおりにすると受け入れにくい結果になる一件を探す。** 見つかれば、だれがどの負担を、いつまで負うかを技術の言葉を使わずに示し、決める人に[受け入れにくい一件で確かめる](../../internal/decisions-and-mismatches/SKILL.md#決めたことは受け入れにくい一件で確かめる)。AI の推奨は、答えと理由を聞き終えるまで見せない。
+**工程1で何を守り、何を失ってよいかが決まるか変わったら、まだ当てていない故障や重なりから、決めたとおりにすると受け入れにくい結果になる一件を探す。** 見つかれば、だれがどの負担を、いつまで負うかを技術の言葉を使わずに示し、決める人に[受け入れにくい一件で確かめる](../../internal/decisions-and-mismatches/SKILL.md#合意から導かれる受け入れにくい結果の確認)。AI の推奨は、答えと理由を聞き終えるまで見せない。
 
 ## 約束を満たせなければ、戻る
 
@@ -27,7 +27,7 @@ description: 業務とユーザー体験の約束をもとに、設計の案を�
 | 得られない保証、予算超過、分割のせいで起きる違反 | 工程1。別の分割と構成、その費用を試す |
 | 別の案でも満たせないか、設計が原因でない | 一件を、その要件を決めた人へ返して待つ。答えで目標の値が変われば、工程3にも戻る |
 
-原因の見分け方は [`design-decisions`](../../internal/design-decisions/SKILL.md)、未決は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)、返し方は[満たせない要件の返し方](../../internal/decisions-and-mismatches/references/return-mismatches.md#満たせないと言えるのはどの案でも満たせないときである)に従う。
+原因の見分け方は [`design-decisions`](../../internal/design-decisions/SKILL.md)、未決は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)、返し方は[満たせない要件の返し方](../../internal/decisions-and-mismatches/references/return-mismatches.md#要件を満たせない場合の判定と報告)に従う。
 
 ## 終える条件
 
