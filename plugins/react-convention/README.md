@@ -1,6 +1,6 @@
 # react-convention
 
-**画面は、いまの値から毎回描画する。値を state に写して同期するコードを書かない。** この立場から、React の画面と操作の作り方、静的検査、テストを推奨する。ブラウザ専用アプリと、サーバーを持つアプリを対象にする。
+**画面は、いまの状態を映したものである。** 操作のたびに画面を順に書き換えるのではなく、状態が決まれば画面が一つに決まるようにする。この考えから、React の画面と操作の作り方、静的検査、テストを推奨する。ブラウザ専用アプリと、サーバーを持つアプリを対象にする。
 
 ## どういう時に使うか
 
@@ -10,24 +10,21 @@
 |---|---|---|
 | [`develop-react-frontend`](skills/develop-react-frontend/SKILL.md) | 直す画面や操作、既存の実行環境とコード、API 仕様、表示・操作に関わる要件。あれば、画面のワイヤーフレームと動線 | React の実装、観測した結果、未確認の結果と未決事項 |
 
-## 何を推奨するか
+## 何を正しいと考えるか
 
-理由と、引き受けること、捨てるものは、リンク先にある。
+| 立場 | そうしないと起きること | 引き受けること、捨てるもの |
+|---|---|---|
+| [同じ事実は、一か所だけが持つ](skills/develop-react-frontend/SKILL.md#1-同じ事実は一か所だけが持つ) | 写すと、元が変わった時に取り残される | 事実ごとに持ち主を決める手間 |
+| [変更は人の操作から始まり、描画は何も変えない](skills/develop-react-frontend/SKILL.md#2-変更は人の操作から始まり描画は何も変えない) | 画面を開き直しただけで、頼まれていない注文が送られる | 操作の始まりから結果までを追う手間 |
+| [あり得ない画面は、作れなくする](skills/develop-react-frontend/SKILL.md#3-あり得ない画面は作れなくする) | 消し忘れ一つで、成功とエラーが同時に出る | 状態を足すたびに、扱う箇所をすべて直す手間 |
+| [外から来たものを信じず、ブラウザの判断をサーバーに信じさせない](skills/develop-react-frontend/SKILL.md#4-外から来たものを信じずブラウザの判断をサーバーに信じさせない) | 型が合っていても違う値は届き、要求は画面を通さずに送れる | 同じ検査を両側に書く手間 |
+| [分からないことを、分かったように見せない](skills/develop-react-frontend/SKILL.md#5-分からないことを分かったように見せない) | 利用者が、間違った結果を前提に動く | 押した瞬間に変わる手応えを捨てる |
+| [一緒に変わるものは一緒に置き、中身を外に見せない](skills/develop-react-frontend/SKILL.md#6-一緒に変わるものは一緒に置き中身を外に見せない) | 一つの機能の内部を変えると、別の機能が壊れる | 公開するものを選ぶ手間 |
+| [使う人がやり遂げられたことだけを、動いたと呼ぶ](skills/develop-react-frontend/SKILL.md#7-使う人がやり遂げられたことだけを動いたと呼ぶ) | 部品が正しくても、利用者は注文できないことがある | 応答を用意し、表示を待つ手間 |
 
-| 迷う場面 | 推奨 |
-|---|---|
-| `useEffect` を必要な時だけ使うか、禁止するか | [画面コードでは禁止し、外部との同期だけを専用の Hook に置く](skills/develop-react-frontend/SKILL.md#1-画面コードに-useeffect-を書かない) |
-| 取得した値をストアに入れて配るか、取得元から読むか | [写さず、URL、取得キャッシュ、フォーム、コンポーネントのどれか一つが持つ](skills/develop-react-frontend/SKILL.md#2-取得した値を-state-やストアに写さない) |
-| 遅い所に `useMemo` を書くか、初めから Compiler を入れるか | [React Compiler を標準にする](skills/develop-react-frontend/SKILL.md#3-メモ化は-react-compiler-に任せる) |
-| 二重送信は `disabled` で足りるか | [ref のフラグで止め、冪等キーで確定を一度にする](skills/develop-react-frontend/SKILL.md#4-二重送信は-disabled-でなく-ref-で止める) |
-| `isLoading` と `isError` を並べるか、`status` で分けるか | [判別可能な union にし、読み取りと送信を分ける](skills/develop-react-frontend/SKILL.md#5-同時に成り立たない状態は判別可能な-union-で表す) |
-| 型を生成していれば、実行時の検証を省けるか | [省かず、不正な一件だけを隔離する](skills/develop-react-frontend/SKILL.md#6-型を生成していても届いた値を実行時に検証する) |
-| 種類で分けるか、機能で分けるか | [機能で分け、外には `index.ts` だけを見せる](skills/develop-react-frontend/SKILL.md#7-機能ごとに置き機能の外には-indexts-だけを見せる) |
-| 認可は画面やルートで済ませてよいか | [Server Function の呼び出しごとに認可する](skills/develop-react-frontend/SKILL.md#8-server-function-は公開-api-として扱う) |
-| 実績のある道具を組み合わせるか、統合ツールに乗るか | [Vite+、oxlint、oxfmt にそろえ、実験段階の道具も採る](skills/develop-react-frontend/SKILL.md#9-道具は-vite-にそろえ実験段階のものも採る) |
-| Hook を試すか、画面を操作するか | [画面を操作し、HTTP の応答だけを差し替える](skills/develop-react-frontend/SKILL.md#10-hook-や-state-でなく画面を操作して確かめる) |
+立場ごとに、今の React で実現する手段を添えた。Vite+、oxlint、oxfmt、React Compiler を使い、実験段階の道具も採る（[今の道具](skills/develop-react-frontend/SKILL.md#今の道具)）。
 
-**採るか、変えるか、採らないかは、導入先の repository が決める。** どの方法に替えても、次の三つは満たす。利用者が操作の対象と結果を見分けられる。同じ操作は一度だけ確定する。権限はサーバーで判定する。
+**採るか、変えるか、採らないかは、導入先の repository が決める。** 手段は、考えが保たれるなら替えてよい。どう替えても、利用者が操作の対象と結果を見分けられ、同じ操作は一度だけ確定し、権限はサーバーで判定する。
 
 ## ほかの plugin と組み合わせる
 
