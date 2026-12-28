@@ -1,6 +1,6 @@
 # Go での検証の構成
 
-どの検証を、どの道具とコマンドで、いつ実行するかの提案である。プロジェクトに CI の構成があれば、それに従い、足りない検証だけを加える。
+検証に使うツール、コマンド、実行時期を示す。既存の CI 構成に従い、足りない検証を加える。
 
 | 検証 | 道具 | 書く場所 |
 |---|---|---|
@@ -23,16 +23,36 @@ go vet ./api/internal/lending/loan/...
 go test -shuffle=on ./api/internal/lending/loan/...
 ```
 
-Pull Request では、次の四つを別々の job にして、並列に実行する。どれかが失敗したら、マージできないようにする。
+コミット前にはローカルで、表の「静的検査」と「テスト」を CI と同じコマンドで通す。
+
+Pull Request では表の検査の成否をマージ条件にする。
 
 | job | コマンド |
 |---|---|
-| 静的検査 | `gofmt -l .`、`go tool goimports`、`go vet ./...`、`golangci-lint`、`closedtypes`、`layers` |
+| 静的検査 | 下記のフォーマット検査、`go mod tidy -diff`、`go vet ./...`、`golangci-lint run ./...`、`go tool closedtypes ./...`、`go tool layers ./...` |
 | テスト | `go test -race -shuffle=on -count=1 ./...` |
+| 生成物の差分 | `go generate ./... && git diff --exit-code` |
 | 脆弱性 | `go tool govulncheck ./...` |
-| テストの見逃し | `go tool gremlins unleash --diff <比べる branch>` |
+| テストの見逃し | `go tool gremlins unleash --diff <比較する ref> --fail-on=timed-out,errored`（重要な変更行に絞り、比較用の履歴を取得する） |
 
-Gremlins は、見逃しがあっても終了コード 0 で終わる。`LIVED` と `NOT COVERED` の一覧を Pull Request に載せ、[一つずつ判断する](../SKILL.md#変えた行を壊してテストが気づくかを確かめる)。
+フォーマット違反のファイルを表示し、`gofmt -l` の失敗と非空の出力をどちらも CI の失敗にする。
+
+```sh
+unformatted=$(gofmt -l .) || exit 1
+if [ -n "$unformatted" ]; then
+    printf '%s\n' "$unformatted"
+    exit 1
+fi
+```
+
+| Gremlins v0.10.0 の終了コード | 判定 |
+|---|---|
+| 0 | コマンドの成功。`LIVED` と `NOT COVERED` は[個別に判断する](#ミューテーションテストの結果の確認) |
+| 10、11、12 | 閾値未達（10・11）か `--fail-on` に指定したステータス（12） |
+| 19 | 判定できた変異が無い |
+| 20 | 差分にある Go ファイルが検査対象と一致しなかった。列挙されたファイルをすべて意図して除外していた場合は成功として扱う。ほかの場合は検査対象の指定を修正する。[unleash の終了コード](https://gremlins.dev/latest/usage/commands/unleash/#exit-codes) |
+
+既知の脆弱性はコードが変わらなくても増えるため、`govulncheck` は定期実行する。
 
 毎晩、PBT の試行回数を増やして実行する。`-rapid.checks` は、rapid を import した package でしか使えず、ほかの package に渡すとエラーになる。そのため、対象の package を指定する。
 
@@ -41,3 +61,25 @@ go test -count=1 ./api/internal/lending/loan/domain -rapid.checks=100000
 ```
 
 失敗したら、rapid が表示した最小の操作列を、テーブル駆動テストの一行として加える。
+
+## ミューテーションテストの結果の確認
+
+`LIVED` は変異を入れてもテストが通った箇所、`NOT COVERED` はどのテストも実行しなかった箇所を示す。時間切れは検出成功に数えない。実 DB を使う package の並列数は `--workers` で抑える。
+
+現在の実装から期待結果を取ると、実装の誤りまでテストで固定してしまう。未検出の変異ごとに、根拠から期待結果を決める。
+
+- 根拠が結果を決めている：欠けたケースを、テストの共通規約の反例の基準に従って足す。`--mutant <ID>` で同じ変異だけを再実行し、テストが失敗することを確かめる。
+- どの根拠も結果を決めていない：テストを足さず、結果が分かれる場面を添えて、決める人へ返す。
+- 壊しても、外から見える結果が変わらない：要らない判定なら消す。要るなら、変わらない理由を報告に残す。
+
+見つけた割合は目標にしない。文全体を削除する変異は使わないため、全変異を検出しても記録や通知の呼び忘れは残りうる。その結果を観測するケースがあるかは、テストを読んで確かめる。
+
+## PostgreSQL の起動待ち
+
+```go
+err = dockertest.Retry(ctx, 30*time.Second, 100*time.Millisecond, func() error {
+	attemptCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	return database.Ping(attemptCtx)
+})
+```

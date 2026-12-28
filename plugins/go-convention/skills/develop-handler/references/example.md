@@ -1,18 +1,21 @@
 # 例：本を借りる RPC
 
-図書館の貸出の「本を借りる」RPC の入口、最も外の interceptor の要、`main`、API のテストの組み立てである。写すのは形で、名前と方針は対象の proto と資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
+「本を借りる」RPC の入口とテストを示す。名前と方針は対象の proto と資料から取る。
 
 ## handler
 
 ```go
-func (s *LoanServer) BorrowBook(ctx context.Context, req *loanv1.BorrowBookRequest) (*loanv1.BorrowBookResponse, error) {
+func (s *LoanServer) BorrowBook(ctx context.Context, req *connect.Request[loanv1.BorrowBookRequest]) (*connect.Response[loanv1.BorrowBookResponse], error) {
 	actor, err := authorization.RequireActor(ctx) // 認可の interceptor が解決した主体
 	if err != nil {
 		return nil, err
 	}
-	book, err := vo.NewBookNo(req.GetBookNumber())
+	book, err := vo.NewBookNo(req.Msg.GetBookNumber())
 	if err != nil {
 		return nil, err
+	}
+	if op := log.OperationFromContext(ctx); op != nil {
+		op.Target = slog.String("book_id", book.Value())
 	}
 	receipt, err := s.borrowBook.Execute(ctx, command.LoanRequest{
 		User:   actor.UserNo(),
@@ -22,7 +25,7 @@ func (s *LoanServer) BorrowBook(ctx context.Context, req *loanv1.BorrowBookReque
 	if err != nil {
 		return nil, err
 	}
-	return loanReceiptToResponse(receipt), nil
+	return connect.NewResponse(loanReceiptToResponse(receipt)), nil
 }
 
 // policies は、手続きごとに求める主体である。表に無い手続きは拒む。
@@ -32,32 +35,77 @@ var policies = map[string]policy{
 }
 ```
 
-## 最も外の interceptor の要
+## 最も外の interceptor
+
+記録、認証、認可の順に組む。外側が ctx に `log.Operation` を載せ、認証が得た主体を記録と認可に渡す。認証が失敗しても外側で記録する。
+
+対象 ID は handler で検証した値から取得する。操作の性質は手続きの表から引く。大量の読み取りの成功は `countReadSuccess` に渡す。
+
+境界に届いたエラーは `Finish` で記録の既定を決める。回復や影響を確認した箇所は結果やレベルを上書きできる。
 
 ```go
-res, err = next(ctx, req)
-attrs := []slog.Attr{
-	slog.String("procedure", req.Spec().Procedure),
-	slog.Int64("duration_ms", l.clock.Now().Sub(started).Milliseconds()),
+func OperationLogger(logger *slog.Logger, now func() time.Time, requestID func(context.Context) string, changesState func(string) bool, countReadSuccess func(string)) connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			started := now()
+			op := log.Operation{
+				ActorType: "unauthenticated",
+				Name:      req.Spec().Procedure,
+				RequestID: requestID(ctx),
+			}
+			ctx = log.WithOperation(ctx, &op)
+			res, err := next(ctx, req)
+			level := op.Finish(err)
+			if err == nil {
+				if changesState(op.Name) || op.Outcome != "success" {
+					logger.LogAttrs(ctx, level, "RPCの結果を確認した", op.Attrs(now().Sub(started))...)
+				} else {
+					countReadSuccess(op.Name)
+				}
+				return res, nil
+			}
+
+			code, codeFound := rpcerr.Code(err)
+			publicErr := err
+			unclassified := !codeFound || errors.Category(err) == errors.ErrUnclassified
+			if unclassified {
+				code, level, publicErr = connect.CodeInternal, slog.LevelError, errors.ErrUnclassified
+			}
+			if op.Reason == "" {
+				op.Reason = code.String()
+			}
+			attrs := append(op.Attrs(now().Sub(started)), slog.String("code", code.String()))
+			if unclassified {
+				attrs = append(attrs, slog.Bool("unclassified", true))
+			}
+			attrs = append(attrs, log.ErrorAttrs(err)...)
+			logger.LogAttrs(ctx, level, "RPCを完了できなかった", attrs...)
+			return nil, connect.NewError(code, fmt.Errorf("%s", errors.Message(publicErr)))
+		}
+	}
 }
-if err == nil {
-	l.logger.LogAttrs(ctx, slog.LevelInfo, "RPCを完了した", attrs...)
-	return res, nil
+
+func Authenticate(verify func(context.Context, http.Header) (authn.Subject, error)) connect.UnaryInterceptorFunc {
+	return func(next connect.UnaryFunc) connect.UnaryFunc {
+		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
+			subject, err := verify(ctx, req.Header())
+			if op := log.OperationFromContext(ctx); op != nil {
+				if err == nil {
+					op.ActorType, op.ActorID = "user", subject.InternalID()
+				} else if errors.Category(err) == errors.ErrUnauthenticated {
+					op.Reason = "authentication_failed"
+				}
+			}
+			if err != nil {
+				return nil, err
+			}
+			return next(authn.WithSubject(ctx, subject), req)
+		}
+	}
 }
-code, codeFound := rpcerr.Code(err)
-level, levelFound := log.Level(err)
-publicErr := err
-if !codeFound || !levelFound || errors.Is(errors.Category(err), errors.ErrUnclassified) {
-	code, level = connect.CodeInternal, slog.LevelError // 分類不能か表の更新漏れ。実装を直す合図
-	publicErr = errors.ErrUnclassified
-	attrs = append(attrs, slog.Bool("unclassified", true))
-}
-attrs = append(attrs, slog.String("code", code.String()), slog.Any("err", err))
-l.logger.LogAttrs(ctx, level, "RPCを完了できなかった", attrs...)
-return nil, connect.NewError(code, fmt.Errorf("%s", errors.Message(publicErr))) // 応答には公開してよい文言だけを載せる
 ```
 
-panic の回収もこの interceptor が行い、stack を付けて ERROR で記録し、分類不能として応答する。
+`defer` で panic を回収したら、同じ `op` を使い[ログの属性](../../write-logs/SKILL.md#メッセージと属性)に従って ERROR を一行記録し、分類不能を返す。
 
 ## main と組み立て
 
@@ -77,7 +125,7 @@ mux := app.NewMux(app.Deps{
 	ReadPool:      readPool,
 	Logger:        logger,
 	Clock:         clock.NewSystem(),
-	IDs:           idgen.NewUUIDv7(),
+	IDs:           ids, // 対象に合わせて組み立てで選ぶ
 	TokenVerifier: authn.NewVerifier(cfg.Issuer),
 })
 ```
@@ -85,9 +133,21 @@ mux := app.NewMux(app.Deps{
 ## API のテストの組み立て
 
 ```go
-ctrl := gomock.NewController(t)
-verifier := mock_authn.NewMockTokenVerifier(ctrl)
-verifier.EXPECT().Verify(gomock.Any(), "token-U-0001").Return(subjectU0001, nil).AnyTimes()
+type fixedTokenVerifier struct {
+	token   string
+	subject authn.Subject
+}
+
+func (v fixedTokenVerifier) Verify(_ context.Context, header http.Header) (authn.Subject, error) {
+	if header.Get("Authorization") == "Bearer "+v.token {
+		return v.subject, nil
+	}
+	return authn.Subject{}, errors.ErrUnauthenticated
+}
+```
+
+```go
+verifier := fixedTokenVerifier{token: "token-U-0001", subject: subjectU0001}
 
 server := httptest.NewServer(app.NewMux(app.Deps{
 	Pool:          suite.Database.Client(),
@@ -101,4 +161,232 @@ t.Cleanup(server.Close)
 client := loanv1connect.NewLoanServiceClient(server.Client(), server.URL)
 ```
 
-ケースは、成功と反映、返しうる分類ごとの Code と文言、Authorization のヘッダの無い要求、登録していない利用者の要求、欠けた資料番号を並べる。
+成功時の反映、各分類の Code と文言、認証・認可拒否、資料番号の欠落を試す。
+
+## HTTP と Connect v1 の読み取り上限
+
+HTTP 本文と展開後のメッセージに別の上限を設ける。
+
+```go
+path, handler := loanv1connect.NewLoanServiceHandler(service,
+	connect.WithReadMaxBytes(maxMessageBytes), connect.WithInterceptors(interceptors...))
+mux.Handle(path, handler)
+
+server := &http.Server{
+	Handler:           http.MaxBytesHandler(mux, maxBodyBytes),
+	ReadHeaderTimeout: headerTimeout,
+	ReadTimeout:       requestReadTimeout,
+	MaxHeaderBytes:    maxHeaderBytes,
+}
+```
+
+HTTP 上限内でメッセージ上限を超えた本文が、認証と RPC の実装に届かないことを確かめる。
+
+```go
+func TestWithReadMaxBytes(t *testing.T) {
+	const maxMessageBytes = 64
+	t.Parallel()
+	tests := []struct {
+		id, name, description string
+		payloadBytes          int
+		wantCode              connect.Code
+	}{
+		{
+			id:   "52fc2b",
+			name: "上限を超えた未認証リクエスト",
+			description: `Given: Connect のメッセージ上限が64バイトである
+When: 64バイトの文字列を JSON にして認証情報なしで送る
+Then: 認証と RPC の実装に届かず ResourceExhausted が返る`,
+			payloadBytes: maxMessageBytes,
+			wantCode:     connect.CodeResourceExhausted,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			authCalled := false
+			auth := connect.UnaryInterceptorFunc(func(_ connect.UnaryFunc) connect.UnaryFunc {
+				return func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+					authCalled = true
+					return nil, connect.NewError(connect.CodeUnauthenticated, fmt.Errorf("missing credentials"))
+				}
+			})
+			handler := connect.NewUnaryHandler("/test.Service/Call",
+				func(context.Context, *connect.Request[wrapperspb.StringValue]) (*connect.Response[wrapperspb.StringValue], error) {
+					t.Error("拒否されたリクエストが RPC の実装に届いた")
+					return nil, connect.NewError(connect.CodeInternal, nil)
+				},
+				connect.WithReadMaxBytes(maxMessageBytes), connect.WithInterceptors(auth),
+			)
+			body := strings.NewReader(`"` + strings.Repeat("x", tt.payloadBytes) + `"`)
+			req := httptest.NewRequest(http.MethodPost, "/test.Service/Call", body)
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Connect-Protocol-Version", "1")
+			rec := httptest.NewRecorder()
+			http.MaxBytesHandler(handler, 1024).ServeHTTP(rec, req)
+
+			var response struct {
+				Code string `json:"code"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+				t.Fatal(err)
+			}
+			if response.Code != tt.wantCode.String() || authCalled {
+				t.Fatal("本文の上限超過を認証前に拒否できなかった")
+			}
+		})
+	}
+}
+```
+
+## 操作ログのテスト
+
+認証拒否、認証後の失敗、読み取りの成功、非同期処理を公開入口から試す。
+
+```go
+func TestOperationLogger(t *testing.T) {
+	t.Parallel()
+	const secret = "private-log-marker"
+	const procedure = "/test.Service/Call"
+	operationID := log.OperationID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	verifier := fixedTokenVerifier{token: secret, subject: authn.UserSubject("user-42")}
+	tests := []struct {
+		id, name, description string
+		token, actorType, actorID, bookID, outcome, reason, category, sqlState string
+		accepted, readOnly bool
+		wantErr error
+		code connect.Code
+		level string
+	}{
+		{id: "e9f307", name: "認証拒否",
+			description: `Given: トークンが無い
+When: RPC を呼び出す
+Then: 認証拒否を表すログを一行記録する`,
+			actorType: "unauthenticated", outcome: "rejected",
+			reason: "authentication_failed", category: "認証されていない", level: "INFO", code: connect.CodeUnauthenticated},
+		{id: "1de382", name: "認証後の失敗",
+			description: `Given: 内部 ID を確認できるトークンがある
+When: RPC の実行中に外部エラーが起きる
+Then: 主体と対象と結果をログに一行記録し、秘密値は含めない`,
+			token: "Bearer " + secret, actorType: "user", actorID: "user-42",
+			bookID: "B-123", outcome: "failed", reason: "concurrent_update", category: "同時更新で競合した", sqlState: "40001", level: "WARN", code: connect.CodeAborted},
+		{id: "c1b982", name: "保存値の破損",
+			description: `Given: 認証済みのリクエスト
+When: 破損した保存値を読む
+Then: failed を ERROR で記録する`,
+			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			wantErr: errors.Define(errors.ErrInternal, "保存値が破損した").WithDetails(errors.Details{FailedStep: "restore_loan"}),
+			outcome: "failed", reason: "internal", category: "内部エラーが発生した", level: "ERROR", code: connect.CodeInternal},
+		{id: "e106cd", name: "コミット結果が不明",
+			description: `Given: 認証済みのリクエスト
+When: コミットの成否を確認できない
+Then: unknown を ERROR で記録する`,
+			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			wantErr: errors.ErrCommitOutcomeUnknown, outcome: "unknown", reason: "internal",
+			category: "内部エラーが発生した", level: "ERROR", code: connect.CodeInternal},
+		{id: "383add", name: "業務の拒否",
+			description: `Given: 認証済みのリクエスト
+When: 貸出の条件を満たさない
+Then: rejected を INFO で記録する`,
+			token: "Bearer " + secret, actorType: "user", actorID: "user-42", bookID: "B-123",
+			wantErr: errors.ErrPrecondition, outcome: "rejected", reason: "failed_precondition",
+			category: "業務ルールに反する", level: "INFO", code: connect.CodeFailedPrecondition},
+		{id: "46acb9", name: "読み取りの成功",
+			description: `Given: 大量の読み取りを扱う手続き
+When: 読み取りに成功する
+Then: 操作ごとのログは出ない`,
+			token: "Bearer " + secret, readOnly: true},
+		{id: "91c64e", name: "非同期処理の受付と完了",
+			description: `Given: ワーカーが処理する操作
+When: 受付が確定しワーカーが処理結果を記録する
+Then: 受付と完了が同じ処理 ID で一行ずつ記録される`,
+			token: "Bearer " + secret, accepted: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			var out bytes.Buffer
+			logger := slog.New(slog.NewJSONHandler(&out, nil))
+			now := func() time.Time { return time.Unix(0, 0) }
+			readSuccesses := 0
+			interceptor := handler.OperationLogger(logger, now, func(context.Context) string { return "req-7" },
+				func(string) bool { return !tt.readOnly }, func(string) { readSuccesses++ })
+			handler := connect.NewUnaryHandler(procedure,
+				func(ctx context.Context, req *connect.Request[wrapperspb.StringValue]) (*connect.Response[wrapperspb.StringValue], error) {
+					if req.Msg.GetValue() != "B-123" {
+						return nil, errors.ErrInvalidInput
+					}
+					op := log.OperationFromContext(ctx)
+					op.Target = slog.String("book_id", req.Msg.GetValue())
+					if tt.readOnly || tt.accepted {
+						if tt.accepted {
+							op.Outcome, op.OperationID = "accepted", operationID
+						}
+						return connect.NewResponse(wrapperspb.String("ok")), nil
+					}
+					if tt.wantErr != nil {
+						return nil, tt.wantErr
+					}
+					op.Reason = "concurrent_update"
+					cause := &pgconn.PgError{Code: "40001", Message: secret, Detail: secret, Hint: secret}
+					return nil, fmt.Errorf("%w: %w", errors.ErrConflict, cause)
+				},
+				connect.WithInterceptors(interceptor, handler.Authenticate(verifier.Verify)),
+			)
+			req := httptest.NewRequest(http.MethodPost, procedure, strings.NewReader(`"B-123"`))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Connect-Protocol-Version", "1")
+			req.Header.Set("Authorization", tt.token)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			if tt.readOnly {
+				if rec.Code != http.StatusOK || out.Len() != 0 || readSuccesses != 1 {
+					t.Fatal("読み取りの成功を集計できなかったか、個別ログが出た")
+				}
+				return
+			}
+			if tt.accepted {
+				done := log.Operation{Name: procedure, OperationID: operationID, Outcome: "partial_success",
+					ActorType: "scheduled_job", ActorID: "loan_worker", RequestID: "worker-1"}
+				logger.LogAttrs(t.Context(), slog.LevelInfo, "処理結果を確定した", done.Attrs(0)...)
+				results := []string{"accepted", "partial_success"}
+				if bytes.Count(out.Bytes(), []byte("\n")) != len(results) {
+					t.Fatal("受付と完了が一行ずつ記録されていない")
+				}
+				for i, line := range bytes.Split(bytes.TrimSpace(out.Bytes()), []byte("\n")) {
+					var entry map[string]any
+					if err := json.Unmarshal(line, &entry); err != nil {
+						t.Fatal(err)
+					}
+					if entry["operation_id"] != operationID.String() || entry["outcome"] != results[i] {
+						t.Fatal("処理 ID または結果が一致しない")
+					}
+				}
+				return
+			}
+			if strings.Contains(out.String(), secret) || bytes.Count(out.Bytes(), []byte("\n")) != 1 {
+				t.Fatal("ログが一行でないか、秘密が含まれている")
+			}
+			var entry map[string]any
+			if err := json.Unmarshal(out.Bytes(), &entry); err != nil {
+				t.Fatal(err)
+			}
+			want := map[string]string{
+				"actor_type": tt.actorType, "operation": procedure, "outcome": tt.outcome, "level": tt.level,
+				"request_id": "req-7", "code": tt.code.String(), "actor_id": tt.actorID,
+				"book_id": tt.bookID, "reason": tt.reason, "error_category": tt.category, "sqlstate": tt.sqlState,
+			}
+			if entry["duration_ms"] != float64(0) {
+				t.Error("経過ミリ秒が期待と異なる")
+			}
+			for key, value := range want {
+				got, present := entry[key]
+				if value == "" && present || value != "" && got != value {
+					t.Errorf("%s の記録が期待と異なる", key)
+				}
+			}
+		})
+	}
+}
+```

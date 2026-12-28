@@ -2,7 +2,7 @@
 
 # 15の分類
 
-分類は、正当に起こりうる失敗の意味による14個と、「分類不能」1個である。業務が増えても、分類は増やさない。
+分類は、想定する失敗を意味で分けた14個と、「分類不能」1個である。分類は受け取った人が取れる対応で分ける。業務が増えても、同じ対応に当たる失敗には既存の分類を使う。
 
 | 分類 | 変数 | 意味 |
 |---|---|---|
@@ -26,13 +26,15 @@
 
 業務が定める数量の上限（一人が借りられる冊数）は「業務ルールに反する」である。「利用上限に達した」は、サービスを守るために入口が課す時間当たりの回数の上限だけに使う。
 
-「回復不能」は、もう一度処理しても直らず、運用者がデータか環境を直すまで解決しないもの（設定や環境の不備、保存されたデータの破損、外部の依存先が契約を破った応答）だけに使う。コミットの成否が分からない失敗にも、照合の前に再処理させないために使う。一時的な不在、時間切れ、競合には使わない。分類が分からないことを理由に選ばず、分からなければ分類に当てずに返して境界に分類不能と判定させる。
+「回復不能」は、もう一度処理しても直らず、運用者がデータか環境を直すまで解決しないもの（設定や環境の不備、保存されたデータの破損、外部の依存先が契約を破った応答）だけに使う。コミットの成否が分からない失敗にも使い、専用の具体エラーで区別し、結果は処理契約に従って照合する。
 
-`Define` の第一引数に「分類不能」を自分で選んでよいのは、正しい呼び方では起こりえない呼び方の間違い（トランザクションの無い ctx でリポジトリを呼んだ、入れ子のトランザクションを張ろうとした）だけである。実装の間違いを表す分類を別に作らない。分類不能として境界に届くこと自体が、実装を直す合図になる。
+一時的な不在、時間切れ、競合には「回復不能」を使わない。分類が分からなければそのまま返し、境界で分類不能と判定する。
+
+`Define` の第一引数に「分類不能」を自分で選んでよいのは、正しい呼び方では起こりえない呼び方の間違い（トランザクションの無い ctx でリポジトリを呼んだ、入れ子のトランザクションを張ろうとした）だけである。実装の間違いを表す分類を別に作らない。境界で分類不能を観測したら、実装の誤りを調べる。
 
 # 分類の package
 
-分類は `internal/crosscutting/errors` が持つ。標準の `errors` を import してよいのはこの package だけで、ほかは同じ名前で提供する `Is` と `AsType` を使う。分類を経ずにエラーを作る道を無くすためで、import の禁止は `depguard` で守る。
+分類は `internal/crosscutting/errors` が持つ。標準の `errors` を import してよいのはこの package だけで、ほかは同じ名前で提供する `Is` と `AsType` を使う。分類を経ずにエラーを作れないよう、`depguard` で import を制限する。
 
 ```go
 // errors は、失敗の意味を表す15の分類と、それを土台にした具体エラーを定義する。
@@ -71,6 +73,8 @@ var (
 
 const internalMessage = "内部エラーが発生した"
 
+var ErrCommitOutcomeUnknown = Define(ErrInternal, "コミット結果が不明")
+
 var categories = []*category{
 	ErrInvalidInput, ErrUnauthenticated, ErrForbidden, ErrNotFound, ErrAlreadyExists,
 	ErrPrecondition, ErrRateLimited, ErrUnimplemented, ErrCanceled, ErrConflict,
@@ -85,8 +89,25 @@ var aliases = map[*category]error{
 
 // Error は、分類を土台にした具体エラーである。文言は、応答で利用者に見せてよい内容だけを持つ。
 type Error struct {
-	of   Base
+	of Base
 	text string
+	details Details
+}
+
+// Details は、具体エラーの発生箇所で記録を許可した値を持つ。
+type Details struct {
+	TargetKey, TargetID, FailedStep string
+}
+
+func (e *Error) WithDetails(details Details) *Error {
+	return &Error{of: e, text: e.text, details: details}
+}
+
+func DetailsOf(err error) Details {
+	if concrete, ok := AsType[*Error](err); ok {
+		return concrete.details
+	}
+	return Details{}
 }
 
 func Define(base Base, text string) *Error {

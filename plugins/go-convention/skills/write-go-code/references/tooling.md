@@ -1,12 +1,16 @@
 # ツール
 
-機械で言えることは機械に言わせ、人は機械で言えないことだけを読む。この資料は、導入を勧めるツールと設定の例である。新しい module で整えるときと、いまの設定を見直すときに読み、各 repository の事情に合わせて育てる。例の module path は `example.com/library` である。
-
-勧めるのは、同じコードなら同じ答えになり、コードだけで違反と言い切れる検査に限る。足すときも同じ条件で選び、違反で止まることと、よく似た正しいコードを止めないことを確かめてから入れる。
+例の module path は `example.com/library` である。lint はコードから違反を一意に判定できるものを選び、違反例と似た正例で設定を確かめる。
 
 ## `go.mod`
 
-対象が使う Go の version を明示し（例は `go 1.27`）、`toolchain` の行は書かない。開発ツールは `tool` directive で固定し、`go tool <名前>` で呼ぶ。`go install ...@latest` を手順に書かない。本番の module に `replace` を残さない。
+ローカルと CI が別の Go や lint の version を選ぶと、同じコードの合否が変わる。実行時に PATH や最新の version に任せず、作業環境で version をそろえる。
+
+対象の Go version を明示し（例は `go 1.27`）。CI でパッチ version まで指定する。
+
+`go.mod` の `tool` に開発ツールの package を登録し、`require` にその module の version を記録する。登録した道具は `go tool <名前>` で実行する。本番の module に `replace` を残さない。
+
+golangci-lint は公式の配布バイナリを Go と互換のある version に固定し、ローカルと CI で同じ `golangci-lint run` を使う。
 
 ```
 module example.com/library
@@ -17,23 +21,29 @@ tool (
 	example.com/library/tools/closedtypes
 	example.com/library/tools/layers
 	github.com/go-gremlins/gremlins/cmd/gremlins
-	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/sqlc-dev/sqlc/cmd/sqlc
 	go.uber.org/mock/mockgen
-	golang.org/x/tools/cmd/goimports
 	golang.org/x/vuln/cmd/govulncheck
 )
 ```
 
 ## `.golangci.yml`
 
-リポジトリの直下に一つ置く。`enable-all` から場当たりで外すことはしない。
+package ごとに lint の設定を持つと、コードを移動しただけで、それまで拒否された import が通ることがある。
+
+リポジトリの直下に一つ置く。`enable-all` は道具の更新で検査が増え、意図した違反だけを止める設定か判断できなくなる。必要な検査を明示する。
 
 | 止めるもの | 検査 |
 |---|---|
 | 理由の無い `//nolint` | `nolintlint` |
 | 握りつぶした失敗、`nil` と一緒に返す失敗 | `errcheck`、`nilerr`、`nilnil`、`nilnesserr`、`errorlint` |
-| 途中で切れた DB の読み取りを、全件と扱う | `rowserrcheck` |
+| 途中で切れた DB の読み取りを全件と扱う | `rowserrcheck` |
+| HTTP の応答本文を閉じ忘れ、接続を再利用できない | `bodyclose` |
+| 手書きの SQL で行やステートメントを閉じ忘れる | `sqlclosecheck`。手書きの取得処理がある場合に有効にする。v0.6.0 は [pgx v5 と pgxpool に対応](https://github.com/ryanrolds/sqlclosecheck/blob/v0.6.0/pkg/analyzer/defer_only.go)。`Err()` の呼び出しがあると閉じ忘れを見逃す場合もある |
+| 構造体や配列のコピーに書き、原本が変わらない | `govet` の `unusedwrite` |
+| OpenTelemetry の span を終了し忘れる | OpenTelemetry を使う場合に `spancheck` |
+| `go.mod` と `go.sum` に依存の変更が反映されていない | CI の `go mod tidy -diff` |
+| 外部の列挙の `switch` に未処理の値があり、`default` も無い | `exhaustive`。自分の封じた値と和型は `closedtypes` と `gochecksumtype` が検査する |
 | 和型の漏れ。`default` があっても止める | `gochecksumtype` |
 | 層が知ってはいけない外部の package | `depguard` |
 | 時刻と ID の直接の取得、`panic`、飛ばしたテスト | `forbidigo` |
@@ -43,16 +53,21 @@ tool (
 | 必ず通るアサーション、別の goroutine の `require` | `testifylint` |
 | `{pkg}_test` でないテストの package | `testpackage` |
 
+外部の大きな列挙では、個別の処理が不要な値を `default` にまとめられるよう、`exhaustive` の `default-signifies-exhaustive` を true にする。自分の封じた値と和型は `closedtypes` と `gochecksumtype` が検査する。
+
+新規 module の JSON 境界では `encoding/json/v2` を使う設定を勧める。既存 API は nil の slice の出力などが変わりうるため、互換性を確認できた箇所に import 禁止を適用する。
+
 `nilerr` を `repository`、`query`、`usecase` に限るのは、入口では「数として読めない」のように、失敗そのものが答えになるからである。生成したコードは、先頭の印を見て `golangci-lint` が外すので、path では外さない。
 
 ```yaml
 version: "2"
 linters:
   default: none
-  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, nakedret, noctx, errorlint, nolintlint, rowserrcheck, sloglint, testifylint, testpackage, containedctx, durationcheck, revive]
+  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sloglint, testifylint, testpackage, containedctx, durationcheck, revive]
+  # 手書きの SQL がある場合は sqlclosecheck、OpenTelemetry を使う場合は spancheck を enable に追加する。
   settings:
     govet:
-      enable: [nilness]
+      enable: [nilness, unusedwrite]
     nolintlint:
       require-explanation: true
       require-specific: true
@@ -78,8 +93,6 @@ linters:
     revive:
       rules:
         - name: modifies-value-receiver
-    nakedret:
-      max-func-lines: 0
     forbidigo:
       analyze-types: true
       forbid:
@@ -102,7 +115,7 @@ linters:
         all:
           deny:
             - {pkg: math/rand$, desc: math/rand/v2 を使う}
-            - {pkg: encoding/json$, desc: encoding/json/v2 を使う}
+            - {pkg: encoding/json$, desc: 新規の JSON 境界では encoding/json/v2 を使う}
         errors:
           files: ["$all", "!**/internal/crosscutting/errors/**"]
           deny:
@@ -154,15 +167,15 @@ formatters:
 
 ## 型の漏れと、検証していない値を止める
 
-Go のコンパイラは、分岐の漏れ、書き忘れた項目、検証を通っていない空の値を止めない。次の順で、手前で止まる形を選ぶ。
+分岐漏れ、項目の指定漏れ、未検証のゼロ値を、検出できる最も早い段階で止める。
 
-1. **interface のメソッドにする。** 形ごとに違う振る舞いは、和型のメソッドに置く。形かメソッドを足すと、全部の形で決めるまでコンパイルが通らない。
+1. **interface のメソッドにする。** 具象型ごとに異なる振る舞いは、和型のメソッドに置く。具象型かメソッドを足すと、すべての具象型が interface を満たすまでコンパイルが通らない。
 2. **型 switch にする。** 和型の外で形ごとに変換するとき（応答や行への変換など）に使う。漏れは `gochecksumtype` が止める。
 3. **封じた値の `switch` か、package 変数の対応表にする。** 形ごとに持つ値が違わないときに使う。漏れは `closedtypes` が止める。
 
-`default` は書いて error を返す。動いている間に来た知らない値を受けるためであり、漏れの代わりにはしない。
+`default` は書いて error を返す。実行時に未知の値が来た場合に拒否する。分岐漏れは専用の検査で検出する。
 
-`closedtypes` は、既存の lint が見ない所を見る、同梱の検査である。[ソース](../assets/closedtypes/main.go)を対象の module の `tools/closedtypes/` に写し、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
+`closedtypes` は、既存の lint が扱わない、封じた値の列挙漏れや未検証のゼロ値を検査する。[ソース](../assets/closedtypes/main.go)を対象の module の `tools/closedtypes/` に写し、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
 
 | 止めるもの | 例 |
 |---|---|
@@ -186,8 +199,10 @@ Go のコンパイラは、分岐の漏れ、書き忘れた項目、検証を�
 | 別の集約の内側を使う | `loan/domain` が `book/domain` を import する |
 | 木に無い置き場 | `loan/model`、`internal/common` |
 
-外部の package への依存は `depguard` が見る。間接の import と、`_test.go` は見ない。
+外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。
 
 ## 生成コードと CI
 
-sqlc の生成先は `sqlcgen`、mock の生成先は所有する package の直下の `mock` である。生成は `go:generate` で行ってコミットし、CI で生成し直して差分が無いことを確かめる。生成コードを手で直さない。CI では、コミットの前の七つの検査に加えて `go tool govulncheck ./...` を走らせる。テストを build tag で分けず、`go test ./...` で全部が走るようにする。Pull Request では、変えた行だけを `gremlins` で壊し、テストが気づかない所を挙げる。比べる branch との差分が要るので、履歴を全部取得する。
+生成した型を手で直すと次の生成で修正が消える。SQL や proto だけを更新して生成物を残すと、実装は古い型を使い続ける。
+
+`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。生成物をコミットし、CI では再生成して差分を検査する。[CI のコマンド](../../../internal/test-conventions/references/verification-commands.md)を参照する。

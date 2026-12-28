@@ -1,6 +1,6 @@
 # 例：図書館の貸出の永続化
 
-図書館の貸出を、イミュータブルデータモデルで保存すると決めた場合の、`LoanRepository` の要の部分と、そのテストの形である。写すのはその保存型の形で、テーブルと制約は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
+イミュータブルデータモデルで図書館の貸出を保存する場合の `LoanRepository` とテストを示す。テーブルと制約は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。リソース中心の資料にイベント履歴のテーブルや version を足す根拠にはしない。
 
 ## 翻訳の対応と Find
 
@@ -16,6 +16,8 @@ var loanConstraints = rdb.Constraints{
 	"loans_book_active_key":             domain.ErrBookOnLoan,
 	"loan_base_events_loan_version_key": ErrLoanVersionConflict,
 }
+
+var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
 
 func (r *LoanRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
@@ -37,7 +39,9 @@ func (r *LoanRepository) FindBorrower(ctx context.Context, user vo.UserNo, book 
 	}
 	lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 	if err != nil {
-		return domain.Borrower{}, fmt.Errorf("%w: 保存された貸出冊数が不正", ErrStoredLoanCorrupted)
+		return domain.Borrower{}, ErrStoredLentCount.WithDetails(errors.Details{
+			TargetKey: "user_id", TargetID: user.Value(), FailedStep: "restore_lent_count",
+		})
 	}
 	overdue := loanvo.NoOverdue
 	if row.HasOverdue {
@@ -152,13 +156,18 @@ for _, tt := range tests { // 同じ実 DB を全ケースが共有するため�
 		suite.Run(t) // 全テーブルを空にする
 		ctx := t.Context()
 		tt.before(ctx, t) // 持ち主の書き込み経路で Before を作る Builder
-		unchanged := dbassert.CountRowsExcept(t, suite.Reader, "loans", "loan_base_events", "loan_returned_events")
+		excluded := []string{"loans", "loan_base_events", "loan_returned_events"}
+		before := dbassert.RowDigestsExcept(t, suite.Reader, excluded...)
 
 		err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}, func(ctx context.Context) error { // 本番と同じトランザクションの管理
 			loan, err := repo.FindLoan(ctx, loanID)
-			require.NoError(t, err)
+			if err != nil {
+				return err
+			}
 			res, err := loan.Return()
-			require.NoError(t, err)
+			if err != nil {
+				return err
+			}
 			return repo.ApplyReturned(ctx, res.Event)
 		})
 
@@ -173,9 +182,13 @@ for _, tt := range tests { // 同じ実 DB を全ケースが共有するため�
 		assert.Equal(t, tt.wantLoans, loans)
 		assert.Equal(t, tt.wantBaseEvents, baseEvents)
 		assert.Equal(t, tt.wantReturnedEvents, returnedEvents)
-		dbassert.RequireRowCountsUnchanged(t, suite.Reader, unchanged)
+		assert.Equal(t, before, dbassert.RowDigestsExcept(t, suite.Reader, excluded...))
 	})
 }
 ```
 
-`loanL001` はファイルスコープの `const`（`"0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"`）で、変換はテスト関数の中で一度だけ行うので、helper 関数も、同じ変換を繰り返す無名関数も要らない。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、貸出の行が一行だけであることを確かめる。
+`loanL001` はファイルスコープの `const`（`"0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"`）で、変換はテスト関数の中で一度だけ行うので、helper 関数も、同じ変換を繰り返す無名関数も要らない。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
+
+同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、貸出の行が一行だけであることを確かめる。
+
+`RowDigestsExcept` は対象外のテーブルを除き、行全体を安定した順序で直列化してテーブルごとのハッシュを返す。同じ行が複数ある場合も件数分を含める。

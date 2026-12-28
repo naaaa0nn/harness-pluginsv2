@@ -38,7 +38,7 @@ var allowed = map[string][]string{
 	"orchestration":   {"文脈の domain", "文脈の domain/vo", "tx", "errors", "idgen", "shared/vo"},
 	"usecase/query":   {"文脈の domain/vo", "errors", "shared/vo"},
 	"repository":      {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
-	"query":           {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "shared/vo"},
+	"query":           {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "log", "shared/vo"},
 	"usecase":         {"文脈の domain/vo", "tx", "errors", "idgen", "log", "shared/vo", "contracts"},
 	"handler":         {"文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "log", "shared/vo", "contracts", "gen"},
 	"external":        {"usecase/command", "orchestration", "usecase", "目的", "domain/vo", "errors", "log", "shared/vo", "contracts"},
@@ -108,7 +108,7 @@ func locate(module, path string) (place, bool) {
 	}
 }
 
-// shared は、二つ以上の配備単位が使う置き場を読み取る。
+// shared は、横断的な package と共有 package の置き場を読み取る。
 func shared(rest []string) string {
 	switch {
 	case len(rest) == 2 && rest[0] == "crosscutting" && slices.Contains(crosscutting, rest[1]):
@@ -125,6 +125,8 @@ func shared(rest []string) string {
 // business は、配備単位の internal の下の置き場を読み取る。
 func business(root, rest []string) place {
 	switch {
+	case rest[0] == "crosscutting" || rest[0] == "shared":
+		return place{layer: shared(rest), context: "", unit: ""}
 	case rest[0] == "app":
 		return place{layer: "app", context: "", unit: ""}
 	case rest[0] == "external" && len(rest) >= 2:

@@ -1,10 +1,13 @@
 # 例：図書館の貸出の usecase
 
-図書館の貸出の資料を写した usecase と、そのテストの組み立てである。写すのは形で、名前、指定、上限の値は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
+図書館の貸出の usecase とテストの組み立てを示す。名前、指定、上限の値は対象の資料から取る。`loanvo` は貸出の `domain/vo` の別名である。
 
 ## command：本を借りる
 
 ```go
+// borrowTxOptions は、業務制約「貸出上限」を守る。数えた貸出が確定まで変わらないように SERIALIZABLE にし、直列化の失敗だけを最大3回やり直す。
+var borrowTxOptions = tx.Options{Isolation: tx.Serializable, RetryOn: tx.SerializationFailure, MaxRetries: 3}
+
 // BorrowBook は、利用者が本を借りる。
 type BorrowBook struct {
 	tx       tx.Manager
@@ -55,9 +58,13 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 
 ## 手順：延滞の通知の発行
 
-手順の処理契約では、`Claim` が確定した回収と送信済みの記録を照合し、再処理できるリクエストだけを回収する。同じリクエストの確定結果を確認できない間は保留する。送信先は同じリクエストの識別子で副作用が重複しないことを保証する。
+`Claim` は回収と送信済みの記録を照合して再処理可能な要求だけを回収し、成否不明の要求は保留する。送信先は同じ冪等キーでの重複を防ぐ。
+
+`Claim` は別の中継が同じ要求を先に回収した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否した `ErrNoticeDestinationRejected` でも続行する。拒否が続く場合の調査用に WARN で個別に記録し、巡回の処理 ID を付ける。
 
 ```go
+var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "別の中継が通知を回収した")
+
 // PublishOverdueNotices は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNotices struct {
 	tx        tx.Manager
@@ -68,36 +75,57 @@ type PublishOverdueNotices struct {
 	batch     contract.BatchSize
 }
 
-func (u *PublishOverdueNotices) Execute(ctx context.Context) error {
+type SweepResult struct {
+	Scope string
+	ProcessedCount, FailedCount int
+}
+
+func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.OperationID) (SweepResult, error) {
+	result := SweepResult{Scope: "overdue_notices"}
 	var candidates []contract.ClaimCandidate
 	if err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) error {
 		var err error
 		candidates, err = u.requests.ListClaimable(ctx, u.batch)
 		return err
 	}); err != nil {
-		return err
+		return result, err
 	}
 	for _, c := range candidates {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
 		err := u.publishOne(ctx, c)
+		if ctx.Err() == nil && errors.Is(err, ErrNoticeAlreadyClaimed) {
+			continue
+		}
+		result.ProcessedCount++
 		if err == nil {
 			continue
 		}
-		handling, handlingFound := errors.HandlingOf(err)
-		level, levelFound := log.Level(err)
-		if !handlingFound || !levelFound || handling.Spreads {
-			return err // 表の更新漏れか、全体に及ぶ失敗。残りを試さずに返す
+		if !errors.Is(err, errors.ErrCommitOutcomeUnknown) {
+			result.FailedCount++
 		}
-		u.logger.LogAttrs(ctx, level, "延滞の通知の処理を確定できなかったため次へ進む",
-			slog.String("request_id", c.RequestID().Value()),
-			slog.Bool("reprocessable", handling.Reprocessable),
-			slog.Any("err", err),
+		if ctx.Err() != nil {
+			return result, err
+		}
+		if !errors.Is(err, ErrNoticeDestinationRejected) {
+			return result, err
+		}
+		attrs := append(log.ErrorAttrs(err),
+			slog.String("actor_type", "scheduled_job"),
+			slog.String("actor_id", "overdue_notices"),
+			slog.String("operation", "notice.publish"),
+			slog.String("operation_id", operationID.String()),
+			slog.String("notice_request_id", c.RequestID().Value()),
+			slog.String("outcome", "rejected"),
+			slog.String("reason", "notice_destination_rejected"),
 		)
+		u.logger.LogAttrs(ctx, slog.LevelWarn, "この通知の送信が拒否されたため次へ進む", attrs...)
 	}
-	return nil
+	return result, nil
 }
 
 // publishOne は、回収と記録をそれぞれのトランザクションで確定させ、送るのはその間の外で行う。
-// 打ち切りを残すと決まっていないので、この手順は打ち切らない。
 func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.ClaimCandidate) error {
 	var claim contract.Claim
 	if err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) error {
@@ -119,11 +147,20 @@ func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.Claim
 ## テストの組み立て
 
 ```go
-ctrl := gomock.NewController(t)
-clk := mock_clock.NewMockClock(ctrl)
-clk.EXPECT().Now().Return(returnedAt).AnyTimes() // リポジトリが記録の時刻を取るときだけ要る
-ids := mock_idgen.NewMockGenerator(ctrl)
-ids.EXPECT().NewID().Return(eventID).AnyTimes()
+type fixedClock struct{ now time.Time }
+
+func (c fixedClock) Now() time.Time { return c.now }
+
+type fixedIDGenerator struct{ id uuid.UUID }
+
+func (g fixedIDGenerator) NewID() uuid.UUID { return g.id }
+```
+
+テストでは返す時刻と ID を指定して組み立てる。
+
+```go
+clk := fixedClock{now: returnedAt}
+ids := fixedIDGenerator{id: eventID}
 
 loans := repository.NewLoanRepository(clk, ids)
 sut := command.NewReturnBook(tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)), loans)

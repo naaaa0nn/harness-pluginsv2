@@ -1,12 +1,10 @@
 # package の木と import の向き
 
-戦術的 DDD と CQRS で作る Go の repository に勧める構成である。置き場を決めると、そのコードが import してよい相手も決まり、守れているかを機械で確かめられる。
-
-これは出発点で、各 repository が自分の事情に合わせて育てる。既に決まった構成があれば、そちらに従う。構成を変えたら、表と [検査](tooling.md#構成に合わせた検査) も一緒に変える。
+戦術的 DDD と CQRS を採用する Go の構成例である。導入先の構成に合わせて依存の表と[検査](tooling.md#構成に合わせた検査)を調整する。
 
 ## 木
 
-確定した業務文脈を `{context}`、集約を `{aggregate}`、単純なパターンの手順を `{procedure}`、別々に起動するプロセス（API、Outbox の中継、配信のワーカー）を配備単位 `{deploy}` とする。directory は責務が実在するときだけ作る。
+確定した業務文脈を `{context}`、集約を `{aggregate}`、単純なパターンの手順を `{procedure}`、別々に起動するプロセス（API、Outbox の中継、配信のワーカー）を `{deploy}` とする。対応する責務があるディレクトリだけを作る。
 
 ```text
 {deploy}/
@@ -54,35 +52,35 @@ tools/                             この repository の検査
 | `usecase/command` | 自分の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
 | `orchestration` の command | 同じ文脈の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
 | `usecase/query` | 同じ文脈の `domain/vo` | `errors`、`shared/vo` |
-| `repository` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `marshaller` と `sqlcgen` |
-| `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`shared/vo`、自分の `sqlcgen` |
+| `repository` | 自分の `repository` の変換コード、`domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
+| `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`log`、`shared/vo`、自分の `sqlcgen` |
 | 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`idgen`、`log`、`shared/vo`、`contracts` |
-| `handler` | 同じ文脈の `usecase/command`、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
-| `external` | ポートを持つ `usecase` か `{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
+| `handler` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
+| `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、`{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
 | `{目的}` | — | `crosscutting`、`shared/vo`、`gen` |
 | `app`、`cmd` | すべて | すべて |
 | `crosscutting` | — | `crosscutting` |
 | `shared/vo` | — | `errors`、`shared/vo` |
 | `contracts` | — | `errors`、`shared/vo` |
 
-この表は、次の四つから導いた。置き場を足すときや変えるときも、ここから決める。
-
 - **集約に触れるのは、集約を変える側だけである。** `usecase/command` は `domain` を使い、`usecase/query`、`query`、`handler` は値オブジェクトだけを使う。読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
-- **書く側は、読む側を使わない。** コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集める。表示のための読み取りで判断すると、その事実がコミットまで変わらないことを保てない。
+- **書く側は、読む側を使わない。** コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集める。判断に使う事実は、コマンドのトランザクションでコミットまで保護する。
 - **実装を知るのは、組み立てだけである。** `repository`、`query`、`external` を import するのは `app` と `cmd` に限る。ほかは、使う側が所有するポートだけを知る。
 - **配備単位は、互いの業務のコードを使わない。** Go の `internal` の決まりで、コンパイラが止める。協調するときは、`contracts` のメッセージか、相手が公開する入口を通す。
 
 ## 分け方の理由
 
-**値オブジェクトだけを `domain/vo` に分ける。** 読む側と入口が、集約に触れずに値を使えるようにするためである。集約、状態、イベント、永続化ポートは、一つの package に置く。分けると、イベントの生成関数を公開することになり、コマンドの外からイベントを作れてしまう。
+読み取りや入口で集約を import すると、集約の操作にも依存できてしまう。値オブジェクトだけを `domain/vo` に分ける。
 
-**二つ以上の集約が判断に使う値は `shared/vo` に置く。** 一つの集約に置くと、別の集約がその `domain/vo` を import することになる。読む側が一覧に出すためだけに使う値は、移さずに `domain/vo` から使う。
+集約とイベントを分けると、公開した生成関数からコマンドの外でもイベントを作れる。集約、状態、イベント、永続化ポートは一つの package に置く。
 
-**配備単位が一つしか無くても、同じ木にする。** プロセスを足すときに、木を組み替えずに済む。
+一つの集約に値を置くと、判断に同じ値を使う別の集約がその `domain/vo` に依存する。二つ以上の集約が判断に使う値は `shared/vo` に置く。読む側が一覧に出すためだけに使う値は、移さずに `domain/vo` から使う。
+
+配備単位の中だけで使う横断 package と値オブジェクトは、その配備単位の `internal/crosscutting/` と `internal/shared/vo/` に置ける。複数の配備単位が使うようになった package はルートの `internal/` に移す。`layers` はどちらの置き場にも同じ依存制限を適用する。
 
 ## 名前
 
 - package の名前は directory の末尾と一致させる。一つのファイルで衝突したら、呼び手の import の別名（`loandomain`、`loanvo`）で解く。
 - `common`、`util`、`helpers`、`types` のように、責務を定めない置き場を作らない。
 - `{context}` と `{aggregate}` が同じ英名になったら、集約の名前が決まりの置き場に沿うかを確かめる。沿っていれば、重ねたままにする。
-- 循環を、interface の複製や、別の package の型を名前だけ出し直す中継の package で隠さない。
+- 循環依存を interface の複製や、別 package の型を再公開するだけの中継 package で隠さない。
