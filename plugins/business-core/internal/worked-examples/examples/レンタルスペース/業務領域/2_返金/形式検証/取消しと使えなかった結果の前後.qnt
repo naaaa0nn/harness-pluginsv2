@@ -16,15 +16,22 @@ module refund_once {
   type Refund = { amount: int, decidedAt: int, returnedAt: int }   // -1 は、まだ無い
   type State = {
     now: int, cancelledAt: int, acceptedAt: int, refund: Refund,
-    cancelReq: Req, results: int -> Req, records: int -> Req,
+    cancels: int -> Req, results: int -> Req, records: int -> Req,
     // ここから下は検査用である。
     decided: int, returned: int,      // 返すと決めた回数、返したと記録した回数
     rewritten: bool,                  // 一度残した返金の値を書き換えたか
     byOther: bool,                    // 運営でない人の記録を受けたか
     refusedWrongly: bool,             // 条件がそろっているのに断ったか
     acceptedWrongly: bool,            // 条件が欠けているのに受けたか
+    repeatWrongly: bool,              // 「もうそうなっている」と答えるべき時に答えないか、違う時に答えたか
   }
   var s: State
+
+  pure val SENDS = Set(1, 2)          // 借りる人が送る、同じ取消しの一度目と二度目
+  // 答え。ALREADY は「もうそうなっている」で、何も変えない（A3）。
+  pure val YES = "yes"
+  pure val NO = "no"
+  pure val ALREADY = "already"
 
   pure val WAITING = { state: "new", at: 0, saw: false }
   pure val FINISHED = { state: "done", at: 0, saw: false }
@@ -36,6 +43,14 @@ module refund_once {
     else if (s.now >= END) FEE else 0
   def ended: bool = s.acceptedAt != -1 or s.cancelledAt != -1 or s.now >= END
 
+  // A3 求めた結果が、もう成り立っているか。
+  def cancelDone: bool = s.cancelledAt != -1
+  def resultDone: bool = s.acceptedAt != -1
+  def recordDone(at: int): bool = s.refund.returnedAt != -1 and s.refund.returnedAt == at
+
+  // 今の決まりでの答え
+  pure def answerOf(done: bool, ok: bool): str = if (done) ALREADY else if (ok) YES else NO
+
   // 確定する時点の事前条件
   def cancelOk: bool = s.now < START and s.cancelledAt == -1                              // O1 ①
   def resultOk: bool = s.now > START and s.cancelledAt == -1 and s.acceptedAt == -1       // O2 ①②③
@@ -44,16 +59,17 @@ module refund_once {
 
   action init = s' = {
     now: SEVEN_DAYS, cancelledAt: -1, acceptedAt: -1, refund: NO_REFUND,
-    cancelReq: WAITING, results: OPERATORS.mapBy(_ => WAITING), records: OPERATORS.mapBy(_ => WAITING),
-    decided: 0, returned: 0, rewritten: false, byOther: false, refusedWrongly: false, acceptedWrongly: false,
+    cancels: SENDS.mapBy(_ => WAITING), results: OPERATORS.mapBy(_ => WAITING), records: OPERATORS.mapBy(_ => WAITING),
+    decided: 0, returned: 0, rewritten: false, byOther: false, refusedWrongly: false, acceptedWrongly: false, repeatWrongly: false,
   }
   action advance = all { s.now < END, s' = s.with("now", s.now + 1) }
   action stutter = s' = s
 
   // 判断と記録を一歩で行う（P1）。
-  pure def judged(t: State, ok: bool, accept: bool): State =
-    t.with("refusedWrongly", t.refusedWrongly or (ok and not(accept)))
-     .with("acceptedWrongly", t.acceptedWrongly or (accept and not(ok)))
+  pure def judged(t: State, ok: bool, done: bool, answer: str): State =
+    t.with("refusedWrongly", t.refusedWrongly or (ok and answer != YES))
+     .with("acceptedWrongly", t.acceptedWrongly or (answer == YES and not(ok)))
+     .with("repeatWrongly", t.repeatWrongly or (done != (answer == ALREADY)))
   // 取消しか結果の受付と一緒に、返す額を決める（P2）。
   pure def decide(t: State, amount: int): State =
     val fresh = { amount: amount, decidedAt: t.now, returnedAt: -1 }
@@ -64,38 +80,38 @@ module refund_once {
      .with("rewritten", t.rewritten or (t.refund.returnedAt != -1 and t.refund.returnedAt != at))
 
   // O1 取消し。feeAt は、取消料に使う時刻である。
-  action readCancel = all { s.cancelReq.state == "new",
-    s' = s.with("cancelReq", { state: "read", at: s.now, saw: cancelOk }) }
-  action commitCancel(accept: bool, feeAt: int): bool = all { s.cancelReq.state == "read",
-    val t = judged(s, cancelOk, accept).with("cancelReq", FINISHED)
-    s' = if (accept) decide(t, FEE - cancelFee(feeAt)).with("cancelledAt", s.now) else t }
+  action readCancel(n: int): bool = all { s.cancels.get(n).state == "new",
+    s' = s.with("cancels", s.cancels.set(n, { state: "read", at: s.now, saw: cancelOk })) }
+  action commitCancel(n: int, answer: str, feeAt: int): bool = all { s.cancels.get(n).state == "read",
+    val t = judged(s, cancelOk, cancelDone, answer).with("cancels", s.cancels.set(n, FINISHED))
+    s' = if (answer == YES) decide(t, FEE - cancelFee(feeAt)).with("cancelledAt", s.now) else t }
   // O2 使えなかった結果の受付
   action readResult(op: int): bool = all { s.results.get(op).state == "new",
     s' = s.with("results", s.results.set(op, { state: "read", at: 0, saw: resultOk })) }
-  action commitResult(op: int, accept: bool): bool = all { s.results.get(op).state == "read",
-    val t = judged(s, resultOk, accept).with("results", s.results.set(op, FINISHED))
-    s' = if (accept) decide(t, FEE).with("acceptedAt", s.now) else t }
+  action commitResult(op: int, answer: str): bool = all { s.results.get(op).state == "read",
+    val t = judged(s, resultOk, resultDone, answer).with("results", s.results.set(op, FINISHED))
+    s' = if (answer == YES) decide(t, FEE).with("acceptedAt", s.now) else t }
   // O3 返したことの記録。at は、運営が渡したと伝えた時刻である。
   action readRecord(op: int): bool = all { s.records.get(op).state == "new",
     s' = s.with("records", s.records.set(op, { state: "read", at: 0, saw: recordOk })) }
-  action commitRecord(op: int, at: int, accept: bool): bool = all { s.records.get(op).state == "read",
-    val t = judged(s, recordOk and inTime(at), accept).with("records", s.records.set(op, FINISHED))
-    s' = if (accept) record(t, at) else t }
+  action commitRecord(op: int, at: int, answer: str): bool = all { s.records.get(op).state == "read",
+    val t = judged(s, recordOk and inTime(at), recordDone(at), answer).with("records", s.records.set(op, FINISHED))
+    s' = if (answer == YES) record(t, at) else t }
   // 運営でない人が、返したと記録しようとする。
-  action otherRecord(at: int, accept: bool): bool =
-    val t = judged(s, false, accept)
-    s' = if (accept) record(t, at).with("byOther", true) else t
+  action otherRecord(at: int, answer: str): bool =
+    val t = judged(s, false, false, answer)
+    s' = if (answer == YES) record(t, at).with("byOther", true) else t
 
-  action reads(op: int): bool = any { advance, readCancel, readResult(op), readRecord(op), stutter }
+  action reads(op: int): bool = any { advance, readCancel(op), readResult(op), readRecord(op), stutter }
   // 今の決まり
-  action cancelNow = commitCancel(cancelOk, s.now)
-  action resultNow(op: int): bool = commitResult(op, resultOk)
-  action recordNow(op: int, at: int): bool = any {
-    commitRecord(op, at, recordOk and inTime(at)), otherRecord(at, false) }
+  action cancelNow(n: int): bool = commitCancel(n, answerOf(cancelDone, cancelOk), s.now)
+  action resultNow(op: int): bool = commitResult(op, answerOf(resultDone, resultOk))
+  action recordBy(op: int, at: int): bool = commitRecord(op, at, answerOf(recordDone(at), recordOk and inTime(at)))
+  action recordNow(op: int, at: int): bool = any { recordBy(op, at), otherRecord(at, NO) }
   action step = {
     nondet op = OPERATORS.oneOf()
     nondet at = 0.to(END).oneOf()
-    any { reads(op), cancelNow, resultNow(op), recordNow(op, at) }
+    any { reads(op), cancelNow(op), resultNow(op), recordNow(op, at) }
   }
 
   // I1 終わった予約では、返る額と売上を足すと利用料になる。
@@ -126,25 +142,34 @@ module refund_once {
   // A2 条件が欠ければ受けない。
   val noWrongAccept = not(s.acceptedWrongly)
 
-  run cancelTest = init.then(advance).then(readCancel).then(cancelNow).expect(s.refund.amount == 1 and conserved)
+  // A3 求めた結果がもう成り立っている時に、そしてその時だけ、もうそうなっていると答える。
+  val noWrongRepeat = not(s.repeatWrongly)
+
+  run cancelTest = init.then(advance).then(readCancel(1)).then(cancelNow(1)).expect(s.refund.amount == 1 and conserved)
   run unusableTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(resultNow(1)).expect(s.refund.amount == 2)
   run usedTest = init.then(4.reps(_ => advance)).expect(s.refund == NO_REFUND and sale == 2)
-  run lateRecordTest = init.then(readCancel).then(cancelNow).then(2.reps(_ => advance)).then(readRecord(1))
-    .then(commitRecord(1, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == 1 and s.now == 2)
-  run cancelAtStartTest = init.then(advance).then(readCancel).expect(s.cancelReq.saw).then(advance).then(cancelNow)
+  run lateRecordTest = init.then(readCancel(1)).then(cancelNow(1)).then(2.reps(_ => advance)).then(readRecord(1))
+    .then(recordBy(1, 1)).expect(s.refund.returnedAt == 1 and s.now == 2)
+  run cancelAtStartTest = init.then(advance).then(readCancel(1)).expect(s.cancels.get(1).saw).then(advance).then(cancelNow(1))
     .expect(s.refund == NO_REFUND and s.cancelledAt == -1)
   run resultAtStartTest = init.then(2.reps(_ => advance)).then(readResult(1)).then(resultNow(1)).expect(s.refund == NO_REFUND)
-  run crossSevenDaysTest = init.then(readCancel).then(advance).then(cancelNow).expect(s.refund.amount == 1)
+  run crossSevenDaysTest = init.then(readCancel(1)).then(advance).then(cancelNow(1)).expect(s.refund.amount == 1)
   run twoResultsTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(readResult(2))
     .expect(s.results.get(1).saw and s.results.get(2).saw).then(resultNow(1)).then(advance).then(resultNow(2))
     .expect(s.decided == 1 and s.refund.decidedAt == DURING)
-  run twoRecordsTest = init.then(readCancel).then(cancelNow).then(readRecord(1)).then(readRecord(2))
-    .expect(s.records.get(1).saw and s.records.get(2).saw).then(commitRecord(1, 0, recordOk and inTime(0))).then(advance)
-    .then(commitRecord(2, 1, recordOk and inTime(1))).expect(s.returned == 1 and s.refund.returnedAt == 0)
-  run futureRecordTest = init.then(readCancel).then(cancelNow).then(readRecord(1))
-    .then(commitRecord(1, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == -1)
+  run twoRecordsTest = init.then(readCancel(1)).then(cancelNow(1)).then(readRecord(1)).then(readRecord(2))
+    .expect(s.records.get(1).saw and s.records.get(2).saw).then(recordBy(1, 0)).then(advance)
+    .then(recordBy(2, 1)).expect(s.returned == 1 and s.refund.returnedAt == 0)
+  // 始まる前に取り消し、始まった後に同じ取消しがもう一度届く。何も変わらない。
+  run cancelAgainTest = init.then(readCancel(1)).then(cancelNow(1)).then(2.reps(_ => advance)).then(readCancel(2)).then(cancelNow(2))
+    .expect(s.decided == 1 and s.cancelledAt == 0 and s.refund.amount == 2 and noWrongRepeat)
+  // 同じ時刻に渡したという記録が、もう一度届く。
+  run sameRecordTest = init.then(readCancel(1)).then(cancelNow(1)).then(readRecord(1)).then(recordBy(1, 0)).then(advance)
+    .then(readRecord(2)).then(recordBy(2, 0)).expect(s.returned == 1 and s.refund.returnedAt == 0 and noWrongRepeat)
+  run futureRecordTest = init.then(readCancel(1)).then(cancelNow(1)).then(readRecord(1))
+    .then(recordBy(1, 1)).expect(s.refund.returnedAt == -1)
   // 返すと決まるより前の時刻を断り、決まったのと同じ時刻は受ける。
-  run beforeDecidedTest = init.then(advance).then(readCancel).then(cancelNow).then(readRecord(1)).then(readRecord(2))
-    .then(commitRecord(1, 0, recordOk and inTime(0))).expect(s.refund.returnedAt == -1)
-    .then(commitRecord(2, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == 1)
+  run beforeDecidedTest = init.then(advance).then(readCancel(1)).then(cancelNow(1)).then(readRecord(1)).then(readRecord(2))
+    .then(recordBy(1, 0)).expect(s.refund.returnedAt == -1)
+    .then(recordBy(2, 1)).expect(s.refund.returnedAt == 1)
 }

@@ -17,6 +17,7 @@ module payout_closing {
     paidAt: int,                 // 最初の明細の、渡した月。0 は記録なし
     // ここから下は検査用である。
     paidTimes: int, byOther: bool, refusedWrongly: bool, acceptedWrongly: bool,
+    repeatWrongly: bool,         // 「もう記録されている」と答えるべき時に答えないか、違う時に答えたか
   }
   pure val SALES = Set(1, 2, 3)
   pure val LAST = 5
@@ -43,7 +44,7 @@ module payout_closing {
   action init = s' = {
     now: 1, cancelled: SALES.mapBy(_ => 0), unusable: SALES.mapBy(_ => 0), reading: WORKERS.mapBy(_ => 0),
     closed: 0, lines: Set(), books: [], pay: WORKERS.mapBy(_ => "new"), paidAt: 0,
-    paidTimes: 0, byOther: false, refusedWrongly: false, acceptedWrongly: false,
+    paidTimes: 0, byOther: false, refusedWrongly: false, acceptedWrongly: false, repeatWrongly: false,
   }
   // 締めが遅れて、次の月に進んでいてもよい。
   action nextMonth = all { s.now < LAST, s' = s.with("now", s.now + 1) }
@@ -80,26 +81,35 @@ module payout_closing {
   def restOf(m: int): int = owed(m) - deducted
 
   // O2 支払ったことを記録する。at は、運営が渡したと伝えた月である。
-  pure def judged(t: State, ok: bool, accept: bool): State =
-    t.with("refusedWrongly", t.refusedWrongly or (ok and not(accept)))
-     .with("acceptedWrongly", t.acceptedWrongly or (accept and not(ok)))
+  // 答えの ALREADY は「もう記録されている」で、何も変えない（A4）。
+  pure val YES = "yes"
+  pure val NO = "no"
+  pure val ALREADY = "already"
+  pure def judged(t: State, ok: bool, same: bool, answer: str): State =
+    t.with("refusedWrongly", t.refusedWrongly or (ok and answer != YES))
+     .with("acceptedWrongly", t.acceptedWrongly or (answer == YES and not(ok)))
+     .with("repeatWrongly", t.repeatWrongly or (same != (answer == ALREADY)))
+  // A4 同じ時刻に渡したと、もう記録されているか。
+  def paySame(at: int): bool = s.paidTimes > 0 and s.paidAt == at
   def payOk: bool = firstPayable and s.paidTimes == 0
   // O2 ④⑤ 1月目を締める時刻は、2月目の初めである。締めが遅れても変わらない。
   def afterClosing(at: int): bool = s.books.length() > 0 and at > s.books[0].month
   def inTime(at: int): bool = afterClosing(at) and at <= s.now
   action readPay(w: int): bool = all { payOk, s.pay.get(w) == "new", s' = s.with("pay", s.pay.set(w, "ok")) }
-  action commitPay(w: int, at: int, accept: bool): bool = all { s.pay.get(w) == "ok",
-    val t = judged(s, payOk and inTime(at), accept).with("pay", s.pay.set(w, "done"))
-    s' = if (accept) t.with("paidAt", at).with("paidTimes", s.paidTimes + 1) else t }
+  action commitPay(w: int, at: int, answer: str): bool = all { s.pay.get(w) == "ok",
+    val t = judged(s, payOk and inTime(at), paySame(at), answer).with("pay", s.pay.set(w, "done"))
+    s' = if (answer == YES) t.with("paidAt", at).with("paidTimes", s.paidTimes + 1) else t }
   // 運営でない人が記録しようとする。
-  action otherPay(at: int, accept: bool): bool = all { s.paidTimes < 2,
-    val t = judged(s, false, accept)
-    s' = if (accept) t.with("paidAt", at).with("paidTimes", s.paidTimes + 1).with("byOther", true) else t }
+  action otherPay(at: int, answer: str): bool = all { s.paidTimes < 2,
+    val t = judged(s, false, false, answer)
+    s' = if (answer == YES) t.with("paidAt", at).with("paidTimes", s.paidTimes + 1).with("byOther", true) else t }
 
   // 今の決まり
   action closeNow(w: int): bool = all { s.reading.get(w) == s.closed + 1,
     commitClose(w, targetsOf(s.reading.get(w)), netsOf(s.reading.get(w)), restOf(s.reading.get(w))) }
-  action payNow(w: int, at: int): bool = any { commitPay(w, at, payOk and inTime(at)), otherPay(at, false) }
+  pure def answerOf(same: bool, ok: bool): str = if (same) ALREADY else if (ok) YES else NO
+  action payBy(w: int, at: int): bool = commitPay(w, at, answerOf(paySame(at), payOk and inTime(at)))
+  action payNow(w: int, at: int): bool = any { payBy(w, at), otherPay(at, NO) }
   action events(r: int, w: int): bool = any { nextMonth, cancel(r), acceptUnusable(r), dropClose(w), readPay(w), stutter }
   action step = {
     nondet r = SALES.oneOf()
@@ -136,6 +146,9 @@ module payout_closing {
   // A2 条件が欠ければ受けない。
   val noWrongAccept = not(s.acceptedWrongly)
 
+  // A4 同じ時刻に渡したともう記録されている時に、そしてその時だけ、もう記録されていると答える。
+  val noWrongRepeat = not(s.repeatWrongly)
+
   action closeMonth = nextMonth.then(startClose(1, s.closed + 2)).then(closeNow(1))
   def lastPayable: int = payable(s.books[s.books.length() - 1])
   run carryOverTest = init.then(nextMonth).then(acceptUnusable(1)).then(startClose(1, 2)).then(closeNow(1)).expect(lastPayable == 6)
@@ -152,12 +165,17 @@ module payout_closing {
     .then(closeMonth).expect(s.books[2].deduct == 4)
   run twoClosersTest = init.then(nextMonth).then(startClose(1, 2)).then(startClose(2, 2)).then(closeNow(1))
     .then(dropClose(2)).expect(s.books.length() == 1)
-  run twoRecordsTest = init.then(closeMonth).then(readPay(1)).then(readPay(2)).then(commitPay(1, 2, payOk and inTime(2)))
-    .then(commitPay(2, 2, payOk and inTime(2))).expect(s.paidTimes == 1)
+  run twoRecordsTest = init.then(closeMonth).then(readPay(1)).then(readPay(2)).then(payBy(1, 2))
+    .then(payBy(2, 2)).expect(s.paidTimes == 1)
+  // 2月目に渡したという記録の後、3月目に、同じ時刻の記録か、別の時刻の記録が届く。
+  run samePayTest = init.then(closeMonth).then(readPay(1)).then(readPay(2)).then(payBy(1, 2)).then(nextMonth)
+    .then(payBy(2, 2)).expect(s.paidTimes == 1 and s.paidAt == 2 and noWrongRepeat)
+  run otherTimePayTest = init.then(closeMonth).then(readPay(1)).then(readPay(2)).then(payBy(1, 2)).then(nextMonth)
+    .then(payBy(2, 3)).expect(s.paidTimes == 1 and s.paidAt == 2 and noWrongRepeat)
   run zeroAmountTest = init.then(acceptUnusable(1)).then(closeMonth).then(readPay(1)).fail()
-  run futureRecordTest = init.then(closeMonth).then(readPay(1)).then(commitPay(1, 3, payOk and inTime(3))).expect(s.paidTimes == 0)
+  run futureRecordTest = init.then(closeMonth).then(readPay(1)).then(payBy(1, 3)).expect(s.paidTimes == 0)
   // 締める時刻より前に渡したという記録を断り、締める時刻からの月は受ける。
   run beforeClosingTest = init.then(closeMonth).then(readPay(1)).then(readPay(2))
-    .then(commitPay(1, 1, payOk and inTime(1))).expect(s.paidTimes == 0)
-    .then(commitPay(2, 2, payOk and inTime(2))).expect(s.paidAt == 2)
+    .then(payBy(1, 1)).expect(s.paidTimes == 0)
+    .then(payBy(2, 2)).expect(s.paidAt == 2)
 }

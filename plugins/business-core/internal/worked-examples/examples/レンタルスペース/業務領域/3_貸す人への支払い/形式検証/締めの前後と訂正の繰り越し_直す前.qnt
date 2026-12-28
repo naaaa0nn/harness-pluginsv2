@@ -83,7 +83,7 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), otherPay(at, payOk and inTime(at)) }
+    any { events(r, w), start(w), closeNow(w), otherPay(at, if (payOk and inTime(at)) YES else NO) }
   }
   // O2 ② 支払う額が0円の明細にも、記録を受ける。
   // 破れる性質：paidHasAmount
@@ -91,7 +91,7 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), commitPay(w, at, s.paidTimes == 0 and inTime(at)),
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, answerOf(paySame(at), s.paidTimes == 0 and inTime(at))),
       all { s.books.length() > 0, s.paidTimes == 0, s.pay.get(w) == "new", s' = s.with("pay", s.pay.set(w, "ok")) } }
   }
   // O2 ③ まだ記録が無いかを、見た時の答えで決める。
@@ -100,7 +100,7 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), commitPay(w, at, inTime(at)) }
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, if (inTime(at)) YES else NO) }
   }
   // O2 ④ まだ来ていない時刻に支払ったという記録も受ける。
   // 破れる性質：notFuture
@@ -108,7 +108,7 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), commitPay(w, at, payOk and afterClosing(at)) }
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, answerOf(paySame(at), payOk and afterClosing(at))) }
   }
   // O2 ⑤ その月を締める時刻より前に支払ったという記録も受ける。
   // 破れる性質：notBeforeClosing
@@ -116,7 +116,7 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), commitPay(w, at, payOk and at <= s.now) }
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, answerOf(paySame(at), payOk and at <= s.now)) }
   }
   // 後から訂正が生まれたら、前の明細の支払いの記録を断る。
   // 破れる性質：noWrongRefusal
@@ -124,6 +124,22 @@ module payout_closing_before {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
     nondet at = 1.to(s.now + 1).oneOf()
-    any { events(r, w), start(w), closeNow(w), commitPay(w, at, payOk and inTime(at) and owed(s.now) == 0) }
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, answerOf(paySame(at), payOk and inTime(at) and owed(s.now) == 0)) }
+  }
+  // A4 同じ時刻に支払ったという記録を断る。
+  // 破れる性質：noWrongRepeat
+  action stepRefuseSamePay = {
+    nondet r = SALES.oneOf()
+    nondet w = WORKERS.oneOf()
+    nondet at = 1.to(s.now + 1).oneOf()
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, if (payOk and inTime(at)) YES else NO) }
+  }
+  // A4 違う時刻に支払ったという記録にも、もう記録されていると答える。
+  // 破れる性質：noWrongRepeat
+  action stepAnswerAnyPay = {
+    nondet r = SALES.oneOf()
+    nondet w = WORKERS.oneOf()
+    nondet at = 1.to(s.now + 1).oneOf()
+    any { events(r, w), start(w), closeNow(w), commitPay(w, at, answerOf(s.paidTimes > 0, payOk and inTime(at))) }
   }
 }
