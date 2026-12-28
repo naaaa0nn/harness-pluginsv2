@@ -1,11 +1,6 @@
-// 取消しが、振込、振込の記録、申告、申告の記録とどの順で起きても、返済と年の経費の答えが食い違わないか。
-// 決まり：立替の取消しの業務連携の「取り消した立替を、返すお金にも年の経費にも残さない」「取り消す前に起きたことは、取り消した後でも記録できる」。
-//
-//   nothingLeft  取り消した立替に、返す額も年の経費も残らない
-//   sameAnswer   振込と申告を記録し終えれば、順番によらず、返してもらう額と申告との差が事実と合う
-//
-// 承認された立替が一件ある。振込も申告も一回とする。額は1とする。
-// 時刻の代わりに、振込が取消し以前かどうかを持つ。
+// 取消し、振込、振込の記録、申告、申告の記録がどの順で起きても、返済と年の経費の答えが食い違わないかを調べる。
+// 検証する資料：立替の取消しの抽象モデル。注記の I、A、O は、その資料の記号である。
+// 認めた立替が一件あり、額は1とする。振込も申告も一回とする。時刻の代わりに、振込が取消し以前かどうかを持つ。
 module cancel_across {
   var cancelled: bool              // 立替を取り消した
   var repayKnows: bool             // 返済が、その取消しを使っている
@@ -13,35 +8,60 @@ module cancel_across {
   var paid: str                    // 実際の振込。no（無し）、before（取消し以前。同じ時刻を含む）、after（取消しの後）
   var entry: str                   // 振込の記録。no（まだ）、kept（残した）、refused（断った）
   var used: int                    // 申告に使った合計。まだなら -1
-  var filed: int                   // 記録した申告の合計。まだなら -1
+  var filed: int                   // 記録した申告の合計。まだなら -1、断ったら -2
 
-  // 返済と年ごとの経費は、それぞれが使っている取消しから答えを出す。
+  // ---- 導く値。返済と年ごとの経費は、それぞれが使っている取消しから答えを出す ----
   val owed = if (repayKnows or entry == "kept") 0 else 1
-  val giveBack = if (repayKnows and entry == "kept") 1 else 0
+  val back = if (repayKnows and entry == "kept") 1 else 0
   val expense = if (yearKnows) 0 else 1
 
   action init = all { cancelled' = false, repayKnows' = false, yearKnows' = false, paid' = "no", entry' = "no", used' = -1, filed' = -1 }
-  // 一つの取消しを、返済と年ごとの経費が同時に使い始める。
-  action cancel = all { not(cancelled), cancelled' = true, repayKnows' = true, yearKnows' = true, paid' = paid, entry' = entry, used' = used, filed' = filed }
-  action pay = all { paid == "no", paid' = if (cancelled) "after" else "before", cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows, entry' = entry, used' = used, filed' = filed }
-  // 取消しを知っていれば、取消し以前の振込だけを記録する。
-  action enter = all {
-    paid != "no", entry == "no", entry' = if (repayKnows and paid == "after") "refused" else "kept",
-    cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows, paid' = paid, used' = used, filed' = filed,
+  action keepCancel = all { cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows }
+  // O1 一つの取消しを、返済と年ごとの経費が同時に使い始める。
+  action cancel(off: str): bool = all {
+    not(cancelled), cancelled' = true, repayKnows' = (off != "repayLate"), yearKnows' = (off != "yearLate"),
+    paid' = paid, entry' = entry, used' = used, filed' = filed,
   }
-  action file = all { used == -1, used' = expense, cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows, paid' = paid, entry' = entry, filed' = filed }
-  action recordFiling = all { used != -1, filed == -1, filed' = used, cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows, paid' = paid, entry' = entry, used' = used }
-  action stutter = all { cancelled' = cancelled, repayKnows' = repayKnows, yearKnows' = yearKnows, paid' = paid, entry' = entry, used' = used, filed' = filed }
-  action step = any { cancel, pay, enter, file, recordFiling, stutter }
+  // 遅れていた方が、後から同じ取消しを使い始める。今の決まりでは、何も変わらない。
+  action catchUp = all { cancelled, repayKnows' = true, yearKnows' = true, cancelled' = cancelled, paid' = paid, entry' = entry, used' = used, filed' = filed }
+  action pay = all { paid == "no", paid' = if (cancelled) "after" else "before", keepCancel, entry' = entry, used' = used, filed' = filed }
+  // O2 取り消した立替には、取消し以前の振込だけを記録する。
+  action enter(off: str): bool = all {
+    paid != "no", entry == "no",
+    entry' = if (repayKnows and ((paid == "after" and off != "anyTransfer") or off == "refuseTransfer")) "refused" else "kept",
+    keepCancel, paid' = paid, used' = used, filed' = filed,
+  }
+  // 事業主が、その時の年の経費を使って申告する。
+  action declare = all { used == -1, used' = expense, keepCancel, paid' = paid, entry' = entry, filed' = filed }
+  // O3 申告に使った合計を、取り消した後でも、そのまま記録する。
+  action file(off: str): bool = all {
+    used != -1, filed == -1,
+    filed' = if (off == "refuseFiling" and yearKnows and used == 1) -2 else if (off == "recordNow") expense else used,
+    keepCancel, paid' = paid, entry' = entry, used' = used,
+  }
+  action stutter = all { keepCancel, paid' = paid, entry' = entry, used' = used, filed' = filed }
+  action plan(off: str): bool = any { cancel(off), catchUp, pay, enter(off), declare, file(off), stutter }
+  // 今の決まり：どの条件も外さない。
+  action step = plan("")
 
+  // I1 取り消した立替に、返す額も年の経費も残らない。
   val nothingLeft = cancelled implies (owed == 0 and expense == 0)
-  val settled = cancelled and entry != "no" and filed != -1
-  val sameAnswer = settled implies (giveBack == (if (paid == "before") 1 else 0) and expense - filed == 0 - used)
+  // I2 取り消した立替の、返してもらう額は、記録を終えれば、取消し以前に渡したお金と同じである。
+  val backAsPaid = (cancelled and entry != "no") implies back == (if (paid == "before") 1 else 0)
+  // I3 取り消した立替の、申告との差は、記録を終えれば、申告に使った額だけマイナスである。
+  val gapAsUsed = (cancelled and filed != -1) implies expense - filed == 0 - used
+  // A1 取り消す前の振込と申告の記録を、取り消した後でも断らない。A2 取り消した後の振込は、記録しない。
+  val earlierIsAccepted = (paid == "before" implies entry != "refused") and filed != -2
+  val laterIsRefused = paid == "after" implies entry != "kept"
 
   // 振込と申告を記録した後に取り消す。
-  run cancelLastTest = init.then(pay).then(enter).then(file).then(recordFiling).then(cancel).expect(giveBack == 1 and expense - filed == -1)
-  // 振り込み、申告し、取り消した後で、二つとも記録する。BDD-CLAIM-CANCELLATION-001 より、申告の記録も遅い場合である。
-  run cancelBeforeRecordsTest = init.then(pay).then(file).then(cancel).then(enter).then(recordFiling).expect(giveBack == 1 and owed == 0 and expense - filed == -1)
+  run cancelLastTest = init.then(pay).then(enter("")).then(declare).then(file("")).then(cancel("")).expect(back == 1 and expense - filed == -1)
+  // 振り込み、申告し、取り消した後で、二つとも記録する。
+  run cancelBeforeRecordsTest = init.then(pay).then(declare).then(cancel("")).then(enter("")).then(file("")).expect(back == 1 and owed == 0 and expense - filed == -1)
   // 返す前、申告する前に取り消す。返す額も経費も、差も無い。
-  run cancelFirstTest = init.then(cancel).then(file).then(recordFiling).expect(owed == 0 and giveBack == 0 and expense - filed == 0)
+  run cancelFirstTest = init.then(cancel("")).then(declare).then(file("")).expect(owed == 0 and back == 0 and expense - filed == 0)
+  // 返す前、申告した後に取り消す。返すお金が無くても、差は出る。
+  run cancelUnpaidTest = init.then(declare).then(file("")).then(cancel("")).expect(owed == 0 and back == 0 and expense - filed == -1)
+  // 取り消した後に振り込む。返してもらう額には出ない。
+  run payAfterCancelTest = init.then(cancel("")).then(pay).then(enter("")).expect(entry == "refused" and back == 0)
 }

@@ -1,90 +1,222 @@
-// 同じ領収書の申請が重なるとき、承認と申請の修正が重なるときに、一件の立替と承認した内容を取り違えないか。
-// 決まり：立替の申請と承認の業務知識の「申請できる条件」「立替を直せる条件」「認めるか断るかを決められる条件」「取り消せる条件」。
-//
-//   oneLive          取消し済みでない立替は、同じ領収書に一件までである
-//   approvalKept     承認した立替は、承認か取消しのままで、内容も変わらない
-//   newAfterCancel   取り消していない立替が無いのに、申請を断らない
-//   approvedAsSeen   承認した内容は、事業主が見た内容である
-//   deniedAsSeen     否認した内容は、事業主が見た内容である
-//
-// 領収書は一枚で、申請は二つまで。申請の内容は二通りとし、額や使い道の違いを表す。
+// 申請、修正、承認、否認、取消しがどの順に重なっても、同じ支払いを二度認めず、認めた内容が変わらないかを調べる。
+// 検証する資料：立替の申請と承認の抽象モデル。注記の I、A、O、P は、その資料の記号である。
+// 領収書は二枚、申請は二件まで。従業員は二人（1と2）、事業主は一人（9）。
+// 内容は、申請できる条件を満たす二通り（1と2）と、満たさない一通り（0）とする。
 module claim_overlap {
-  // st は none（まだ無い）、pending（申請中）、denied（否認）、approved（承認）、cancelled（取消し）。
-  // asking は申請の確定を待つ。edit は直した内容で、確定を待つ。seen は事業主が画面で見た内容。0 は無し。
-  // okBody と okSeen は、承認した時の内容と、その時に事業主が見ていた内容（検査のためだけに持つ）。
-  type Claim = { st: str, body: int, asking: bool, edit: int, seen: int, okBody: int, okSeen: int }
+  // st は none（無い）、asking（申請の答えを待つ）、pending（申請中）、denied（否認）、approved（承認）、cancelled（取消し）。
+  // writing は、直せる状態だと読んで、修正を書いている間。
+  // seen は、事業主が画面で見た内容。まだ見ていなければ -1。sawFree は、申請を始めた時に、取り消していない立替が無いと読んだか。
+  // okSeen は、承認した時に事業主が見ていた内容。承認したことが無ければ -1。okAll は、額の全部を認めたか。
+  // why は、否認か取消しの理由があるか。
+  type Claim = { st: str, owner: int, receipt: int, body: int, sawFree: bool, writing: bool, seen: int, okSeen: int, okAll: bool, why: bool }
   pure val IDS: Set[int] = Set(1, 2)
-  pure val EMPTY: Claim = { st: "none", body: 0, asking: false, edit: 0, seen: 0, okBody: 0, okSeen: 0 }
+  pure val BOSS: int = 9
+  pure val PEOPLE: Set[int] = Set(1, 2, BOSS)
+  pure val EMPTY: Claim = { st: "none", owner: 0, receipt: 0, body: 0, sawFree: false, writing: false, seen: -1, okSeen: -1, okAll: true, why: true }
+
   var claims: int -> Claim
-  var needless: bool       // 取り消していない立替が無いのに申請を断った（検査のためだけに持つ）
-  var blindDenial: bool    // 事業主が見ていない内容を否認した（検査のためだけに持つ）
+  // ここから下は、検査のためだけに持つ。
+  var lost: bool          // 立替が消えたか、本人、領収書、承認、取消しが書き換わったことがある
+  var stranger: bool      // してよい人でない人が、立替を変えたことがある
+  var needless: bool      // 条件がそろっているのに断ったことがある
+  var careless: bool      // 条件が欠けているのに受けたことがある
+  var blindDenial: bool   // 事業主が見ていない内容を否認したことがある
 
+  // ---- 導く値 ----
+  pure def placed(c: Claim): bool = not(c.st.in(Set("none", "asking")))      // 立替である
+  pure def live(c: Claim): bool = placed(c) and c.st != "cancelled"          // 取り消していない立替
   pure def open(c: Claim): bool = c.st.in(Set("pending", "denied"))
-  pure def live(c: Claim): bool = open(c) or c.st == "approved"
-  def noOther(i: int): bool = IDS.exclude(Set(i)).forall(j => not(live(claims.get(j))))
-  action update(i: int, c: Claim): bool = all { claims' = claims.set(i, c), needless' = needless, blindDenial' = blindDenial }
+  pure def wasApproved(c: Claim): bool = c.okSeen != -1
+  def noLive(i: int, r: int): bool = IDS.forall(j => j == i or not(live(claims.get(j))) or claims.get(j).receipt != r)
 
-  action init = all { claims' = IDS.mapBy(_ => EMPTY), needless' = false, blindDenial' = false }
-  // 従業員が申請する。取り消していない立替が無いと読み、確定する時にもう一度確かめる。
-  action ask(i: int): bool = { val c = claims.get(i) all { c.st == "none", not(c.asking), noOther(i), update(i, { ...c, asking: true }) } }
-  action submit(i: int): bool = {
-    val c = claims.get(i)
-    val ok = noOther(i)
+  // ---- 操作の前と後の比べ方。操作の条件とは別に書く ----
+  pure def stays(a: Claim, b: Claim): bool = placed(a) implies and {
+    placed(b), a.owner == b.owner, a.receipt == b.receipt,
+    a.st == "approved" implies b.st.in(Set("approved", "cancelled")),
+    a.st == "cancelled" implies b == { ...a, writing: b.writing, seen: b.seen },
+  }
+  pure def rightPerson(a: Claim, b: Claim, who: int): bool = and {
+    (placed(a) and a.body != b.body) implies who == a.owner,
+    (a.st != b.st and b.st.in(Set("approved", "denied", "cancelled"))) implies who == BOSS,
+  }
+  // must は、受けるべき場面か。操作の条件（may…）を使わず、状態の名前から書き直す。ok は、実際に受けたか。
+  def receiptIsFree(i: int, r: int): bool =
+    IDS.filter(j => j != i and claims.get(j).receipt == r and claims.get(j).st.in(Set("pending", "denied", "approved"))) == Set()
+  action settle(i: int, who: int, must: bool, ok: bool, yes: Claim, no: Claim): bool = {
+    val old = claims.get(i)
+    val new = if (ok) yes else no
     all {
-      c.asking,
-      claims' = claims.set(i, if (ok) { ...c, asking: false, st: "pending", body: 1 } else { ...c, asking: false }),
-      needless' = (needless or (not(ok) and noOther(i))),
-      blindDenial' = blindDenial,
+      claims' = claims.set(i, new),
+      lost' = (lost or not(stays(old, new))),
+      stranger' = (stranger or not(rightPerson(old, new, who))),
+      needless' = (needless or (must and not(ok))),
+      careless' = (careless or (ok and not(must))),
+      blindDenial' = (blindDenial or (new.st == "denied" and old.st != "denied" and old.seen != old.body)),
     }
   }
-  // 従業員が直す。書き始めた後に承認されていれば、確定しない。
-  action edit(i: int, b: int): bool = { val c = claims.get(i) all { open(c), c.edit == 0, update(i, { ...c, edit: b }) } }
-  action save(i: int): bool = {
-    val c = claims.get(i)
-    all { c.edit > 0, update(i, if (open(c)) { ...c, edit: 0, st: "pending", body: c.edit } else { ...c, edit: 0 }) }
+  action keepChecks = all { lost' = lost, stranger' = stranger, needless' = needless, careless' = careless, blindDenial' = blindDenial }
+
+  action init = all {
+    claims' = IDS.mapBy(_ => EMPTY),
+    lost' = false, stranger' = false, needless' = false, careless' = false, blindDenial' = false,
   }
-  // 事業主が見て、承認か否認を決める。確定する時に申請中であることを確かめる。
-  // 見た内容のままであることも確かめる。直されていれば、見直してから決める。
-  action look(i: int): bool = { val c = claims.get(i) all { c.st == "pending", update(i, { ...c, seen: c.body }) } }
-  action decide(i: int, yes: bool): bool = {
+
+  // ---- 事前条件。off に渡した名前の条件だけを、確かめない ----
+  // O1 申請する
+  def maySubmit(off: str, i: int, b: int): bool = {
     val c = claims.get(i)
-    all {
-      c.seen > 0, c.st == "pending", c.seen == c.body,
-      claims' = claims.set(i, if (yes) { ...c, st: "approved", okBody: c.body, okSeen: c.seen } else { ...c, st: "denied" }),
-      needless' = needless, blindDenial' = (blindDenial or (not(yes) and c.seen != c.body)),
+    and {
+      off == "submitBadBody" or b != 0,
+      if (off == "submitAsRead") c.sawFree
+      else if (off == "ignoreDenied") IDS.forall(j => j == i or not(claims.get(j).st.in(Set("pending", "approved"))) or claims.get(j).receipt != c.receipt)
+      else if (off == "countCancelled") IDS.forall(j => j == i or not(placed(claims.get(j))) or claims.get(j).receipt != c.receipt)
+      else noLive(i, c.receipt),
     }
   }
-  action cancel(i: int): bool = { val c = claims.get(i) all { c.st == "approved", update(i, { ...c, st: "cancelled" }) } }
-  action stutter = all { claims' = claims, needless' = needless, blindDenial' = blindDenial }
-  action step = {
+  // O2 直す
+  def maySave(off: str, i: int, who: int, r: int, b: int): bool = {
+    val c = claims.get(i)
+    and {
+      off == "saveByOther" or who == c.owner,
+      off == "saveAsRead" or open(c),
+      off == "saveBadBody" or b != 0,
+      off == "saveOtherReceipt" or r == c.receipt,
+    }
+  }
+  // O3 認める。all は、額の全部を認めたか。
+  def mayApprove(off: str, i: int, who: int, full: bool): bool = {
+    val c = claims.get(i)
+    and {
+      off == "approveByOther" or who == BOSS,
+      off == "approveAnyState" or c.st == "pending",
+      off == "approveUnseen" or c.seen == c.body,
+      off == "approvePart" or full,
+    }
+  }
+  // O4 断る
+  def mayDeny(off: str, i: int, who: int, why: bool): bool = {
+    val c = claims.get(i)
+    and {
+      off == "denyByOther" or who == BOSS,
+      off == "denyAnyState" or c.st == "pending",
+      off == "denyUnseen" or c.seen == c.body,
+      off == "denyNoReason" or why,
+    }
+  }
+  // O5 取り消す
+  def mayCancel(off: str, i: int, who: int, why: bool): bool = {
+    val c = claims.get(i)
+    and {
+      off == "cancelByOther" or who == BOSS,
+      off == "cancelAnyState" or c.st == "approved",
+      off == "cancelNoReason" or why,
+    }
+  }
+
+  // ---- 見る時点と、確定する時点を分ける ----
+  action ask(i: int, who: int, r: int): bool = all {
+    claims.get(i).st == "none", who != BOSS,
+    claims' = claims.set(i, { ...EMPTY, st: "asking", owner: who, receipt: r, sawFree: noLive(i, r) }), keepChecks,
+  }
+  // 断られた申請は、何も残さない。
+  action submit(off: str, i: int, b: int): bool = {
+    val c = claims.get(i)
+    all { c.st == "asking", settle(i, c.owner, b.in(Set(1, 2)) and receiptIsFree(i, c.receipt), maySubmit(off, i, b), { ...c, st: "pending", body: b, sawFree: false }, EMPTY) }
+  }
+  // 直せる状態だと読んで、書き始める。書いている間に、答えが出ることがある。
+  action write(i: int): bool = {
+    val c = claims.get(i)
+    all { open(c), not(c.writing), claims' = claims.set(i, { ...c, writing: true }), keepChecks }
+  }
+  // だれが、どの領収書で、どの内容を送るかは、送る時に決まる。
+  action save(off: str, i: int, who: int, r: int, b: int): bool = {
+    val c = claims.get(i)
+    val done = { ...c, writing: false }
+    all {
+      c.writing,
+      settle(i, who, who == c.owner and r == c.receipt and b.in(Set(1, 2)) and (c.st == "pending" or c.st == "denied"), maySave(off, i, who, r, b),
+        { ...done, st: if (open(c)) "pending" else c.st, receipt: r, body: b, why: true }, done),
+    }
+  }
+  action look(i: int): bool = {
+    val c = claims.get(i)
+    all { placed(c), claims' = claims.set(i, { ...c, seen: c.body }), keepChecks }
+  }
+  // 見たことのある立替にだけ、答えを送れる。
+  action approve(off: str, i: int, who: int, full: bool): bool = {
+    val c = claims.get(i)
+    all {
+      placed(c), c.seen != -1,
+      settle(i, who, who == BOSS and full and c.st == "pending" and c.seen == c.body, mayApprove(off, i, who, full), { ...c, st: "approved", okSeen: c.seen, okAll: full }, c),
+    }
+  }
+  action deny(off: str, i: int, who: int, why: bool): bool = {
+    val c = claims.get(i)
+    all { placed(c), c.seen != -1, settle(i, who, who == BOSS and why and c.st == "pending" and c.seen == c.body, mayDeny(off, i, who, why), { ...c, st: "denied", why: why }, c) }
+  }
+  action cancel(off: str, i: int, who: int, why: bool): bool = {
+    val c = claims.get(i)
+    all { placed(c), settle(i, who, who == BOSS and why and c.st == "approved", mayCancel(off, i, who, why), { ...c, st: "cancelled", why: why }, c) }
+  }
+  action stutter = all { claims' = claims, keepChecks }
+
+  action plan(off: str): bool = {
     nondet i = IDS.oneOf()
-    nondet b = Set(1, 2).oneOf()
-    nondet yes = Set(true, false).oneOf()
-    any { ask(i), submit(i), edit(i, b), save(i), look(i), decide(i, yes), cancel(i), stutter }
+    nondet who = PEOPLE.oneOf()
+    nondet r = Set(1, 2).oneOf()
+    nondet b = Set(0, 1, 2).oneOf()
+    nondet good = Set(true, false).oneOf()    // 額の全部を認めたか、理由を書いたか
+    any {
+      ask(i, who, r), submit(off, i, b), write(i), save(off, i, who, r, b), look(i),
+      approve(off, i, who, good), deny(off, i, who, good), cancel(off, i, who, good), stutter,
+    }
   }
+  // 今の決まり：どの条件も外さない。
+  action step = plan("")
 
-  val oneLive = IDS.filter(i => live(claims.get(i))).size() <= 1
-  val approvalKept = IDS.map(i => claims.get(i)).forall(c => c.okBody > 0 implies (c.st.in(Set("approved", "cancelled")) and c.body == c.okBody))
-  val newAfterCancel = not(needless)
+  // I1 一枚の領収書に、取り消していない立替は一件までである。
+  val oneLive = IDS.forall(i => live(claims.get(i)) implies noLive(i, claims.get(i).receipt))
+  // I2 承認したことのある立替の内容は、承認した時に事業主が見た内容と同じである。取り消した後も同じである。
+  val approvedAsSeen = IDS.forall(i => wasApproved(claims.get(i)) implies claims.get(i).body == claims.get(i).okSeen)
+  // I3 取り消した立替は、承認したことがある。
+  val cancelledWasApproved = IDS.forall(i => claims.get(i).st == "cancelled" implies wasApproved(claims.get(i)))
+  // I4 立替の内容は、申請できる条件を満たす。
+  val bodyIsValid = IDS.forall(i => placed(claims.get(i)) implies claims.get(i).body != 0)
+  // I5 否認と取消しには、理由がある。
+  val reasonGiven = IDS.forall(i => claims.get(i).st.in(Set("denied", "cancelled")) implies claims.get(i).why)
+  // I6 承認したのは、立替の額の全部である。
+  val approvedInFull = IDS.forall(i => wasApproved(claims.get(i)) implies claims.get(i).okAll)
+  // I7 立替は消えず、本人、領収書、承認、取消しは書き換わらない。
+  val recordsStay = not(lost)
+  // I8 内容を変えたのは本人であり、答えと取消しを出したのは事業主である。
+  val onlyByRightPerson = not(stranger)
+  // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。A3 事業主が見ていない内容を、断ったことにしない。
+  val refusedOnlyWhenUnmet = not(needless)
+  val acceptedOnlyWhenMet = not(careless)
   val deniedAsSeen = not(blindDenial)
-  val approvedAsSeen = IDS.map(i => claims.get(i)).forall(c => c.okBody == c.okSeen)
 
-  // 断られ、直して承認される。
-  run deniedThenApprovedTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(decide(1, false)).then(edit(1, 2)).then(save(1))
-    .then(look(1)).then(decide(1, true)).expect(claims.get(1).st == "approved" and claims.get(1).okBody == 2)
-  // 取り消した後、同じ領収書で新しく申請する。
-  run cancelledThenNewTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(decide(1, true)).then(cancel(1))
-    .then(ask(2)).then(submit(2)).expect(claims.get(2).st == "pending")
+  // 断られ、直し、見直されて、承認される。
+  run deniedThenApprovedTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(deny("", 1, BOSS, true))
+    .then(write(1)).then(save("", 1, 1, 1, 2)).then(look(1)).then(approve("", 1, BOSS, true))
+    .expect(claims.get(1).st == "approved" and claims.get(1).body == 2)
+  // 取り消した後、同じ領収書で新しく申請する。前の立替は残る。
+  run cancelledThenNewTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(approve("", 1, BOSS, true))
+    .then(cancel("", 1, BOSS, true)).then(ask(2, 1, 1)).then(submit("", 2, 2))
+    .expect(claims.get(1).st == "cancelled" and claims.get(1).body == 1 and claims.get(2).st == "pending")
+  // 領収書が違えば、二件とも申請できる。
+  run twoReceiptsTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(ask(2, 1, 2)).then(submit("", 2, 1))
+    .expect(IDS.forall(i => claims.get(i).st == "pending"))
   // 二つの申請が、どちらも取り消していない立替は無いと読む。一件だけ成立する。
-  run bothAskTest = init.then(ask(1)).then(ask(2)).then(submit(1)).then(submit(2)).expect(claims.get(1).st == "pending" and claims.get(2).st == "none")
-  // 直している間に承認される。承認した内容は変わらない。
-  run approvedWhileEditingTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(edit(1, 2)).then(decide(1, true)).then(save(1))
-    .expect(claims.get(1).st == "approved" and claims.get(1).body == 1)
-  // 事業主が見た後に直される。そのままでは承認できない。
-  run editedAfterLookTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(edit(1, 2)).then(save(1)).then(decide(1, true)).fail()
-  // 否認も同じである。
-  run editedBeforeDenialTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(edit(1, 2)).then(save(1)).then(decide(1, false)).fail()
-  // 直した内容を見れば、承認できる。
-  run lookedAgainTest = init.then(ask(1)).then(submit(1)).then(look(1)).then(edit(1, 2)).then(save(1)).then(look(1)).then(decide(1, true))
-    .expect(claims.get(1).okSeen == 2 and claims.get(1).okBody == 2)
+  run bothAskTest = init.then(ask(1, 1, 1)).then(ask(2, 2, 1)).expect(IDS.forall(i => claims.get(i).sawFree))
+    .then(submit("", 1, 1)).then(submit("", 2, 1)).expect(claims.get(1).st == "pending" and claims.get(2).st == "none")
+  // 書いている間に承認される。承認した内容は変わらない。
+  run approvedWhileWritingTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1))
+    .then(approve("", 1, BOSS, true)).then(save("", 1, 1, 1, 2)).expect(claims.get(1).st == "approved" and claims.get(1).body == 1)
+  // 書いている間に否認される。直した内容が残り、申請中に戻る。
+  run deniedWhileWritingTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1))
+    .then(deny("", 1, BOSS, true)).then(save("", 1, 1, 1, 2)).expect(claims.get(1).st == "pending" and claims.get(1).body == 2)
+  // 事業主が見た後に直される。そのままでは、承認も否認もできない。
+  run editedAfterLookTest = init.then(ask(1, 1, 1)).then(submit("", 1, 1)).then(look(1)).then(write(1)).then(save("", 1, 1, 1, 2))
+    .then(approve("", 1, BOSS, true)).expect(claims.get(1).st == "pending")
+    .then(deny("", 1, BOSS, true)).expect(claims.get(1).st == "pending" and refusedOnlyWhenUnmet)
 }
