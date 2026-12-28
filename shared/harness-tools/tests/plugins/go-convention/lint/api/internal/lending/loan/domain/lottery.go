@@ -10,7 +10,7 @@ func Winner(count int) int {
 	return mrand.IntN(count)
 }
 
-// Ticket は、抽選券の番号である。
+// Ticket は、抽選のチケットの番号である。
 func Ticket() string {
 	return rand.Text()
 }

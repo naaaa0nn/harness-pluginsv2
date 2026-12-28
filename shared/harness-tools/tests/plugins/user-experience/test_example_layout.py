@@ -146,13 +146,13 @@ class ExampleLayoutTest(unittest.TestCase):
     def test_use_case_without_flow_needs_a_reason(self):
         path = self.business / INTRODUCTION
         text = path.read_text(encoding="utf-8")
-        reason, screen = "無い。一つの画面を読めば終わる", "[支払明細](画面/支払明細の画面.md)"
+        reason, screen = "無い。同じ画面で月を切り替えて照合する。", "[支払明細](画面/支払明細の画面.md)"
         for old, new, message in (
             (reason, "無い。", "「無い。<理由>」も無い"),
             (reason, "", "「無い。<理由>」も無い"),
             (reason, "[動線](動線/存在しない動線の動線.md)", "「無い。<理由>」も無い"),
             (screen, "該当なし", "支払明細の画面.md: どの動線からも"),
-            ("[動線](動線/入れない部屋の前で待つか使わずに終えるかを決めるの動線.md)", reason, "同じ名前の動線を指していない"),
+            ("[動線](動線/部屋を予約するの動線.md)", "無い。予約の詳細だけで確認できる。", "同じ名前の動線を指していない"),
         ):
             with self.subTest(new=new, old=old):
                 self.assertEqual(text.count(old), 1)
@@ -166,8 +166,8 @@ class ExampleLayoutTest(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         for extra, message in (
             ("目的999　無い目的", "に無い: 目的999"),
-            ("BDD-TICKET-ISSUING-999", "この見本に無い: BDD-TICKET-ISSUING-999"),
-            ("「返事の期限」（申込みと成立の業務知識）", "見本の外の資料を指している"),
+            ("BDD-TICKET-ENTRY-999", "この見本に無い: BDD-TICKET-ENTRY-999"),
+            ("「予約と清掃」（予約の業務知識）", "見本の外の資料を指している"),
         ):
             with self.subTest(extra):
                 path.write_text(f"{text}\n{extra}\n", encoding="utf-8")

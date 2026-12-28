@@ -54,6 +54,8 @@ git -C "$repo" diff --check
 
 **どの plugin も、それだけを導入して最後まで使える。** 配布物の本文は、ほかの plugin を前提にしない。組み合わせると何が良くなるか、無いときにどうするかは、各 plugin の README の「ほかの plugin と組み合わせる」にある。
 
+電子チケット、経費精算、レンタルスペースの見本を、読みたい成果物から選べる。[コンセプトと何を作るか](plugins/product-core/internal/worked-examples/SKILL.md)、[業務の決まりと永続化](plugins/business-core/internal/worked-examples/SKILL.md)、[ユースケース・動線・画面](plugins/user-experience/internal/worked-examples/SKILL.md)、[技術設計と形式検証](plugins/technical-design/internal/worked-examples/SKILL.md)を参照する。
+
 ### 資料を書くときは、`write-doc` を一緒に使うと伝わりやすくなる
 
 何を作るか、業務、ユーザー体験、技術設計、安全のどの資料でも、書くときと直すときに [`write-doc`](plugins/write-doc/README.md) を組み合わせられる。何を決めて書くかはそれぞれの plugin が、読み手に伝わる文章にすることは `write-doc` が受け持つ。

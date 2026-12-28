@@ -1,12 +1,12 @@
 # 見本の分かれ方
 
-問いの近いモデルを読む。どれも Quint である。何を根拠に検証し、どの保証を外すと何が破れたかは、同じディレクトリの資料にある。
+Quint のモデルと、記録された反例を照合する。
 
-| モデルの作り方 | 見本 |
-|---|---|
-| 条件、状態、失敗を一度だけ書き、パターンを値の違いで表して比べる | [入口での判定](<../../../../internal/worked-examples/examples/電子チケット/形式検証/入口での判定の比較.qnt>)、[知らせのまとめ方](<../../../../internal/worked-examples/examples/経費精算/形式検証/知らせのまとめ方の比較.qnt>)、[時間の押さえと代金の受け取り](<../../../../internal/worked-examples/examples/レンタルスペース/形式検証/時間の押さえと代金の受け取りの比較.qnt>) |
-| 問い合わせが届く一歩と、答えが返る一歩を分け、応答の喪失と再送を起こす | [オンライン入場の応答の喪失](<../../../../internal/worked-examples/examples/電子チケット/形式検証/オンライン入場の応答の喪失.qnt>) |
-| 止まっていた処理が、後から動き出す | [振込の頼み直し](<../../../../internal/worked-examples/examples/レンタルスペース/形式検証/振込の頼み直し.qnt>) |
-| ページごとに読み、記録とカーソルの確定を分ける | [明細の取り寄せの中断](<../../../../internal/worked-examples/examples/経費精算/形式検証/明細の取り寄せの中断.qnt>)、[予定表の取り込み](<../../../../internal/worked-examples/examples/レンタルスペース/形式検証/予定表の取り込み.qnt>) |
-| 復元点へ戻し、消えた記録を照合してから再開する | [電子チケット](<../../../../internal/worked-examples/examples/電子チケット/形式検証/復元の後の再開.qnt>)、[経費精算](<../../../../internal/worked-examples/examples/経費精算/形式検証/復元の後の再開.qnt>)、[レンタルスペース](<../../../../internal/worked-examples/examples/レンタルスペース/形式検証/復元の後の再開.qnt>) |
-| 一か所ずつの書き込みの間に、機器が壊れる | [端末と媒体の故障](<../../../../internal/worked-examples/examples/電子チケット/形式検証/端末と媒体の故障.qnt>) |
+| 見どころ | 事業 | 見本 |
+|---|---|---|
+| 残り1枚への同時申込みで販売上限を超えないか | 電子チケット | [モデル](../../../../internal/worked-examples/examples/電子チケット/形式検証/購入.qnt)、[検証の記録](../../../../internal/worked-examples/examples/電子チケット/形式検証/検証の記録.md) |
+| 二つの入口が同じチケットとエリアを同時に受け付けても入場は一度か | 電子チケット | [モデル](../../../../internal/worked-examples/examples/電子チケット/形式検証/入場.qnt)、[検証の記録](../../../../internal/worked-examples/examples/電子チケット/形式検証/検証の記録.md) |
+| 二つの振込記録が同時に届いても一件だけ残るか | 経費精算 | [モデル](../../../../internal/worked-examples/examples/経費精算/形式検証/振込の競合.qnt)、[条件を外したモデル](../../../../internal/worked-examples/examples/経費精算/形式検証/振込の競合_直す前.qnt)、[検証の記録](../../../../internal/worked-examples/examples/経費精算/形式検証/検証の記録.md) |
+| 取消し後も現在の経費に取り消した額が残るか | 経費精算 | [モデル](../../../../internal/worked-examples/examples/経費精算/形式検証/取消しの反映.qnt)、[条件を外したモデル](../../../../internal/worked-examples/examples/経費精算/形式検証/取消しの反映_直す前.qnt)、[検証の記録](../../../../internal/worked-examples/examples/経費精算/形式検証/検証の記録.md) |
+| 二つの予約が清掃時間まで含めて重ならないか | レンタルスペース | [モデル](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/清掃時間の競合.qnt)、[条件を外したモデル](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/清掃時間の競合_直す前.qnt)、[検証の記録](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/検証の記録.md) |
+| 0時ちょうどに利用不能を受け付けても締める月の金額を変えないか | レンタルスペース | [モデル](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/締めと全額返金.qnt)、[条件を外したモデル](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/締めと全額返金_直す前.qnt)、[検証の記録](../../../../internal/worked-examples/examples/レンタルスペース/形式検証/検証の記録.md) |
