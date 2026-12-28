@@ -10,7 +10,10 @@
   ],
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "using-recommendations": "./internal/using-recommendations"
+      }
     }
   }
 }
