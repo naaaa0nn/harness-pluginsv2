@@ -10,29 +10,30 @@
 
 | 戦略 | 選ぶとき | 判断の範囲 |
 |---|---|---|
-| [実装の戦略](skills/design-implementation-strategy/SKILL.md) | 業務の決まりがどの入口からも守られるように設計する | 判定に使う値、集約、トランザクション、クエリの範囲を決める。再送や失敗の扱い、[切り替え途中でも決まりを守る手順](skills/design-implementation-strategy/SKILL.md#10-動いているシステムを変える)も決める |
-| [検証の戦略](skills/design-verification-strategy/SKILL.md) | 違反を早く見つけ、起きた影響から復旧できるようにする | 仕様を確認し、各層で何を検査するかを決める。切り替えと切り戻しの試験、本番での検知、復旧と再発防止も扱う |
-| [単純に保つ戦略](skills/simplify-code/SKILL.md) | 不要な処理を減らし、構造を直す | 合意した振る舞いを保つ。既存の利用者への保証やデータに影響する変更は承認を得る。並行稼働を終える条件を決める |
+| [実装の戦略](skills/implementation-strategy/SKILL.md) | 業務の決まりがどの入口からも守られるように設計する | 判定に使う値、集約、トランザクション、クエリの範囲を決める。再送や失敗時にどの結果を返すかも決める |
+| [検証の戦略](skills/verification-strategy/SKILL.md) | 違反を早く見つけ、起きた影響から復旧できるようにする | 仕様を確認し、各層で何を検査するかを決める。切り替えと切り戻しの試験、本番での検知、復旧と再発防止も扱う |
+| [変え続ける戦略](skills/change-strategy/SKILL.md) | 既存のコード、データ、利用者を抱えたまま、次の形に移す | 変更の要否と完成形、既存の利用者やデータへの影響を確かめる。作り直す場合は、新旧を同じ検査で判定し、移行と切り戻しまで含めて継ぎ足す案と比べる。切り替え順、戻せる範囲、互換処理を外す条件を決める |
 
 ## テーマの詳細
 
-- [整合性の設計](skills/protect-consistency/SKILL.md)は、集約をまたぐ決まりについて、前提を変える操作をどこで競合させ、どの変更を一緒に確定するかを決める。
-- [テスト設計](skills/design-tests/SKILL.md)は、変更による違反を再現する層、手法、観測結果、見逃す範囲を返す。
+- [整合性の設計](skills/implementation-strategy/references/consistency/ensure-consistency.md)は、集約をまたぐ決まりについて、前提を変える操作をどこで競合させ、どの変更を一緒に確定するかを決める。
+- [テスト設計](skills/verification-strategy/references/tests/design-test-cases.md)は、変更による違反を再現する層、手法、観測結果、見逃す範囲を返す。
+- [コードの整理](skills/change-strategy/references/simplification/reduce-code.md)は、対象のコードや差分から不要な処理を見つけ、合意した振る舞いを保てる形を示す。
 
 ## 実装の原則
 
 開発コアのどの入口でも、[実装の四つの原則](internal/implementation-principles/SKILL.md)を満たす。具体的な設計と検証方法は、原則を満たす範囲でプロジェクトが選べる。
 
-- 合意済みの仕様に従うには、[実装の戦略の第1節](skills/design-implementation-strategy/SKILL.md#1-決まりを文にして否定する)で成立と拒否の条件を決める。
-- 業務上の同じ判定を一か所に置くには、[実装の戦略の第3節](skills/design-implementation-strategy/SKILL.md#3-一緒に守る単位を決める)で判定を担う箇所を定め、[単純に保つ戦略](skills/simplify-code/SKILL.md)で重複を減らす。
-- 違反を検出できる最も早い段階で止めるには、[検証の戦略](skills/design-verification-strategy/SKILL.md)で違反を見つける層を選ぶ。
-- 検査が狙った違反を検出できるかは、[欠陥を入れて検査が失敗することを確かめる](skills/design-verification-strategy/SKILL.md#検査自身と想定の外を調べる)。
+- 合意済みの仕様に従うには、[実装の戦略](skills/implementation-strategy/SKILL.md#1-決まりを文にして否定する)で成立と拒否の条件を決める。稼働中の変更では、[変え続ける戦略](skills/change-strategy/SKILL.md#対象ごとにいつの決まりを適用するか定める)で、対象ごとにいつの仕様を適用するかを確認する。
+- 業務上の同じ判定を一か所に置くには、[実装の戦略の第3節](skills/implementation-strategy/SKILL.md#3-一緒に守る単位を決める)で判定を担う箇所を定め、[変え続ける戦略](skills/change-strategy/SKILL.md#変更の要否から完成形まで決める)で、散在した判定を一か所で変更できる形へ移す。
+- 違反を検出できる最も早い段階で止めるには、[検証の戦略](skills/verification-strategy/SKILL.md)で違反を見つける層を選ぶ。
+- 検査が狙った違反を検出できるかは、[欠陥を入れて検査が失敗することを確かめる](skills/verification-strategy/SKILL.md#検査自身と想定の外を調べる)。
 
 ### 合意済みの仕様に従う
 
 送料が未決の地域で仮に無料とすると、購入者はその金額で注文できると思い、後から追加の支払いを求められる。業務ルールに反する操作は成立前に拒否する。システムの外ですでに起きた違反は、起きたとおりに DB に記録し、業務の担当者に知らせる。
 
-いまは[仕様とコードを具体例で照合する](skills/check-code-against-rules/SKILL.md)。別の方法でも、結果の根拠を合意済みの仕様までたどり、未決の判断を止め、発生済みの事実を残せるなら替えてよい。
+いまは[仕様とコードを具体例で照合する](skills/verification-strategy/references/acceptance/compare-rules-and-code.md)。別の方法でも、結果の根拠を合意済みの仕様までたどり、未決の判断を止め、発生済みの事実を残せるなら替えてよい。
 
 ### 業務上の同じ判定は一か所に置く
 
@@ -44,47 +45,47 @@
 
 数量に負数を許すと、その値が請求処理まで渡り、返金として扱われることがある。入力を受け取った段階で拒否すれば、誤った金額が確定する前に止められる。
 
-いまは[型や入力検証、DB の制約を使う](skills/design-implementation-strategy/references/place-rules.md)。同じ違反を同じ段階までに防げるなら手段を替えてよい。[後の段階で検出してよい](internal/implementation-principles/SKILL.md#3-違反を検出できる最も早い段階で止める)のは、その段階で初めて判定できるか、早く止める費用が損失より大きい場合に限る。取り返せない損失は早期に止める。
+いまは[型や入力検証、DB の制約を使う](skills/implementation-strategy/references/model/place-rules.md)。同じ違反を同じ段階までに防げるなら手段を替えてよい。[後の段階で検出してよい](internal/implementation-principles/SKILL.md#3-違反を検出できる最も早い段階で止める)のは、その段階で初めて判定できるか、早く止める費用が損失より大きい場合に限る。取り返せない損失は早期に止める。
 
 ### 違反があるときに検査が失敗することを確かめる
 
 料金のテストで実装と同じ計算式を使うと、両方が同じ税率を取り違えていてもテストは通る。合格した件数からは、その誤りを見つけられるか分からない。
 
-いまは[仕様から期待値を決め、実装に欠陥を入れて検査する](skills/design-verification-strategy/references/recommended-strategy.md)。実装と独立に仕様から期待値を得て、狙った違反で検査が失敗すると示せるなら、別の方法に替えてよい。
+いまは[仕様から期待値を決め、実装に欠陥を入れて検査する](skills/verification-strategy/references/strategy/recommended-strategy.md)。実装と独立に仕様から期待値を得て、狙った違反で検査が失敗すると示せるなら、別の方法に替えてよい。
 
 ### 四つに共通する考え方：コードは足す前に減らす
 
 明細から計算できる合計を別に保存すると、明細だけを直したときに表示と請求の金額がずれる。合計を必要なときに計算すれば、二つの値がずれる状態も、その修正処理も無くなる。
 
-いまは[不要な処理を探す](skills/simplify-code/SKILL.md)。まず処理を無くせるか考える。次に問題が起きない形を探し、最後に既存の機能で済むか検討する。別の形にしても、合意した結果と必要な検査を保てることが条件になる。
+いまは[不要な処理を探す](skills/change-strategy/references/simplification/reduce-code.md)。まず処理を無くせるか考える。次に問題が起きない形を探し、最後に既存の機能で済むか検討する。別の形にしても、合意した結果と必要な検査を保てることが条件になる。
 
 ## 推奨する設計と検証方法
 
 | これが無いと何が起きるか | 推奨する方法 | 必要な手間 | 替えてよいとき |
 |---|---|---|---|
-| 貸出上限を画面やテーブルごとに書くと、上限を変えるたびにそれぞれを直す必要がある。修正が漏れた操作には古い上限が残る。 | [ドメイン駆動設計](skills/design-implementation-strategy/references/domain-driven-design.md)で業務ルールをモデルに置く | 業務を知る人とドメインモデルを継続的に見直す | 値を受け渡すだけで業務上の判定がないか、別の構成でも同じルールを一か所で管理できる |
-| 貸出一覧と貸出可否の判定で同じ型を使うと、一覧に本の名前を足すだけで判定用の型が変わる。表示の変更でも、貸出可否を判定する処理が影響を受ける。 | [コマンドとクエリの分離（CQRS）](skills/design-implementation-strategy/references/cqrs.md)で型を分ける | 同じ事実をコマンド用とクエリ用の型で表す | 受け取った値をそのまま表示するなど、判定と表示が同じ構造を使い、別々の理由で変わらない |
-| 延滞の判定が時計や DB を直接読むと、同じ入力でも日付や貸出状況で結果が変わる。判定を再現するたびに時計や DB の状態を用意することになる。 | [純粋関数と副作用の分離](skills/design-implementation-strategy/references/pure-functions.md)により、判定に必要な値を引数で渡す | 読み取り、判定、書き込みを分ける。値のコピーにも費用がかかる | 値を返すだけで判定がないか、別の方法でも同じ前提で判定を再現できる |
-| 貸出を保存する呼び出しだけを確かめても、SQL や DB 制約が誤っていれば、実際の保存結果は仕様と異なる。結果を変えずに呼び出し順を整理しただけでもテストが失敗する。 | [古典派のテスト](skills/design-tests/references/classical-tests.md)で実行結果と実行後の状態を確かめる | 本番と同じ製品の DB を動かす時間と、失敗箇所を特定する手間がかかる | 別の方法でも実行結果と実行後の状態を観測でき、必要な SQL や制約の誤りを検出できる |
-| 貸出の画面や DB から作ると、判定の型に表示項目や保存形式が入る。貸出可否だけを確かめたいテストでも、それらの値を用意することになる。 | [インサイドアウト TDD](skills/implement/references/inside-out-tdd.md)で業務上の判定から実装する | 画面を含めて動作するのは、内部の層を実装した後になる | 読み取り専用なら戻り値の型から始める。外部との接続が内部設計を左右するなら、最小限の処理で先に接続の前提を確かめる |
+| 貸出上限を画面やテーブルごとに書くと、上限を変えるたびにそれぞれを直す必要がある。修正が漏れた操作には古い上限が残る。 | [ドメイン駆動設計](skills/implementation-strategy/references/model/domain-driven-design.md)で業務ルールをモデルに置く | 業務を知る人とドメインモデルを継続的に見直す | 値を受け渡すだけで業務上の判定がないか、別の構成でも同じルールを一か所で管理できる |
+| 貸出一覧と貸出可否の判定で同じ型を使うと、一覧に本の名前を足すだけで判定用の型が変わる。表示の変更でも、貸出可否を判定する処理が影響を受ける。 | [コマンドとクエリの分離（CQRS）](skills/implementation-strategy/references/model/cqrs.md)で型を分ける | 同じ事実をコマンド用とクエリ用の型で表す | 受け取った値をそのまま表示するなど、判定と表示が同じ構造を使い、別々の理由で変わらない |
+| 延滞の判定が時計や DB を直接読むと、同じ入力でも日付や貸出状況で結果が変わる。判定を再現するたびに時計や DB の状態を用意することになる。 | [純粋関数と副作用の分離](skills/implementation-strategy/references/model/pure-functions.md)により、判定に必要な値を引数で渡す | 読み取り、判定、書き込みを分ける。値のコピーにも費用がかかる | 値を返すだけで判定がないか、別の方法でも同じ前提で判定を再現できる |
+| 貸出を保存する呼び出しだけを確かめても、SQL や DB 制約が誤っていれば、実際の保存結果は仕様と異なる。結果を変えずに呼び出し順を整理しただけでもテストが失敗する。 | [古典派のテスト](skills/verification-strategy/references/tests/classical-tests.md)で実行結果と実行後の状態を確かめる | 本番と同じ製品の DB を動かす時間と、失敗箇所を特定する手間がかかる | 別の方法でも実行結果と実行後の状態を観測でき、必要な SQL や制約の誤りを検出できる |
+| 貸出の画面や DB から作ると、判定の型に表示項目や保存形式が入る。貸出可否だけを確かめたいテストでも、それらの値を用意することになる。 | [インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)で業務上の判定から実装する | 画面を含めて動作するのは、内部の層を実装した後になる | 読み取り専用なら戻り値の型から始める。外部との接続が内部設計を左右するなら、最小限の処理で先に接続の前提を確かめる |
 
 コンポーネント同士の呼び出しをモックで検証するロンドン派のテストは推奨しない。モックは設定した値を返すため、実際の依存先についての想定が誤っていてもテストが成功するからである。
 
-実装方法、違反の兆候、lint で検出できる範囲は各資料を参照する。設計は[適用条件](skills/design-implementation-strategy/SKILL.md#戦略の適用範囲と返すもの)で選ぶ。プロジェクトの方針が決まっていれば従う。
+実装方法、違反の兆候、lint で検出できる範囲は各資料を参照する。設計は[適用条件](skills/implementation-strategy/SKILL.md#戦略の適用範囲と返すもの)で選ぶ。プロジェクトの方針が決まっていれば従う。
 
 ## 標準の検証戦略
 
-業務ルールを画面からしか検証できないと、組み合わせが増えるたびに画面操作が増え、結果を待つ時間が長くなる。検証戦略が未決なら、検証の対象、手段、時点、導入順を示す[標準の検証戦略](skills/design-verification-strategy/references/recommended-strategy.md)から始める。
+業務ルールを画面からしか検証できないと、組み合わせが増えるたびに画面操作が増え、結果を待つ時間が長くなる。検証戦略が未決なら、検証の対象、手段、時点、導入順を示す[標準の検証戦略](skills/verification-strategy/references/strategy/recommended-strategy.md)から始める。
 
 - **業務ルールは、画面を通さず、値と操作の順序を大量に変えて検証する。** ユースケースは、少数の E2E テストで最後まで通す。
 - **画面や API より、業務の判定に近い層で検証する。** 画面や API を起動する時間を省き、失敗時に調べる処理を絞れる。
 - **コードを見ていない AI に、仕様だけから期待値を出させて比べる。** 実装とテストが同じ誤解をしていても検出できる。
 - **実装に欠陥を入れて、テストが失敗するかを確かめる。** カバレッジは実行した行の割合を示せても、誤りを検出できるかは示さないため、目標値は設けない。
-- **人が疑うことを決め、AI エージェントに[探索的テスト](skills/design-verification-strategy/references/exploratory-testing.md)をさせる。** だれもテストを書いていない所の問題を探す。
+- **人が疑うことを決め、AI エージェントに[探索的テスト](skills/verification-strategy/references/strategy/exploratory-testing.md)をさせる。** だれもテストを書いていない所の問題を探す。
 - **リリースと本番も、検証の対象にする。** マイグレーション、切り戻し、監視、データの照合を含む。
-- **[本番の不具合から、正しい状態へ戻す](skills/fix-root-cause/references/recover-in-production.md)手順を用意し、実際に試す。**
+- **[本番の不具合から、正しい状態へ戻す](skills/verification-strategy/references/recovery/recover-in-production.md)手順を用意し、実際に試す。**
 
-プロダクトに合わせて決め直すときは、[`design-verification-strategy`](skills/design-verification-strategy/SKILL.md) を使う。
+プロダクトに合わせて決め直すときは、[`verification-strategy`](skills/verification-strategy/SKILL.md) を使う。
 
 ## 言語別の plugin との役割分担
 
@@ -94,23 +95,23 @@
 |---|---|---|
 | [失敗](internal/failures-and-logs/SKILL.md) | 受け取った人が取れる対応に応じて分類する | 分類を表す型、DB のエラーと分類の対応表 |
 | [ログ](internal/failures-and-logs/SKILL.md) | 一件を調べると誰の対応が変わるかで、記録する出来事を選ぶ。運用担当者に求める対応でレベルを決める | `log/slog` で記録する箇所と属性 |
-| [テスト](skills/design-tests/references/classical-tests.md) | 本番と同じ製品の DB を使い、実行結果と実行後の状態を検証する | dockertest での起動方法、テスト関数の実装方法 |
-| [検証戦略](skills/design-verification-strategy/references/recommended-strategy.md) | 何をどの検証で確かめ、いつ実行するか | 使うツール、コマンド、CI の job の分け方 |
-| [lint](skills/build-static-checks/SKILL.md) | 機械的に判定できる違反を選ぶ基準 | lint の設定と同梱する検査 |
+| [テスト](skills/verification-strategy/references/tests/classical-tests.md) | 本番と同じ製品の DB を使い、実行結果と実行後の状態を検証する | dockertest での起動方法、テスト関数の実装方法 |
+| [検証戦略](skills/verification-strategy/references/strategy/recommended-strategy.md) | 何をどの検証で確かめ、いつ実行するか | 使うツール、コマンド、CI の job の分け方 |
+| [lint](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 機械的に判定できる違反を選ぶ基準 | lint の設定と同梱する検査 |
 
-## 入口
+## 仕事ごとの入出力
 
-機能の実装、修正、スキーマ、検証を単独で頼むときは次から選ぶ。
+[三つの戦略](#三つの戦略)から入口を選ぶ。機能の実装、修正、スキーマ、検証を単独で頼む場合に渡すものと返るものを示す。
 
-| 入口 | 頼む言葉 | 受け取るもの | 返すもの |
+| 仕事 | 頼む言葉 | 受け取るもの | 返すもの |
 |---|---|---|---|
-| [`implement`](skills/implement/SKILL.md) | 「この機能を作って」「設計だけ見せて」「この決まりをどこに書くか決めて」 | 業務ルールとシナリオ、対象の repository。あれば、非機能要件と業務制約を満たす仕組み、検知と復旧の手順 | 業務ルールごとに、実装する箇所と、違反を検出するテストを示す表。スキーマ、マイグレーション、コード、画面、インフラの差分と工程ごとの証拠。設計だけの場合は表を返す |
-| [`define-api-schema`](skills/define-api-schema/SKILL.md) | 「API の形を決めて」「この項目を消すと動かなくなるクライアントを調べて」 | クライアントの目的、受け付ける条件と拒否理由、現行のスキーマとクライアント | API 仕様。スキーマの差分、操作と結果の種類、レスポンスに含める文面、破壊的変更と影響を受けるクライアント |
-| [`define-db-schema`](skills/define-db-schema/SKILL.md) | 「テーブルを作って」「この制約を足す移行を書いて」 | 保存する事実、業務制約、決定済みの仕組みがあればその内容、現行スキーマと既存レコード、稼働中のコード | スキーマとマイグレーションの差分、新しいスキーマに適合しないレコードの処理先、適用順序と取り消せない手順 |
-| [`fix-root-cause`](skills/fix-root-cause/SKILL.md) | 「このバグを直して」「本番でこうなった」 | 症状、期待する結果の根拠、コード | 原因の分類（実装の誤り、仕様未確定、発生済みの事実）。再現テスト、一か所の修正、誤ったレコードの件数 |
-| [`verify-implementation`](skills/verify-implementation/SKILL.md) | 「引き渡してよいか」「テストは通ったが、検証は十分か」 | 対象のコミット、合意した要件、テストと実行の記録 | 合意済みの仕様から得た期待値と実装の結果が食い違う具体例。要件の条件ごとに、違反を再現するケースと検出結果。受け入れ可否と修正箇所 |
-| [`check-code-against-rules`](skills/check-code-against-rules/SKILL.md) | 「業務の決まりとコードが合っているか見て」「決まりを変えたので、ずれていないか確かめて」 | 業務ルール、外部から呼び出せる操作、対象のコミット | 業務ルールから得た期待値と実装の結果が食い違う具体例と、誤りの所在。仕様の根拠がない判定 |
-| [`build-static-checks`](skills/build-static-checks/SKILL.md) | 「lint を整えて」「この間違いを機械で止めて」「分岐の漏れを検査して」 | 防ぎたい誤りや適用する規約、対象コード、現行の lint 設定 | 型、lint 設定、独自の検査、違反例と適合例のテスト。検査対象にしなかった違反と理由 |
+| [機能の実装](skills/implementation-strategy/references/build/implement-feature.md) | 「この機能を作って」「設計だけ見せて」「この決まりをどこに書くか決めて」 | 業務ルールとシナリオ、対象の repository。あれば、非機能要件と業務制約を満たす仕組み、検知と復旧の手順 | 業務ルールごとに、実装する箇所と、違反を検出するテストを示す表。スキーマ、マイグレーション、コード、画面、インフラの差分と工程ごとの証拠。設計だけの場合は表を返す |
+| [API スキーマの設計](skills/implementation-strategy/references/schema/api-schema.md) | 「API の形を決めて」「この項目を消すと動かなくなるクライアントを調べて」 | クライアントの目的、受け付ける条件と拒否理由、現行のスキーマとクライアント | API 仕様。スキーマの差分、操作と結果の種類、レスポンスに含める文面、破壊的変更と影響を受けるクライアント |
+| [DB スキーマと移行の設計](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」「この制約を足す移行を書いて」 | 保存する事実、業務制約、決定済みの仕組みがあればその内容、現行スキーマと既存レコード、稼働中のコード | スキーマとマイグレーションの差分、新しいスキーマに適合しないレコードの処理先、適用順序と取り消せない手順 |
+| [不具合の原因の分類と修正](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」「本番でこうなった」 | 症状、期待する結果の根拠、コード | 原因の分類（実装の誤り、仕様未確定、発生済みの事実）。再現テスト、一か所の修正、誤ったレコードの件数 |
+| [実装の受入検証](skills/verification-strategy/references/acceptance/assess-readiness.md) | 「引き渡してよいか」「テストは通ったが、検証は十分か」 | 対象のコミット、合意した要件、テストと実行の記録 | 合意済みの仕様から得た期待値と実装の結果が食い違う具体例。要件の条件ごとに、違反を再現するケースと検出結果。受け入れ可否と修正箇所 |
+| [業務ルールとコードの照合](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」「決まりを変えたので、ずれていないか確かめて」 | 業務ルール、外部から呼び出せる操作、対象のコミット | 業務ルールから得た期待値と実装の結果が食い違う具体例と、誤りの所在。仕様の根拠がない判定 |
+| [静的検査の設計](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「lint を整えて」「この間違いを機械で止めて」「分岐の漏れを検査して」 | 防ぎたい誤りや適用する規約、対象コード、現行の lint 設定 | 型、lint 設定、独自の検査、違反例と適合例のテスト。検査対象にしなかった違反と理由 |
 
 ## 対象範囲
 
