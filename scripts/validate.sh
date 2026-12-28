@@ -6,7 +6,7 @@ TOOLS="$ROOT/shared/harness-tools/tools"
 TESTS="$ROOT/shared/harness-tools/tests"
 export PYTHONDONTWRITEBYTECODE=1
 
-python3 "$TOOLS/validate-plugin-repository.py" "$ROOT"
+python3 "$TOOLS/validate-plugin-repository.py" "$ROOT" --check-knowledge-placement
 python3 "$TOOLS/check-links.py" "$ROOT"
 python3 "$TOOLS/check-emphasis.py" "$ROOT"
 python3 "$TOOLS/check-workflow-actions.py" "$ROOT"

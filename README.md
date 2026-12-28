@@ -79,7 +79,7 @@ flowchart TD
         EF -->|揺らいだ原則への答え| B
     end
     TD["technical-design<br/>機能ごとの作り方と戻し方<br/>機能をまたぐ約束と部品の分割<br/>クラウドの構成と費用<br/>設計の壊れ方の形式検証"]
-    I["development-core<br/>業務ルールの実装、API と DB のスキーマ<br/>検証と、本番の不具合からの復旧"]
+    I["development-core<br/>実装、検証、コードの単純化<br/>整合性、テスト設計、本番復旧"]
     G["go-convention<br/>業務処理と保存・取得"]
     S["user-experience<br/>達成の観測、果たす方法、動線"]
     F["react-convention<br/>表示と操作"]
@@ -124,7 +124,7 @@ flowchart TD
 
 | 層 | 答える問い | 示す内容 | ログ（Go） | 画面のテスト（React） | 違反の検出（Terraform） |
 |---|---|---|---|---|---|
-| `development-core` | 言語を問わず何を満たすか | 実装と検証の原則、推奨する設計 | 一件を調べると誰の対応が変わるかで、記録する出来事を選ぶ | 利用者が観測できる結果を確かめる | 違反を検出できる最も早い段階で止める |
+| `development-core` | 言語を問わず何を満たすか | 実装、検証、コードを単純に保つ方法 | 一件を調べると誰の対応が変わるかで、記録する出来事を選ぶ | 利用者が観測できる結果を確かめる | 違反を検出できる最も早い段階で止める |
 | `go-convention`、`react-convention`、`terraform-convention` | その言語やツールでどう実装するか | ツール、型、構成、lint の推奨 | interceptor が RPC の結果を `log/slog` の JSON 形式で記録する | ロールと名前で要素を探し、失敗の応答は HTTP の境界で差し替える | 変数の `validation`、モックを使うテスト、plan の JSON の検査を使い分ける |
 | 導入先の repository | このプロジェクトでは何を採用するか | 採用した方法と理由。決定済みの方法に従う | 使う logger と項目名 | 使うテストツールと対応するブラウザ | 必須の設定と CI の構成 |
 
@@ -141,7 +141,7 @@ flowchart TD
 | [`user-experience`](plugins/user-experience/README.md) | 達成を確かめる観測、判断に使うこと、果たす方法と動線、画面を使うならワイヤーフレームを決め、実際に使う人に当てて止まる箇所を取る |
 | [`technical-design`](plugins/technical-design/README.md) | 機能ごとに、何を約束し、どう作り、壊れたらどう戻すかを一枚に書き、機能をまたぐ約束、部品の分割、クラウドの構成と費用を全体の一枚に書く。頼る保証を予算内で得られるまで往復し、設計の壊れ方を形式検証する |
 | [`security-design`](plugins/security-design/README.md) | 誰にどの損失をどこまで許さないかを決め、被害に至る経路と強制点を設計し、今の実装で成立する経路を判定する |
-| [`development-core`](plugins/development-core/README.md) | 決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧 |
+| [`development-core`](plugins/development-core/README.md) | 決まった仕様を実装し、本番でも要件を満たせるようにする。業務ルールを守る実装、複数の層での検証と復旧、コードを単純に保つ方法を扱う。整合性とテストを設計し、API と DB のスキーマを定め、実装の修正と引き渡しを行う |
 | [`go-convention`](plugins/go-convention/README.md) | Go で勧める書き方。層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点 |
 | [`react-convention`](plugins/react-convention/README.md) | React の表示と操作の実装・修正。機能ごとの構成、lint、テストと実行する時点の提案 |
 | [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す。ディレクトリと `state` の構成、検査と実行する時点の提案 |

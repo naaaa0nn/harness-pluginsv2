@@ -1,25 +1,28 @@
 {
   "name": "development-core",
   "version": "10.0.0",
-  "description": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装箇所の設計、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧を、言語を問わず扱う",
+  "description": "業務ルールを実装で守り、間違いを多層で検出して復旧し、変更のたびにコードを単純に保つ。実装と検証の戦略、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/implement",
+    "./skills/design-implementation-strategy",
     "./skills/define-api-schema",
     "./skills/define-db-schema",
     "./skills/fix-root-cause",
     "./skills/verify-implementation",
     "./skills/check-code-against-rules",
     "./skills/design-verification-strategy",
-    "./skills/review-needless-logic",
-    "./skills/build-static-checks"
+    "./skills/simplify-code",
+    "./skills/build-static-checks",
+    "./skills/protect-consistency",
+    "./skills/design-tests"
   ],
   "interface": {
     "displayName": "開発コア",
     "shortDescription": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる",
-    "longDescription": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装箇所の設計から動く機能まで、API と DB のスキーマ、不具合の根本原因の修正、仕様と実装の照合、受け入れの判定、不要なロジックのレビュー、型と lint を扱う。検証戦略は、テストに加えて、リリースの手順、監視、本番の不具合からの復旧を含む。どの入口も、同じ四つの原則に従う。",
+    "longDescription": "業務ルールを実装で守り、間違いを多層で検出して復旧し、変更のたびにコードを単純に保つ。実装と検証の戦略、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
@@ -38,8 +41,6 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "implementation-principles": "./internal/implementation-principles",
-        "design-choices": "./internal/design-choices",
-        "check-placement": "./internal/check-placement",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
         "using-recommendations": "./internal/using-recommendations",
