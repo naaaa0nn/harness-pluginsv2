@@ -1,91 +1,150 @@
-// 取消し、利用開始、使えなかった結果の受付がどう前後しても、一つの予約の返金が一つに決まり、返した記録も一つだけ残るかを調べる。
-// 検証する資料：返金の永続化の「保存の保証」「操作が重なったとき」、返金の業務知識の「取り消した時刻で返す額が変わる」。
-// 利用料は2とする。取消料の50%は1になる。
+// 取消し、利用の開始と終わり、使えなかった結果の受付、返した記録がどう前後しても、返金が一つに決まり、記録も一つだけ残るかを調べる。
+// 検証する資料：返金の抽象モデル。注記の I、A、O、P は、その資料の記号である。
+// 予約一件を扱う。利用料は2とする。取消料の50%は1になる。
 module refund_once {
   pure val FEE = 2
-  pure val OPERATORS = Set(1, 2)      // 運営の二人。同じ結果の受付も、返した記録も、二人が重ねて行う
-  // 時刻は四つに分ける。
-  pure val SEVEN_DAYS = 0             // 開始の7日前まで（ちょうどを含む）
-  pure val WITHIN_SEVEN = 1           // 7日前を過ぎてから、開始より前
-  pure val START = 2                  // 開始ちょうど
-  pure val AFTER_START = 3            // 開始より後
+  pure val OPERATORS = Set(1, 2)      // 運営の二人。結果の受付も、返した記録も、二人が重ねて行う
+  // 時刻は五つに分ける。
+  pure val SEVEN_DAYS = 0             // 始まる7日前まで（ちょうどを含む）
+  pure val WITHIN_SEVEN = 1           // 7日前を過ぎてから、始まるより前
+  pure val START = 2                  // 始まる時刻ちょうど
+  pure val DURING = 3                 // 始まった後、終わるより前
+  pure val END = 4                    // 終わる時刻か、その後
 
-  var now: int
-  var cancelReadAt: int               // 取消しを確かめた時刻。まだなら -1
-  var cancelledAt: int                // 取り消した時刻。取り消していなければ -1
-  var resultState: int -> str         // new（まだ）、ok（受け付けられると読んだ）、done（済んだ）
-  var unusable: bool                  // 使えなかった結果を受け付けたか
-  var refunds: List[int]              // 返すと決めた額。決めるたびに一つ増える
-  var payState: int -> str            // new（まだ）、ok（まだ返していないと読んだ）、done（済んだ）
-  var paidTimes: int                  // 返したと記録した回数
+  // 依頼。at は見た時刻、saw は見た時に条件がそろっていたか。確定したら消す。
+  type Req = { state: str, at: int, saw: bool }
+  type Refund = { amount: int, decidedAt: int, returnedAt: int }   // -1 は、まだ無い
+  type State = {
+    now: int, cancelledAt: int, acceptedAt: int, refund: Refund,
+    cancelReq: Req, results: int -> Req, records: int -> Req,
+    // ここから下は検査用である。
+    decided: int, returned: int,      // 返すと決めた回数、返したと記録した回数
+    rewritten: bool,                  // 一度残した返金の値を書き換えたか
+    byOther: bool,                    // 運営でない人の記録を受けたか
+    refusedWrongly: bool,             // 条件がそろっているのに断ったか
+    acceptedWrongly: bool,            // 条件が欠けているのに受けたか
+  }
+  var s: State
 
-  action init = all {
-    now' = SEVEN_DAYS, cancelReadAt' = -1, cancelledAt' = -1,
-    resultState' = OPERATORS.mapBy(_ => "new"), unusable' = false, refunds' = [],
-    payState' = OPERATORS.mapBy(_ => "new"), paidTimes' = 0,
-  }
-  action keepCancel = all { cancelReadAt' = cancelReadAt, cancelledAt' = cancelledAt }
-  action keepPay = all { payState' = payState, paidTimes' = paidTimes }
-  action keepResult = all { resultState' = resultState, unusable' = unusable }
+  pure val WAITING = { state: "new", at: 0, saw: false }
+  pure val FINISHED = { state: "done", at: 0, saw: false }
+  pure val NO_REFUND = { amount: -1, decidedAt: -1, returnedAt: -1 }
 
-  action advance = all { now < AFTER_START, now' = now + 1, keepCancel, keepResult, keepPay, refunds' = refunds }
-  action readCancel = all {
-    now < START, cancelReadAt == -1, cancelReadAt' = now, cancelledAt' = cancelledAt,
-    now' = now, keepResult, keepPay, refunds' = refunds,
-  }
-  pure def refundFor(at: int): int = if (at == SEVEN_DAYS) FEE else FEE - 1
-  // 取消しと返す額は、一緒に確定する。at は取消しができるかに、feeAt は取消料に使う時刻である。
-  action commitCancel(at: int, feeAt: int): bool = all {
-    cancelReadAt != -1, cancelledAt == -1, at < START,
-    cancelledAt' = now, cancelReadAt' = cancelReadAt, now' = now, keepResult, keepPay,
-    refunds' = refunds.append(refundFor(feeAt)),
-  }
-  val acceptable = now == AFTER_START and cancelledAt == -1 and not(unusable)
-  action readResult(op: int): bool = all {
-    now == AFTER_START, resultState.get(op) == "new", acceptable, resultState' = resultState.set(op, "ok"),
-    unusable' = unusable, now' = now, keepCancel, keepPay, refunds' = refunds,
-  }
-  // 結果の受付と、全額を返す決定は、一緒に確定する。
-  action commitResult(op: int, accept: bool): bool = all {
-    resultState.get(op) == "ok", resultState' = resultState.set(op, "done"),
-    unusable' = (unusable or accept), refunds' = if (accept) refunds.append(FEE) else refunds,
-    now' = now, keepCancel, keepPay,
-  }
-  // 返したことの記録。まだ返していないと読んでから、確定する。
-  action readPay(op: int): bool = all {
-    refunds.length() > 0, paidTimes == 0, payState.get(op) == "new", payState' = payState.set(op, "ok"),
-    paidTimes' = paidTimes, now' = now, keepCancel, keepResult, refunds' = refunds,
-  }
-  action commitPay(op: int, accept: bool): bool = all {
-    payState.get(op) == "ok", payState' = payState.set(op, "done"),
-    paidTimes' = if (accept) paidTimes + 1 else paidTimes, now' = now, keepCancel, keepResult, refunds' = refunds,
-  }
-  action stutter = all { now' = now, keepCancel, keepResult, keepPay, refunds' = refunds }
+  // 導く値
+  pure def cancelFee(at: int): int = if (at <= SEVEN_DAYS) 0 else FEE / 2
+  def sale: int = if (s.acceptedAt != -1) 0 else if (s.cancelledAt != -1) cancelFee(s.cancelledAt)
+    else if (s.now >= END) FEE else 0
+  def ended: bool = s.acceptedAt != -1 or s.cancelledAt != -1 or s.now >= END
 
+  // 確定する時点の事前条件
+  def cancelOk: bool = s.now < START and s.cancelledAt == -1                              // O1 ①
+  def resultOk: bool = s.now > START and s.cancelledAt == -1 and s.acceptedAt == -1       // O2 ①②③
+  def recordOk: bool = s.refund.amount != -1 and s.refund.returnedAt == -1                // O3 ②③
+  def inTime(at: int): bool = s.refund.decidedAt <= at and at <= s.now                     // O3 ④⑤
+
+  action init = s' = {
+    now: SEVEN_DAYS, cancelledAt: -1, acceptedAt: -1, refund: NO_REFUND,
+    cancelReq: WAITING, results: OPERATORS.mapBy(_ => WAITING), records: OPERATORS.mapBy(_ => WAITING),
+    decided: 0, returned: 0, rewritten: false, byOther: false, refusedWrongly: false, acceptedWrongly: false,
+  }
+  action advance = all { s.now < END, s' = s.with("now", s.now + 1) }
+  action stutter = s' = s
+
+  // 判断と記録を一歩で行う（P1）。
+  pure def judged(t: State, ok: bool, accept: bool): State =
+    t.with("refusedWrongly", t.refusedWrongly or (ok and not(accept)))
+     .with("acceptedWrongly", t.acceptedWrongly or (accept and not(ok)))
+  // 取消しか結果の受付と一緒に、返す額を決める（P2）。
+  pure def decide(t: State, amount: int): State =
+    val fresh = { amount: amount, decidedAt: t.now, returnedAt: -1 }
+    t.with("refund", fresh).with("decided", t.decided + 1)
+     .with("rewritten", t.rewritten or (t.refund != NO_REFUND and t.refund != fresh))
+  pure def record(t: State, at: int): State =
+    t.with("refund", t.refund.with("returnedAt", at)).with("returned", t.returned + 1)
+     .with("rewritten", t.rewritten or (t.refund.returnedAt != -1 and t.refund.returnedAt != at))
+
+  // O1 取消し。feeAt は、取消料に使う時刻である。
+  action readCancel = all { s.cancelReq.state == "new",
+    s' = s.with("cancelReq", { state: "read", at: s.now, saw: cancelOk }) }
+  action commitCancel(accept: bool, feeAt: int): bool = all { s.cancelReq.state == "read",
+    val t = judged(s, cancelOk, accept).with("cancelReq", FINISHED)
+    s' = if (accept) decide(t, FEE - cancelFee(feeAt)).with("cancelledAt", s.now) else t }
+  // O2 使えなかった結果の受付
+  action readResult(op: int): bool = all { s.results.get(op).state == "new",
+    s' = s.with("results", s.results.set(op, { state: "read", at: 0, saw: resultOk })) }
+  action commitResult(op: int, accept: bool): bool = all { s.results.get(op).state == "read",
+    val t = judged(s, resultOk, accept).with("results", s.results.set(op, FINISHED))
+    s' = if (accept) decide(t, FEE).with("acceptedAt", s.now) else t }
+  // O3 返したことの記録。at は、運営が渡したと伝えた時刻である。
+  action readRecord(op: int): bool = all { s.records.get(op).state == "new",
+    s' = s.with("records", s.records.set(op, { state: "read", at: 0, saw: recordOk })) }
+  action commitRecord(op: int, at: int, accept: bool): bool = all { s.records.get(op).state == "read",
+    val t = judged(s, recordOk and inTime(at), accept).with("records", s.records.set(op, FINISHED))
+    s' = if (accept) record(t, at) else t }
+  // 運営でない人が、返したと記録しようとする。
+  action otherRecord(at: int, accept: bool): bool =
+    val t = judged(s, false, accept)
+    s' = if (accept) record(t, at).with("byOther", true) else t
+
+  action reads(op: int): bool = any { advance, readCancel, readResult(op), readRecord(op), stutter }
+  // 今の決まり
+  action cancelNow = commitCancel(cancelOk, s.now)
+  action resultNow(op: int): bool = commitResult(op, resultOk)
+  action recordNow(op: int, at: int): bool = any {
+    commitRecord(op, at, recordOk and inTime(at)), otherRecord(at, false) }
   action step = {
     nondet op = OPERATORS.oneOf()
-    any { advance, readCancel, commitCancel(now, now), readResult(op), commitResult(op, acceptable),
-      readPay(op), commitPay(op, paidTimes == 0), stutter }
+    nondet at = 0.to(END).oneOf()
+    any { reads(op), cancelNow, resultNow(op), recordNow(op, at) }
   }
 
-  // 一つの予約が、取消しと使えなかった結果の両方の扱いにならない。
-  val oneGround = not(cancelledAt != -1 and unusable)
-  // 返金は一度だけ決まる。
-  val oneRefund = refunds.length() <= 1
-  // 返したと記録するのは、一度だけである。
-  val paidOnce = paidTimes <= 1
-  // 返す額は、使えなければ全額、取消しなら取り消した時刻で決まる額である。
-  val refundMatchesGround = refunds.length() == 1 implies
-    refunds[0] == (if (unusable) FEE else refundFor(cancelledAt))
+  // I1 終わった予約では、返る額と売上を足すと利用料になる。
+  val conserved = ended implies (if (s.refund.amount == -1) 0 else s.refund.amount) + sale == FEE
+  // I2 返すと決まるのは、多くても一回である。
+  val decidedOnce = s.decided <= 1
+  // I3 返したという記録は、多くても一つである。
+  val returnedOnce = s.returned <= 1
+  // I4 返金があるのは、取消しか結果の一方だけがあるときで、額も時刻もそこから決まる。
+  val matchesGround = and {
+    not(s.cancelledAt != -1 and s.acceptedAt != -1),
+    (s.refund.amount != -1) iff (s.cancelledAt != -1 or s.acceptedAt != -1),
+    s.cancelledAt != -1 implies s.refund.amount == FEE - cancelFee(s.cancelledAt) and s.refund.decidedAt == s.cancelledAt,
+    s.acceptedAt != -1 implies s.refund.amount == FEE and s.refund.decidedAt == s.acceptedAt,
+  }
+  // I5 返したと記録した予約には、返す額がある。
+  val returnedHasAmount = s.refund.returnedAt != -1 implies s.refund.amount != -1
+  // I6 渡した時刻は、今より後にならない。
+  val notFuture = s.refund.returnedAt <= s.now
+  // I7 返したと記録したのは、運営である。
+  val onlyOperator = not(s.byOther)
+  // I8 一度残した額と時刻は、書き換わらない。
+  val kept = not(s.rewritten)
+  // I9 渡した時刻は、返すと決まった時刻より前にならない。
+  val notBeforeDecided = (s.refund.returnedAt != -1 and s.refund.amount != -1) implies s.refund.decidedAt <= s.refund.returnedAt
+  // A1 条件がそろえば断らない。
+  val noWrongRefusal = not(s.refusedWrongly)
+  // A2 条件が欠ければ受けない。
+  val noWrongAccept = not(s.acceptedWrongly)
 
-  run cancelTest = init.then(advance).then(readCancel).then(commitCancel(now, now))
-    .expect(refunds == [1])
-  run unusableTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(commitResult(1, acceptable))
-    .expect(refunds == [2])
-  run cancelAfterStartTest = init.then(advance).then(readCancel).then(advance).then(commitCancel(now, now)).fail()
-  run twoResultsReadTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(readResult(2))
-    .then(commitResult(1, acceptable)).then(commitResult(2, acceptable)).expect(refunds == [2])
-  run crossSevenDaysTest = init.then(readCancel).then(advance).then(commitCancel(now, now)).expect(refunds == [1])
-  run payOnceTest = init.then(readCancel).then(commitCancel(now, now)).then(readPay(1)).then(readPay(2))
-    .then(commitPay(1, paidTimes == 0)).then(commitPay(2, paidTimes == 0)).expect(refunds == [2] and paidTimes == 1)
+  run cancelTest = init.then(advance).then(readCancel).then(cancelNow).expect(s.refund.amount == 1 and conserved)
+  run unusableTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(resultNow(1)).expect(s.refund.amount == 2)
+  run usedTest = init.then(4.reps(_ => advance)).expect(s.refund == NO_REFUND and sale == 2)
+  run lateRecordTest = init.then(readCancel).then(cancelNow).then(2.reps(_ => advance)).then(readRecord(1))
+    .then(commitRecord(1, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == 1 and s.now == 2)
+  run cancelAtStartTest = init.then(advance).then(readCancel).expect(s.cancelReq.saw).then(advance).then(cancelNow)
+    .expect(s.refund == NO_REFUND and s.cancelledAt == -1)
+  run resultAtStartTest = init.then(2.reps(_ => advance)).then(readResult(1)).then(resultNow(1)).expect(s.refund == NO_REFUND)
+  run crossSevenDaysTest = init.then(readCancel).then(advance).then(cancelNow).expect(s.refund.amount == 1)
+  run twoResultsTest = init.then(3.reps(_ => advance)).then(readResult(1)).then(readResult(2))
+    .expect(s.results.get(1).saw and s.results.get(2).saw).then(resultNow(1)).then(advance).then(resultNow(2))
+    .expect(s.decided == 1 and s.refund.decidedAt == DURING)
+  run twoRecordsTest = init.then(readCancel).then(cancelNow).then(readRecord(1)).then(readRecord(2))
+    .expect(s.records.get(1).saw and s.records.get(2).saw).then(commitRecord(1, 0, recordOk and inTime(0))).then(advance)
+    .then(commitRecord(2, 1, recordOk and inTime(1))).expect(s.returned == 1 and s.refund.returnedAt == 0)
+  run futureRecordTest = init.then(readCancel).then(cancelNow).then(readRecord(1))
+    .then(commitRecord(1, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == -1)
+  // 返すと決まるより前の時刻を断り、決まったのと同じ時刻は受ける。
+  run beforeDecidedTest = init.then(advance).then(readCancel).then(cancelNow).then(readRecord(1)).then(readRecord(2))
+    .then(commitRecord(1, 0, recordOk and inTime(0))).expect(s.refund.returnedAt == -1)
+    .then(commitRecord(2, 1, recordOk and inTime(1))).expect(s.refund.returnedAt == 1)
 }
