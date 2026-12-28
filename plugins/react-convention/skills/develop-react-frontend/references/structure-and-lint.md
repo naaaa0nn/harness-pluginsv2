@@ -50,41 +50,58 @@ API レスポンスなどの外部入力は `unknown` で受け、実行時に�
 
 ## Vite+ で静的検査をそろえる
 
-型検査、lint、整形、テスト、ビルドのツールを個別に導入すると、互換性のある version と設定を自分で確かめ続けることになる。一つを更新しただけで、違反を止めていた検査が失敗を報告しなくなることがある。Vite+ は同梱するツールを検証済みの組み合わせで提供する。
+ツールの更新で検査が違反を見逃さないよう、Vite+ が検証した型検査・lint・整形・テスト・ビルドの組み合わせを使う。
 
 Vite を使う新規アプリでは Vite+ の version を固定し、手元と CI で同じ lockfile と [`vp run check`](#手元と-ci-で同じ検査を呼ぶ)、`vp test`、`vp build` を使う。同梱の道具は `vp toolchain` で確かめる。
 
-Vite を使わない場合や、各ツールを個別に更新しても組み合わせを検証し続けられる場合は、別の構成を選べる。既存の構成で同じ違反を止め続けられるなら、その構成を使い続ける。乗り換えるときは、今まで止まった違反例が移行後も止まることを確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
+Vite を使わない場合や、個別に更新しても同じ違反を止められる場合は別の構成を選べる。乗り換え時は既存の違反例で確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
 
-次は Vite+ 1.12.0（安定）に対応する `vite.config.ts` の例である。Compiler の依存は [導入条件](side-effects-and-compiler.md#react-compiler-の導入)に従う。テスト用 JS plugin（alpha）には `eslint-plugin-testing-library` 7.15.4 と `eslint-plugin-playwright` 2.9.0 を使う。両方の peer を満たす `eslint` 9 が必要で、間接依存の peer 範囲が TypeScript 7 を含まず警告が出ることがある。
+以下は Vite+ の統合設定例である。テスト環境には `jsdom` を追加する。Compiler の選び方は [導入条件](side-effects-and-compiler.md#react-compiler-の導入)を参照する。
+
+| 対象 | 確認した version |
+|---|---|
+| Vite+ | 1.12.0 |
+| React・React DOM | 19.3.1 |
+| TypeScript | 6.0.3 |
+| Oxc の React Compiler 経路 | `@vitejs/plugin-react` 6.4.0、`oxc-transform-react` 0.163.0 |
+| Babel の React Compiler 経路 | `@rolldown/plugin-babel` 0.3.2、`@babel/core` 8.1.9、`babel-plugin-react-compiler` 1.0.0 |
+| テスト用 JS plugin（alpha） | `eslint-plugin-testing-library` 7.15.4、`eslint-plugin-playwright` 2.9.0、`eslint` 9.39.5 |
+| DOM テスト環境 | `jsdom` 31.3.0 |
+
+TypeScript 7.1.2 での npm の依存解決は、Testing Library の間接依存用に TypeScript 6.0.3 も選んだ。間接依存の peer 範囲は TypeScript 7 を含まないため、プロジェクトの TypeScript を上げるときは解決結果を確認する。
 
 ```ts
-import { existsSync, readdirSync } from 'node:fs'
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite-plus'
+import { existsSync, readdirSync } from "node:fs";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite-plus";
 
-const effectHooks = ['useEffect', 'useLayoutEffect', 'useInsertionEffect']
-const externalSync = 'src/shared/external-sync/**'
-const htmlProperties = [{ property: 'innerHTML' }, { property: 'insertAdjacentHTML' }]
-const privatePaths = '(^[/]|^src/|(^|/)\\.\\.(/|$))'
-const serverImports = '^@server(/|$)'
-const appImports = '^@app(/|$)'
-const featureImports = '^@features(/|$)'
-const featureInternals = '^@features/[^/]+/'
-const featureDirectory = new URL('./src/features/', import.meta.url)
+const effectHooks = ["useEffect", "useLayoutEffect", "useInsertionEffect"];
+const externalSync = "src/shared/external-sync/**";
+const htmlProperties = [{ property: "innerHTML" }, { property: "insertAdjacentHTML" }];
+const privatePaths = "(^[/]|^src/|(^|/)\\.\\.(/|$))";
+const serverImports = "^@server(/|$)";
+const appImports = "^@app(/|$)";
+const featureImports = "^@features(/|$)";
+const featureInternals = "^@features/[^/]+/";
+const featureDirectory = new URL("./src/features/", import.meta.url);
 const features = existsSync(featureDirectory)
-  ? readdirSync(featureDirectory, { withFileTypes: true }).filter(entry => entry.isDirectory())
-  : []
-const plugins = ['eslint', 'oxc', 'react', 'typescript', 'import', 'jsx-a11y', 'unicorn'] as const
+  ? readdirSync(featureDirectory, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+  : [];
+const plugins = ["eslint", "oxc", "react", "typescript", "import", "jsx-a11y", "unicorn"] as const;
 
 function restrictImports(extra: string[], allowEffects = false, group: string[] = []) {
-  return ['error', {
-    paths: allowEffects ? [] : [{ name: 'react', importNames: effectHooks }],
-    patterns: [
-      ...[privatePaths, ...extra].map(regex => ({ regex })),
-      ...(group.length ? [{ group, caseSensitive: true }] : []),
-    ],
-  }] satisfies ['error', object]
+  return [
+    "error",
+    {
+      paths: [
+        { name: "react", importNames: allowEffects ? ["default"] : ["default", ...effectHooks] },
+      ],
+      patterns: [
+        ...[privatePaths, ...extra].map((regex) => ({ regex })),
+        ...(group.length > 0 ? [{ group, caseSensitive: true }] : []),
+      ],
+    },
+  ] satisfies ["error", object];
 }
 
 export default defineConfig({
@@ -93,108 +110,132 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       onLog(level, log, forward) {
-        if (process.env.CI === 'true' && level === 'warn' && log.plugin === 'vite:react-compiler') {
-          throw new Error(log.message)
+        if (process.env.CI === "true" && level === "warn" && log.plugin === "vite:react-compiler") {
+          throw new Error(log.message);
         }
-        forward(level, log)
+        forward(level, log);
       },
     },
   },
   lint: {
     plugins: [...plugins],
-    categories: { correctness: 'error' },
-    ignorePatterns: ['dist/**', 'coverage/**'],
-    options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: 'error' },
+    categories: { correctness: "error" },
+    ignorePatterns: ["node_modules/**", "dist/**", "coverage/**"],
+    options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     rules: {
-      eqeqeq: 'error',
-      'unicorn/no-abusive-eslint-disable': 'error',
-      'react/rules-of-hooks': 'error',
-      'react/unsupported-syntax': 'error',
-      'react/no-danger': 'error',
-      'import/no-cycle': 'error',
-      'no-restricted-properties': ['error', ...htmlProperties],
+      eqeqeq: "error",
+      "unicorn/no-abusive-eslint-disable": "error",
+      "react/rules-of-hooks": "error",
+      "react/unsupported-syntax": "error",
+      "react/no-danger": "error",
+      "import/no-cycle": "error",
+      "no-restricted-properties": ["error", ...htmlProperties],
     },
     overrides: [
       {
-        files: ['**/*.{ts,tsx,mts,cts}'],
+        files: ["**/*.{ts,tsx,mts,cts}"],
         rules: {
-          'typescript/switch-exhaustiveness-check': 'error',
-          'typescript/no-floating-promises': ['error', { ignoreVoid: false }],
-          'typescript/no-misused-promises': 'error',
-          'typescript/strict-boolean-expressions': ['error', {
-            allowNumber: false, allowString: false,
-          }],
-          'typescript/restrict-plus-operands': ['error', { allowNumberAndString: false }],
-          'typescript/no-explicit-any': 'error',
-          'typescript/no-unsafe-assignment': 'error',
-          'typescript/no-unsafe-return': 'error',
-          'typescript/no-unsafe-argument': 'error',
-          'typescript/no-unsafe-call': 'error',
-          'typescript/no-unsafe-member-access': 'error',
-          'typescript/no-unsafe-type-assertion': 'error',
-          'typescript/no-non-null-assertion': 'error',
+          "typescript/switch-exhaustiveness-check": "error",
+          "typescript/no-floating-promises": ["error", { ignoreVoid: false }],
+          "typescript/no-misused-promises": "error",
+          "typescript/strict-boolean-expressions": [
+            "error",
+            {
+              allowNumber: false,
+              allowString: false,
+            },
+          ],
+          "typescript/restrict-plus-operands": ["error", { allowNumberAndString: false }],
+          "typescript/no-explicit-any": "error",
+          "typescript/no-unsafe-assignment": "error",
+          "typescript/no-unsafe-return": "error",
+          "typescript/no-unsafe-argument": "error",
+          "typescript/no-unsafe-call": "error",
+          "typescript/no-unsafe-member-access": "error",
+          "typescript/no-unsafe-type-assertion": "error",
+          "typescript/no-non-null-assertion": "error",
         },
       },
-      { files: ['src/**'], rules: {
-        'no-restricted-imports': restrictImports([featureInternals]),
-      } },
-      { files: ['src/**'], excludeFiles: [externalSync], rules: {
-        'no-restricted-properties': ['error', ...htmlProperties,
-          ...effectHooks.map(property => ({ object: 'React', property })),
-        ],
-      } },
-      { files: ['src/app/client/**'], rules: {
-        'no-restricted-imports': restrictImports(
-          [serverImports, featureInternals, '^@app$'],
-          false,
-          ['@app/**', '!@app/client', '!@app/client/**'],
-        ),
-      } },
-      { files: ['src/server/**'], rules: {
-        'no-restricted-imports': restrictImports([appImports, featureImports]),
-      } },
+      {
+        files: ["src/**"],
+        rules: {
+          "no-restricted-imports": restrictImports([featureInternals]),
+        },
+      },
+      {
+        files: ["src/app/client/**"],
+        rules: {
+          "no-restricted-imports": restrictImports(
+            [serverImports, featureInternals, "^@app$"],
+            false,
+            ["@app/**", "!@app/client", "!@app/client/**"],
+          ),
+        },
+      },
+      {
+        files: ["src/server/**"],
+        rules: {
+          "no-restricted-imports": restrictImports([appImports, featureImports]),
+        },
+      },
       ...features.map(({ name }) => ({
         files: [`src/features/${name}/**`],
         rules: {
-          'no-restricted-imports': restrictImports(
-            [appImports, serverImports, '^@features$'],
+          "no-restricted-imports": restrictImports(
+            [appImports, serverImports, "^@features$"],
             false,
-            ['@features/**', `!@features/${name}`, `!@features/${name}/**`],
+            ["@features/**", `!@features/${name}`, `!@features/${name}/**`],
           ),
         },
       })),
-      { files: ['src/shared/**'], excludeFiles: [externalSync], rules: {
-        'no-restricted-imports': restrictImports([appImports, featureImports, serverImports]),
-      } },
-      { files: [externalSync], rules: {
-        'no-restricted-imports': restrictImports([appImports, featureImports, serverImports], true),
-      } },
       {
-        files: ['src/**/*.test.{ts,tsx}'],
-        plugins: ['vitest'],
-        jsPlugins: [{ name: 'testing-library', specifier: 'eslint-plugin-testing-library' }],
+        files: ["src/shared/**"],
+        excludeFiles: [externalSync],
         rules: {
-          'testing-library/no-wait-for-side-effects': 'error',
-          'vitest/require-awaited-expect-poll': 'error',
+          "no-restricted-imports": restrictImports([appImports, featureImports, serverImports]),
         },
       },
       {
-        files: ['e2e/**/*.spec.{ts,tsx}'],
-        jsPlugins: [{ name: 'playwright', specifier: 'eslint-plugin-playwright' }],
-        rules: { 'playwright/missing-playwright-await': 'error' },
+        files: [externalSync],
+        rules: {
+          "no-restricted-imports": restrictImports(
+            [appImports, featureImports, serverImports],
+            true,
+          ),
+        },
+      },
+      {
+        files: ["src/**/*.test.{ts,tsx}"],
+        plugins: ["vitest"],
+        jsPlugins: [{ name: "testing-library", specifier: "eslint-plugin-testing-library" }],
+        rules: {
+          "testing-library/no-wait-for-side-effects": "error",
+          "vitest/require-awaited-expect-poll": "error",
+        },
+      },
+      {
+        files: ["e2e/**/*.spec.{ts,tsx}"],
+        jsPlugins: [{ name: "playwright", specifier: "eslint-plugin-playwright" }],
+        rules: { "playwright/missing-playwright-await": "error" },
       },
     ],
   },
-  fmt: { ignorePatterns: ['dist/**', 'coverage/**'] },
-  test: { include: ['src/**/*.test.{ts,tsx}'], expect: { requireAssertions: true } },
-})
+  fmt: { ignorePatterns: ["node_modules/**", "dist/**", "coverage/**"] },
+  test: {
+    environment: "jsdom",
+    include: ["src/**/*.test.{ts,tsx}"],
+    expect: { requireAssertions: true },
+  },
+});
 ```
 
-後の override は、同じ規則の設定を置き換える。機能名の英小文字・数字・ハイフンは、この例の glob を成り立たせる条件である。`group` の `!` は後に置き、自機能や `@app/client` だけを許す。動的な import、別経路の alias、React の別名やラッパー、動的プロパティや JSX spread はレビューで見る。名前空間 import の `import * as React` も Effect の制限に触れるため、必要な API を名前付きで import する。外部 HTML の例外は専用部品一つに絞る。
+後の override は同じ規則の設定を置き換える。機能名に英小文字・数字・ハイフンを使い、`group` の `!` は後に置く。依存のインストール先は Git 管理外でも走査から除外する。
+
+自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
 
 ### 手元と CI で同じ検査を呼ぶ
 
-環境変数を省くと、Vite+ はまず設定を実行せずに必要な項目だけを読み取る。この例の機能別 override はディレクトリの読み取りを必要とするため、設定の評価に切り替わる。設定を毎回評価するため、手元と CI で `vp run check` を使う。`package.json` の例では Windows でも同じ入口にするため `cross-env` を開発依存に加える。
+機能別 override はディレクトリを読むため、Vite+ は静的抽出から設定の評価に切り替わる。`VP_SKIP_STATIC_CONFIG=1` で毎回評価するよう指定し、手元と CI で `vp run check` を使う。`package.json` の例では Windows でも同じ入口にするため `cross-env` を開発依存に加える。
 
 ```json
 {
@@ -208,7 +249,7 @@ export default defineConfig({
 
 ### 型と整形
 
-例えば、未定義の配列要素を確かめずに使うと、実行時にエラーになりうる。TypeScript の `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`noUncheckedSideEffectImports` を有効にする。例の型情報を使う規則は TypeScript ファイルが対象で、JS にも適用するなら `checkJs` を含めて範囲を決める。alias の未解決は型検査とビルドで、循環は import の規則で検出する。例では数量 0 を真偽値に使う式や、数値と文字列の暗黙の加算も止める。
+TypeScript では `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`noUncheckedSideEffectImports` を有効にする。この例では数値を真偽値に使う式や、数値と文字列の暗黙の加算を止める。型付き lint は `allowJs` で対象に含めた JavaScript にも働く規則がある。TypeScript に限定する規則は JavaScript の override で明示的に無効にし、両方のファイルで確認する。alias の未解決は型検査とビルドで、循環は import の規則で検出する。
 
 型付き lint と型診断が必要範囲を満たせば `tsc --noEmit` を重ねない。走査外の型診断、固定した TypeScript の診断、project references のビルドや型生成が要る場合はその工程を残す。診断差の照合には `TSRS_FAST=0` も使う。規則の例外はファイルと規則を限定し、コメントを残す場合は理由をレビューする。新規アプリでは抑制コメントをレビューで除き、既存の抑制が多い場合は未使用の抑制を止めるところから始める。
 

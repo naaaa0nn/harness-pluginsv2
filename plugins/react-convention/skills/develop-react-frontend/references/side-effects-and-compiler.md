@@ -45,9 +45,9 @@ Effect が必要な外部同期は、利用箇所を一覧できるよう `src/s
 
 ## Oxlint での検査
 
-[Oxlint の設定](structure-and-lint.md#vite-で静的検査をそろえる)で画面コードからの Effect の直接利用を制限する。外部同期の例外でも、依存の向きと Hooks の規則は維持する。別名の React オブジェクトやラッパー、ref やタイマーへの処理の移し替えはレビューで見る。
+[Oxlint の設定](structure-and-lint.md#vite-で静的検査をそろえる)で画面コードからの Effect の直接利用を制限する。外部同期の例外でも、依存の向きと Hooks の規則は維持する。動的 import、`require`、ラッパー、ref やタイマーへの処理の移し替えはレビューで見る。
 
-既存の Effect が多い場合は、新規・変更ファイルから直接利用を止める。末尾の `overrides.files` には未変更のファイルだけを列挙する。その階層の import 制約は `restrictImports` の第2引数を `true` にして再指定する。プロパティ制約には `htmlProperties` を残す。修正したファイルはリストから外す。
+既存の Effect が多い場合は、新規・変更ファイルから直接利用を止める。末尾の `overrides.files` には未変更のファイルだけを列挙する。その階層の import 制約は `restrictImports` の第2引数を `true` にして再指定する。修正したファイルはリストから外す。
 
 イベントハンドラーには同期関数を使い、開始した Promise の拒否も処理する。例えば通知設定の再読み込みでは、設定を表示するか、再試行を案内する。
 
@@ -63,7 +63,7 @@ function handleReloadSettings() {
 
 ## React Compiler の導入
 
-無駄な再計算や再描画を減らすため手でメモ化を書くと、依存を書き漏らしたときに古い値が残る。新規アプリでは React Compiler にメモ化を任せ、依存の管理を手作業から外す。描画の遅さが問題になっておらず、手書きのメモ化も使っていないなら、Compiler は導入しなくてよい。
+手書きのメモ化で依存が漏れると古い値が残る。新規アプリではメモ化を React Compiler に任せる。描画の遅さも手書きのメモ化もなければ省ける。
 
 `useMemo`、`useCallback`、`memo` は実測で必要な箇所だけに理由を残して使う。既存のメモ化は、外した前後の動作と性能を確認する。
 
@@ -71,19 +71,45 @@ function handleReloadSettings() {
 
 | ビルド経路 | 選ぶ条件と設定 |
 |---|---|
-| Vite の Oxc 経路（実験的） | Vite 8 が必要。クライアント変換は `@vitejs/plugin-react` 6.4.0 と `oxc-transform-react` 0.163.0 で `react({ compiler: true })`。SSR は既定で変換せず、`compiler.experimentalSsrTransform` で有効にする。 |
-| Babel | 安定した SSR 変換が必要なときや Oxc 経路から戻すときに選ぶ。Babel の先頭に `babel-plugin-react-compiler` を置く。Vite の React plugin 6 以降は `react()` と `@rolldown/plugin-babel` の `babel({ presets: [reactCompilerPreset()] })` を使い、6 より前や SWC 構成は対応する Babel 併用手順を使う。 |
+| Vite の Oxc 経路（実験的） | Vite 8 が必要。クライアント変換は `@vitejs/plugin-react` 6.4.0 と `oxc-transform-react` 0.163.0 を使い、下記の診断設定を組み合わせる。SSR は既定で変換せず、`compiler.experimentalSsrTransform` で有効にする。 |
+| Babel | 安定した SSR 変換が必要なときや Oxc 経路から戻すときに選ぶ。Babel の先頭に `babel-plugin-react-compiler` を置く。Vite の React plugin 6 以降では下記の設定を使う。6 より前や SWC 構成では対応する Babel 併用手順を使う。 |
 | フレームワークの統合 | Next.js 16 以降は `babel-plugin-react-compiler` と `reactCompiler: true`、Rspack 2.1 以降は `builtin:swc-loader` の `jsc.transform.reactCompiler: true` を使う。 |
 
 React 19 は既定の `target: '19'` を使う。React 17・18 は対応する `target` と `react-compiler-runtime` が要る。既存アプリは対象ディレクトリか `compilationMode: 'annotation'` と `"use memo"` で範囲を絞る。`"use no memo"` は理由と解除条件を残す一時的な除外とする。
 
 ### 変換を確認する
 
-Oxc 経路では [統合設定例](structure-and-lint.md#vite-で静的検査をそろえる)の `reportDiagnostics: true` で回復可能な診断も出す。CI は `CI=true` で `vp build` を実行し、`build.rolldownOptions.onLog` で `vite:react-compiler` の警告を例外に変える。致命的な診断が出ると変換が失敗する。実際に診断が出るコードを一つ含め、CI が失敗することを導入時に確かめる。
+Oxc の `compiler: true` だけでは、条件付き Hook 呼び出しなどを変換せずにビルドが通る。回復可能な診断を通常のビルドでは警告として出し、CI では失敗にするため、[統合設定例](structure-and-lint.md#vite-で静的検査をそろえる)の `reportDiagnostics: true` と `build.rolldownOptions.onLog` を組み合わせる。致命的な診断はビルドを失敗させる。導入時は条件付き Hook 呼び出しを含むコンポーネントで、通常の警告と `CI=true` での失敗を確かめる。
 
-`vp build` の変換済み出力で、対象コンポーネントが Compiler のキャッシュを使うコードに変わったことを確かめる。確認用ビルドで対象を絞り、minify を外すと、キャッシュの呼び出しを探しやすい。診断が出ない場合も、対象から漏れていれば変換されない。変換の有無と性能改善は別々に確かめる。
+`vp build` の変換済み出力で、対象コンポーネントが Compiler のキャッシュを使うコードに変わったことを確かめる。対象を絞って minify を外すと確認しやすい。診断がなくても変換対象から漏れることがある。性能は別に測る。
 
 Babel 経路では配布用に `panicThreshold: 'none'`、同じ変換経路と対象を使う CI の検査用ビルドでは `'all_errors'` を使う。`logger.logEvent` の `CompileSuccess` を期待した関数と照合し、`CompileSkip`、`CompileError`、`CompileDiagnostic` とイベントのない対象も調べる。
+
+Vite+ の統合設定で Babel を使う場合は、`@babel/core`、`babel-plugin-react-compiler`、`@rolldown/plugin-babel` を入れ、統合設定の React plugin の import を置き換える。`babel` の import を追加し、`plugins` を次の例に合わせる。CI では `CI=true` でビルドする。
+
+```ts
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    babel({
+      presets: [
+        reactCompilerPreset({
+          panicThreshold: process.env.CI === "true" ? "all_errors" : "none",
+          logger: {
+            logEvent(filename, event) {
+              console.log("REACT_COMPILER_EVENT", filename, JSON.stringify(event));
+            },
+          },
+        }),
+      ],
+    }),
+  ],
+});
+```
 
 ## 実験段階の道具を採る条件
 

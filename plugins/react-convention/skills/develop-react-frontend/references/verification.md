@@ -1,6 +1,6 @@
 # React のテストと検証の実行時点
 
-state が送信可能でも、ボタンにフォーカスできなければキーボードで送信できない。利用者が操作でき、結果を見分けられることをテストする。
+state が送信可能でも、ボタンにフォーカスできなければキーボードで送信できない。操作と表示結果をテストする。
 
 ## 観測する結果とテストで使う実装
 
@@ -19,6 +19,8 @@ Testing Library や Playwright ではロールとアクセシブルネームで�
 - MSW では操作を冪等キーごとに保存してから応答を途切れさせる。読み取りには保存した内容を返す。再送のキーと内容が初回と一致し、読み戻した確定結果が一つ表示されることを確かめる。重複防止は実 API でも検証する。
 
 ## テストの検査
+
+DOM を使わないテストは、先頭に `// @vitest-environment node` を置くと、既定が jsdom でも Node.js で実行できる。
 
 - DOM テストでは `testing-library/no-wait-for-side-effects` で `waitFor` 中の操作を止め、結果だけを待つ。
 - Playwright の待ち忘れは `playwright/missing-playwright-await` を使い、型情報を使う `typescript/no-floating-promises` と併せて検査する。
@@ -62,8 +64,56 @@ Testing Library や Playwright ではロールとアクセシブルネームで�
 既存の Effect が多い間は、新規・変更ファイルが Effect 制限から除外されていないことを Pull Request で確かめる。既存コードだけに限った [override の例外リスト](side-effects-and-compiler.md#oxlint-での検査)を、修正に合わせて減らす。
 
 - 操作で一度更新した後に再描画しても、確定した結果が増えないことを確かめる。
-- 外部同期の Hook は、StrictMode を有効にして、接続、対象の切り替えでの旧接続の解除、アンマウント後の解除を確かめる。呼び出し回数を固定せず、残っている接続を観測する。
+- 外部同期の Hook は、StrictMode で接続し、対象の切り替えとアンマウントで不要な接続が解除されることを確かめる。セットアップの回数は固定しない。
 - Compiler を導入した範囲は、Pull Request の検査用ビルドで [変換の成功と見送り](side-effects-and-compiler.md#変換を確認する)を確認する。
+
+合図でプラネタリウムの投影を進める Hook は、`src/shared/external-sync/use-projection-cue.ts` に置く。
+
+```ts
+import { useEffect } from "react";
+
+export function useProjectionCue(source: EventTarget, advance: () => void) {
+  useEffect(() => {
+    const onCue = () => advance();
+    source.addEventListener("cue", onCue);
+    return () => source.removeEventListener("cue", onCue);
+  }, [source, advance]);
+}
+```
+
+同じディレクトリの `use-projection-cue.test.ts` で、切り替えとアンマウントで解除されることを確かめる。
+
+```ts
+import { renderHook } from "@testing-library/react";
+import { StrictMode } from "react";
+import { expect, test, vi } from "vite-plus/test";
+import { useProjectionCue } from "./use-projection-cue";
+
+test("切り替えとアンマウントで投影の合図を解除する", () => {
+  const first = document.createDocumentFragment();
+  const second = document.createDocumentFragment();
+  const advance = vi.fn<() => void>();
+  const { rerender, unmount } = renderHook(({ source }) => useProjectionCue(source, advance), {
+    initialProps: { source: first },
+    wrapper: StrictMode,
+  });
+
+  first.dispatchEvent(new Event("cue"));
+  expect(advance).toHaveBeenCalledTimes(1);
+
+  advance.mockClear();
+  rerender({ source: second });
+  first.dispatchEvent(new Event("cue"));
+  expect(advance).not.toHaveBeenCalled();
+  second.dispatchEvent(new Event("cue"));
+  expect(advance).toHaveBeenCalledTimes(1);
+
+  advance.mockClear();
+  unmount();
+  second.dispatchEvent(new Event("cue"));
+  expect(advance).not.toHaveBeenCalled();
+});
+```
 
 ### Pull Request の探索的テスト
 
