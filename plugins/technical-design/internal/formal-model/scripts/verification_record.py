@@ -15,7 +15,7 @@
   「確かめた範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
   「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。検証の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
-どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
+どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。資料の名前と形も、使う側が替えられる。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
 """
@@ -356,8 +356,8 @@ def place(model):
     return next((parent for parent in model.parents if parent.name == DIRECTORY), model.parent)
 
 
-def problems(root, unlisted):
-    documents = sorted(path for path in root.rglob(f"*{SUFFIX}") if path.parent.name == DIRECTORY)
+def problems(root, unlisted, suffix, check_document, before_running):
+    documents = sorted(path for path in root.rglob(f"*{suffix}") if path.parent.name == DIRECTORY)
     records = sorted(path for path in root.rglob(RECORD) if path.parent.name == DIRECTORY)
     models = sorted(path for path in root.rglob("*") if path.suffix in TOOLS.values() and path.is_file())
     if not documents and not models and not records:
@@ -367,18 +367,22 @@ def problems(root, unlisted):
     for directory in sorted(({place(model) for model in models} | set(places)) - recorded):
         yield f"{directory}: 形式モデルか資料があるのに、{DIRECTORY}/{RECORD} が無い"
     for directory in sorted({item for item in places if places.count(item) > 1}):
-        yield f"{directory}: 形式検証の資料が二つ以上ある"
+        yield f"{directory}: 「<名前>{suffix}」が二つ以上ある"
     for path in records:
         yield from record_problems(path, unlisted)
-        if path.parent not in places and any(not pending(found) for _, _, found, _, _ in verifications(path)):
-            yield f"{path.parent}: 動かした検証があるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
+        if path.parent not in places and any(before_running or not pending(found) for _, _, found, _, _ in verifications(path)):
+            yield f"{path.parent}: {'検証' if before_running else '動かした検証'}があるのに、{DIRECTORY}/<名前>{suffix} が無い"
     for path in documents:
         if path.parent in recorded:
-            yield from document_problems(path, path.parent / RECORD)
+            yield from check_document(path, path.parent / RECORD)
 
 
-def main(description, unlisted):
-    """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。"""
+def main(description, unlisted, suffix=SUFFIX, check_document=document_problems, before_running=False):
+    """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。
+
+    記録と一緒に置く資料の形を使う側が定めるときは、名前の終わりを suffix、その検査を check_document(資料, 記録) に渡す。
+    動かす前から資料が要るなら、before_running を真にする。
+    """
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check"])
     parser.add_argument("directory", type=Path)
@@ -388,7 +392,7 @@ def main(description, unlisted):
         print(f"{root}: ディレクトリが無い", file=sys.stderr)
         return 2
     try:
-        found = list(problems(root, unlisted))
+        found = list(problems(root, unlisted, suffix, check_document, before_running))
     except (OSError, UnicodeError) as error:
         print(f"{root}: 資料を読めない: {error}", file=sys.stderr)
         return 2

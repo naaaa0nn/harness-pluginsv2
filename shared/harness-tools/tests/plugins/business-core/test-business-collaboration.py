@@ -19,7 +19,33 @@ SCENARIO = """# 受付の取り決め
 
 業務連携ID: `ROOM-RESERVATION`
 
-## [BDD-ROOM-RESERVATION-001] 受付を確かめる
+## はじめに
+
+該当なし。検査の題材なので扱わない。
+
+## 何が起きると、何が変わるか
+
+該当なし。検査の題材なので扱わない。
+
+## 渡す事実と、同じ一件の見分け方
+
+該当なし。検査の題材なので扱わない。
+
+## 依頼には、受付が答える
+
+該当なし。検査の題材なので扱わない。
+
+## いつも成り立つこと
+
+該当なし。検査の題材なので扱わない。
+
+## 間違えやすいところ
+
+該当なし。検査の題材なので扱わない。
+
+## BDD
+
+### [BDD-ROOM-RESERVATION-001] 受付を確かめる
 
 ```gherkin
 Given: 依頼が届いている
@@ -27,39 +53,7 @@ When: 受付を確かめる
 Then: 依頼の受付が分かる
 ```
 
-## 目的
-
-該当なし。検査の題材なので扱わない。
-
-## 関わる業務領域
-
-該当なし。検査の題材なので扱わない。
-
-## 取り決め
-
-該当なし。検査の題材なので扱わない。
-
-### 渡す事実と、同じ一件の見分け方
-
-該当なし。検査の題材なので扱わない。
-
-## 業務領域間で調整すること
-
-該当なし。検査の題材なので扱わない。
-
-## 業務領域間で満たす不変条件
-
-該当なし。検査の題材なので扱わない。
-
-### 許さない状態の組み合わせ
-
-該当なし。検査の題材なので扱わない。
-
-### 件数の内訳と、片付く期限
-
-該当なし。検査の題材なので扱わない。
-
-## 照合・決定待ち
+## まだ決まっていないこと
 
 該当なし。検査の題材なので扱わない。
 """
@@ -165,7 +159,7 @@ sequenceDiagram
             for result, status in (("BDD-ROOM-RESERVATION-001", 0), ("未決", 0), ("「届いた依頼は、翌日までに答える」", 0),
                                    ("BDD-ROOM-RESERVATION-009", 1), ("「届いた依頼は、当日中に答える」", 1), ("答える", 1)):
                 with self.subTest(result=result):
-                    path.write_text(SCENARIO.replace("## 業務領域間で調整すること", figure.replace("RESULT", result) + "\n## 業務領域間で調整すること"), encoding="utf-8")
+                    path.write_text(SCENARIO.replace("## いつも成り立つこと", figure.replace("RESULT", result) + "\n## いつも成り立つこと"), encoding="utf-8")
                     checked = check(path)
                     self.assertEqual(status, checked.returncode, checked.stderr)
 
@@ -174,12 +168,31 @@ sequenceDiagram
             path = Path(folder) / "連携.md"
             second = SCENARIO.replace("BDD-ROOM-RESERVATION-001", "BDD-ROOM-RESERVATION-004")
             path.write_text(
-                SCENARIO.replace("# 受付の取り決め", "# 集荷") + "\n## 引き渡しを確かめる\n\n届いた順に確かめる。\n" + "\n"
+                SCENARIO.replace("# 受付の取り決め", "# 集荷").replace("## いつも", "## 引き渡しを確かめる\n\n届いた順に確かめる。\n\n## いつも") + "\n"
                 + second.replace("依頼の受付が分かる", "受付済みと確認できる"),
                 encoding="utf-8",
             )
             result = check(path)
             self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_sections_out_of_order_are_rejected(self):
+        """固定の節の順を替えるか、取り決めを真ん中の外に置くと落ちる。"""
+        middle = "## 依頼には、受付が答える\n\n該当なし。検査の題材なので扱わない。\n\n"
+        always = "## いつも成り立つこと\n\n該当なし。検査の題材なので扱わない。\n\n"
+        cases = [
+            (SCENARIO.replace(always, "").replace("## はじめに", always + "## はじめに"), "より後にある"),
+            (SCENARIO.replace(middle, "") + "\n" + middle, "真ん中の節の場所の外にある"),
+            (SCENARIO.replace(middle, ""), "一つも無い"),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "連携.md"
+            for source, message in cases:
+                with self.subTest(message):
+                    self.assertNotEqual(source, SCENARIO)
+                    path.write_text(source, encoding="utf-8")
+                    result = check(path)
+                    self.assertEqual(1, result.returncode, result.stderr)
+                    self.assertIn(message, result.stderr)
 
     def test_check_rejects_unreadable_scenarios(self):
         cases = [

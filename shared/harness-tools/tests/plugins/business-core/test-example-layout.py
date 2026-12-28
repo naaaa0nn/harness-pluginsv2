@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
-PRODUCT, PREMISE, DIVISION, VERIFICATION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "の形式検証.md"
+PRODUCT, PREMISE, DIVISION, VERIFICATION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "の抽象モデル.md"
 FORMAL, RECORD = "形式検証", "検証の記録.md"
 BEFORE = "_直す前"
 
@@ -36,9 +36,26 @@ def model_problems(owner):
             yield f"{path}: ここに置かない"
 
 
+def figure_problems(place):
+    """図の画像が、使う業務知識と同じ名前の `<名前>.assets/` にあり、その業務知識から過不足なく指されているか。"""
+    used = {}
+    for document in sorted(place.glob("*の業務知識.md")):
+        assets = document.name.removesuffix("の業務知識.md") + ".assets"
+        for name in re.findall(r"\]\(<([^>]+\.svg)>\)", document.read_text(encoding="utf-8")):
+            if Path(name).parent.name != assets or len(Path(name).parts) != 2:
+                yield f"{document}: 図が {assets}/ に無い: {name}"
+            used[place / name] = document
+    figures = {path for folder in place.glob("*.assets") for path in folder.iterdir()}
+    for path in sorted(used.keys() - figures):
+        yield f"{used[path]}: 指す図が無い: {path.name}"
+    for path in sorted(figures - used.keys()):
+        yield f"{path}: どの業務知識からも指されていない"
+
+
 def extra_problems(place, names, suffixes):
+    folders = {FORMAL, *(path.name.removesuffix("の業務知識.md") + ".assets" for path in place.glob("*の業務知識.md"))}
     for path in sorted(place.iterdir()):
-        if not (path.name == FORMAL and path.is_dir() or path.name in names or path.is_file() and path.name.endswith(suffixes)):
+        if not (path.name in folders and path.is_dir() or path.name in names or path.is_file() and path.name.endswith(suffixes)):
             yield f"{path}: ここに置かない"
 
 
@@ -82,6 +99,7 @@ def problems(root):
                 if not count or most and count > most:
                     yield f"{domain}: 「{kind}」の数が {count} である"
             yield from model_problems(domain)
+            yield from figure_problems(domain)
             yield from extra_problems(domain, {"README.md"}, ("の業務の目的.md", "の業務知識.md", "の永続化.md"))
         seam = business / "業務連携"
         if seam.is_dir():
@@ -122,10 +140,12 @@ class ExampleLayoutTest(unittest.TestCase):
         self.assertEqual(list(problems(self.root)), [])
 
     def test_misplaced_file_is_reported(self):
-        domain = self.business / "業務領域/4_入場と退場"
+        domain = self.business / "業務領域/3_入場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
                       "業務領域/6_ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
-                      f"{domain.relative_to(self.root)}/認証手段と残り.qnt",
+                      f"{domain.relative_to(self.root)}/入口の重なり.qnt",
+                      f"{domain.relative_to(self.root)}/入場.assets/使わない図.drawio.svg",
+                      f"{domain.relative_to(self.root)}/会場.assets/エリアの配置.drawio.svg",
                       "電子チケット/業務連携/入場の業務知識.md"):
             with self.subTest(place):
                 path = self.root / place
@@ -140,9 +160,9 @@ class ExampleLayoutTest(unittest.TestCase):
 
     def test_name_and_id_must_match_the_division(self):
         for path, old, new in (
-            (self.business / DIVISION, "`GATE-ADMISSION`", "`GATE-ENTRY`"),
-            (self.business / "業務領域/4_入場と退場/README.md", "# 入場と退場", "# 入場"),
-            (self.business / "業務領域/4_入場と退場/README.md", "業務領域ID: ", ""),
+            (self.business / DIVISION, "`TICKET-ENTRY`", "`TICKET-ADMISSION`"),
+            (self.business / "業務領域/3_入場/README.md", "# 入場", "# 会場への入場"),
+            (self.business / "業務領域/3_入場/README.md", "業務領域ID: ", ""),
         ):
             with self.subTest(new):
                 text = path.read_text(encoding="utf-8")
@@ -150,8 +170,8 @@ class ExampleLayoutTest(unittest.TestCase):
                 path.write_text(text.replace(old, new), encoding="utf-8")
                 self.assertTrue(list(problems(self.root)))
                 path.write_text(text, encoding="utf-8")
-        domain = self.business / "業務領域/4_入場と退場"
-        for name in ("4_GATE-ADMISSION", "入場と退場", "3_入場と退場", "6_入場と退場", "04_入場と退場"):
+        domain = self.business / "業務領域/3_入場"
+        for name in ("3_TICKET-ENTRY", "入場", "4_入場", "6_入場", "03_入場"):
             with self.subTest(name):
                 moved = domain.rename(domain.with_name(name))
                 self.assertTrue(list(problems(self.root)))

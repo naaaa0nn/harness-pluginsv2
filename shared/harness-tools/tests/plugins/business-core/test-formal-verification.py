@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """形式検証の資料が、決まりを漏れなく扱い、モデルと対応しているかの検査を確かめる。"""
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -10,14 +11,18 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-formal-verification"
 CHECK = SKILL / "scripts/formal_verification.py"
 EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
-TEMPLATES = SKILL.parents[1] / "internal/formal-model/assets/templates"
+TEMPLATES = {
+    "抽象モデル": SKILL / "assets/templates/abstract-model.md",
+    "記録": SKILL.parents[1] / "internal/formal-model/assets/templates/verification-record.md",
+}
 PLACE = "業務領域/1_予約/形式検証"
-DOCUMENT, RECORD = f"{PLACE}/予約の形式検証.md", f"{PLACE}/検証の記録.md"
+DOCUMENT, RECORD = f"{PLACE}/予約の抽象モデル.md", f"{PLACE}/検証の記録.md"
 KNOWLEDGE = """# 予約の業務知識
 
-### 状態不変条件1　予約の合計は、定員以下である
+## いつも成り立つこと
 
-### 遷移制約
+- **予約の合計は、定員以下である。** 超えると、席に座れない人が出る。
+- **確定した予約は、変わらない。** 変わると、来る人が分からなくなる。
 """
 PERSISTENCE = """# 予約の永続化
 
@@ -29,23 +34,89 @@ PERSISTENCE = """# 予約の永続化
 |---|---|---|
 | 予約の合計 | 数え直して拒む | BDD-BOOKING-001 |
 """
-TEXT = """# 予約の形式検証
+TEXT = """# 予約の抽象モデル
 
-予約の決まりに、定員を超える順序が無いかを、コンピューターで全部試した。実機では試していない。
+予約の業務知識を、集合と操作に書き直した。定員を超えないかが分かる。
 
 **確定する時に数え直せば、試した範囲では、定員を超えなかった。**
+
+調べ方と結果は[検証の記録](検証の記録.md)にある。
 
 ## 決めてほしいこと
 
 1. この決まりを採るか。
 
-## 決まりと、その理由
+## 扱うことと、扱わないこと
 
-### 確定する時に、残りを数え直す
+| 業務にあるもの | 扱い | 扱わなくても答えが変わらない理由か、どこで確かめるか |
+|---|---|---|
+| 席の場所 | 扱わない | 数だけで決まる |
 
-**変えると**：二人が残り1を読み、二人とも確定する。
+## 集合と関係
 
-**確かめた範囲**：申込者2人、定員1人。（[記録](検証の記録.md#二人が同時に予約する)）
+| 集合 | 入るもの | 入らないもの | いつ増え、変わり、消えるか |
+|---|---|---|---|
+| 申込み | 答えが出る前のものも含む | 見ただけのもの | 申し込むと増え、消えない |
+
+## 導く値
+
+該当なし。記録した値だけで決まる。
+
+## 集合の分割
+
+| 分けるもの | 部分 | 当てはまる条件 | 次に移れる部分 |
+|---|---|---|---|
+| 申込み | 予約 | 成立した | 移らない |
+
+## 不変条件
+
+| 記号 | 不変条件 | 破れると、業務で起きること | 元の決まり |
+|---|---|---|---|
+| `I1` | 予約の合計は、定員以下である | 座れない人が出る | [いつも成り立つこと](../予約の業務知識.md#いつも成り立つこと) |
+| `I2` | 成立した時刻は、今より後にならない | 起きていないことが起きたことになる | 補った：次の状態を示すために要る |
+
+```text
+I1  合計(予約) ≤ 定員
+I2  ∀ r ∈ 予約.  成立(r) ≤ 今
+```
+
+## 操作の答えについての約束
+
+| 記号 | 約束 | どの時点の事実と比べるか | 破れると、業務で起きること |
+|---|---|---|---|
+| `A1` | 残りがあれば断らない | 確定する時点 | 空いた席に座れない |
+
+```text
+A1  残り ≥ 1  ⇒  答え = 成立
+```
+
+## 操作
+
+| 操作 | だれが | 事後条件 | フレーム条件 | 断ったとき |
+|---|---|---|---|---|
+| `O1` 申し込む | 申込者 | 予約が一件増える | ほかの予約 | 何も変わらない |
+
+## 事前条件
+
+| 事前条件 | いつ分かるか | 外すと破れるもの | 外すと、業務で起きること |
+|---|---|---|---|
+| `O1` ① 残りが1以上である | 残す前に調べられる | `I1` | 二人が残り1を読み、二人とも確定する |
+
+## 見る、確かめ直す、残す
+
+| 操作 | 見る時点 | 確かめ直す時点 | 残す時点 | あいだに割り込みうること |
+|---|---|---|---|---|
+| `O1` | 申し込む時 | 確定する時 | その直後 | 確かめ直すまでに、ほかの申込み。残すまでは無い（`P1`） |
+
+## 時刻が進むと変わること
+
+該当なし。時刻で変わる決まりが無い。
+
+## 前提
+
+| 記号 | 前提 | 何を見れば確かめられるか | だれが、いつ確かめるか | 成り立たないと破れるもの |
+|---|---|---|---|---|
+| `P1` | 数え直してから残すまで割り込まない | 二人を同時に確定させる | 作る人が、公開の前に | `I1`。座れない人が出る |
 
 ## この決まりでも残る危険
 
@@ -53,17 +124,11 @@ TEXT = """# 予約の形式検証
 |---|---|---|
 | 予約した人が座れない。席が壊れると起きる | 返金する | 当日の朝の点検 |
 
-## 始める前に確かめること
+## 確かめた範囲
 
-| 前提にしたこと | 何を見れば確かめられるか | だれが、いつ確かめるか | 成り立たないと起きること |
+| 確かめた問い | 対象の数と、含めた出来事 | 結果 | 記録 |
 |---|---|---|---|
-| 席の数が定員と同じである | 席を数える | 係が、初日の朝に | 座れない |
-
-## この資料で調べていないこと
-
-- **待つ時間。** 負荷をかけて測る。
-
-確かめ直す時は、[検証の記録](検証の記録.md)を使う。
+| 二人が同時でも定員を超えないか | 申込者2人、定員1人 | 超えない | [同時の予約](検証の記録.md#二人が同時に予約する) |
 """
 RECORDED = """# 予約の検証の記録
 
@@ -71,7 +136,7 @@ RECORDED = """# 予約の検証の記録
 
 ## 二人が同時に予約する
 
-- **確かめる決まり**：[状態不変条件1](../予約の業務知識.md#状態不変条件1予約の合計は定員以下である)、[BDD-BOOKING-001](../予約の永続化.md#bdd-booking-001-二人が同時に予約しても定員を超えない)
+- **確かめる決まり**：[予約の合計は、定員以下である。](../予約の業務知識.md#いつも成り立つこと)、[BDD-BOOKING-001](../予約の永続化.md#bdd-booking-001-二人が同時に予約しても定員を超えない)
 - **検証する根拠**：席が無い人が来場する。
 - **違反とみなすこと**：予約の合計が定員より多い（`withinCapacity`）。
 - **道具と、選んだ理由**：Quint。読んだ後の割り込みで結果が変わる。
@@ -96,11 +161,12 @@ quint verify "定員.qnt" --backend=tlc --invariants withinCapacity
 
 | 確かめていないこと | 対象の決まり | 確かめない根拠 | 分からないまま残ること |
 |---|---|---|---|
-| 確定した予約が変わらないこと | [遷移制約](../予約の業務知識.md#遷移制約) | 変える操作が一つも無い | 無い |
+| 確定した予約が変わらないこと | [確定した予約は、変わらない。](../予約の業務知識.md#いつも成り立つこと) | 変える操作が一つも無い | 無い |
 """
 PENDING = "- **モデル**：まだ検証していない。\n"
-MODEL = "run bookedTest = init\nrun bothReadLastTest = init\nval withinCapacity = true\n"
-MUTANT = MODEL + "  action stepAsRead = step\n  action stepTwice = step\n  action stepBy(r: bool): bool = step\n"
+RUNS = "run bookedTest = init\nrun bothReadLastTest = init\nval withinCapacity = true\n"
+MODEL = "// I1 I2 A1\n" + RUNS
+MUTANT = RUNS + "  action stepAsRead = step\n  action stepTwice = step\n  action stepBy(r: bool): bool = step\n"
 
 
 class FormalVerificationTest(unittest.TestCase):
@@ -147,14 +213,17 @@ class FormalVerificationTest(unittest.TestCase):
     def test_written_documents_are_accepted(self):
         self.expect(0)
 
+    def test_example_of_the_abstract_model_is_accepted(self):
+        self.expect(0, root=EXAMPLES / "レンタルスペース/業務領域/1_予約")
+
     def test_bundled_examples_are_accepted(self):
-        self.assertTrue(list(EXAMPLES.rglob("*の形式検証.md")))
+        self.assertTrue(list(EXAMPLES.rglob("*の抽象モデル.md")))
         self.expect(0, root=EXAMPLES)
 
     def test_untouched_templates_are_rejected(self):
-        for name, original, template in ((DOCUMENT, TEXT, "formal-verification.md"), (RECORD, RECORDED, "verification-record.md")):
+        for name, original, template in ((DOCUMENT, TEXT, "抽象モデル"), (RECORD, RECORDED, "記録")):
             with self.subTest(template):
-                self.write(name, (TEMPLATES / template).read_text(encoding="utf-8"))
+                self.write(name, TEMPLATES[template].read_text(encoding="utf-8"))
                 self.expect(1, "が書かれていない")
                 self.write(name, original)
 
@@ -188,28 +257,31 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect(1, "検証の記録.md が無い")
         self.write(RECORD, RECORDED)
         (self.root / DOCUMENT).unlink()
-        self.expect(1, "動かした検証があるのに")
+        self.expect(1, "検証があるのに")
 
     def test_document_with_everything_in_one_file_is_rejected(self):
         """記録を分けず、一つの資料に検証の欄を並べた形は通らない。"""
         (self.root / RECORD).unlink()
-        self.write(DOCUMENT, "# 予約の形式検証\n\n## 検証すること\n\n### 検証1　定員を超えないか？\n\n**検証した結果**：違反は無かった（`定員.qnt`）。\n\n## 検証しないと決めたこと\n\n該当なし。すべて検証する。\n")
+        self.write(DOCUMENT, "# 予約の抽象モデル\n\n## 検証すること\n\n### 検証1　定員を超えないか？\n\n**検証した結果**：違反は無かった（`定員.qnt`）。\n\n## 検証しないと決めたこと\n\n該当なし。すべて検証する。\n")
         self.expect(1, "検証の記録.md が無い")
         self.write(RECORD, RECORDED)
-        self.expect(1, "「決まりと、その理由」の節が無い")
+        self.expect(1, "「不変条件」の節が無い")
 
     def test_split_model_uses_the_record_of_its_directory(self):
         self.write(f"{PLACE}/定員の部品/core.qnt", "")
         self.expect(0)
 
     def test_two_documents_are_rejected(self):
-        self.write(f"{PLACE}/定員の形式検証.md", TEXT)
-        self.expect(1, "形式検証の資料が二つ以上ある")
+        self.write(f"{PLACE}/定員の抽象モデル.md", TEXT)
+        self.expect(1, "「<名前>の抽象モデル.md」が二つ以上ある")
 
-    def test_planned_record_is_accepted_without_models_and_document(self):
+    def test_planned_record_is_accepted_without_models(self):
+        """動かす前も、抽象モデルは要る。モデルは要らない。"""
         for path in (self.root / PLACE).iterdir():
             path.unlink()
         self.write(RECORD, self.planned())
+        self.expect(1, "検証があるのに")
+        self.write(DOCUMENT, TEXT)
         self.expect(0)
         self.write(f"{PLACE}/定員.qnt", MODEL)
         self.expect(1, "どの検証にも挙がっていないモデルがある: 定員.qnt")
@@ -232,20 +304,43 @@ class FormalVerificationTest(unittest.TestCase):
 
     def test_every_rule_must_be_linked(self):
         for link, name in (
-            ("[状態不変条件1](../予約の業務知識.md#状態不変条件1予約の合計は定員以下である)", "状態不変条件1"),
+            ("[予約の合計は、定員以下である。](../予約の業務知識.md#いつも成り立つこと)", "予約の合計は、定員以下である。"),
             ("[BDD-BOOKING-001](../予約の永続化.md#bdd-booking-001-二人が同時に予約しても定員を超えない)", "BDD-BOOKING-001"),
-            ("[遷移制約](../予約の業務知識.md#遷移制約)", "遷移制約"),
+            ("[確定した予約は、変わらない。](../予約の業務知識.md#いつも成り立つこと)", "確定した予約は、変わらない。"),
         ):
             with self.subTest(name):
-                self.expect_record(link, name, f"「{name}")
+                self.expect_record(link, name, f"「{name}」")
 
     def test_rules_between_domains_must_be_linked(self):
-        self.write("業務連携/取消の業務連携.md", "# 取消\n\n## 業務領域間で満たす不変条件\n\n### 許さない組み合わせ\n")
-        for name, text in (("定員.qnt", MODEL), ("定員_直す前.qnt", MUTANT), ("取消の形式検証.md", TEXT), ("検証の記録.md", RECORDED)):
+        source = "業務連携/取消の業務連携.md"
+        for name, text in (("定員.qnt", MODEL), ("定員_直す前.qnt", MUTANT), ("取消の抽象モデル.md", TEXT)):
             self.write(f"業務連携/形式検証/{name}", text)
-        self.expect(1, "取消の業務連携.md の「許さない組み合わせ」")
-        self.write("業務連携/形式検証/検証の記録.md", RECORDED.replace("[遷移制約](../予約の業務知識.md#遷移制約)", "[許さない組み合わせ](../取消の業務連携.md#許さない組み合わせ)"))
-        self.expect(0)
+        record = "業務連携/形式検証/検証の記録.md"
+        field = "- **確かめる決まり**："
+        for body, name, fragment in (
+            ("- **片方だけが残らない。** 残ると困る。\n", "片方だけが残らない。", "いつも成り立つこと"),
+            ("**片方だけが残らない。** 残ると困る。\n", "片方だけが残らない。", "いつも成り立つこと"),
+            ("次が成り立つ。\n\n### 許さない組み合わせ\n\n**片方だけは無い。**\n", "許さない組み合わせ", "許さない組み合わせ"),
+        ):
+            with self.subTest(body):
+                self.write(source, f"# 取消\n\n## いつも成り立つこと\n\n{body}")
+                self.write(record, RECORDED)
+                self.expect(1, f"取消の業務連携.md の「{name}」")
+                self.write(record, RECORDED.replace(field, f"{field}[{name}](../取消の業務連携.md#{fragment})、", 1))
+                self.expect(0)
+
+    def test_rules_that_cannot_be_read_are_reported(self):
+        """節の名前か項目の書き方が違っても、候補が無いとはみなさない。"""
+        for source in ("業務領域/1_予約/予約の業務知識.md", "業務領域/1_予約/予約の業務連携.md"):
+            before = (self.root / source).read_text(encoding="utf-8") if (self.root / source).exists() else None
+            for body in ("", "## 別の名前\n\n- **変わらない。**\n", "## いつも成り立つこと\n\n変わらない。\n"):
+                with self.subTest(source=source, body=body):
+                    self.write(source, "# 題\n\n" + body)
+                    self.expect(1, "「いつも成り立つこと（節が無いか")
+            self.write(source, "# 題\n\n## いつも成り立つこと\n\n該当なし。変わるものが無い。\n")
+            self.expect(0)
+            if before:
+                self.write(source, before)
 
     def test_record_and_models_must_agree(self):
         self.expect_record("`定員.qnt`、", "`残り.qnt`、", "挙げるモデルが無い: 残り.qnt")
@@ -281,7 +376,7 @@ class FormalVerificationTest(unittest.TestCase):
 
     def test_unchecked_table_is_required(self):
         head, table = RECORDED.split("## 確かめていないこと\n\n")
-        rule = "[遷移制約](../予約の業務知識.md#遷移制約)"
+        rule = "[確定した予約は、変わらない。](../予約の業務知識.md#いつも成り立つこと)"
         linked = head.replace("**確かめる決まり**：", f"**確かめる決まり**：{rule}、")
         self.expect_record("## 確かめていないこと\n", "", "「確かめていないこと」の節が無い")
         for column in ("確定した予約が変わらないこと", rule, "変える操作が一つも無い"):
@@ -292,40 +387,77 @@ class FormalVerificationTest(unittest.TestCase):
                 self.expect(status, "" if status == 0 else "の一行も無い")
 
     def test_every_section_of_the_document_is_required(self):
-        for line in TEXT.splitlines():
-            if line.startswith("## "):
-                with self.subTest(line):
-                    self.expect_text(line + "\n", "", f"「{line[3:]}」の節が無い")
-        self.expect_text("1. この決まりを採るか。\n", "", "「決めてほしいこと」が書かれていない")
-        self.expect_text("- **待つ時間。** 負荷をかけて測る。\n", "", "「この資料で調べていないこと」が書かれていない")
+        sections = re.split(r"(?m)^(?=## )", TEXT)
+        self.assertEqual(len(sections), 15)
+        for section in sections[1:]:
+            title = section.splitlines()[0][3:]
+            with self.subTest(title):
+                self.expect_text(section, "", f"「{title}」の節が無い")
+                self.expect_text(section, f"## {title}\n\n", "書かれていない" if title == "決めてほしいこと" else "の一行も無い")
+                self.expect_text(section, f"## {title}\n\n該当なし。\n\n", "書かれていない" if title == "決めてほしいこと" else "の一行も無い")
+        self.expect_text(sections[1], "", "の節が無い")
+        self.write(DOCUMENT, "".join([sections[0], sections[2], sections[1], *sections[3:]]))
+        self.expect(1, "決めた順に並んでいない")
+        self.write(DOCUMENT, TEXT + "\n" + sections[-1])
+        self.expect(1, "決めた順に並んでいない")
 
-    def test_every_decided_rule_shows_what_breaks_and_the_range(self):
-        for name in ("変えると", "確かめた範囲"):
-            line = next(line for line in TEXT.splitlines() if line.startswith(f"**{name}**"))
-            with self.subTest(name):
-                self.expect_text(line, "", f"「{name}」の欄が無い")
-                self.expect_text(line, f"**{name}**：", f"「{name}」が書かれていない")
-        link = "（[記録](検証の記録.md#二人が同時に予約する)）"
-        self.expect_text(link, "", "検証の見出しへのリンクが無い")
-        self.expect_text(link, "（[記録](検証の記録.md)）", "検証の見出しへのリンクが無い")
-        self.expect_text(link, "", "リンクされていない検証が、記録にある: 二人が同時に予約する")
-        self.expect_text("#二人が同時に予約する", "#一人が予約する", "資料がリンクする検証が、記録に無い: 一人が予約する")
-        self.expect_text(link, link + "（検証1）", "読む文に、検証の番号がある: 検証1")
-        self.expect_text("[記録]", "[検証1]", "読む文に、検証の番号がある: 検証1")
-
-    def test_risks_and_checks_have_no_blank(self):
-        for cell in ("予約した人が座れない。席が壊れると起きる", "返金する", "当日の朝の点検", "席を数える", "係が、初日の朝に", "座れない |\n\n## この"):
-            with self.subTest(cell):
-                for blank in ("", "―", "決まっていない"):
-                    self.expect_text(f"| {cell}", f"| {blank}" + (" |\n\n## この" if "##" in cell else ""), "が書かれていない")
+    def test_unneeded_sections_give_a_reason(self):
         table = TEXT.split("## この決まりでも残る危険\n\n")[1].split("\n\n## ")[0]
-        self.expect_text(table, "", "表も「該当なし。<理由>」の一行も無い")
-        self.write(DOCUMENT, TEXT.replace(table, "該当なし。どの危険も、決まりが防ぐ。"))
+        self.write(DOCUMENT, TEXT.replace(table, "該当なし。どの危険も、決まりが防ぐ。").replace("1. この決まりを採るか。", "該当なし。どの決まりも答えを出す。"))
         self.expect(0)
+
+    def test_opening_says_what_was_found(self):
+        opening = TEXT.split("# 予約の抽象モデル\n\n")[1].split("\n\n## ")[0]
+        self.expect_text(opening, "", "結論が書かれていない")
+        self.expect_text("**確定する時に数え直せば、試した範囲では、定員を超えなかった。**", "**<結論>**", "結論が書かれていない")
+
+    def test_no_cell_is_blank(self):
+        """どの節の表も、一つの欄でも空けば落ちる。"""
+        seen = 0
+        for line in TEXT.splitlines():
+            if not line.startswith("| ") or f"{line}\n|---" in TEXT:
+                continue
+            row = line.strip("|").split("|")
+            for index in range(len(row)):
+                for blank in (" ", " ― ", " <後で書く> "):
+                    with self.subTest(line=line, index=index, blank=blank):
+                        self.expect_text(line, "|" + "|".join([*row[:index], blank, *row[index + 1:]]) + "|", "が書かれていない")
+                seen += 1
+        self.assertGreater(seen, 40)
+
+    def test_columns_cannot_be_dropped(self):
+        for old, new in (("外すと破れるもの", "備考"), ("フレーム条件", "備考"), ("だれが |", "担当 |"), ("どの時点の事実と比べるか", "備考")):
+            with self.subTest(old):
+                self.expect_text(old, new, "の表が一つだけあり")
+
+    def test_symbols_are_defined_written_and_modelled(self):
+        self.expect_text("I2  ∀ r ∈ 予約.  成立(r) ≤ 今\n", "", "「不変条件」に、I2 の式が無い")
+        self.expect_text("A1  残り ≥ 1  ⇒  答え = 成立", "A1", "「操作の答えについての約束」に、A1 の式が無い")
+        self.expect_text("| `I2` |", "| `I3` |", "I1 からの連番でない")
+        self.expect_text("| `I1` | 予約の合計", "| 定員 | 予約の合計", "記号で始まっていない")
+        self.expect_text("| `I1` | 二人が残り1を読み", "| `I9` | 二人が残り1を読み", "表に無い記号がある: I9")
+        self.expect_text("無い（`P1`）", "無い（`P2`）", "表に無い記号がある: P2")
+        self.expect_text("| `O1` ① 残り", "| 残り", "「事前条件」に、O1 の行が無い")
+        self.expect_text("| `O1` | 申し込む時", "| 申込み | 申し込む時", "「見る、確かめ直す、残す」に、O1 の行が無い")
+        for name in ("I2", "A1"):
+            self.expect_changed(f"{PLACE}/定員.qnt", MODEL, f" {name}", "", f"{name} が、どのモデルにも無い")
+
+    def test_invariants_come_from_a_rule_or_say_why(self):
+        self.expect_text("| [いつも成り立つこと](../予約の業務知識.md#いつも成り立つこと) |", "| 業務知識 |", "元の決まりへのリンクも")
+        self.expect_text("補った：次の状態を示すために要る", "補った", "元の決まりへのリンクも")
+
+    def test_range_links_every_verification(self):
+        link = "[同時の予約](検証の記録.md#二人が同時に予約する)"
+        self.expect_text(link, "記録", "検証の見出しへのリンクが無い")
+        self.expect_text(link, "[記録](検証の記録.md)", "検証の見出しへのリンクが無い")
+        self.expect_text(link, "記録", "リンクされていない検証が、記録にある: 二人が同時に予約する")
+        self.expect_text("#二人が同時に予約する", "#一人が予約する", "リンクする検証が、記録に無い: 一人が予約する")
+        self.expect_text(link, link + "（検証1）", "読む文に、検証の番号がある: 検証1")
+        self.expect_text("[同時の予約]", "[検証1]", "読む文に、検証の番号がある: 検証1")
 
     def test_document_leaves_models_to_the_record(self):
         self.expect_text("[検証の記録](検証の記録.md)", "検証の記録", "検証の記録.md へのリンクが無い")
-        self.expect_text("申込者2人、定員1人。", "申込者2人（`定員.qnt`）。", "モデルのファイル名がある: 定員.qnt")
+        self.expect_text("申込者2人、定員1人 |", "申込者2人（`定員.qnt`） |", "モデルのファイル名がある: 定員.qnt")
 
     def test_nothing_to_check_is_not_accepted(self):
         empty = self.root / "空"

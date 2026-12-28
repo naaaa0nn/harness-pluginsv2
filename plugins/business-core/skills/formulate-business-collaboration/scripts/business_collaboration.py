@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""業務連携の固定節、名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
+"""業務連携の固定の節とその順、名前と置き場、BDD の番号、Gherkin、リンクで指定した BDD、シーケンス図を照合する。
 
 使い方:
   python3 -I business_collaboration.py check <保存した資料のパス>
@@ -31,11 +31,12 @@ from bdd_format import (
 from bdd_ids import check_names
 from business_sequence_diagram import business_sequence_problems
 from markdown_text import local_reference, split_fences
+from section_order import section_order_problems
 from sections import section_problems
 
 
-TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/business-collaboration.md"]
-SCENARIO_HEADING = heading_pattern(2)
+TEMPLATE = Path(__file__).resolve().parents[1] / "assets/templates/business-collaboration.md"
+SCENARIO_HEADING = heading_pattern(3)
 HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 BDD_LINK = re.compile(r"(?<!!)\[(BDD-[^\]]+)\]\(([^)\s]+)\)")
 
@@ -48,7 +49,7 @@ def check_scenarios(prose, fences, names):
         owned_blocks.update(map(id, blocks))
         match = SCENARIO_HEADING.match(heading)
         if not match:
-            yield line, "業務連携の BDD の見出しは ## [BDD-<業務連携>-<番号>] <取り決めの結果> と書く"
+            yield line, "業務連携の BDD の見出しは ### [BDD-<業務連携>-<番号>] <取り決めの結果> と書く"
         elif issue := number_problem(match[1], numbers, line, names=names, owner="業務連携"):
             yield line, issue
         if issue := scenario_step_problem(blocks):
@@ -95,7 +96,8 @@ def main():
     source = HTML_COMMENT.sub(lambda match: "\n" * match[0].count("\n"), source)
     prose, fences = split_fences(source.splitlines())
     names = own_names(source, "業務連携")
-    issues = sorted([*section_problems(TEMPLATES, source), *own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *business_sequence_problems(prose, fences)])
+    order = [(line, f"{issue}（{howto}）") for line, issue, howto in section_order_problems(TEMPLATE, source)]
+    issues = sorted([*section_problems([TEMPLATE], source), *order, *own_name_problems(path, source, "業務連携"), *check_scenarios(prose, fences, names), *check_references(path, prose), *business_sequence_problems(prose, fences)])
     for line, message in issues:
         print(f"{path}:{line}: {message}", file=sys.stderr)
     return 1 if issues else 0

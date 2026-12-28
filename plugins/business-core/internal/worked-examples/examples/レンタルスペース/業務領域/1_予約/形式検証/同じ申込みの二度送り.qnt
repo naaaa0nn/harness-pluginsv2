@@ -1,5 +1,5 @@
 // 借りる人が同じ申込みを二度送っても、予約と支払いが一件ずつで済み、答えが食い違わないかを調べる。
-// 検証する資料：予約の永続化の「同じ申込みを、二度成立させない」。
+// 検証する資料：予約の抽象モデル。注記の I、A、O は、その資料の記号である。
 // 一度目と二度目は、どちらが先に確定してもよい。間に、別の人の申込み、取消し、開始時刻の到来が入りうる。
 module same_application {
   type Send = { state: str, sawNone: bool }   // sawNone は、成立した予約がまだ無いと読んだか
@@ -51,16 +51,16 @@ module same_application {
   }
   action others(id: int): bool = any { read(id), cancel, other, start }
 
-  // 今の決まり：確定する時点で、この申込みから成立した予約があるかを先に確かめる。
+  // 今の決まり（O1 ⑤）：確定する時点で、この申込みから成立した予約があるかを先に確かめる。
   action commitNow(id: int): bool = commit(id, made > 0, roomFree and not(started))
   action step = {
     nondet id = SENDS.oneOf()
     any { others(id), commitNow(id) }
   }
 
-  // 一つの申込みから成立する予約と支払いは、一件ずつまでである。
+  // I7、I2 一つの申込みから成立する予約と支払いは、一件ずつまでである。
   val onlyOnce = made <= 1 and paid == made
-  // 成立した予約がある申込みを、断ったと答えない。
+  // A3 成立した予約がある申込みを、断ったと答えない。
   val sameAnswer = not(refusedThoughMade)
 
   run sendTwiceTest = init.then(read(1)).then(commitNow(1)).then(read(2)).then(commitNow(2))
