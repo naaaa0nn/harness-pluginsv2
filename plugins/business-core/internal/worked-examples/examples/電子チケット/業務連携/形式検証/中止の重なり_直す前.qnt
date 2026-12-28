@@ -3,25 +3,36 @@ module cancel_overlap_before {
   import cancel_overlap.* from "./中止の重なり"
 
   // 確定する時に、中止済みかを確かめない。
-  action stepBuyBlind = stepWith(Set("買う"), false, false, false)
-  action stepAcceptBlind = stepWith(Set("受け取る"), false, false, false)
-  action stepEnterBlind = stepWith(Set("入る"), false, false, false)
+  // 破れる性質：購入は refundEqualsPaid、入場は nobodyEntered、ほかは frozenAfterCancel
+  action stepReleaseBlind = stepWith({ ...NOW, blind: Set("発売する") })
+  action stepBuyBlind = stepWith({ ...NOW, blind: Set("買う") })
+  action stepOfferBlind = stepWith({ ...NOW, blind: Set("申し出る") })
+  action stepAcceptBlind = stepWith({ ...NOW, blind: Set("受け取る") })
+  action stepEnterBlind = stepWith({ ...NOW, blind: Set("入る") })
+  // 中止を求めただけで、まだ成立していないのに、ほかの求めを断る。
+  // 破れる性質：acceptedWhenOk
+  action stepStopEarly = stepWith({ ...NOW, stopEarly: true })
   // 中止を確定する時に、開場前かを確かめ直さない。
-  action stepCancelLate = stepWith(Set(), true, false, false)
+  // 破れる性質：nobodyEntered、cancelledRightly
+  action stepCancelLate = stepWith({ ...NOW, late: true })
+  // 中止した開催を、もう一度中止できる。
+  // 破れる性質：cancelKept
+  action stepCancelTwice = stepWith({ ...NOW, twice: true })
+  // 主催者でない人か、理由の無い求めで、中止できる。
+  // 破れる性質：cancelledRightly
+  action stepCancelAnyone = stepWith({ ...NOW, anyone: true })
+  action stepCancelNoReason = stepWith({ ...NOW, noReason: true })
   // 中止を求めた時に読んだ一覧で、返す額を決める。
-  action stepOldList = stepWith(Set(), false, true, false)
+  // 破れる性質：refundEqualsPaid
+  action stepOldList = stepWith({ ...NOW, oldList: true })
   // 今の持ち主へ返す。
-  action stepRefundHolder = stepWith(Set(), false, false, true)
+  // 破れる性質：refundEqualsPaid
+  action stepRefundHolder = stepWith({ ...NOW, toHolder: true })
 
   run refundedToHolderTest =
-    init.then(bought("購入者A")).then(read({ kind: "受け取る", person: "利用者B", ticket: 1 })).then(confirm(Set()))
-      .then(readCancel).then(confirmCancel(false, false, true)).expect(not(refundEqualsPaid))
-  run givenAfterCancelTest =
-    init.then(bought("購入者A")).then(readCancel).then(confirmCancel(false, false, false))
-      .then(read({ kind: "受け取る", person: "利用者B", ticket: 1 })).then(confirm(Set("受け取る")))
-      .expect(not(frozenAfterCancel))
+    init.then(done("買う", "購入者A", 0)).then(done("申し出る", "利用者B", 1)).then(done("受け取る", "利用者B", 1))
+      .then(readCancel(true, true)).then(confirmCancel({ ...NOW, toHolder: true })).expect(not(refundEqualsPaid))
   run enteredThenCancelledTest =
-    init.then(bought("購入者A")).then(readCancel).then(nextPhase).then(nextPhase)
-      .then(read({ kind: "入る", person: "購入者A", ticket: 1 })).then(confirm(Set()))
-      .then(confirmCancel(true, false, false)).expect(not(nobodyEntered))
+    init.then(done("買う", "購入者A", 0)).then(readCancel(true, true)).then(nextPhase).then(nextPhase)
+      .then(done("入る", "購入者A", 1)).then(confirmCancel({ ...NOW, late: true })).expect(not(nobodyEntered))
 }

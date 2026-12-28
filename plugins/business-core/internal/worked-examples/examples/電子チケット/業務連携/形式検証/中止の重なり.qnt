@@ -1,97 +1,150 @@
-// 二枚まで売れる開催で、購入・譲渡・入場の求め一件と、中止の求め一件が重なる。
-// 一枚目は1,000円、二枚目は2,000円。販売期間が終わってから開場する。
+// 二枚まで売れる開催で、発売・購入・申し出・受け取り・入場の求め一件と、中止の求め一件が重なる。
+// 検証する資料：開催の中止の抽象モデル。注記の I、A、O、P は、その資料の記号である。
+// 一枚目は1,000円、二枚目は2,000円。販売期間が終わってから開場する。まだ発売していない種類が一つある。
 module cancel_overlap {
   pure val PEOPLE = Set("購入者A", "利用者B")
   pure def price(t: int): int = t * 1000
 
-  // kind は「買う」「受け取る」「入る」。買う時の ticket は 0。
+  // kind は「発売する」「買う」「申し出る」「受け取る」「入る」。発売する時と買う時の ticket は 0。
+  // person は、その操作をする人。申し出る時だけは、申し出の相手を表す。
   type Request = { kind: str, person: str, ticket: int }
   type Ticket = { buyer: str, holder: str }
+  // 中止で止まるもの。
+  type Frozen = { released: bool, tickets: int -> Ticket, offers: int -> Set[str] }
+  type CancelRequest = { byOrganizer: bool, reason: bool, okAtRead: bool, seen: int -> Ticket }
   type State = {
-    tickets: int -> Ticket,
+    now: Frozen,                         // 二つめの種類を発売したか、売れたチケット、チケットごとの申し出の相手
     entered: Set[int],
     phase: str,                          // 販売中、販売終了、開場
-    cancelled: bool,
+    cancelledAt: Set[str],               // 中止した時期。中止していなければ空
+    firstCancelledAt: Set[str],          // 検査用。最初に中止した時期
     waiting: Set[Request],               // 確定を待つ求め
-    cancelWaiting: Set[int -> Ticket],   // 中止の求めと、読んだ時のチケットの一覧
+    cancelWaiting: Set[CancelRequest],   // 確定を待つ中止の求めと、読んだ時のチケットの一覧
     paid: str -> int,                    // 一人ずつが実際に払った額
     refund: str -> int,                  // 一人ずつに返すと決めた額
-    atCancel: Set[int -> Ticket],        // 中止が成立した時のチケット
+    atCancel: Set[Frozen],               // 検査用。最初に中止した時の姿
+    wrongCancel: bool,                   // 検査用。主催者でない人の求めか、理由の無い求めで、中止が成立した
+    refusedThoughOk: bool,               // 検査用。条件がそろっているのに断った
+    acceptedThoughNot: bool,             // 検査用。条件が欠けているのに成立した
   }
+  // 条件を外す所。
+  type Rule = {
+    blind: Set[str],   // ここに入る種類の求めは、確定する時に中止を確かめない
+    stopEarly: bool,   // 中止を求めただけで、ほかの求めを断る
+    late: bool,        // 中止を、開場前かを確かめ直さずに成立させる
+    twice: bool,       // 中止した開催を、もう一度中止できる
+    anyone: bool,      // 主催者でない人も中止できる
+    noReason: bool,    // 理由が無くても中止できる
+    oldList: bool,     // 中止を求めた時の一覧で、返す額を決める
+    toHolder: bool,    // 今の持ち主へ返す
+  }
+  pure val NOW = { blind: Set(), stopEarly: false, late: false, twice: false, anyone: false, noReason: false,
+    oldList: false, toHolder: false }
   var s: State
 
-  action init = s' = { tickets: Map(), entered: Set(), phase: "販売中", cancelled: false,
-    waiting: Set(), cancelWaiting: Set(), paid: PEOPLE.mapBy(_ => 0),
-    refund: PEOPLE.mapBy(_ => 0), atCancel: Set() }
+  action init = s' = { now: { released: false, tickets: Map(), offers: Map() }, entered: Set(), phase: "販売中",
+    cancelledAt: Set(), firstCancelledAt: Set(), waiting: Set(), cancelWaiting: Set(), paid: PEOPLE.mapBy(_ => 0),
+    refund: PEOPLE.mapBy(_ => 0), atCancel: Set(), wrongCancel: false, refusedThoughOk: false, acceptedThoughNot: false }
 
-  def timely(r: Request): bool = and {
-    s.phase == (if (r.kind == "入る") "開場" else "販売中"),
-    r.kind == "買う" implies s.tickets.keys().size() < 2,
-    r.kind == "受け取る" implies s.tickets.get(r.ticket).holder != r.person,
-    r.kind == "入る" implies s.tickets.get(r.ticket).holder == r.person,
-  }
+  def cancelled = s.cancelledAt != Set()
+  // O2〜O6 の事前条件のうち、中止のほかのもの。
+  def fits(r: Request): bool =
+    if (r.kind == "発売する") not(s.now.released)
+    else if (r.kind == "買う") s.phase == "販売中" and s.now.tickets.keys().size() < 2
+    else if (r.kind == "申し出る") and { s.phase == "販売中", s.now.offers.get(r.ticket) == Set(),
+      s.now.tickets.get(r.ticket).holder != r.person }
+    else if (r.kind == "受け取る") s.phase == "販売中" and s.now.offers.get(r.ticket).contains(r.person)
+    else s.phase == "開場" and s.now.tickets.get(r.ticket).holder == r.person and not(s.entered.contains(r.ticket))
   // 求めは、中止の後にも届く。中止済みかは、確定する時に確かめる。
-  action read(r: Request): bool = all {
-    s.waiting == Set(), timely(r), s' = { ...s, waiting: Set(r) },
-  }
-  // blind に入る種類の求めは、確定する時に中止を確かめない。
-  action confirm(blind: Set[str]): bool = {
+  action read(r: Request): bool = all { s.waiting == Set(), fits(r), s' = { ...s, waiting: Set(r) } }
+  // 確かめ直すことと残すことを、一歩で行う（P1）。
+  action confirm(rule: Rule): bool = {
     nondet r = s.waiting.oneOf()
-    val ok = timely(r) and (not(s.cancelled) or blind.contains(r.kind))
-    val t = s.tickets.keys().size() + 1
-    s' = if (not(ok)) { ...s, waiting: Set() }
-      else if (r.kind == "買う") { ...s, waiting: Set(),
-        tickets: s.tickets.put(t, { buyer: r.person, holder: r.person }),
-        paid: s.paid.setBy(r.person, x => x + price(t)) }
-      else if (r.kind == "受け取る") { ...s, waiting: Set(),
-        tickets: s.tickets.setBy(r.ticket, x => { ...x, holder: r.person }) }
-      else { ...s, waiting: Set(), entered: s.entered.union(Set(r.ticket)) }
+    val ok = and { fits(r), not(cancelled) or rule.blind.contains(r.kind), not(rule.stopEarly) or s.cancelWaiting == Set() }
+    val meets = fits(r) and not(cancelled)
+    val t = s.now.tickets.keys().size() + 1
+    val rest = { ...s, waiting: Set(), refusedThoughOk: s.refusedThoughOk or (meets and not(ok)),
+      acceptedThoughNot: s.acceptedThoughNot or (ok and not(meets)) }
+    s' = if (not(ok)) rest
+      else if (r.kind == "発売する") { ...rest, now: { ...s.now, released: true } }
+      else if (r.kind == "買う") { ...rest, paid: s.paid.setBy(r.person, x => x + price(t)),
+        now: { ...s.now, tickets: s.now.tickets.put(t, { buyer: r.person, holder: r.person }), offers: s.now.offers.put(t, Set()) } }
+      else if (r.kind == "申し出る") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set(r.person)) } }
+      else if (r.kind == "受け取る") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set()),
+        tickets: s.now.tickets.setBy(r.ticket, x => { ...x, holder: r.person }) } }
+      else { ...rest, entered: s.entered.union(Set(r.ticket)) }
   }
   action nextPhase = all {
-    s.phase != "開場",
-    s' = { ...s, phase: if (s.phase == "販売中") "販売終了" else "開場" },
+    s.phase != "開場", s' = { ...s, phase: if (s.phase == "販売中") "販売終了" else "開場" },
   }
-  action readCancel = all {
-    s.phase != "開場", not(s.cancelled), s.cancelWaiting == Set(),
-    s' = { ...s, cancelWaiting: Set(s.tickets) },
+  // O1 開催を中止する。
+  def canCancel(byOrganizer: bool, reason: bool, rule: Rule): bool = and {
+    byOrganizer or rule.anyone, reason or rule.noReason, s.phase != "開場", not(cancelled) or rule.twice,
   }
-  // late：開場前かを確かめ直さない。oldList：読んだ時の一覧で返す額を決める。toHolder：持ち主へ返す。
-  action confirmCancel(late: bool, oldList: bool, toHolder: bool): bool = {
-    nondet seen = s.cancelWaiting.oneOf()
-    val list = if (oldList) seen else s.tickets
-    val ok = late or s.phase != "開場"
-    s' = { ...s, cancelWaiting: Set(), cancelled: ok,
-      atCancel: if (ok) Set(s.tickets) else Set(),
-      refund: if (not(ok)) s.refund else PEOPLE.mapBy(p => list.keys().fold(0, (sum, t) =>
-        if ((if (toHolder) list.get(t).holder else list.get(t).buyer) == p) sum + price(t) else sum)) }
+  action readCancel(byOrganizer: bool, reason: bool): bool = all {
+    s.cancelWaiting == Set(),
+    s' = { ...s, cancelWaiting: Set({ byOrganizer: byOrganizer, reason: reason,
+      okAtRead: canCancel(byOrganizer, reason, NOW), seen: s.now.tickets }) },
+  }
+  action confirmCancel(rule: Rule): bool = {
+    nondet c = s.cancelWaiting.oneOf()
+    val meets = canCancel(c.byOrganizer, c.reason, NOW)
+    val ok = if (rule.late) c.okAtRead else canCancel(c.byOrganizer, c.reason, rule)
+    val list = if (rule.oldList) c.seen else s.now.tickets
+    val rest = { ...s, cancelWaiting: Set(), refusedThoughOk: s.refusedThoughOk or (meets and not(ok)),
+      acceptedThoughNot: s.acceptedThoughNot or (ok and not(meets)) }
+    s' = if (not(ok)) rest else { ...rest, cancelledAt: Set(s.phase),
+      firstCancelledAt: if (cancelled) s.firstCancelledAt else Set(s.phase),
+      atCancel: if (cancelled) s.atCancel else Set(s.now),
+      wrongCancel: s.wrongCancel or not(c.byOrganizer) or not(c.reason),
+      refund: PEOPLE.mapBy(p => list.keys().fold(0, (sum, t) =>
+        if ((if (rule.toHolder) list.get(t).holder else list.get(t).buyer) == p) sum + price(t) else sum)) }
   }
 
-  action stepWith(blind: Set[str], late: bool, oldList: bool, toHolder: bool): bool = {
+  action stepWith(rule: Rule): bool = {
     nondet p = PEOPLE.oneOf()
-    nondet t = s.tickets.keys().union(Set(0)).oneOf()
-    nondet k = Set("買う", "受け取る", "入る").oneOf()
+    nondet t = s.now.tickets.keys().union(Set(0)).oneOf()
+    nondet k = Set("発売する", "買う", "申し出る", "受け取る", "入る").oneOf()
+    nondet mine = Set(true, false).oneOf()
+    nondet reason = Set(true, false).oneOf()
     any {
-      all { (k == "買う") == (t == 0), read({ kind: k, person: p, ticket: t }) },
-      confirm(blind), nextPhase, readCancel, confirmCancel(late, oldList, toHolder), s' = s,
+      all { Set("発売する", "買う").contains(k) == (t == 0), read({ kind: k, person: p, ticket: t }) },
+      confirm(rule), nextPhase, readCancel(mine, reason), confirmCancel(rule), s' = s,
     }
   }
-  action step = stepWith(Set(), false, false, false)
+  action step = stepWith(NOW)
 
-  val refundEqualsPaid = s.cancelled implies s.refund == s.paid
-  val frozenAfterCancel = s.atCancel.forall(tickets => tickets == s.tickets)
-  val nobodyEntered = s.cancelled implies s.entered == Set()
+  // I1 中止した開催では、一人ずつに返す額が、その人が払った額と同じである。
+  val refundEqualsPaid = cancelled implies s.refund == s.paid
+  // I2 中止の後は、発売した種類、売れたチケット、持ち主、申し出が変わらない。
+  val frozenAfterCancel = s.atCancel.forall(f => f == s.now)
+  // I3 中止した開催に、入場は無い。
+  val nobodyEntered = cancelled implies s.entered == Set()
+  // I4 中止したのは主催者で、理由があり、開場より前である。
+  val cancelledRightly = not(s.wrongCancel) and not(s.cancelledAt.contains("開場"))
+  // I5 一度中止したら、中止した時は変わらない。
+  val cancelKept = s.cancelledAt == s.firstCancelledAt
+  // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。
+  val acceptedWhenOk = not(s.refusedThoughOk)
+  val refusedWhenNot = not(s.acceptedThoughNot)
 
-  action bought(p: str): bool =
-    read({ kind: "買う", person: p, ticket: 0 }).then(confirm(Set()))
+  action done(k: str, p: str, t: int): bool = read({ kind: k, person: p, ticket: t }).then(confirm(NOW))
+  action cancel = readCancel(true, true).then(confirmCancel(NOW))
   run givenThenCancelledTest =
-    init.then(bought("購入者A")).then(read({ kind: "受け取る", person: "利用者B", ticket: 1 })).then(confirm(Set()))
-      .then(readCancel).then(confirmCancel(false, false, false))
-      .expect(s.refund == Map("購入者A" -> 1000, "利用者B" -> 0) and s.tickets.get(1).holder == "利用者B")
+    init.then(done("買う", "購入者A", 0)).then(done("申し出る", "利用者B", 1)).then(done("受け取る", "利用者B", 1))
+      .then(cancel).expect(s.refund == Map("購入者A" -> 1000, "利用者B" -> 0) and s.now.tickets.get(1).holder == "利用者B")
   run enteredWithoutCancelTest =
-    init.then(bought("購入者A")).then(nextPhase).then(nextPhase)
-      .then(read({ kind: "入る", person: "購入者A", ticket: 1 })).then(confirm(Set())).expect(s.entered == Set(1))
+    init.then(done("買う", "購入者A", 0)).then(nextPhase).then(nextPhase).then(done("入る", "購入者A", 1))
+      .expect(s.entered == Set(1))
+  run cancelledAfterSaleEndsTest =
+    init.then(done("買う", "購入者A", 0)).then(nextPhase).then(cancel).then(nextPhase).then(done("入る", "購入者A", 1))
+      .expect(cancelled and s.entered == Set())
   run buyMeetsCancelTest =
-    init.then(bought("購入者A")).then(readCancel).then(read({ kind: "買う", person: "利用者B", ticket: 0 }))
-      .then(confirmCancel(false, false, false)).expect(s.cancelled and s.waiting != Set())
-      .then(confirm(Set())).expect(s.tickets.keys() == Set(1) and refundEqualsPaid)
+    init.then(done("買う", "購入者A", 0)).then(readCancel(true, true)).then(read({ kind: "買う", person: "利用者B", ticket: 0 }))
+      .then(confirmCancel(NOW)).expect(cancelled and s.waiting != Set())
+      .then(confirm(NOW)).expect(s.now.tickets.keys() == Set(1) and refundEqualsPaid)
+  run openMeetsCancelTest =
+    init.then(nextPhase).then(readCancel(true, true)).then(nextPhase).then(confirmCancel(NOW)).expect(not(cancelled))
+  run secondCancelRefusedTest =
+    init.then(cancel).then(nextPhase).then(cancel).expect(s.cancelledAt == Set("販売中"))
 }
