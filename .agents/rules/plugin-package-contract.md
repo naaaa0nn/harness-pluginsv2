@@ -33,7 +33,29 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 両 manifest の `skills` は `./skills/<入口名>` の一覧で、公開入口のディレクトリと過不足なく一致する。Codex の capability は公開入口があるときに `Skills` を含める。ルートの `Scripts` capability や `Hooks` capability を宣言した場合は、対応する配布物も置く。
 
-同じ判断を複数の入口で使う場合は `internal/<名前>/` に置き、`metadata.harness.internalPlugins` に名前とパスを宣言する。内部 skill と公開入口は、それぞれの `SKILL.md` にディレクトリ名と同じ `name` と、入口の役割を示す `description` を持つ。hook を担う内部部品は、両 manifest と実在する hook 定義を持つ。配布物の symlink は使わない。
+内部 skill と公開入口は、それぞれの `SKILL.md` にディレクトリ名と同じ `name` と、入口の役割を示す `description` を持つ。内部部品は `metadata.harness.internalPlugins` に名前とパスを宣言する。hook を担う内部部品は、両 manifest と実在する hook 定義を持ち、runtime が hook の宣言に従って呼ぶ。配布物の symlink は使わない。
+
+## 知識は使う skill に合わせて置く
+
+**Claude Code と Codex が依頼に応じて選ぶのは公開 skill なので、本文からたどれない知識は、作業者が必要なときに見つけられない。** [Claude Code の skill の説明](https://code.claude.com/docs/en/skills)、[Codex の skill の説明](https://learn.chatgpt.com/docs/build-skills)
+
+| 置き場 | 置くもの |
+|---|---|
+| `skills/<名前>/SKILL.md` | 利用者が単独で頼めて、そのまま使える成果を返す仕事 |
+| `skills/<名前>/references/` | 一つの skill が、必要な場面で読む資料 |
+| `internal/<名前>/` | 単独では頼まれず、同じ plugin の二つ以上の公開 skill が直接呼ぶ部品。別の内部部品が使う部品や、複数の plugin が使う知識の写しもここに置く |
+| `plugins/shared-knowledge/` | 二つ以上の plugin が使う知識。写した先で使う公開 skill が一つでも `internal/` に置く |
+
+**単独で頼まれる判断は、その公開 skill の本文と `references/` が持つ。** 別の skill でその判断が必要になったら、使う段で判断を持つ公開 skill の `SKILL.md` を指す。その `references/` は、判断を持つ skill から読む。判断のすべてを `internal/` に置くと、依頼を受ける入口から判断の内容まで一段遠くなる。
+
+直接の使い手が公開 skill 一つだけになった部品は、その skill の `references/` へ移す。二つ目の skill が同じ資料を直接使い始めたら `internal/` へ移す。使い手がなくなった資料は削除する。複数の plugin が使う知識は、使う plugin の数で置き場を決める。
+
+- **守る例**　請求額を確定する skill と請求書を訂正する skill が、税額の端数を処理する段で同じ `internal/` の資料を指す。訂正理由の記入例は、訂正する skill の `references/` に置く。
+- **破る例**　訂正する skill だけが使う記入例を `internal/` に置き、plugin の README だけから指す。訂正を頼まれた作業者は、skill の本文から記入例を見つけられない。
+
+公開 skill の本文から同じ plugin 内のリンクをたどり、読む資料（Markdown）に届くかを検査する。コマンドで実行するコードや `import` で使うコードは、実行や読み込みで使われるため、配置検査の対象から外す。部品内の Markdown を本文から直接指すか、本文から自分の `references/` だけをたどって指す公開 skill を数える。資料を読む場面と、その資料で決めることは[指示内容のレビュー](deterministic-validation.md)で確かめる。
+
+内部部品 A が内部部品 B を直接指し、A に B を通らずに公開 skill から届くなら、B は `internal/` に残す。公開 skill の `references/` に移すと A から指せなくなるためである。A を使う公開 skill は、B の使い手に数えない。
 
 ## 複数の plugin が使う知識は、一か所に置いて写す
 
@@ -53,17 +75,17 @@ python3 "$repo/shared/harness-tools/tools/sync-shared-knowledge.py" "$repo"
 - **知識を直したら、それを使うすべての plugin の version を上げる。**
 - **特定の plugin の事情、その入口の名前、見本の題材を書かない。** どの plugin に入っても、そのまま読めるようにする。
 
-内部 skill の `examples/` と `references/` は、同じ package の公開入口から直接指してよい。作例が互いを引用し合う場合は、作例の集まりごと内部 skill に置く。入口ごとに分けると、分割したときに引用が切れるからである。
-
 ## 配布元を離れても資料と実行先に届くようにする
 
-仕事で使うファイルは skill 自身のディレクトリか、同じ package の共有領域から読めるようにする。公開入口から同じ package の内部判断を使う場合は、内部入口へのローカルリンクを明示する。同梱された見本間の参照も同じ配布範囲に置く。
+仕事で使うファイルと、同梱された見本間の参照は、同じ配布範囲に置く。公開入口は、同じ package の内部 skill にある `examples/` と `references/` を直接指せる。
+
+共通の見本が互いを引用し合う場合は、まとめて内部部品に置く。入口ごとに分けると、見本間の引用が切れるからである。
 
 各 plugin は、自分の入出力、書式、保証を定め、必要な資料を同じ package に置く。成果の受け渡しと書式や規約の調整は、組み合わせる利用側が担う。
 
 ## 流れを一周させる入口は、段の順と戻り先を持つ
 
-一つの流れを一周させる入口（playbook）は、同じ package の公開入口を段の順に並べてよい。指せるのは入口の `SKILL.md` までで、入口の中身は指さない。段を並べるだけでは出力が変わらないので、**次の段へ進める条件、止まって持ち主に返す条件、反例が出たときの戻り先**を持つ。
+一つの流れを一周させる入口（playbook）は、**次の段へ進める条件、止まって持ち主に返す条件、反例が出たときの戻り先**を持つ。
 
 ## 本文ではほかの plugin を指さず、関係は README に書く
 

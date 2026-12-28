@@ -9,6 +9,9 @@
   README を除く配布物の本文は、ほかの plugin とその公開入口を名前で指さない。
   plugin 別のテスト（shared/harness-tools/tests/plugins/<plugin名>/）も、同じ条件を満たす。
   BDD の各 write-* 入口から、その入口に同梱された見本と添付資料にたどれる。
+  --check-knowledge-placement を付けると、公開 skill からリンクをたどれない internal・references
+  の Markdown と、公開 skill 一つだけが Markdown を直接参照する plugin 固有の internal の部品も確かめる。
+  runtime が呼ぶ hook の部品は知識の配置検査から外す。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
 反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落、
@@ -85,7 +88,8 @@ def validate_internal(package: Path, internal_name: str) -> bool:
 
 def validate_package(
     repository: Path, identity: tuple[str, str, str], marketplace: str, license_text: bytes,
-) -> None:
+    shared_topics: set[str] | None = None,
+) -> list[str]:
     name, version, source = identity
     package = repository / relative(source, f"{name} source")
     for path in package.rglob("*"):
@@ -157,9 +161,13 @@ def validate_package(
             # 作例どうしが引用し合うので、持ち主の配布物が到達性を確かめる。
             if examples.name in public:
                 example_entries[package / "skills" / examples.name / "SKILL.md"] = examples
-    validate_payload(
+    markdown_links = validate_payload(
         package, {entry: package / location / "SKILL.md" for entry, location in internal.items()}, example_entries,
     )
+    if shared_topics is None:
+        return []
+    public_entries = {package / "skills" / entry / "SKILL.md" for entry in public}
+    return knowledge_placement_problems(package, public_entries, markdown_links, shared_topics, sidecars)
 
 
 def validate_capabilities(package: Path, manifest: dict) -> list[str]:
@@ -231,12 +239,8 @@ def resolve_reference(package: Path, base: Path, source: Path, location: str, *,
         return
     if source_parts[:2] == target_parts[:2]:
         return
-    # 同じ package の内部入口と、内部 skill が持つ配布見本への参照。
-    if target_parts[0] == "internal" and target_parts[2:] == ("SKILL.md",):
-        return
-    # 同じ package の公開入口どうし。playbook が段の順に並べるために要る。
-    # 入口の中身ではなく SKILL.md だけを指せる。
-    if source_parts[0] == target_parts[0] == "skills" and target_parts[2:] == ("SKILL.md",):
+    # 同じ package の判断を使うときは、その入口の SKILL.md を指す。
+    if target_parts[2:] == ("SKILL.md",):
         return
     if target_parts[0] == "internal" and target_parts[2:3] in {("examples",), ("references",)}:
         return
@@ -367,7 +371,12 @@ def validate_markdown(
     references = set()
     embedded_references = set()
     public_entry = parts == ("skills", scope.name, "SKILL.md")
-    for line, prose, commands, can_define in markdown_content(path.read_text(encoding="utf-8")):
+    text = path.read_text(encoding="utf-8")
+    if path.name == "SKILL.md":
+        frontmatter = re.match(r"\A---\n.*?^---[ \t]*(?:\n|\Z)", text, flags=re.MULTILINE | re.DOTALL)
+        if frontmatter:
+            text = "\n" * text.count("\n", 0, frontmatter.end()) + text[frontmatter.end():]
+    for line, prose, commands, can_define in markdown_content(text):
         links = list(MARKDOWN_LINK.finditer(prose))
         definition = REFERENCE_LINK.match(prose) if can_define else None
         if public_entry and line:
@@ -414,29 +423,89 @@ def validate_markdown(
     return linked_targets, embedded_targets
 
 
-def validate_example_links(
-    entry: Path, examples: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
-) -> None:
-    visited = set()
+def reachable_files(
+    entry: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]], *,
+    within: Path | None = None, exclude: Path | None = None,
+) -> tuple[set[Path], set[Path]]:
+    linked = set()
     embedded = set()
     pending = [entry]
     while pending:
         path = pending.pop()
-        if path in visited:
+        if path in linked or (exclude is not None and path.is_relative_to(exclude)):
             continue
-        visited.add(path)
+        if within is not None and path != entry and not path.is_relative_to(within):
+            continue
+        linked.add(path)
         if path in markdown_links:
             links, images = markdown_links[path]
-            pending.extend(links - visited)
+            pending.extend(links - linked)
             embedded.update(images)
+    return linked, embedded
 
+
+def validate_example_links(
+    entry: Path, examples: Path, markdown_links: dict[Path, tuple[set[Path], set[Path]]],
+) -> None:
+    linked, embedded = reachable_files(entry, markdown_links)
     for example in sorted(examples.rglob("*")):
-        if example.is_file() and example not in visited:
+        if example.is_file() and example not in linked:
             if example.suffix == ".md" or example not in embedded:
                 fail(f"見本に {entry} からたどれる参照が無い: {example}")
 
 
-def validate_payload(package: Path, internal_entries: dict[str, Path], example_entries: dict[Path, Path]) -> None:
+def knowledge_placement_problems(
+    package: Path, public_entries: set[Path], markdown_links: dict[Path, tuple[set[Path], set[Path]]],
+    shared_topics: set[str], hook_parts: set[Path],
+) -> list[str]:
+    all_reachable = set().union(*(reachable_files(entry, markdown_links)[0] for entry in public_entries))
+    internal = package / "internal"
+    problems = []
+    scopes = [internal, *sorted(package.glob("skills/*/references"))]
+    for scope in scopes:
+        for path in sorted(scope.rglob("*.md")):
+            if "__pycache__" in path.relative_to(scope).parts:
+                continue
+            if any(path.is_relative_to(hook) for hook in hook_parts):
+                continue
+            if path.is_file() and path not in all_reachable:
+                problems.append(f"{path}: 公開 skill からたどれるリンクが無い")
+    parts = subdirectories(internal) - shared_topics - {hook.name for hook in hook_parts}
+    public_users = {name: set() for name in parts}
+    internal_callers = {name: set() for name in parts}
+    public_sources = {}
+    for entry in public_entries:
+        local_sources, _ = reachable_files(entry, markdown_links, within=entry.parent / "references")
+        public_sources.update((source, entry) for source in local_sources if source in markdown_links)
+    for source, (linked, _) in markdown_links.items():
+        source_parts = source.relative_to(package).parts
+        for target in linked & markdown_links.keys():
+            target_parts = target.relative_to(package).parts
+            if len(target_parts) < 3 or target_parts[0] != "internal" or target_parts[1] not in parts:
+                continue
+            name = target_parts[1]
+            if source in public_sources:
+                public_users[name].add(public_sources[source])
+            elif len(source_parts) >= 3 and source_parts[0] == "internal" and source_parts[1] != name:
+                internal_callers[name].add(source)
+
+    for name in sorted(parts):
+        users = public_users[name]
+        if len(users) != 1:
+            continue
+        part = internal / name
+        callers = internal_callers[name] & all_reachable
+        # 部品を経由しなくても呼び出し元に届くときだけ、別部品から使われている。
+        if callers and any(callers & reachable_files(entry, markdown_links, exclude=part)[0]
+                           for entry in public_entries):
+            continue
+        problems.append(f"{part}: 直接参照する公開 skill が一つだけ ({next(iter(users))})")
+    return problems
+
+
+def validate_payload(
+    package: Path, internal_entries: dict[str, Path], example_entries: dict[Path, Path],
+) -> dict[Path, tuple[set[Path], set[Path]]]:
     markdown_links = {}
     for path in sorted(package.rglob("*")):
         if not path.is_file():
@@ -451,6 +520,7 @@ def validate_payload(package: Path, internal_entries: dict[str, Path], example_e
                 fail(f"shell の構文が不正: {result.stderr.strip()}")
     for entry, examples in sorted(example_entries.items()):
         validate_example_links(entry, examples, markdown_links)
+    return markdown_links
 
 
 def reject_manifests(directory: Path) -> None:
@@ -508,13 +578,15 @@ def foreign_references(roots: list[Path], foreign: set[str]) -> list[str]:
     return found
 
 
-def validate_independence(repository: Path, entries) -> None:
+def validate_independence(repository: Path, entries, selected: set[str]) -> None:
     names = {}
     for name, _, source in entries:
         package = repository / relative(source, f"{name} source")
         names[package] = {name} | subdirectories(package / "skills") | subdirectories(package / "internal")
     violations = []
     for package, own in names.items():
+        if package.name not in selected:
+            continue
         foreign = {name for name, _, _ in entries}
         for other in names:
             foreign |= subdirectories(other / "skills")
@@ -525,7 +597,9 @@ def validate_independence(repository: Path, entries) -> None:
         fail("本文かテストが、ほかの plugin を名前で指す（関係は README に書く）:\n" + "\n".join(violations))
 
 
-def validate_repository(repository: Path) -> None:
+def validate_repository(
+    repository: Path, *, check_knowledge_placement: bool = False, plugins: list[str] | None = None,
+) -> None:
     if not repository.is_absolute() or not repository.is_dir():
         fail(f"repository は実在する絶対パスで渡す: {repository}")
     license_path = repository / "LICENSE"
@@ -539,18 +613,39 @@ def validate_repository(repository: Path) -> None:
     registered = {source for _, _, source in entries}
     if paths != registered:
         fail(f"marketplace の登録漏れ={sorted(paths - registered)}、存在しない配布元={sorted(registered - paths)}")
+    known = {identity[0] for identity in entries}
+    selected = set(plugins) if plugins else known
+    if unknown := selected - known:
+        fail(f"登録されていない plugin: {sorted(unknown)}")
+    distribution = None
+    if check_knowledge_placement:
+        distribution = load_object(repository / "plugins" / SHARED_KNOWLEDGE / "distribution.json", "共通の知識の配布先")
+        if any(not isinstance(users, list) or not all(isinstance(user, str) for user in users)
+               for users in distribution.values()):
+            fail("共通の知識の配布先は plugin 名の一覧で書く")
+    problems = []
     for identity in entries:
-        validate_package(repository, identity, name, license_text)
-    validate_independence(repository, entries)
-    print(f"配布契約: {len(entries)} plugin 合格")
+        if identity[0] not in selected:
+            continue
+        topics = None if distribution is None else {
+            topic for topic, users in distribution.items() if identity[0] in users
+        }
+        problems.extend(validate_package(repository, identity, name, license_text, topics))
+    validate_independence(repository, entries, selected)
+    if problems:
+        fail(f"知識の配置: {len(problems)} 件が不合格\n" + "\n".join(problems))
+    print(f"配布契約: {len(selected)} plugin 合格")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repository", type=Path)
+    parser.add_argument("--check-knowledge-placement", action="store_true", help="知識を使う公開 skill を検査する")
+    parser.add_argument("--plugin", action="append", metavar="名前", help="配布物の検査対象を選ぶ（複数指定可）")
     args = parser.parse_args()
     try:
-        validate_repository(args.repository)
+        validate_repository(args.repository, check_knowledge_placement=args.check_knowledge_placement,
+                            plugins=args.plugin)
     except (ValueError, OSError, SyntaxError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         raise SystemExit(1) from error

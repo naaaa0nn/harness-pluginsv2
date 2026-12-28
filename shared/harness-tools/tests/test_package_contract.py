@@ -58,13 +58,14 @@ class PackageContractTests(unittest.TestCase):
     def append(self, content):
         self.write(self.entry, (self.root / self.entry).read_text() + content)
 
-    def validate(self, expected=None):
-        result = subprocess.run([sys.executable, str(VALIDATOR), str(self.root)], text=True, capture_output=True)
+    def validate(self, expected=None, *, options=()):
+        result = subprocess.run([sys.executable, str(VALIDATOR), str(self.root), *options], text=True, capture_output=True)
         if expected is None:
             self.assertEqual(result.returncode, 0, result.stderr)
         else:
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn(expected, result.stderr)
+        return result
 
     def test_both_catalogs_cover_multiple_packages(self):
         self.edit_json(MARKETPLACES[1], lambda data: data["plugins"].reverse())
@@ -234,6 +235,130 @@ class PackageContractTests(unittest.TestCase):
         )
         self.edit_json(MARKETPLACES[0], lambda data: data["plugins"].reverse())
         self.validate()
+
+    def test_knowledge_placement_counts_only_direct_public_callers_per_part(self):
+        self.internal_skill()
+        self.write_json("plugins/shared-knowledge/distribution.json", {})
+        self.write("plugins/one/skills/another/SKILL.md",
+                   "---\nname: another\ndescription: Skill\n---\n\n[入口](../one/SKILL.md)\n")
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json",
+                           lambda data: data["skills"].append("./skills/another"))
+        self.write("plugins/one/skills/another/references/照合.md",
+                   "# 照合\n\n[補足](../../../internal/judge/references/詳細.md)\n")
+        self.append("\n[判断][judge-ref]\n\n[judge-ref]: ../../internal/judge/SKILL.md\n")
+        self.write("plugins/one/internal/judge/SKILL.md",
+                   "---\nname: judge\ndescription: Skill\n---\n\n[補足](references/詳細.md#補足)\n"
+                   "\n`python3 scripts/run.py` で確かめる。\n")
+        self.write("plugins/one/internal/judge/scripts/run.py", "import helper\n")
+        self.write("plugins/one/internal/judge/scripts/helper.py", "pass\n")
+        self.write("plugins/one/internal/judge/references/詳細.md",
+                   "# 補足\n\n![図](<図 1.svg>)\n\n[判断](../SKILL.md)\n")
+        self.write("plugins/one/internal/judge/references/図 1.svg", "<svg/>\n")
+        self.validate("知識の配置: 2 件が不合格", options=("--check-knowledge-placement",))
+        second_entry = "plugins/one/skills/another/SKILL.md"
+        self.write("plugins/one/README.md", "[照合](skills/another/references/照合.md)\n")
+        self.write(second_entry, (self.root / second_entry).read_text() + "[案内](../../README.md)\n"
+                   "[図](<../../internal/judge/references/図 1.svg>)\n"
+                   "![埋め込んだ図](<../../internal/judge/references/図 1.svg>)\n")
+        self.write("plugins/one/skills/another/references/添付.svg", "<svg/>\n")
+        self.validate("知識の配置: 1 件が不合格", options=("--check-knowledge-placement",))
+        self.write(second_entry, (self.root / second_entry).read_text() + "[照合](references/照合.md)\n")
+        self.validate(options=("--check-knowledge-placement",))
+        self.append("\n[照合](../another/references/照合.md)\n")
+        self.validate("別の skill の内部ファイルを参照")
+
+    def test_internal_part_can_link_to_public_entry_but_not_its_references(self):
+        self.internal_skill()
+        judge = "plugins/one/internal/judge/SKILL.md"
+        body = (self.root / judge).read_text()
+        self.write(judge, body + "\n[判断の持ち主](../../skills/one/SKILL.md)\n")
+        self.validate()
+
+        self.write("plugins/one/skills/one/references/detail.md", "# 詳細\n")
+        self.write(judge, body + "\n[判断の資料](../../skills/one/references/detail.md)\n")
+        self.validate("別の skill の内部ファイルを参照")
+
+    def test_knowledge_placement_only_follows_actual_links_from_public_skills(self):
+        self.internal_skill()
+        self.write_json("plugins/shared-knowledge/distribution.json", {})
+        self.write(self.entry,
+                   '---\nname: one\ndescription: "[メタデータ](references/orphan.md)"\n---\n')
+        self.append("\n[判断](../../internal/judge/SKILL.md)\n"
+                    "[判断の再掲](../../internal/judge/SKILL.md#判断)\n"
+                    "[使わない定義]: references/orphan.md\n\n"
+                    "<!-- [隠す](references/orphan.md) -->\n\n"
+                    "```md\n[例](references/orphan.md)\n```\n")
+        self.write("plugins/one/skills/one/references/orphan.md", "[別](../../one/references/also-orphan.md)\n")
+        self.write("plugins/one/skills/one/references/also-orphan.md", "[最初](orphan.md)\n")
+        self.write("plugins/one/internal/judge/references/orphan.md", "# 補足\n")
+        self.validate()
+        result = self.validate("知識の配置: 4 件が不合格", options=("--check-knowledge-placement",))
+        for file in ("skills/one/references/orphan.md", "skills/one/references/also-orphan.md",
+                     "internal/judge/references/orphan.md"):
+            self.assertIn(f"{self.root / 'plugins/one' / file}: 公開 skill からたどれるリンクが無い", result.stderr)
+        self.assertIn(f"{self.root / 'plugins/one/internal/judge'}: 直接参照する公開 skill が一つだけ", result.stderr)
+
+    def test_internal_dependencies_do_not_add_public_callers(self):
+        self.internal_skill()
+        self.write_json("plugins/shared-knowledge/distribution.json", {})
+        self.append("\n[判断](../../internal/judge/SKILL.md)\n")
+        judge = "plugins/one/internal/judge/SKILL.md"
+        support = "plugins/one/internal/support/SKILL.md"
+        self.write(judge, (self.root / judge).read_text() + "\n[補助](../support/SKILL.md)\n")
+        self.write(support, "---\nname: support\ndescription: Skill\n---\n")
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json", lambda data:
+                           data["metadata"]["harness"]["internalPlugins"].update(support="./internal/support"))
+        options = ("--check-knowledge-placement",)
+        result = self.validate("知識の配置: 1 件が不合格", options=options)
+        self.assertIn(f"{(self.root / judge).parent}: 直接参照する公開 skill が一つだけ", result.stderr)
+
+        # 循環する参照だけでは、用途が増えない。
+        self.write(support, (self.root / support).read_text() + "\n[判断](../judge/SKILL.md)\n")
+        self.validate("知識の配置: 1 件が不合格", options=options)
+
+        # 各部品に直接届き、別々に呼び出せるときは内部依存を認める。
+        self.append("\n[補助](../../internal/support/SKILL.md)\n")
+        self.validate(options=options)
+
+    def test_validates_only_selected_package_bodies(self):
+        self.write("plugins/two/skills/two/SKILL.md", "missing frontmatter")
+        self.validate("閉じた frontmatter が無い")
+        self.validate(options=("--plugin", "one"))
+        self.append("\n`two` を使う。\n")
+        self.validate("ほかの plugin を名前で指す", options=("--plugin", "one"))
+
+    def test_knowledge_placement_shared_copy_can_have_one_public_skill(self):
+        self.internal_skill()
+        self.append("\n[判断](../../internal/judge/SKILL.md)\n")
+        judge = (self.root / "plugins/one/internal/judge/SKILL.md").read_text()
+        self.write_json("plugins/shared-knowledge/distribution.json", {"judge": ["one", "two"]})
+        self.write("plugins/shared-knowledge/judge/SKILL.md", judge)
+        self.write("plugins/two/internal/judge/SKILL.md", judge)
+        self.write("plugins/two/skills/two/SKILL.md",
+                   "---\nname: two\ndescription: Skill\n---\n\n[判断](../../internal/judge/SKILL.md)\n")
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/two/.{runtime}-plugin/plugin.json",
+                           lambda data: data["metadata"]["harness"].update(internalPlugins={"judge": "./internal/judge"}))
+        self.validate(options=("--check-knowledge-placement",))
+        self.write("plugins/one/internal/judge/references/dead.md", "# 補足\n")
+        self.validate("知識の配置: 1 件が不合格", options=("--check-knowledge-placement",))
+
+    def test_knowledge_placement_leaves_runtime_hooks_to_their_manifests(self):
+        self.write_json("plugins/shared-knowledge/distribution.json", {})
+        hook = "plugins/one/internal/handler"
+        for runtime in ("claude", "codex"):
+            self.edit_json(f"plugins/one/.{runtime}-plugin/plugin.json",
+                           lambda data: data["metadata"]["harness"].update(internalPlugins={"handler": "./internal/handler"}))
+            self.write_json(f"{hook}/.{runtime}-plugin/plugin.json",
+                            {"name": "handler", "version": "1.0.0", "hooks": "./hooks/hooks.json"})
+        self.write_json(f"{hook}/hooks/hooks.json",
+                        {"hooks": {"PostToolUse": [{"hooks": [{
+                            "type": "command", "command": 'python3 "$CLAUDE_PLUGIN_ROOT/scripts/handler.py"',
+                        }]}]}})
+        self.write(f"{hook}/scripts/handler.py", "pass\n")
+        self.validate(options=("--check-knowledge-placement",))
 
     def test_body_does_not_name_another_plugin(self):
         original = (self.root / self.entry).read_text()
