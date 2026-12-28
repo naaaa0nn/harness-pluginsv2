@@ -14,7 +14,7 @@
 
 - 引き受けること：動くコードを書く前に、型と制約を考える時間が要る。急いでいても、判定を飛ばす近道は作らない。型に込めた理解が間違っていれば、型はそれをそのまま通す。
 
-**3. 出す前に全部見つけられるとは考えない。** テストを増やせば本番は安全だという考えを退ける。漏れる前提で、本番で気づき、止め、誤ったデータを直すところまで用意する。気づくためには、処理が自分で書いた記録ではなく、別の経路で残った記録と突き合わせる。
+**3. 出す前に全部見つけられるとは考えない。** テストを増やせば本番は安全だという考えを退ける。漏れる前提で、本番で気づき、止め、何が起きたかをログで説明し、誤ったデータを直すところまで用意する。気づくためには、処理が自分で書いた記録ではなく、別の経路で残った記録と突き合わせる。
 
 - 引き受けること：機能のほかに、記録を突き合わせる処理と、止める手順を作って試す。それでも、初めに被害を受けた人の損は残る。
 
@@ -92,8 +92,9 @@
 |---|---|---|
 | [機能を作る](skills/implementation-strategy/references/build/implement-feature.md) | 「この機能を作って」「設計だけ見せて」 | 実装 |
 | [同時の操作でも決まりを守る](skills/implementation-strategy/references/consistency/ensure-consistency.md) | 「集約をまたぐ決まりをどう守る？」 | 実装 |
-| [API のスキーマを決める](skills/implementation-strategy/references/schema/api-schema.md) | 「API のスキーマを決めて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 実装 |
-| [DB のスキーマと移行を書く](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」「この列を足す移行を書いて」 | 実装 |
+| [API のスキーマを決める](skills/implementation-strategy/references/schema/api-schema.md) | 「API のスキーマを決めて」 | 実装 |
+| [DB のスキーマを決める](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」 | 実装 |
+| [API と DB の変更を、使っている相手を壊さずに移す](skills/change-strategy/references/transition/move-in-stages.md) | 「この列を足す移行を書いて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 変え続ける |
 | [テストを設計する](skills/verification-strategy/references/tests/design-test-cases.md) | 「この変更はどの層でどう試す？」「テストを書いて」 | 検証 |
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |

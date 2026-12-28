@@ -62,4 +62,4 @@
 
 判定に使う記録を行ロックで保護する場合は、その記録を読む前にロックを取る。固定されたスナップショットを使う分離レベルでは、他の読み取りで先にスナップショットを取っていれば、ロック待ちを終えた後に読んでも古い状態が見えうる。採用する分離レベルとロックの順序の組み合わせで確認する。[PostgreSQL の明示的なロック](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS)
 
-一意制約は既定で `NULL` 同士を等しいと見なさない。返却日時が `NULL` の貸出だけを本ごとに一意にする場合は、対象を絞った部分一意インデックスなど、該当する行を実際に拒む仕組みを選ぶ。[PostgreSQL の一意制約](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS)
+一意制約は既定で `NULL` 同士を等しいと見なさない。一意にする列は `NOT NULL` にする。[PostgreSQL の一意制約](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS)
