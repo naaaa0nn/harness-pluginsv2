@@ -20,7 +20,7 @@ description: プロダクトごとに、どの問題をどの検査でいつま�
 
 ## 2. 検証手法の選定
 
-[標準の検証戦略](../../internal/check-placement/references/recommended-strategy.md)を出発点にし、1 で挙げた問題に合わせて足し引きする。検証手法ごとに確認できることが異なるため、組み合わせて使う。
+[標準の検証戦略](../../internal/check-placement/references/recommended-strategy.md)を出発点にし、1 で挙げた問題に合わせて足し引きする。検証手法ごとに確認できることが異なるため、組み合わせて使う。手法を足す、やめる、役割を分ける判断は、[手法ごとの考え方](references/why-each-method.md)に基づいて行う。
 
 | 確認すること | 手法 | 確認できないこと |
 |---|---|---|
