@@ -1,18 +1,18 @@
 ---
 name: run-formal-verification
-description: 業務の決まり、保存の保証、業務領域の間の取り決めについて、確かめたい問いを Alloy か Quint のモデルにして動かし、決まりに違反する操作の順序や組み合わせを見つけ、元の決まりを直して確かめ直す。「形式検証を実行して」「このモデルを直して」「反例が出る順序を探して」「モデルの検査が遅い」「反例なしという報告を信じてよいか」と頼まれたときに使う。何を検証するかだけを決める依頼は `formulate-formal-verification` を使う。
+description: 業務の決まり、保存の保証、業務領域の間の取り決めについて、確かめたい問いを Alloy か Quint のモデルにして動かし、決まりに違反する操作の順序や組み合わせを見つけ、元の決まりを直して確かめ直す。「形式検証を実行して」「このモデルを直して」「反例が出る順序を探して」「モデルの検査が遅い」「反例なしという報告を信じてよいか」と頼まれたときに使う。何を検証するかを決めてモデルを書くだけの依頼は `formulate-formal-verification` を使う。
 ---
 
 # 形式モデルを動かし、決まりへの違反を探す
 
-確かめる問い、違反とみなすこと、起こりうる操作、前提を、抽象モデルから取る。試す範囲は、検証の記録から取る。何を検証し、何をほかの方法で確かめるかは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の先頭の二つの表が定める。抽象モデルか記録が無ければ、その手順で作ってから始める。
+確かめる決まり、違反とみなすこと、前提、試す範囲を、検証の記録から取る。何を検証し、何をほかの方法で確かめるかは、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の先頭の二つの表が定める。記録かモデルが無ければ、その手順で作ってから始める。
 
-1. 問いごとに、抽象モデルの集合と関係から状態を、操作の表から遷移を、不変条件と答えの約束から性質を書く。モデルの注記に同じ記号を書く。抽象モデルだけでは書けない所があれば、モデルで補わず、抽象モデルを直す。[期待の取り方と、決まりの名乗り方](../../internal/verification-principles/SKILL.md)に従う。保存の形を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を確かめる。
+1. 性質と操作の条件の注釈を、業務知識、永続化、業務連携の今の文と見比べる。文が変わっていれば、モデルの式から直す。[期待の取り方と、決まりの名乗り方](../../internal/verification-principles/SKILL.md)に従う。保存の形を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を確かめる。
 2. 決まりを守らない形で違反が見つかり、決まりどおりの形で見つからないことを示す。書き方、実行、高速化は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
 3. [モデル自体を検証する](../../internal/formal-model/SKILL.md#モデル自体を検証する)。
 4. 違反かどうかを[合意が定める結果](../../internal/decisions-and-mismatches/references/return-mismatches.md#合意に基づく合否の判定)で判定する。範囲の外で見つけた違反も扱う。
-5. **反例と、写せなかった文を、業務の言葉の問いにして業務知識へ返す。** モデルの写し違いなら、モデルを直す。決まりが答えを出していないなら、だれが、いつ、何をして、何が起きたかの一件にし、答えごとの損得と推奨を添えて、抽象モデルの「未決事項」に書く。答えは[元の資料へ返して直し](../../internal/verification-principles/references/process.md#検証で見つかった問題の対応先)、抽象モデルとモデルも合わせて確かめ直す。直すときは[決まりの直し方](../../internal/document-consistency/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#不一致の報告内容と報告先)を決める人に渡し、元の決まりに「未決」を残す。
-6. 範囲、コマンド、条件を外した結果を `検証の記録.md` に書く。抽象モデルでは、結論、「外すと破れるもの」と「外すと、業務で起きること」、残る危険、「検証範囲」を、動かした結果で直す。[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。
+5. **反例と、写せなかった文を、業務の言葉の問いにして業務知識へ返す。** モデルの写し違いなら、モデルを直す。決まりが答えを出していないなら、だれが、いつ、何をして、何が起きたかの一件にし、答えごとの損得と推奨を添えて、業務知識か永続化の「未決事項」に書く。答えは[元の資料へ返して直し](../../internal/verification-principles/references/process.md#検証で見つかった問題の対応先)、モデルも合わせて確かめ直す。直すときは[決まりの直し方](../../internal/document-consistency/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#不一致の報告内容と報告先)を決める人に渡し、元の決まりに「未決」を残す。
+6. 範囲、コマンド、条件を外した結果を `検証の記録.md` に書く。判断する人が読む結論、前提、残存リスク、扱わなかったことも、動かした結果で直す。[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。
 
 問いの種類ごとの小さなモデルは[見本](assets/examples/README.md)にある。
 

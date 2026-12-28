@@ -8,13 +8,13 @@ import unittest
 from pathlib import Path
 
 EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
-PRODUCT, PREMISE, DIVISION, VERIFICATION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md", "の抽象モデル.md"
+PRODUCT, PREMISE, DIVISION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md"
 FORMAL, RECORD = "形式検証", "検証の記録.md"
 BEFORE = "_直す前"
 
 
 def model_problems(owner):
-    """形式検証/ に、反例の出る形と直した形の組と、判断する人に渡す資料一つと、検証の記録だけがあるか。"""
+    """形式検証/ に、反例の出る形と直した形の組と、検証の記録だけがあるか。"""
     place = owner / FORMAL
     if not place.is_dir():
         yield f"{owner}: {FORMAL}/ が無い"
@@ -26,13 +26,10 @@ def model_problems(owner):
         pair = stem.removesuffix(BEFORE) if stem.endswith(BEFORE) else stem + BEFORE
         if (pair, suffix) not in models:
             yield f"{place}: {stem}{suffix} と組になる {pair}{suffix} が無い"
-    count = len(list(place.glob(f"?*{VERIFICATION}")))
-    if count != 1:
-        yield f"{place}: 「<名前>{VERIFICATION}」の数が {count} である"
     if not (place / RECORD).is_file():
         yield f"{place}: {RECORD} が無い"
     for path in sorted(place.iterdir()):
-        if not (path.is_file() and (path.name.endswith(VERIFICATION) or path.name == RECORD or path.suffix in (".als", ".qnt"))):
+        if not (path.is_file() and (path.name == RECORD or path.suffix in (".als", ".qnt"))):
             yield f"{path}: ここに置かない"
 
 
@@ -143,6 +140,7 @@ class ExampleLayoutTest(unittest.TestCase):
         domain = self.business / "業務領域/3_入場"
         for place in ("README.md", "電子チケット/README.md", "電子チケット/ユースケース/入場のユースケース.md", "ユースケース/入場のユースケース.md",
                       "業務領域/6_ROOM-ENTRY/README.md", f"{domain.relative_to(self.root)}/形式検証/_apalache-out/run.log",
+                      f"{domain.relative_to(self.root)}/形式検証/入場の形式検証.md",
                       f"{domain.relative_to(self.root)}/入口の重なり.qnt",
                       f"{domain.relative_to(self.root)}/入場.assets/使わない図.drawio.svg",
                       f"{domain.relative_to(self.root)}/会場.assets/エリアの配置.drawio.svg",

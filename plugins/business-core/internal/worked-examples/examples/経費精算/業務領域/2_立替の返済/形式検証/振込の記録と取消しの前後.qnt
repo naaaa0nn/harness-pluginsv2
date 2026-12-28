@@ -1,5 +1,5 @@
 // 二つの画面からの振込の記録、取消し、時刻の進みがどの順に重なっても、未返済額と従業員から返してもらう額が正しいかを調べる。
-// 検証する資料：立替の返済の抽象モデル。注記の I、A、O は、その資料の記号である。
+// 検証する資料：立替の返済の業務知識、立替の返済の永続化。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 立替は一件で、額は1とする。時刻は0から3まで進む。従業員は時刻1に払ったので、時刻0の振込は払う前である。返済期限は時刻2の終わりで、時刻3から返済期限を過ぎる。
 module transfer_and_cancel {
   type Transfer = { at: int, full: bool }
@@ -28,6 +28,8 @@ module transfer_and_cancel {
   // ---- 導く値 ----
   val approved: bool = approvedAt != -1
   val live: bool = approved and cancelledAt == -1
+  // owed は未返済額、back は従業員から返してもらう額である。
+  // 立替の返済の業務知識「未返済額と従業員から返してもらう額の計算」：承認した後は、プロダクトが、立替一件ごとに、取消しと振込の記録があるかどうかで二つの額を決める。
   def owed(off: str, t: int): int = if (live and rows.length() == 0 and not(off == "dropOverdue" and t > DEADLINE)) 1 else 0
   val back: int = if (cancelledAt != -1 and rows.length() > 0) 1 else 0
 
@@ -38,12 +40,15 @@ module transfer_and_cancel {
   action keepChecks = all { lost' = lost, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
   action keepRest = all { screens' = screens, rows' = rows, keepChecks }
 
-  // 承認することと取り消すことは、申請と承認の業務が決める。
+  // 承認することと取り消すことは、立替の申請と承認の操作である。支払日より前には、立替が無い。
+  // 立替の申請と承認の業務知識「申請の条件」：支払日が、まだ来ていない日ではない
   action approve = all { not(approved), now >= PAID_ON, approvedAt' = now, now' = now, cancelledAt' = cancelledAt, vanished' = vanished, keepRest }
+  // 立替の申請と承認の業務知識「取消しの条件」：事業主は、「承認」の立替を、理由を付けて取り消す。
   action cancel(off: str): bool = all {
     live, cancelledAt' = now, rows' = if (off == "eraseOnCancel") [] else rows, lost' = (lost or (off == "eraseOnCancel" and rows != [])),
     now' = now, approvedAt' = approvedAt, screens' = screens, vanished' = vanished, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty,
   }
+  // 立替の返済の業務知識「返済期限の経過による変化」：未返済額は変わらず、遅れた分を上乗せすることも無い。
   action tick(off: str): bool = all {
     now < LAST, now' = now + 1, vanished' = (vanished or owed(off, now + 1) < owed(off, now)),
     approvedAt' = approvedAt, cancelledAt' = cancelledAt, keepRest,
@@ -54,27 +59,37 @@ module transfer_and_cancel {
     screens' = screens.set(w, { busy: true, at: at, sawNone: rows.length() == 0, sawLive: cancelledAt == -1 }),
     now' = now, approvedAt' = approvedAt, cancelledAt' = cancelledAt, rows' = rows, vanished' = vanished, keepChecks,
   }
-  // O1 の事前条件。off に渡した名前の条件だけを、確かめない。
+  // 振込を記録する条件。off に渡した名前の条件だけを、確かめない。
   def mayRecord(off: str, e: Entry, boss: bool, full: bool): bool = and {
+    // 立替の返済の業務知識「振込の記録の条件」：振込を記録できるのは、事業主だけである。
     off == "byOther" or boss,
+    // 立替の返済の業務知識「振込の記録の条件」：事業主が承認したことのある立替である
     off == "notApproved" or approved,
+    // 立替の返済の業務知識「振込の記録の条件」：この立替の振込が、まだ記録されていない
     if (off == "asRead") e.sawNone else rows.length() == 0,
+    // 立替の返済の業務知識「振込の記録の条件」：振り込んだのが、この立替一件の全額である
     off == "part" or full,
+    // 立替の返済の業務知識「振込の記録の条件」：振込日時が、まだ来ていない日時ではない
     off == "future" or e.at <= now,
+    // 立替の返済の業務知識「振込の記録の条件」：取り消した立替なら、振込日時が、取消し日時と同じか、それより前である
     if (off == "anyTransfer") true
     else if (off == "cancelAsRead") e.sawLive or e.at <= cancelledAt
     else if (off == "refuseCancelled") cancelledAt == -1
     else cancelledAt == -1 or e.at <= cancelledAt,
+    // 立替の返済の業務知識「振込の記録の条件」：振込日が、支払日と同じか、その後である
     off == "beforePaid" or e.at >= PAID_ON,
+    // ここから下の三つは、条件を足したときに何が起きるかを見るためのもので、今の決まりでは、いつも成り立つ。
     off != "refuseSameDay" or e.at > PAID_ON,
     off != "refuseLate" or e.at <= DEADLINE,
     off != "refuseEarly" or e.at >= approvedAt,
   }
-  // もうそうなっている、と答える条件。同じ時刻の、全額の振込が、もう記録されている。
+  // もう記録してある、と答える条件。
+  // 立替の返済の永続化「操作の競合」：同じとみなすのは、同じ立替の全額を、同じ日時に振り込んだという記録である。
   def recorded(off: str, e: Entry, boss: bool, full: bool): bool = and {
     off != "refuseAgain", off != "asRead" or not(e.sawNone),
     boss, full, rows.length() > 0, off == "sameForAnyTime" or rows[0].at == e.at,
   }
+  // 立替の返済の永続化「操作の競合」：同じ立替に二つの操作が同時に来たら、一つずつ順に確定する。後のほうは、先のほうの結果を見て、もう一度確かめる。
   action record(off: str, w: int, boss: bool, full: bool): bool = {
     val e = screens.get(w)
     val already = recorded(off, e, boss, full)
@@ -106,29 +121,38 @@ module transfer_and_cancel {
   // 今の決まり：どの条件も外さない。
   action step = plan("")
 
-  // I1 一件の立替の振込の記録は、一つまでである。
+  // 立替の返済の業務知識「常に成り立つ条件」：一件の立替を返済するのは、支払額の全額の一回だけである。
+  // 立替の返済の業務知識「振込の記録の条件」：この立替の振込が、まだ記録されていない
   val onlyOnce = rows.length() <= 1
-  // I2 振込を記録した立替は、承認したことがある。
+  // 立替の返済の業務知識「振込の記録の条件」：事業主が承認したことのある立替である
   val approvedFirst = rows.length() > 0 implies approved
-  // I3 記録した振込は、その立替の全額である。
+  // 立替の返済の業務知識「常に成り立つ条件」：一件の立替を返済するのは、支払額の全額の一回だけである。
+  // 立替の返済の業務知識「振込の記録の条件」：振り込んだのが、この立替一件の全額である
   val fullAmount = rows.indices().forall(i => rows[i].full)
-  // I4 振込日時は、今より後ではない。
+  // 立替の返済の業務知識「振込の記録の条件」：振込日時が、まだ来ていない日時ではない
   val notFuture = rows.indices().forall(i => rows[i].at <= now)
-  // I5 取り消した立替の振込は、取り消した時か、それより前である。
+  // 立替の返済の業務知識「振込の記録の条件」：取り消した立替なら、振込日時が、取消し日時と同じか、それより前である
   val beforeCancel = cancelledAt != -1 implies rows.indices().forall(i => rows[i].at <= cancelledAt)
-  // I6 未返済額は、振込の記録か取消しのほかでは減らない。
+  // 立替の返済の業務知識「常に成り立つ条件」：承認した立替の未返済額は、事業主が振込を記録するか、立替を取り消すまで無くならない。
+  // 立替の返済の業務知識「返済期限の経過による変化」：未返済額は変わらず、遅れた分を上乗せすることも無い。
   val owedStays = not(vanished)
-  // I7 残った振込の記録は、消えず、変わらない。だから、従業員から返してもらう額も残る。
+  // 立替の返済の業務知識「常に成り立つ条件」：取り消した立替に振込の記録があれば、振り込んだ全額が従業員から返してもらう額として残る。
+  // 立替の返済の業務知識「人の責任範囲」：プロダクトは、振込の記録を直すことも消すことも受け付けない。
+  // 従業員から返してもらう額は、振込の記録と取消しから決まるので、振込の記録が残れば、この額も残る。
   val recordStays = not(lost)
-  // I8 振込を記録したのは、事業主である。
+  // 立替の返済の業務知識「振込の記録の条件」：振込を記録できるのは、事業主だけである。
   val onlyByBoss = not(stranger)
-  // I9 振込日は、従業員の支払日か、その後である。
+  // 立替の返済の業務知識「振込の記録の条件」：振込日が、支払日と同じか、その後である
   val afterPaid = rows.indices().forall(i => rows[i].at >= PAID_ON)
-  // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。
+  // 次の三つの文を、二つの性質に分けて調べる。条件がそろえば断らないことと、条件が欠ければ受けないことである。
+  // 立替の返済の業務知識「振込の記録の条件」：すべて満たせば、振込日時を残す。一つでも満たさなければ断り、すでにある振込の記録を変えない。
+  // 立替の返済の業務知識「振込の記録の条件」：返済期限を過ぎた振込も、同じ条件で記録できる。
+  // 立替の返済の業務知識「振込の記録の条件」：事業主が立替を承認する前に振り込んでいても、承認した後なら、その振込を記録できる。
   val refusedOnlyWhenUnmet = not(needless)
   val acceptedOnlyWhenMet = not(careless)
-  // A3 もう望んだ結果になっていれば、断らずにそう答える。なっていなければ、そう答えない。
+  // 立替の申請と承認の永続化「再送への応答」：依頼した人が望んだ結果がもう成り立っていれば、プロダクトは「もうそうなっている」と答える。
   val sameRequestAnswered = not(deaf)
+  // 立替の返済の永続化「操作の競合」：同じとみなすのは、同じ立替の全額を、同じ日時に振り込んだという記録である。
   val alreadyOnlyWhenTrue = not(hasty)
 
   // 支払日になり、承認する。

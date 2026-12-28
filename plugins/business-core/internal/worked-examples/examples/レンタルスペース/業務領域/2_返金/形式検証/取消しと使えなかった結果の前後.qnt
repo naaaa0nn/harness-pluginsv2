@@ -1,5 +1,5 @@
 // 取消し、利用開始時刻、利用終了時刻、利用不能の受付、返金時刻の記録がどう前後しても、返金が一つに決まり、返金時刻の記録も一つだけ残るかを調べる。
-// 検証する資料：返金の抽象モデル。注釈の I、A、O、P は、その資料の記号である。
+// 検証する資料：返金の業務知識、返金の永続化、予約の業務知識、予約の永続化、利用不能の予約の業務連携。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 予約一件を扱う。利用料は2とする。取消料の50%は1になる。
 module refund_once {
   pure val FEE = 2
@@ -11,7 +11,7 @@ module refund_once {
   pure val DURING = 3                 // 利用開始時刻より後、利用終了時刻より前
   pure val END = 4                    // 利用終了時刻か、その後
 
-  // 依頼。at は先に確かめた時刻、saw は先に確かめた時に事前条件がそろっていたか。確定したら消す。
+  // 依頼。at は先に確かめた時刻、saw は先に確かめた時に条件がそろっていたか。確定したら消す。
   type Req = { state: str, at: int, saw: bool }
   type Refund = { amount: int, decidedAt: int, returnedAt: int }   // -1 は、まだ無い
   type State = {
@@ -21,14 +21,14 @@ module refund_once {
     decided: int, returned: int,      // 返金額を決めた回数、返金時刻を記録した回数
     rewritten: bool,                  // 一度残した返金の値を書き換えたか
     byOther: bool,                    // 運営担当者でない人の記録を受けたか
-    refusedWrongly: bool,             // 事前条件がそろっているのに断ったか
-    acceptedWrongly: bool,            // 事前条件が欠けているのに受けたか
+    refusedWrongly: bool,             // 条件がそろっているのに断ったか
+    acceptedWrongly: bool,            // 条件が欠けているのに受けたか
     repeatWrongly: bool,              // 「もうそうなっている」と答えるべき時に答えないか、違う時に答えたか
   }
   var s: State
 
   pure val SENDS = Set(1, 2)          // 借主が送る、同じ取消しの一度目と二度目
-  // 答え。ALREADY は「もうそうなっている」で、何も変えない（A3）。
+  // 答え。ALREADY は「もうそうなっている」で、何も変えない。
   pure val YES = "yes"
   pure val NO = "no"
   pure val ALREADY = "already"
@@ -37,25 +37,42 @@ module refund_once {
   pure val FINISHED = { state: "done", at: 0, saw: false }
   pure val NO_REFUND = { amount: -1, decidedAt: -1, returnedAt: -1 }
 
-  // 導く値
+  // ---- 状態から求める値 ----
+  // 返金の業務知識「取消時刻と返金額」：利用開始時刻の、ちょうど7日前まで（ちょうどを含む）
+  // 返金の業務知識「取消時刻と返金額」：利用開始時刻のちょうど7日前を過ぎてから、利用開始時刻より前
   pure def cancelFee(at: int): int = if (at <= SEVEN_DAYS) 0 else FEE / 2
+  // 貸主への支払いの業務知識「売上」：取消済みの予約では、借主に返さなかった取消料だけが売上になる。
+  // 貸主への支払いの業務知識「売上」：利用不能の予約では、借主に利用料の全額を返すので、売上は0円になる。
+  // 返金の業務知識「返金」：利用済みの予約には、返金は無い。
   def sale: int = if (s.acceptedAt != -1) 0 else if (s.cancelledAt != -1) cancelFee(s.cancelledAt)
     else if (s.now >= END) FEE else 0
   def ended: bool = s.acceptedAt != -1 or s.cancelledAt != -1 or s.now >= END
 
-  // A3 依頼した人が求めた結果が、もう成り立っているか。
+  // 予約の業務知識「予約の取消し」：借主が取消済みの自分の予約をもう一度取り消そうとしたら、プロダクトは断らずに、もう取り消されていると答える
+  // 依頼した人が求めた結果が、もう成り立っているか。
   def cancelDone: bool = s.cancelledAt != -1
+  // 利用不能の予約の業務連携「利用不能の受付」：同じ予約について利用不能の合意をもう受け付けていれば、断らずに、もう受け付けていると答える
   def resultDone: bool = s.acceptedAt != -1
+  // 返金の業務知識「返金の記録」：同じ返金時刻がもう記録されていれば、断らずに、もう記録されていると答える
   def recordDone(at: int): bool = s.refund.returnedAt != -1 and s.refund.returnedAt == at
 
   // 今の決まりでの答え
   pure def answerOf(done: bool, ok: bool): str = if (done) ALREADY else if (ok) YES else NO
 
-  // 確定する時点の事前条件
-  def cancelOk: bool = s.now < START and s.cancelledAt == -1                              // O1 ①
-  def resultOk: bool = s.now > START and s.cancelledAt == -1 and s.acceptedAt == -1       // O2 ①②③
-  def recordOk: bool = s.refund.amount != -1 and s.refund.returnedAt == -1                // O3 ②③
-  def inTime(at: int): bool = s.refund.decidedAt <= at and at <= s.now                     // O3 ④⑤
+  // ---- 確定する時点で確かめる条件 ----
+  // 予約の業務知識「予約の取消し」：プロダクトが取消しを確定する時刻が、利用開始時刻より前である
+  // 予約の永続化「保存の保証」：予約が、まだ取消済みではない。
+  def cancelOk: bool = s.now < START and s.cancelledAt == -1
+  // 利用不能の予約の業務連携「利用不能の受付」：利用不能の受付を確定する時刻が、予約の利用開始時刻より後である
+  // 利用不能の予約の業務連携「利用不能の受付」：予約が取消済みではない
+  // 返金の永続化「保存の保証」：同じ予約の利用不能の合意を、まだ受け付けていない。
+  def resultOk: bool = s.now > START and s.cancelledAt == -1 and s.acceptedAt == -1
+  // 返金の業務知識「返金の記録」：記録する予約の、返金額が決まっている
+  // 返金の業務知識「返金の記録」：別の返金時刻が、もう記録されていない
+  def recordOk: bool = s.refund.amount != -1 and s.refund.returnedAt == -1
+  // 返金の業務知識「返金の記録」：返金時刻が、まだ来ていない時刻ではない
+  // 返金の業務知識「返金の記録」：返金時刻が、返金決定時刻より前ではない
+  def inTime(at: int): bool = s.refund.decidedAt <= at and at <= s.now
 
   action init = s' = {
     now: SEVEN_DAYS, cancelledAt: -1, acceptedAt: -1, refund: NO_REFUND,
@@ -65,38 +82,45 @@ module refund_once {
   action advance = all { s.now < END, s' = s.with("now", s.now + 1) }
   action stutter = s' = s
 
-  // 判断と記録を一歩で行う（P1）。
+  // 返金の永続化「操作の競合」：どの場合も、プロダクトは操作を一つずつ順に確定し、後の操作は、先に確定したものを確かめてから答える。
+  // 確かめ直すことと残すことを一歩で行い、間に別の操作を入れない。
   pure def judged(t: State, ok: bool, done: bool, answer: str): State =
     t.with("refusedWrongly", t.refusedWrongly or (ok and answer != YES))
      .with("acceptedWrongly", t.acceptedWrongly or (answer == YES and not(ok)))
      .with("repeatWrongly", t.repeatWrongly or (done != (answer == ALREADY)))
-  // 取消しか利用不能の受付と一緒に、返金額を決める（P2）。
+  // 返金の業務知識「返金額の決定」：返金額は、運営担当者が一件ずつ判断するのではなく、次のどちらかが起きた時に決まる。
+  // 返金の永続化「記録する事実と時点」：利用不能の合意を受け付けることと、返金額を利用料の全額に決めることは、いつも一緒に起きる
+  // 取消しか利用不能の受付と、返金額の決定を、一歩で残す。
   pure def decide(t: State, amount: int): State =
     val fresh = { amount: amount, decidedAt: t.now, returnedAt: -1 }
     t.with("refund", fresh).with("decided", t.decided + 1)
      .with("rewritten", t.rewritten or (t.refund != NO_REFUND and t.refund != fresh))
+  // 返金の永続化「保存の保証」：返金の理由、返金額、返金決定時刻は変えない。
   pure def record(t: State, at: int): State =
     t.with("refund", t.refund.with("returnedAt", at)).with("returned", t.returned + 1)
      .with("rewritten", t.rewritten or (t.refund.returnedAt != -1 and t.refund.returnedAt != at))
 
-  // O1 予約の取消し。feeAt は、取消料に使う時刻である。
+  // 予約の取消し。feeAt は、取消料に使う時刻である。
   action readCancel(n: int): bool = all { s.cancels.get(n).state == "new",
     s' = s.with("cancels", s.cancels.set(n, { state: "read", at: s.now, saw: cancelOk })) }
+  // 返金の業務知識「取消時刻と返金額」：取消済みの予約の返金額は、プロダクトが取消しを確定した時刻、つまり取消時刻で決まる。
   action commitCancel(n: int, answer: str, feeAt: int): bool = all { s.cancels.get(n).state == "read",
     val t = judged(s, cancelOk, cancelDone, answer).with("cancels", s.cancels.set(n, FINISHED))
     s' = if (answer == YES) decide(t, FEE - cancelFee(feeAt)).with("cancelledAt", s.now) else t }
-  // O2 利用不能の受付
+  // 利用不能の受付
   action readResult(op: int): bool = all { s.results.get(op).state == "new",
     s' = s.with("results", s.results.set(op, { state: "read", at: 0, saw: resultOk })) }
+  // 返金の業務知識「返金額の決定」：プロダクトが、利用不能の合意を受け付けた
   action commitResult(op: int, answer: str): bool = all { s.results.get(op).state == "read",
     val t = judged(s, resultOk, resultDone, answer).with("results", s.results.set(op, FINISHED))
     s' = if (answer == YES) decide(t, FEE).with("acceptedAt", s.now) else t }
-  // O3 返金時刻の記録。at は、運営担当者が伝えた返金時刻である。
+  // 返金時刻の記録。at は、運営担当者が伝えた返金時刻である。
   action readRecord(op: int): bool = all { s.records.get(op).state == "new",
     s' = s.with("records", s.records.set(op, { state: "read", at: 0, saw: recordOk })) }
   action commitRecord(op: int, at: int, answer: str): bool = all { s.records.get(op).state == "read",
     val t = judged(s, recordOk and inTime(at), recordDone(at), answer).with("records", s.records.set(op, FINISHED))
     s' = if (answer == YES) record(t, at) else t }
+  // 返金の業務知識「返金の記録」：記録する人が、運営担当者である
   // 運営担当者でない人が、返金時刻を記録しようとする。
   action otherRecord(at: int, answer: str): bool =
     val t = judged(s, false, false, answer)
@@ -114,35 +138,49 @@ module refund_once {
     any { reads(op), cancelNow(op), resultNow(op), recordNow(op, at) }
   }
 
-  // I1 終わった予約では、返金額と、貸主の売上になる額を足すと利用料になる。
+  // 返金の業務知識「常に成り立つ条件」：終わった予約では、返金額と、貸主の売上になる額を足すと、利用料になる。
   val conserved = ended implies (if (s.refund.amount == -1) 0 else s.refund.amount) + sale == FEE
-  // I2 返金額が決まるのは、多くても一回である。
+  // 返金の業務知識「常に成り立つ条件」：一件の予約の返金は、多くても一回である。
+  // 返金額が決まる回数を数える。
   val decidedOnce = s.decided <= 1
-  // I3 返金時刻の記録は、多くても一つである。
+  // 返金の業務知識「常に成り立つ条件」：一件の予約の返金は、多くても一回である。
+  // 返金の業務知識「返金の記録」：別の返金時刻が、もう記録されていない
+  // 返金時刻を記録する回数を数える。
   val returnedOnce = s.returned <= 1
-  // I4 返金があるのは、取消しか利用不能の合意の一方だけがあるときで、返金額も返金決定時刻もそこから決まる。
+  // 返金の業務知識「返金額の決定」：返金額は、運営担当者が一件ずつ判断するのではなく、次のどちらかが起きた時に決まる。
+  // 返金の業務知識「取消時刻と返金額」：取消済みの予約の返金額は、プロダクトが取消しを確定した時刻、つまり取消時刻で決まる。
+  // 返金の業務知識「概念とその関係」：一件の予約で取消しと利用不能の受付がともに成立することはないため、返金は多くても一回である。
+  // 返金の永続化「論理テーブル」：返金決定時刻。取消時刻か、利用不能の受付時刻と同じ
   val matchesGround = and {
     not(s.cancelledAt != -1 and s.acceptedAt != -1),
     (s.refund.amount != -1) iff (s.cancelledAt != -1 or s.acceptedAt != -1),
     s.cancelledAt != -1 implies s.refund.amount == FEE - cancelFee(s.cancelledAt) and s.refund.decidedAt == s.cancelledAt,
     s.acceptedAt != -1 implies s.refund.amount == FEE and s.refund.decidedAt == s.acceptedAt,
   }
-  // I5 返金時刻の記録がある予約には、返金額がある。
+  // 返金の業務知識「返金の記録」：記録する予約の、返金額が決まっている
   val returnedHasAmount = s.refund.returnedAt != -1 implies s.refund.amount != -1
-  // I6 返金時刻は、今より後にならない。
+  // 返金の業務知識「返金の記録」：返金時刻が、まだ来ていない時刻ではない
   val notFuture = s.refund.returnedAt <= s.now
-  // I7 返金時刻を記録したのは、運営担当者である。
+  // 返金の業務知識「返金の記録」：記録する人が、運営担当者である
   val onlyOperator = not(s.byOther)
-  // I8 一度残した返金額と時刻は、書き換わらない。
+  // 返金の業務知識「返金の状態」：返金額と返金決定日は、最初に決まった値を保つ。
+  // 返金の業務知識「返金の記録」：記録した返金時刻は、取り消すことも直すこともできない。
   val kept = not(s.rewritten)
-  // I9 返金時刻は、返金決定時刻より前にならない。
+  // 返金の業務知識「返金の記録」：返金時刻が、返金決定時刻より前ではない
   val notBeforeDecided = (s.refund.returnedAt != -1 and s.refund.amount != -1) implies s.refund.decidedAt <= s.refund.returnedAt
-  // A1 事前条件がそろえば断らない。
+  // 予約の業務知識「予約の取消し」：プロダクトは、次の二つを満たせば、予約を取消済みにする。
+  // 利用不能の予約の業務連携「利用不能の受付」：プロダクトは、次の二つを満たせば、利用不能の合意を受け付ける。
+  // 返金の業務知識「返金の記録」：プロダクトは、次の五つを満たせば、返金時刻を残す。
+  // 条件がそろえば断らない。
   val noWrongRefusal = not(s.refusedWrongly)
-  // A2 事前条件が欠ければ受けない。
+  // 返金の業務知識「返金額の決定」：プロダクトが予約の取消しを断ったときと、利用不能の受付を断ったときは、返金額も決まらない。
+  // 返金の業務知識「返金の記録」：プロダクトが記録を断ったとき、前に残した返金時刻は変わらない。
+  // 条件が一つでも欠ければ受けない。
   val noWrongAccept = not(s.acceptedWrongly)
 
-  // A3 依頼した人が求めた結果がもう成り立っている時に、そしてその時だけ、もうそうなっていると答える。
+  // 予約の永続化「保存の保証」：依頼した人が求めた結果がもう成り立っていれば、「もうそうなっている」と答え、前に残した記録と時刻は変えない。
+  // 予約の永続化「保存の保証」：依頼の中身が違えば、同じ依頼とみなさない。
+  // 依頼した人が求めた結果がもう成り立っている時に、そしてその時だけ、もうそうなっていると答える。
   val noWrongRepeat = not(s.repeatWrongly)
 
   run cancelTest = init.then(advance).then(readCancel(1)).then(cancelNow(1)).expect(s.refund.amount == 1 and conserved)

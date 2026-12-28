@@ -4,7 +4,7 @@
 検証の記録.md（確かめ直す人のための記録）を探し、次を判定する。
   形式モデルか資料のあるディレクトリに、記録がある。動かした検証があれば、資料も一つある。
 記録
-  「未検証の範囲」のほかは、どの節も一つの検証である。見出しは場面の名前で、番号を付けない。欄がすべて書かれている。まだ動かしていない検証は、モデルが「まだ検証していない。」である。
+  「未検証の範囲」のほかは、どの節も一つの検証である。見出しは場面の名前で、番号を付けない。欄がすべて書かれている。まだ動かしていない検証は、モデルの欄が「まだ検証していない。」で始まり、書いたモデルがあれば続けて挙げる。
   道具に Alloy か Quint があり、その道具のモデルを挙げている。形式検証/ の直下のモデルは、どれかの検証に挙がっている。
   二つの例と、違反とみなすことが挙げる名前と、コマンドが使うファイルと名前が、モデルの中にある。
   条件の表の結果が、決めた三つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
@@ -15,7 +15,8 @@
   「検証範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
   「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。検証の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
-どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。資料の名前と形も、使う側が替えられる。
+どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
+使う側が、判断する人が読む部分を記録の初めに置くと定めるときは、資料を探さず、その部分を使う側の検査で判定する。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
 """
@@ -218,19 +219,19 @@ def command_problems(path, number, title, commands, models):
             yield f"{path}:{number}: 「{title}」のコマンドが挙げる名前が、モデルに無い: {name}"
 
 
-def verifications(path):
-    """記録の検証を (行番号, 見出し, 欄, 行, コマンド) で返す。"""
+def verifications(path, front=()):
+    """記録の検証を (行番号, 見出し, 欄, 行, コマンド) で返す。front は、検証でない初めの節の見出し。"""
     raw = path.read_text(encoding="utf-8").splitlines()
     sections = [(number, title, inner) for number, title, inner in parts(prose(path), 2)]
     starts = [number for number, _, _ in sections] + [len(raw) + 1]
     for index, (number, title, inner) in enumerate(sections):
-        if title != UNCHECKED:
+        if title != UNCHECKED and title not in front:
             text = "\n".join(raw[number:starts[index + 1] - 1]) + "\n"
             yield number, title, fields(inner), inner, "".join(CODE.findall(text))
 
 
 def pending(found):
-    return found.get(MODELS, "").strip() == PENDING
+    return found.get(MODELS, "").startswith(PENDING)
 
 
 def unchecked_rows(path):
@@ -243,11 +244,11 @@ def unchecked_rows(path):
                         yield number, row
 
 
-def record_problems(path, unlisted):
+def record_problems(path, unlisted, front):
     models = {model.name: model for model in path.parent.rglob("*") if model.suffix in TOOLS.values()}
     direct = {model.name for model in path.parent.iterdir() if model.suffix in TOOLS.values()}
     subjects, used, results = [], set(), []
-    items = list(verifications(path))
+    items = list(verifications(path, front))
     unchecked = list(unchecked_rows(path))
     omitted = [(number, row) for number, row in unchecked if row[2].startswith("省いた")]
     for number, row in omitted:
@@ -266,14 +267,14 @@ def record_problems(path, unlisted):
         suffixes = {suffix for tool, suffix in TOOLS.items() if tool in found.get(TOOL, "")}
         if TOOL in found and not suffixes:
             yield f"{path}:{number}: 「{title}」の道具が Alloy でも Quint でもない"
-        if pending(found):
-            continue
         named = {name for name in NAME.findall(found.get(MODELS, "")) if MODEL.fullmatch(name)}
         used |= named
-        if MODELS in found and not named:
-            yield f"{path}:{number}: 「{title}」に、モデルのファイル名が無い（まだなら「{PENDING}」と書く）"
         for name in sorted(named - models.keys()):
             yield f"{path}:{number}: 「{title}」が挙げるモデルが無い: {name}"
+        if pending(found):
+            continue
+        if MODELS in found and not named:
+            yield f"{path}:{number}: 「{title}」に、モデルのファイル名が無い（まだなら「{PENDING}」と書く）"
         if suffixes and {Path(name).suffix for name in named} - suffixes:
             yield f"{path}:{number}: 「{title}」が、選んだ道具でないモデルを挙げている"
         code = "\n".join(models[name].read_text(encoding="utf-8") for name in sorted(named & models.keys()))
@@ -308,6 +309,14 @@ def record_problems(path, unlisted):
         yield f"{path}:1: 検証するとも、しないとも書かれていないものがある: {source.name} の「{name}」"
 
 
+def items_problems(path, number, name, inner):
+    """箇条書きがあるか。無ければ「該当なし。<理由>」の一行があるか。"""
+    items = [line for _, line in inner if re.match(r"(?:[0-9]+\.|-)\s", line)]
+    reason = any((match := NONE.fullmatch(line.strip())) and not BLANK.fullmatch(match[1]) for _, line in inner)
+    if any(BLANK.fullmatch(line) for line in items) or not items and not reason:
+        yield f"{path}:{number}: 「{name}」が書かれていない"
+
+
 def document_problems(path, record):
     lines = prose(path)
     text = "\n".join(line for _, line in lines)
@@ -319,11 +328,8 @@ def document_problems(path, record):
     if not opening or any(BLANK.fullmatch(line) for line in opening):
         yield f"{path}:1: 何を調べたかと結論が書かれていない"
     for name in (DECISIONS, OUTSIDE):
-        number, inner = chapters.get(name, (1, []))
-        items = [line for _, line in inner if re.match(r"(?:[0-9]+\.|-)\s", line)]
-        reason = any((match := NONE.fullmatch(line.strip())) and not BLANK.fullmatch(match[1]) for _, line in inner)
-        if name in chapters and (any(BLANK.fullmatch(line) for line in items) or not items and not reason):
-            yield f"{path}:{number}: 「{name}」が書かれていない"
+        if name in chapters:
+            yield from items_problems(path, chapters[name][0], name, chapters[name][1])
     number, inner = chapters.get(RULES, (1, []))
     rules = parts(inner, 3)
     if RULES in chapters and not rules:
@@ -356,8 +362,8 @@ def place(model):
     return next((parent for parent in model.parents if parent.name == DIRECTORY), model.parent)
 
 
-def problems(root, unlisted, suffix, check_document, before_running):
-    documents = sorted(path for path in root.rglob(f"*{suffix}") if path.parent.name == DIRECTORY)
+def problems(root, unlisted, front, check_front):
+    documents = [] if check_front else sorted(path for path in root.rglob(f"*{SUFFIX}") if path.parent.name == DIRECTORY)
     records = sorted(path for path in root.rglob(RECORD) if path.parent.name == DIRECTORY)
     models = sorted(path for path in root.rglob("*") if path.suffix in TOOLS.values() and path.is_file())
     if not documents and not models and not records:
@@ -367,21 +373,22 @@ def problems(root, unlisted, suffix, check_document, before_running):
     for directory in sorted(({place(model) for model in models} | set(places)) - recorded):
         yield f"{directory}: 形式モデルか資料があるのに、{DIRECTORY}/{RECORD} が無い"
     for directory in sorted({item for item in places if places.count(item) > 1}):
-        yield f"{directory}: 「<名前>{suffix}」が二つ以上ある"
+        yield f"{directory}: 「<名前>{SUFFIX}」が二つ以上ある"
     for path in records:
-        yield from record_problems(path, unlisted)
-        if path.parent not in places and any(before_running or not pending(found) for _, _, found, _, _ in verifications(path)):
-            yield f"{path.parent}: {'検証' if before_running else '動かした検証'}があるのに、{DIRECTORY}/<名前>{suffix} が無い"
+        yield from record_problems(path, unlisted, front)
+        if check_front:
+            yield from check_front(path)
+        elif path.parent not in places and any(not pending(found) for _, _, found, _, _ in verifications(path)):
+            yield f"{path.parent}: 動かした検証があるのに、{DIRECTORY}/<名前>{SUFFIX} が無い"
     for path in documents:
         if path.parent in recorded:
-            yield from check_document(path, path.parent / RECORD)
+            yield from document_problems(path, path.parent / RECORD)
 
 
-def main(description, unlisted, suffix=SUFFIX, check_document=document_problems, before_running=False):
+def main(description, unlisted, front=(), check_front=None):
     """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。
 
-    記録と一緒に置く資料の形を使う側が定めるときは、名前の終わりを suffix、その検査を check_document(資料, 記録) に渡す。
-    動かす前から資料が要るなら、before_running を真にする。
+    判断する人が読む部分を記録の初めに置くときは、その節の見出しを front に、その検査を check_front(記録) に渡す。
     """
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check"])
@@ -392,7 +399,7 @@ def main(description, unlisted, suffix=SUFFIX, check_document=document_problems,
         print(f"{root}: ディレクトリが無い", file=sys.stderr)
         return 2
     try:
-        found = list(problems(root, unlisted, suffix, check_document, before_running))
+        found = list(problems(root, unlisted, front, check_front))
     except (OSError, UnicodeError) as error:
         print(f"{root}: 資料を読めない: {error}", file=sys.stderr)
         return 2

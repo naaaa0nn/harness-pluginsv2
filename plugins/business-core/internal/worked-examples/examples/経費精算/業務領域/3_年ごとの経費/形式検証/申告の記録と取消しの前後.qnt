@@ -1,5 +1,5 @@
 // 申告の記録、取消し、遅れた承認、年の替わりがどの順に重なっても、年の経費と申告との差が正しいかを調べる。
-// 検証する資料：年ごとの経費の抽象モデル。注記の I、A、O は、その資料の記号である。
+// 検証する資料：年ごとの経費の業務知識、年ごとの経費の永続化。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 年は二つ（1と2）。時刻は年で表し、3になると二つとも終わっている。立替は三件で、1年目に2円が二件、2年目に1円が一件ある。
 module filing_and_cancel {
   type Claim = { st: str, late: bool }               // late は、支払年が終わってから承認したか
@@ -13,7 +13,7 @@ module filing_and_cancel {
   pure val IDLE: Entry = { year: 0, sawNone: false }
 
   var now: int
-  var claims: int -> Claim                // pending（申請中か否認）、approved（承認）、cancelled（取消し）
+  var claims: int -> Claim                // 立替の状態。「申請中」と「否認」は、どちらも年の経費に入らないので、「申請中か否認」にまとめる
   var filings: int -> Filing              // 年ごとの申告の記録
   var screens: int -> Entry
   // ここから下は、検査のためだけに持つ。
@@ -28,63 +28,80 @@ module filing_and_cancel {
   // ---- 導く値 ----
   pure def sum(s: Set[int]): int = s.fold(0, (a, c) => a + AMOUNT.get(c))
   // その年の経費に入っている立替。off は、数え方の決まりを変える。
+  // 年ごとの経費の業務知識「年の経費の計算」：支払年がその年で、「承認」になっている立替の支払額を、すべて足す。
+  // 年ごとの経費の業務知識「立替を数える年」：立替をどの年の経費に数えるかは、支払日だけで決まる。
   def counted(off: str, y: int): Set[int] = CLAIMS.filter(c => and {
-    claims.get(c).st == "approved",
+    claims.get(c).st == "承認",
     not(off == "closeYear" and claims.get(c).late),
     PAID.get(c) + (if (off == "byApproval" and claims.get(c).late) 1 else 0) == y,
   })
-  def everCounted(y: int): Set[int] = CLAIMS.filter(c => claims.get(c).st != "pending" and PAID.get(c) == y)
+  def everCounted(y: int): Set[int] = CLAIMS.filter(c => claims.get(c).st != "申請中か否認" and PAID.get(c) == y)
   def filed(y: int): bool = filings.get(y) != NONE
+  // 年ごとの経費の業務知識「申告との差の計算」：差額は、今の年の経費から、申告の合計を引いて出す。
   def gap(y: int): int = sum(counted("", y)) - filings.get(y).total
+  // 年ごとの経費の業務知識「申告との差」：増えた立替は、申告の内訳に無く、今の年の経費の内訳にある立替である。
   def added(y: int): Set[int] = counted("", y).exclude(filings.get(y).items)
+  // 年ごとの経費の業務知識「申告との差」：減った立替は、申告の内訳にあり、今の年の経費の内訳に無い立替である。
   def removed(y: int): Set[int] = filings.get(y).items.exclude(counted("", y))
-  // 画面に見せる、増えた立替と減った立替
+  // 事業主に見せる、増えた立替と減った立替。
+  // 年ごとの経費の業務知識「申告との差」：差額が0円でも、増えた立替と減った立替があれば見せる。
   def shown(off: str, y: int): Set[int] = if (off == "hideZero" and gap(y) == 0) Set() else added(y).union(removed(y))
 
   action init = all {
-    now' = 1, claims' = CLAIMS.mapBy(_ => { st: "pending", late: false }), filings' = YEARS.mapBy(_ => NONE), screens' = Set(1, 2).mapBy(_ => IDLE),
+    now' = 1, claims' = CLAIMS.mapBy(_ => { st: "申請中か否認", late: false }), filings' = YEARS.mapBy(_ => NONE), screens' = Set(1, 2).mapBy(_ => IDLE),
     twice' = false, changed' = false, stranger' = false, needless' = false, careless' = false, deaf' = false, hasty' = false,
   }
   action keepChecks = all { twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
 
-  // 承認することと取り消すことは、申請と承認の業務が決める。払う前の立替は無い。
+  // 承認することと取り消すことは、立替の申請と承認の操作である。支払日より前には、立替が無い。
+  // 立替の申請と承認の業務知識「申請の条件」：支払日が、まだ来ていない日ではない
   action approve(c: int): bool = all {
-    claims.get(c).st == "pending", PAID.get(c) <= now, claims' = claims.set(c, { st: "approved", late: now > PAID.get(c) }),
+    claims.get(c).st == "申請中か否認", PAID.get(c) <= now, claims' = claims.set(c, { st: "承認", late: now > PAID.get(c) }),
     now' = now, filings' = filings, screens' = screens, keepChecks,
   }
+  // 立替の申請と承認の業務知識「取消しの条件」：事業主は、「承認」の立替を、理由を付けて取り消す。
   action cancel(c: int): bool = all {
-    claims.get(c).st == "approved", claims' = claims.set(c, { ...claims.get(c), st: "cancelled" }),
+    claims.get(c).st == "承認", claims' = claims.set(c, { ...claims.get(c), st: "取消し" }),
     now' = now, filings' = filings, screens' = screens, keepChecks,
   }
+  // 年ごとの経費の業務知識「発生する時刻」：12月31日が終わり、1月1日の0時になった時に、年が替わる。
   action newYear = all { now < 3, now' = now + 1, claims' = claims, filings' = filings, screens' = screens, keepChecks }
   // 二つの画面から、記録を送り始めることがある。
   action begin(w: int, y: int): bool = all {
     screens.get(w).year == 0, screens' = screens.set(w, { year: y, sawNone: not(filed(y)) }),
     now' = now, claims' = claims, filings' = filings, keepChecks,
   }
-  // O1 の事前条件。off に渡した名前の条件だけを、確かめない。
+  // 申告を記録する条件。off に渡した名前の条件だけを、確かめない。
   def mayFile(off: str, e: Entry, boss: bool, f: Filing): bool = and {
+    // 年ごとの経費の業務知識「申告の記録の条件」：申告を記録できるのは、事業主だけである。
     off == "byOther" or boss,
+    // 年ごとの経費の業務知識「申告の記録の条件」：その年が終わっている
     off == "openYear" or e.year < now,
+    // 年ごとの経費の業務知識「申告の記録の条件」：内訳の立替が、どれも、その年の経費に入っているか、入っていたことがある
     if (off == "anyClaim") true
     else if (off == "onlyCurrent") f.items.subseteq(counted("", e.year))
     else f.items.subseteq(everCounted(e.year)),
+    // 年ごとの経費の業務知識「申告の記録の条件」：合計が、内訳の立替の支払額を足した額と同じである。内訳が無ければ、合計は0円である
     off == "anyTotal" or f.total == sum(f.items),
+    // 年ごとの経費の業務知識「申告の記録の条件」：その年の申告を、まだ記録していない
     if (off == "asRead") e.sawNone else not(filed(e.year)),
+    // 次の一行は、条件を足したときに何が起きるかを見るためのもので、今の決まりでは、いつも成り立つ。
     off != "refuseEmpty" or f.items != Set(),
   }
-  // もうそうなっている、と答える条件。同じ年の、同じ合計と内訳の申告が、もう記録されている。
+  // もう記録してある、と答える条件。
+  // 年ごとの経費の永続化「操作の競合」：同じとみなすのは、年、合計、内訳のすべてが同じ記録である。
   def recorded(off: str, e: Entry, boss: bool, f: Filing): bool = and {
     off != "refuseAgain", off != "asRead" or not(e.sawNone),
     boss, filed(e.year), off == "sameForAnyItems" or filings.get(e.year) == f,
   }
+  // 年ごとの経費の永続化「操作の競合」：同じ年の申告を同時に記録したら、一つずつ順に確定する。後のほうは、先のほうの結果を見て、もう一度確かめる。
   action file(off: str, w: int, boss: bool, f: Filing): bool = {
     val e = screens.get(w)
     val already = e.year != 0 and recorded(off, e, boss, f)
     val ok = mayFile(off, e, boss, f) and not(already)
     // 受けるべき場面か。mayFile を使わず、一件ずつの言葉で書き直す。
     val must = boss and now > e.year and filings.get(e.year).total == -1 and sum(f.items) == f.total and
-      f.items.forall(c => PAID.get(c) == e.year and (claims.get(c).st == "approved" or claims.get(c).st == "cancelled"))
+      f.items.forall(c => PAID.get(c) == e.year and (claims.get(c).st == "承認" or claims.get(c).st == "取消し"))
     val wanted = boss and filings.get(e.year).items == f.items and filings.get(e.year).total == f.total
     val kept = if (off == "recordNow") { items: counted("", e.year), total: sum(counted("", e.year)) } else f
     all {
@@ -116,31 +133,40 @@ module filing_and_cancel {
   // 今の決まり：どの条件も外さない。
   action step = plan("")
 
-  // I1 承認していて取り消していない立替は、支払年にだけ、一度数える。
-  def countedOnce(off: str): bool = CLAIMS.forall(c => claims.get(c).st == "approved" implies YEARS.union(Set(3)).filter(y => c.in(counted(off, y))) == Set(PAID.get(c)))
+  // 年ごとの経費の業務知識「常に成り立つ条件」：事業主が承認していて取り消していない立替は、支払年の経費にだけ、一度数える。
+  def countedOnce(off: str): bool = CLAIMS.forall(c => claims.get(c).st == "承認" implies YEARS.union(Set(3)).filter(y => c.in(counted(off, y))) == Set(PAID.get(c)))
   val countedInPaidYear = countedOnce("")
-  // I2 一つの年の申告の記録は、一つまでである。
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録は、一つの年に一つだけで、残した後は変わらない。
+  // 年ごとの経費の業務知識「申告の記録の条件」：その年の申告を、まだ記録していない
   val oneFiling = not(twice)
-  // I3 記録がある年は、終わっている。
+  // 年ごとの経費の業務知識「申告の記録の条件」：その年が終わっている
   val yearIsOver = YEARS.forall(y => filed(y) implies y < now)
-  // I4 内訳の立替は、その年の経費に入っているか、入っていたことがある。
+  // 年ごとの経費の業務知識「申告の記録の条件」：内訳の立替が、どれも、その年の経費に入っているか、入っていたことがある
   val itemsBelong = YEARS.forall(y => filings.get(y).items.subseteq(everCounted(y)))
-  // I5 申告の合計は、内訳の額を足した額である。
+  // 年ごとの経費の業務知識「申告の記録の条件」：合計が、内訳の立替の支払額を足した額と同じである。内訳が無ければ、合計は0円である
   val totalIsSum = YEARS.forall(y => filed(y) implies filings.get(y).total == sum(filings.get(y).items))
-  // I6 記録は、事業主が申告に使ったと送った合計と内訳のままで、変わらない。
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録は、一つの年に一つだけで、残した後は変わらない。
+  // 年ごとの経費の業務知識「申告の記録」：申告してから記録するまでの間に年の経費が変わっても、事業主は、変わった後の年の経費ではなく、申告に使った合計と内訳を記録する。
   val filedAsSent = not(changed)
-  // I7 差額は、増えた立替の支払額から、減った立替の支払額を引いたものである。内訳が違えば、違う立替をすべて見せる。
+  // 差額が、増えた立替の支払額から減った立替の支払額を引いた額と、同じであることを調べる。
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いが、すべて見える。
+  // 年ごとの経費の業務知識「申告との差の計算」：差額は、今の年の経費から、申告の合計を引いて出す。
   val gapExplained = YEARS.forall(y => filed(y) implies gap(y) == sum(added(y)) - sum(removed(y)))
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いが、すべて見える。
+  // 年ごとの経費の業務知識「申告との差」：差額が0円でも、増えた立替と減った立替があれば見せる。
   def changeShown(off: str): bool = YEARS.forall(y => filed(y) implies
     CLAIMS.forall(c => c.in(shown(off, y)) iff (c.in(filings.get(y).items) != c.in(counted("", y)))))
   val everyChangeShown = changeShown("")
-  // I8 申告を記録したのは、事業主である。
+  // 年ごとの経費の業務知識「申告の記録の条件」：申告を記録できるのは、事業主だけである。
   val onlyByBoss = not(stranger)
-  // A1 条件がそろえば断らない。A2 条件が欠ければ受けない。
+  // 次の二つの文を、二つの性質に分けて調べる。条件がそろえば断らないことと、条件が欠ければ受けないことである。
+  // 年ごとの経費の業務知識「申告の記録の条件」：すべて満たせば申告の記録を残す。一つでも満たさなければ断り、すでにある申告の記録を変えない。
+  // 年ごとの経費の業務知識「申告の記録」：申告に使った立替が一件も無い年も、事業主は、内訳なし、合計0円の申告を記録できる。
   val refusedOnlyWhenUnmet = not(needless)
   val acceptedOnlyWhenMet = not(careless)
-  // A3 もう望んだ結果になっていれば、断らずにそう答える。なっていなければ、そう答えない。
+  // 立替の申請と承認の永続化「再送への応答」：依頼した人が望んだ結果がもう成り立っていれば、プロダクトは「もうそうなっている」と答える。
   val sameRequestAnswered = not(deaf)
+  // 年ごとの経費の永続化「操作の競合」：同じとみなすのは、年、合計、内訳のすべてが同じ記録である。
   val alreadyOnlyWhenTrue = not(hasty)
 
   action fileOk(w: int, items: Set[int]): bool = file("", w, true, { items: items, total: sum(items) })

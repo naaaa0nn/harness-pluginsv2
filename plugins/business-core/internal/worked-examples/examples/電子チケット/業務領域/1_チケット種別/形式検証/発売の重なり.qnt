@@ -1,12 +1,13 @@
 // 登録したチケット種別の発売に、同じチケット種別の修正と削除、開催の日時の変更、開催の中止、販売期間の終了時刻が重なる。
-// 検証する資料：チケット種別の抽象モデル。注記の I、A、O、P は、その資料の記号である。
+// 検証する資料：チケット種別の業務知識、チケット種別の永続化、開催の中止の業務連携。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
+// 操作の条件の注釈は、「どんなときに断るか」の文を写したものである。式は、その文に当たらないことを表す。
 // はじめの条件は1,000円で会場とエリアA。修正は、2,000円で会場だけにする。日時は、はじめは決まっていない。
 // 終わった操作は何度でも依頼できるので、同じ依頼が二度届く場合も含む。
 module release_overlap {
   type Terms = { price: int, areas: Set[str] }
   pure val FIRST = { price: 1000, areas: Set("会場", "エリアA") }
   pure val EDITED = { price: 2000, areas: Set("会場") }
-  pure val KINDS = Set("発売", "修正", "削除", "日時")
+  pure val KINDS = Set("発売", "修正", "削除", "開催の日時の変更")
 
   // terms と day は、発売では主催者が見た発売内容、修正と日時では依頼した値である。
   type Request = { terms: Terms, day: int, okAtRead: bool }
@@ -37,16 +38,28 @@ module release_overlap {
     cancelled: false, waiting: KINDS.mapBy(_ => Set()), releasedAfterCancel: false, releasedLate: false,
     releasedUnseen: false, refusedThoughOk: false, acceptedThoughNot: false, refusedThoughSo: false }
 
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：プロダクトは、販売期間の終了時刻ちょうどから発売を断る。
   def ended = s.day > 0 and s.clock >= s.day
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：主催者は、自分が確認した発売内容のままチケット種別を発売する。
   def asSeen(r: Request): bool = r.terms == s.terms and r.day == s.day
-  // O1〜O4 の事前条件のうち、ほかの操作と時刻で変わるもの。
+  // ほかの操作と時刻で変わる条件だけを見る。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：そのチケット種別が発売されている。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：発売したチケット種別がある
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催の日時か、販売条件の四つの項目のどれかが決まっていない。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催が中止されている
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：販売期間の終了時刻になっている。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：主催者が見た発売内容から変わっている。
   def fits(k: str, r: Request, rule: Rule): bool = and {
     s.released == Set(),
-    k != "日時" implies s.registered,
+    k != "開催の日時の変更" implies s.registered,
     rule.cancelFreezes implies not(s.cancelled),
     k == "発売" implies and { s.day > 0, not(s.cancelled), rule.late or not(ended), rule.unseen or asSeen(r) },
   }
-  // もう、依頼した人の望んだ結果になっているか。発売は、見た発売内容のまま発売されていることである。
+  // もう、依頼した人の望んだ結果になっているか。
+  // チケット種別の永続化「再送への応答」：主催者が見た発売内容のまま、もう発売されている。
+  // チケット種別の永続化「再送への応答」：販売条件の四つの項目が、依頼した内容と同じである
+  // チケット種別の永続化「再送への応答」：そのチケット種別が、もう無い
+  // チケット種別の永続化「再送への応答」：開催の日時が、依頼した日時と同じである
   def isSo(k: str, r: Request): bool =
     if (k == "発売") s.released.exists(x => x.terms == r.terms and x.day == r.day)
     else if (k == "修正") s.registered and s.terms == r.terms
@@ -54,12 +67,15 @@ module release_overlap {
     else s.day == r.day
 
   action read(k: str): bool = {
-    val r = { terms: if (k == "修正") EDITED else s.terms, day: if (k != "日時") s.day else if (s.day == 0) 1 else 2,
+    val r = { terms: if (k == "修正") EDITED else s.terms, day: if (k != "開催の日時の変更") s.day else if (s.day == 0) 1 else 2,
       okAtRead: false }
     all { s.waiting.get(k) == Set(),
       s' = { ...s, waiting: s.waiting.set(k, Set({ ...r, okAtRead: fits(k, r, NOW) })) } }
   }
-  // 依頼どおりになっているかを先に見る（A3）。確かめ直すことと残すことを、一歩で行う（P2）。
+  // 依頼どおりになっているかを、先に見る。読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
+  // チケット種別の永続化「操作の競合」：発売が、チケット種別の修正や削除、開催の日時の変更、エリアを足すことや、退場を記録するかの設定の変更、開催の中止と重なっても、先に成立した結果を見てから、後の答えを決める。
+  // チケット種別の永続化「再送への応答」：依頼した人の望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // チケット種別の永続化「保存の保証」：一緒に確定すること：登録と修正では、チケット種別の一行と、入場できるエリアの全部の行。
   action confirm(k: str, rule: Rule): bool = {
     nondet r = s.waiting.get(k).oneOf()
     val again = rule.releaseAgain and k == "発売" and isSo(k, r)
@@ -79,7 +95,7 @@ module release_overlap {
       else if (k == "削除") { ...rest, registered: false }
       else { ...rest, day: r.day }
   }
-  // O5 開催を中止する。
+  // 開催を中止する。条件は開催の中止の業務連携が定めるので、ここではいつでも起こりうることとして入れた。
   action cancel = all { not(s.cancelled), s' = { ...s, cancelled: true } }
   action timePasses = all { s.clock < 2, s' = { ...s, clock: s.clock + 1 } }
 
@@ -89,46 +105,53 @@ module release_overlap {
   }
   action step = stepWith(NOW)
 
-  // I1 発売したチケット種別の条件と、開催の日時は、発売した時と同じで、チケット種別は消えない。
+  // チケット種別の業務知識「常に成り立つ条件」：発売したチケット種別の販売条件と、その開催の日時は、発売した時のまま変わらない。
+  // チケット種別の業務知識「発売後の変更と削除」：主催者は、発売したチケット種別の販売条件を変えたり、発売したチケット種別を削除したりできない。
   val termsKept = s.released.forall(r => s.registered and r.terms == s.terms)
+  // チケット種別の業務知識「常に成り立つ条件」：発売したチケット種別の販売条件と、その開催の日時は、発売した時のまま変わらない。
   val dayKept = s.released.forall(r => r.day == s.day)
-  // I2 発売した時の条件は、主催者が決めた組のどちらかで、日時は決まっている。
+  // チケット種別の永続化「保存の保証」：一緒に確定すること：登録と修正では、チケット種別の一行と、入場できるエリアの全部の行。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：発売できるのは販売条件がそろった後である。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催の日時か、販売条件の四つの項目のどれかが決まっていない。
+  // 発売した時の条件が、主催者が決めた二つの組のどちらかであるかを調べる。
   val termsWhole = s.released.forall(r => Set(FIRST, EDITED).contains(r.terms) and r.day > 0)
-  // I5 中止の後に、発売は成立しない。
+  // 開催の中止の業務連携「許さない状態の組み合わせ」：中止された開催では、チケット種別の発売もチケットの購入も成立しない。
   val noReleaseAfterCancel = not(s.releasedAfterCancel)
-  // I7 販売期間の終了時刻か、その後に、発売は成立しない。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：プロダクトは、販売期間の終了時刻ちょうどから発売を断る。
   val releasedBeforeEnd = not(s.releasedLate)
-  // I8 発売した内容は、主催者が見た発売内容である。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：主催者は、自分が確認した発売内容のままチケット種別を発売する。
   val releasedAsSeen = not(s.releasedUnseen)
-  // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。
+  // 次の文を、二つの性質に分けて調べる。断る条件に当たらなければ断らないことと、一つでも当たれば成立させないことである。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：プロダクトは、表の「どんなときに断るか」に一つでも当たれば主催者の操作を断り、どれにも当たらなければ断らない。
   val acceptedWhenOk = not(s.refusedThoughOk)
   val refusedWhenNot = not(s.acceptedThoughNot)
-  // A3 もう望んだ結果になっていれば断らず、前の記録と時刻も変えない。
+  // チケット種別の永続化「再送への応答」：依頼した人の望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
   val sameAnswer = not(s.refusedThoughSo)
+  // チケット種別の永続化「再送への応答」：依頼した人の望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
   val firstReleaseKept = s.released == s.firstRelease
 
   action done(k: str): bool = read(k).then(confirm(k, NOW))
   run changedThenReleasedTest =
-    init.then(done("日時")).then(done("修正")).then(done("日時")).then(done("発売"))
+    init.then(done("開催の日時の変更")).then(done("修正")).then(done("開催の日時の変更")).then(done("発売"))
       .expect(s.released == Set({ terms: EDITED, day: 2, at: 0 }))
   // 見た後に条件が直されたら断り、見直せば発売できる。
   run editMeetsReleaseTest =
-    init.then(done("日時")).then(read("発売")).then(done("修正")).then(confirm("発売", NOW)).expect(s.released == Set())
+    init.then(done("開催の日時の変更")).then(read("発売")).then(done("修正")).then(confirm("発売", NOW)).expect(s.released == Set())
       .then(done("発売")).expect(s.released == Set({ terms: EDITED, day: 1, at: 0 }))
   run allReadUnreleasedTest =
-    init.then(done("日時")).then(read("発売")).then(read("修正")).then(read("削除")).then(read("日時"))
+    init.then(done("開催の日時の変更")).then(read("発売")).then(read("修正")).then(read("削除")).then(read("開催の日時の変更"))
       .then(confirm("発売", NOW))
-      .expect(Set("修正", "削除", "日時").forall(k => s.waiting.get(k).forall(r => r.okAtRead)))
-      .then(confirm("修正", NOW)).then(confirm("削除", NOW)).then(confirm("日時", NOW))
+      .expect(Set("修正", "削除", "開催の日時の変更").forall(k => s.waiting.get(k).forall(r => r.okAtRead)))
+      .then(confirm("修正", NOW)).then(confirm("削除", NOW)).then(confirm("開催の日時の変更", NOW))
       .expect(s.registered and s.terms == FIRST and s.day == 1)
   run cancelMeetsReleaseTest =
-    init.then(done("日時")).then(read("発売")).then(cancel).expect(s.waiting.get("発売").forall(r => r.okAtRead))
+    init.then(done("開催の日時の変更")).then(read("発売")).then(cancel).expect(s.waiting.get("発売").forall(r => r.okAtRead))
       .then(confirm("発売", NOW)).expect(s.released == Set())
   run endMeetsReleaseTest =
-    init.then(done("日時")).then(read("発売")).then(timePasses).expect(s.waiting.get("発売").forall(r => r.okAtRead))
+    init.then(done("開催の日時の変更")).then(read("発売")).then(timePasses).expect(s.waiting.get("発売").forall(r => r.okAtRead))
       .then(confirm("発売", NOW)).expect(s.released == Set())
   // 販売期間が終わった後に、同じ発売がもう一度届いても、発売した時刻は変わらない。
   run releasedTwiceTest =
-    init.then(done("日時")).then(done("発売")).then(timePasses).then(done("発売"))
+    init.then(done("開催の日時の変更")).then(done("発売")).then(timePasses).then(done("発売"))
       .expect(s.released == Set({ terms: FIRST, day: 1, at: 0 }) and sameAnswer)
 }

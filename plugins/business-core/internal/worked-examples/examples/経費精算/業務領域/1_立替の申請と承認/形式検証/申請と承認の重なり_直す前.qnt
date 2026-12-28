@@ -1,29 +1,125 @@
-// 申請と承認で、決まりの条件を一つずつ外したもの。注記は、破れる性質である。
+// 申請と承認の重なりから、決まりを一つずつ外したもの。step ごとに、直前の注釈の決まりに従わない。
 module claim_overlap_before {
   import claim_overlap.* from "./申請と承認の重なり"
 
-  action stepSubmitBadBody = plan("submitBadBody")         // O1 ①　bodyIsValid
-  action stepSubmitAsRead = plan("submitAsRead")           // O1 ②　先に読んだ答えで申請を受ける。oneLive
-  action stepIgnoreDenied = plan("ignoreDenied")           // O1 ②　否認された立替を数えない。oneLive
-  action stepCountCancelled = plan("countCancelled")       // O1 ②　取り消した立替も数える。refusedOnlyWhenUnmet
-  action stepSaveByOther = plan("saveByOther")             // O2 ①　onlyByRightPerson
-  action stepSaveAsRead = plan("saveAsRead")               // O2 ②　approvedAsSeen
-  action stepSaveBadBody = plan("saveBadBody")             // O2 ③　bodyIsValid
-  action stepSaveOtherReceipt = plan("saveOtherReceipt")   // O2 ④　oneLive
-  action stepApproveByOther = plan("approveByOther")       // O3 ①　onlyByRightPerson
-  action stepApproveAnyState = plan("approveAnyState")     // O3 ②　recordsStay
-  action stepApproveUnseen = plan("approveUnseen")         // O3 ③　approvedAsSeen
-  action stepApprovePart = plan("approvePart")             // O3 ④　approvedInFull
-  action stepDenyByOther = plan("denyByOther")             // O4 ①　onlyByRightPerson
-  action stepDenyAnyState = plan("denyAnyState")           // O4 ②　recordsStay
-  action stepDenyUnseen = plan("denyUnseen")               // O4 ③　deniedAsSeen
-  action stepDenyNoReason = plan("denyNoReason")           // O4 ④　reasonGiven
-  action stepCancelByOther = plan("cancelByOther")         // O5 ①　onlyByRightPerson
-  action stepCancelAnyState = plan("cancelAnyState")       // O5 ②　cancelledWasApproved
-  action stepCancelNoReason = plan("cancelNoReason")       // O5 ③　reasonGiven
+  // 立替の申請と承認の業務知識「申請の条件」：支払日、支払額、領収書、使い道がそろっている
+  // 立替の申請と承認の業務知識「申請の条件」：支払日が、まだ来ていない日ではない
+  // 立替の申請と承認の業務知識「申請の条件」：支払額が1円以上である
+  // 申請できない内容でも、申請を受け付ける。
+  // 破れる性質：bodyIsValid
+  action stepSubmitBadBody = plan("submitBadBody")
 
-  action stepRefuseAgain = plan("refuseAgain")             // 二度目の同じ依頼を、断ったと答える。sameRequestAnswered
-  action stepSameForAnyone = plan("sameForAnyone")         // ほかの従業員の申請も、同じ依頼とみなす。alreadyOnlyWhenTrue
-  action stepSameForAnyBody = plan("sameForAnyBody")       // 内容が違う申請も、同じ依頼とみなす。alreadyOnlyWhenTrue
-  action stepCancelAgain = plan("cancelAgain")             // 二度目の取消しで、理由を書き換える。recordsStay
+  // 立替の申請と承認の永続化「操作の競合」：同じ領収書や同じ立替に二つの操作が同時に来たら、一つずつ順に確定する。後のほうは、先のほうの結果を見て、もう一度確かめる。
+  // 立替の申請と承認の業務知識「申請の条件」：同じ領収書で、取り消していない立替が無い
+  // 同じ領収書の立替があるかを、先に読んだ答えで決める。
+  // 破れる性質：oneLive
+  action stepSubmitAsRead = plan("submitAsRead")
+
+  // 立替の申請と承認の業務知識「申請の条件」：否認された立替も、「取り消していない立替」に含まれる。
+  // 否認された立替を数えない。
+  // 破れる性質：oneLive
+  action stepIgnoreDenied = plan("ignoreDenied")
+
+  // 立替の申請と承認の業務知識「申請の条件」：同じ領収書で、取り消していない立替が無い
+  // 取り消した立替も数える。
+  // 破れる性質：refusedOnlyWhenUnmet
+  action stepCountCancelled = plan("countCancelled")
+
+  // 立替の申請と承認の業務知識「修正の条件」：立替を修正できるのは、申請者だけである。
+  // 申請者でない人の修正も受け付ける。
+  // 破れる性質：onlyByRightPerson
+  action stepSaveByOther = plan("saveByOther")
+
+  // 立替の申請と承認の永続化「操作の競合」：同じ領収書や同じ立替に二つの操作が同時に来たら、一つずつ順に確定する。後のほうは、先のほうの結果を見て、もう一度確かめる。
+  // 立替の申請と承認の業務知識「修正の条件」：申請者は「申請中」か「否認」の立替を修正できる。
+  // 修正できる状態かを、確定する時に確かめ直さない。
+  // 破れる性質：approvedAsSeen
+  action stepSaveAsRead = plan("saveAsRead")
+
+  // 次の文は、修正を断るときを書いている。式は、当てはまらないことを確かめる。
+  // 立替の申請と承認の業務知識「修正の条件」：修正後に支払日と支払額、使い道のいずれかが欠けている。または、支払日が未来の日付か、支払額が1円未満である
+  // 申請できない内容への修正も受け付ける。
+  // 破れる性質：bodyIsValid
+  action stepSaveBadBody = plan("saveBadBody")
+
+  // 次の文は、修正を断るときを書いている。式は、当てはまらないことを確かめる。
+  // 立替の申請と承認の業務知識「修正の条件」：領収書を、別の領収書に取り替えようとしている
+  // 領収書の取り替えを受け付ける。
+  // 破れる性質：oneLive
+  action stepSaveOtherReceipt = plan("saveOtherReceipt")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：承認と否認ができるのは、事業主だけである。
+  // 事業主でない人の承認も受け付ける。
+  // 破れる性質：onlyByRightPerson
+  action stepApproveByOther = plan("approveByOther")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：立替が「申請中」である
+  // 「申請中」でない立替の承認も受け付ける。
+  // 破れる性質：recordsStay
+  action stepApproveAnyState = plan("approveAnyState")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：事業主が立替を見た後に、申請者が立替を修正していない
+  // 事業主が見た後に修正された立替の承認も受け付ける。
+  // 破れる性質：approvedAsSeen
+  action stepApproveUnseen = plan("approveUnseen")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：承認では、支払額の全額を承認している
+  // 支払額の一部だけの承認も受け付ける。
+  // 破れる性質：approvedInFull
+  action stepApprovePart = plan("approvePart")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：承認と否認ができるのは、事業主だけである。
+  // 事業主でない人の否認も受け付ける。
+  // 破れる性質：onlyByRightPerson
+  action stepDenyByOther = plan("denyByOther")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：立替が「申請中」である
+  // 「申請中」でない立替の否認も受け付ける。
+  // 破れる性質：recordsStay
+  action stepDenyAnyState = plan("denyAnyState")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：事業主が立替を見た後に、申請者が立替を修正していない
+  // 事業主が見た後に修正された立替の否認も受け付ける。
+  // 破れる性質：deniedAsSeen
+  action stepDenyUnseen = plan("denyUnseen")
+
+  // 立替の申請と承認の業務知識「承認と否認の条件」：否認では、否認理由を書いている
+  // 否認理由の無い否認も受け付ける。
+  // 破れる性質：reasonGiven
+  action stepDenyNoReason = plan("denyNoReason")
+
+  // 立替の申請と承認の業務知識「取消しの条件」：立替を取り消せるのは、事業主だけである。
+  // 事業主でない人の取消しも受け付ける。
+  // 破れる性質：onlyByRightPerson
+  action stepCancelByOther = plan("cancelByOther")
+
+  // 立替の申請と承認の業務知識「取消しの条件」：事業主は、「承認」の立替を、理由を付けて取り消す。
+  // 「承認」でない立替の取消しも受け付ける。
+  // 破れる性質：cancelledWasApproved
+  action stepCancelAnyState = plan("cancelAnyState")
+
+  // 立替の申請と承認の業務知識「取消しの条件」：事業主は、「承認」の立替を、理由を付けて取り消す。
+  // 取消し理由の無い取消しも受け付ける。
+  // 破れる性質：reasonGiven
+  action stepCancelNoReason = plan("cancelNoReason")
+
+  // 立替の申請と承認の永続化「再送への応答」：依頼した人が望んだ結果がもう成り立っていれば、プロダクトは「もうそうなっている」と答える。
+  // もう成り立っている依頼を、断ったと答える。
+  // 破れる性質：sameRequestAnswered
+  action stepRefuseAgain = plan("refuseAgain")
+
+  // 立替の申請と承認の永続化「再送への応答」：ほかの従業員の申請も、同じ依頼とはみなさない。
+  // ほかの従業員の申請も、同じ依頼とみなす。
+  // 破れる性質：alreadyOnlyWhenTrue
+  action stepSameForAnyone = plan("sameForAnyone")
+
+  // 立替の申請と承認の永続化「再送への応答」：一つでも違えば、同じ依頼とはみなさず、いつもの条件で受けるか断る。
+  // 内容が違う申請も、同じ依頼とみなす。
+  // 破れる性質：alreadyOnlyWhenTrue
+  action stepSameForAnyBody = plan("sameForAnyBody")
+
+  // 立替の申請と承認の永続化「再送への応答」：前にある記録と日時は変えない。
+  // もう一度届いた取消しで、取消し理由を書き換える。
+  // 破れる性質：recordsStay
+  action stepCancelAgain = plan("cancelAgain")
 }

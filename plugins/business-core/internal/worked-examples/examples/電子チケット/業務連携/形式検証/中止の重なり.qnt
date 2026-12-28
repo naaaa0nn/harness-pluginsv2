@@ -1,11 +1,12 @@
 // 二枚まで売れる開催で、発売・購入・譲渡の申し出・譲渡の承諾・入場の依頼一件と、中止の依頼一件が重なる。
-// 検証する資料：開催の中止の抽象モデル。注記の I、A、O、P は、その資料の記号である。
+// 検証する資料：開催の中止の業務連携、チケット種別の業務知識、チケットの販売と譲渡の業務知識、入場の業務知識。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 一枚目は1,000円、二枚目は2,000円。販売期間が終わってから開場する。まだ発売していないチケット種別が一つある。
 module cancel_overlap {
-  pure val PEOPLE = Set("購入者A", "利用者B")
+  pure val PEOPLE = Set("購入者A", "譲渡の相手B")
+  // 譲渡の相手Bは、購入もする。
   pure def price(t: int): int = t * 1000
 
-  // kind は「発売する」「買う」「申し出る」「受け取る」「入る」。発売する時と購入する時の ticket は 0。
+  // kind は「発売」「購入」「譲渡の申し出」「譲渡の承諾」「入場」。発売する時と購入する時の ticket は 0。
   // person は、その操作をする人。譲渡を申し出る時だけは、譲渡の相手を表す。
   type Request = { kind: str, person: str, ticket: int }
   type Ticket = { buyer: str, holder: str }
@@ -15,7 +16,7 @@ module cancel_overlap {
   type State = {
     now: Frozen,                         // 二つめのチケット種別を発売したか、売れたチケット、チケットごとの譲渡の相手
     entered: Set[int],
-    phase: str,                          // 販売中、販売終了、開場
+    phase: str,                          // 「販売期間中」「販売期間の終了後」「開場時刻の後」
     cancelledAt: Set[str],               // 中止した時期。中止していなければ空
     firstCancelledAt: Set[str],          // 検査用。最初に中止した時期
     waiting: Set[Request],               // 確定を待つ依頼
@@ -44,23 +45,37 @@ module cancel_overlap {
     oldList: false, toHolder: false }
   var s: State
 
-  action init = s' = { now: { released: false, tickets: Map(), offers: Map() }, entered: Set(), phase: "販売中",
+  action init = s' = { now: { released: false, tickets: Map(), offers: Map() }, entered: Set(), phase: "販売期間中",
     cancelledAt: Set(), firstCancelledAt: Set(), waiting: Set(), cancelWaiting: Set(), paid: PEOPLE.mapBy(_ => 0),
     refund: PEOPLE.mapBy(_ => 0), atCancel: Set(), wrongCancel: false, refusedThoughOk: false, acceptedThoughNot: false,
     refusedThoughSo: false }
 
   def cancelled = s.cancelledAt != Set()
-  // O2〜O6 の事前条件のうち、中止のほかのもの。
+  // 中止されていないことのほかの条件のうち、時期、持ち主、譲渡の相手で変わるものだけを見る。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：そのチケット種別がもう発売されている。
+  // チケットの販売と譲渡の業務知識「購入」：購入の申込みを受けた時も、答えを決める時も、販売期間中である
+  // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：販売期間中である
+  // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：そのチケットに、回答待ちの譲渡の申し出が無い
+  // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：譲渡の相手が、譲渡を申し出た人とは別の人である
+  // チケットの販売と譲渡の業務知識「譲渡の承諾」：承諾した人への譲渡の申し出が、まだ回答待ちである
+  // 入場の業務知識「入場」：開場時刻になっていて、閉場時刻より前である
+  // 入場の業務知識「入場」：示されたのが、持ち主のチケットである。譲渡前のチケットは使えない
   def fits(r: Request): bool =
-    if (r.kind == "発売する") s.phase == "販売中" and not(s.now.released)
-    else if (r.kind == "買う") s.phase == "販売中" and s.now.tickets.keys().size() < 2
-    else if (r.kind == "申し出る") and { s.phase == "販売中", s.now.offers.get(r.ticket) == Set(),
+    if (r.kind == "発売") s.phase == "販売期間中" and not(s.now.released)
+    else if (r.kind == "購入") s.phase == "販売期間中" and s.now.tickets.keys().size() < 2
+    else if (r.kind == "譲渡の申し出") and { s.phase == "販売期間中", s.now.offers.get(r.ticket) == Set(),
       s.now.tickets.get(r.ticket).holder != r.person }
-    else if (r.kind == "受け取る") s.phase == "販売中" and s.now.offers.get(r.ticket).contains(r.person)
-    else s.phase == "開場" and s.now.tickets.get(r.ticket).holder == r.person and not(s.entered.contains(r.ticket))
+    else if (r.kind == "譲渡の承諾") s.phase == "販売期間中" and s.now.offers.get(r.ticket).contains(r.person)
+    else s.phase == "開場時刻の後" and s.now.tickets.get(r.ticket).holder == r.person and not(s.entered.contains(r.ticket))
   // 依頼は、中止の後にも届く。中止済みかは、確定する時に確かめる。
   action read(r: Request): bool = all { s.waiting == Set(), fits(r), s' = { ...s, waiting: Set(r) } }
-  // 確かめ直すことと残すことを、一歩で行う（P1）。
+  // 読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
+  // 開催の中止の業務連携「中止より前に成立した購入と譲渡は残り、中止より後の操作は断る」：プロダクトは、購入や譲渡の承諾の答えを決める時点で開催の中止が成立しているかを確かめる。
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催が中止されている
+  // チケットの販売と譲渡の業務知識「購入」：開催が中止されていない
+  // チケットの販売と譲渡の業務知識「譲渡の申し出の操作」：開催が中止されていない
+  // チケットの販売と譲渡の業務知識「譲渡の承諾」：開催が中止されていない
+  // 入場の業務知識「入場」：主催者が開催を中止していない
   action confirm(rule: Rule): bool = {
     nondet r = s.waiting.oneOf()
     val ok = and { fits(r), not(cancelled) or rule.blind.contains(r.kind), not(rule.stopEarly) or s.cancelWaiting == Set() }
@@ -69,30 +84,39 @@ module cancel_overlap {
     val rest = { ...s, waiting: Set(), refusedThoughOk: s.refusedThoughOk or (meets and not(ok)),
       acceptedThoughNot: s.acceptedThoughNot or (ok and not(meets)) }
     s' = if (not(ok)) rest
-      else if (r.kind == "発売する") { ...rest, now: { ...s.now, released: true } }
-      else if (r.kind == "買う") { ...rest, paid: s.paid.setBy(r.person, x => x + price(t)),
+      else if (r.kind == "発売") { ...rest, now: { ...s.now, released: true } }
+      else if (r.kind == "購入") { ...rest, paid: s.paid.setBy(r.person, x => x + price(t)),
         now: { ...s.now, tickets: s.now.tickets.put(t, { buyer: r.person, holder: r.person }), offers: s.now.offers.put(t, Set()) } }
-      else if (r.kind == "申し出る") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set(r.person)) } }
-      else if (r.kind == "受け取る") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set()),
+      else if (r.kind == "譲渡の申し出") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set(r.person)) } }
+      else if (r.kind == "譲渡の承諾") { ...rest, now: { ...s.now, offers: s.now.offers.set(r.ticket, Set()),
         tickets: s.now.tickets.setBy(r.ticket, x => { ...x, holder: r.person }) } }
       else { ...rest, entered: s.entered.union(Set(r.ticket)) }
   }
+  // チケット種別の業務知識「入場」：主催者は、販売期間の終了時刻を、開場時刻より前に決める。
   action nextPhase = all {
-    s.phase != "開場", s' = { ...s, phase: if (s.phase == "販売中") "販売終了" else "開場" },
+    s.phase != "開場時刻の後", s' = { ...s, phase: if (s.phase == "販売期間中") "販売期間の終了後" else "開場時刻の後" },
   }
-  // O1 開催を中止する。
+  // 開催を中止する。
+  // 開催の中止の業務連携「中止の条件」：中止を申し出たのが、その開催の主催者である
+  // 開催の中止の業務連携「中止の条件」：中止の理由が書かれている
+  // 開催の中止の業務連携「中止の条件」：まだ開場時刻になっていない
+  // 開催の中止の業務連携「連携する事実と識別方法」：一つの開催で中止が成立するのは一度だけである。
   def canCancel(byOrganizer: bool, reason: bool, rule: Rule): bool = and {
-    byOrganizer or rule.anyone, reason or rule.noReason, s.phase != "開場", not(cancelled) or rule.twice,
+    byOrganizer or rule.anyone, reason or rule.noReason, s.phase != "開場時刻の後", not(cancelled) or rule.twice,
   }
   action readCancel(byOrganizer: bool, reason: bool): bool = all {
     s.cancelWaiting == Set(),
     s' = { ...s, cancelWaiting: Set({ byOrganizer: byOrganizer, reason: reason,
       okAtRead: canCancel(byOrganizer, reason, NOW), seen: s.now.tickets }) },
   }
+  // 中止の依頼も、読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
+  // 開催の中止の業務連携「返金の相手と額」：開催の中止が成立すると、プロダクトは、それまでに売れたチケット一枚ごとに、購入者へ払った額の全額を返すと決める。
   action confirmCancel(rule: Rule): bool = {
     nondet c = s.cancelWaiting.oneOf()
     val meets = canCancel(c.byOrganizer, c.reason, NOW)
-    // もう中止されていれば、断らず、中止した時も返金額も変えない（A3）。
+    // 開催の中止の業務連携「中止の条件」：主催者が中止された開催をもう一度中止しようとすると、プロダクトは中止済みと答える。
+    // 開催の中止の業務連携「中止の条件」：中止の時刻、中止の理由、返金額は変えない。開場時刻が過ぎた後でも、主催者が前と違う理由を書いていても、同じである。
+    // もう中止されていれば、断らず、中止した時も返金額も変えない。
     val isSo = cancelled and c.byOrganizer
     val so = isSo and not(rule.twice) and not(rule.refuseTwice)
     val ok = if (so) false else if (rule.late) c.okAtRead else canCancel(c.byOrganizer, c.reason, rule)
@@ -111,49 +135,59 @@ module cancel_overlap {
   action stepWith(rule: Rule): bool = {
     nondet p = PEOPLE.oneOf()
     nondet t = s.now.tickets.keys().union(Set(0)).oneOf()
-    nondet k = Set("発売する", "買う", "申し出る", "受け取る", "入る").oneOf()
+    nondet k = Set("発売", "購入", "譲渡の申し出", "譲渡の承諾", "入場").oneOf()
     nondet mine = Set(true, false).oneOf()
     nondet reason = Set(true, false).oneOf()
     any {
-      all { Set("発売する", "買う").contains(k) == (t == 0), read({ kind: k, person: p, ticket: t }) },
+      all { Set("発売", "購入").contains(k) == (t == 0), read({ kind: k, person: p, ticket: t }) },
       confirm(rule), nextPhase, readCancel(mine, reason), confirmCancel(rule), s' = s,
     }
   }
   action step = stepWith(NOW)
 
-  // I1 中止した開催では、一人ずつへの返金額が、その人が払った額と同じである。
+  // 開催の中止の業務連携「返金額の内訳と返金期限」：購入者ごとの返金額は、その購入者がその開催のチケットに払った額の合計である。
+  // 開催の中止の業務連携「返金額の内訳と返金期限」：代金を払っていない人への返金額は0円である。
   val refundEqualsPaid = cancelled implies s.refund == s.paid
-  // I2 中止の後は、発売したチケット種別、売れたチケット、持ち主、譲渡の申し出が変わらない。
+  // 開催の中止の業務連携「許さない状態の組み合わせ」：中止された開催では、チケット種別の発売もチケットの購入も成立しない。チケットの持ち主は替わらず、入場も認められない。
+  // 開催の中止の業務連携「出来事と業務への影響」：購入、譲渡の申し出、譲渡の承諾を断る。
+  // 開催の中止の業務連携「出来事と業務への影響」：購入者と持ち主は変わらない
   val frozenAfterCancel = s.atCancel.forall(f => f == s.now)
-  // I3 中止した開催に、入場は無い。
+  // 開催の中止の業務連携「許さない状態の組み合わせ」：中止された開催では、チケット種別の発売もチケットの購入も成立しない。チケットの持ち主は替わらず、入場も認められない。
   val nobodyEntered = cancelled implies s.entered == Set()
-  // I4 中止したのは主催者で、理由があり、開場時刻より前である。
-  val cancelledRightly = not(s.wrongCancel) and not(s.cancelledAt.contains("開場"))
-  // I5 一度中止したら、中止した時は変わらない。
+  // 開催の中止の業務連携「中止の条件」：中止を申し出たのが、その開催の主催者である
+  // 開催の中止の業務連携「中止の条件」：中止の理由が書かれている
+  // 開催の中止の業務連携「中止の条件」：まだ開場時刻になっていない
+  val cancelledRightly = not(s.wrongCancel) and not(s.cancelledAt.contains("開場時刻の後"))
+  // 開催の中止の業務連携「連携する事実と識別方法」：一つの開催で中止が成立するのは一度だけである。
+  // 開催の中止の業務連携「中止の条件」：中止の時刻、中止の理由、返金額は変えない。
   val cancelKept = s.cancelledAt == s.firstCancelledAt
-  // A1 条件がそろえば断らない。A2 条件が欠ければ成立させない。
+  // 次の文を、二つの性質に分けて調べる。条件をすべて満たせば断らないことと、一つでも満たさなければ成立させないことである。
+  // 開催の中止の業務連携「中止の条件」：プロダクトは、表の三つの条件を満たせば、開催の中止を成立させる。一つでも満たさなければ、開催の中止を断り、開催を変えない。
+  // 発売、購入、譲渡の申し出、譲渡の承諾、入場にも、同じ二つの性質を調べる。
+  // 開催の中止の業務連携「中止より前に成立した購入と譲渡は残り、中止より後の操作は断る」：プロダクトは、購入や譲渡の承諾の答えを決める時点で開催の中止が成立しているかを確かめる。
   val acceptedWhenOk = not(s.refusedThoughOk)
   val refusedWhenNot = not(s.acceptedThoughNot)
-  // A3 もう中止されていれば、主催者の中止を断らない。
+  // 開催の中止の業務連携「中止の条件」：主催者が中止された開催をもう一度中止しようとすると、プロダクトは中止済みと答える。
+  // 開催の中止の業務連携「中止の条件」：中止の時刻、中止の理由、返金額は変えない。開場時刻が過ぎた後でも、主催者が前と違う理由を書いていても、同じである。
   val sameAnswer = not(s.refusedThoughSo)
 
   action done(k: str, p: str, t: int): bool = read({ kind: k, person: p, ticket: t }).then(confirm(NOW))
   action cancel = readCancel(true, true).then(confirmCancel(NOW))
   run givenThenCancelledTest =
-    init.then(done("買う", "購入者A", 0)).then(done("申し出る", "利用者B", 1)).then(done("受け取る", "利用者B", 1))
-      .then(cancel).expect(s.refund == Map("購入者A" -> 1000, "利用者B" -> 0) and s.now.tickets.get(1).holder == "利用者B")
+    init.then(done("購入", "購入者A", 0)).then(done("譲渡の申し出", "譲渡の相手B", 1)).then(done("譲渡の承諾", "譲渡の相手B", 1))
+      .then(cancel).expect(s.refund == Map("購入者A" -> 1000, "譲渡の相手B" -> 0) and s.now.tickets.get(1).holder == "譲渡の相手B")
   run enteredWithoutCancelTest =
-    init.then(done("買う", "購入者A", 0)).then(nextPhase).then(nextPhase).then(done("入る", "購入者A", 1))
+    init.then(done("購入", "購入者A", 0)).then(nextPhase).then(nextPhase).then(done("入場", "購入者A", 1))
       .expect(s.entered == Set(1))
   run cancelledAfterSaleEndsTest =
-    init.then(done("買う", "購入者A", 0)).then(nextPhase).then(cancel).then(nextPhase).then(done("入る", "購入者A", 1))
+    init.then(done("購入", "購入者A", 0)).then(nextPhase).then(cancel).then(nextPhase).then(done("入場", "購入者A", 1))
       .expect(cancelled and s.entered == Set())
   run buyMeetsCancelTest =
-    init.then(done("買う", "購入者A", 0)).then(readCancel(true, true)).then(read({ kind: "買う", person: "利用者B", ticket: 0 }))
+    init.then(done("購入", "購入者A", 0)).then(readCancel(true, true)).then(read({ kind: "購入", person: "譲渡の相手B", ticket: 0 }))
       .then(confirmCancel(NOW)).expect(cancelled and s.waiting != Set())
       .then(confirm(NOW)).expect(s.now.tickets.keys() == Set(1) and refundEqualsPaid)
   run openMeetsCancelTest =
     init.then(nextPhase).then(readCancel(true, true)).then(nextPhase).then(confirmCancel(NOW)).expect(not(cancelled))
   run cancelledTwiceTest =
-    init.then(cancel).then(nextPhase).then(nextPhase).then(cancel).expect(s.cancelledAt == Set("販売中") and sameAnswer)
+    init.then(cancel).then(nextPhase).then(nextPhase).then(cancel).expect(s.cancelledAt == Set("販売期間中") and sameAnswer)
 }

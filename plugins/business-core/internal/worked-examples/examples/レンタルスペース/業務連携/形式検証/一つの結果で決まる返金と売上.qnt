@@ -1,5 +1,5 @@
 // 利用不能の合意を一度受け付けたとき、返金額と貸主の売上の両方が、月次締めの前後にかかわらず正しく決まるかを調べる。
-// 検証する資料：利用不能の予約の抽象モデル。注釈の I、A、O、P は、その資料の記号である。
+// 検証する資料：利用不能の予約の業務連携、返金の業務知識、返金の永続化、貸主への支払いの業務知識、予約の業務知識。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 予約一件と、その貸主の三か月分の支払明細を扱う。利用料は20、手数料を引いた後の売上は14とする。
 // 予約を取り消せば半額の10を返し、取消料から手数料を引いた額は7である。ほかの予約の売上は、月ごとに0か7とする。
 module unusable_room {
@@ -27,9 +27,11 @@ module unusable_room {
   var s: State
 
   def received: bool = s.receivedAt != -1
+  // 貸主への支払いの業務知識「売上」：取消済みの予約では、借主に返さなかった取消料だけが売上になる。
+  // 貸主への支払いの業務知識「売上」：利用不能の予約では、借主に利用料の全額を返すので、売上は0円になる。
   // 今の予約の状態で、この予約について貸主が受け取るはずの額。
   def due: int = if (received) 0 else if (s.cancelled) 7 else 14
-  // 過払い額。
+  // 利用不能の予約の業務連携「控除しきれない未控除額は、次の支払明細へ繰り越す」：利用不能の予約で貸主に渡る額のうち、貸主が受け取るはずの額を超える分を過払い額という。
   def overpaid: int = s.paid - s.others - due
 
   action init = s' = {
@@ -39,15 +41,25 @@ module unusable_room {
   action advance = all { s.now < LAST, s' = s.with("now", s.now + 1) }
   action stutter = s' = s
 
-  // O1 利用不能の合意を受け付ける。refunds は返金額も一緒に決めるか、deducts は月次締めの後なら未控除額も一緒に決めるか（P2）。
-  def acceptOk: bool = s.now > START and not(s.cancelled) and not(received)       // O1 ①②③
+  // 利用不能の予約の業務連携「利用不能の受付」：利用不能の受付を確定する時刻が、予約の利用開始時刻より後である
+  // 利用不能の予約の業務連携「利用不能の受付」：予約が取消済みではない
+  // 利用不能の予約の業務連携「連携する事実と識別方法」：プロダクトは、一件の予約について、利用不能の合意を一度しか受け付けない。
+  def acceptOk: bool = s.now > START and not(s.cancelled) and not(received)
+  // 利用不能の予約の業務連携「概要」：一つの利用不能の合意から、返金額と売上の両方を決める。
+  // 返金の永続化「記録する事実と時点」：利用不能の合意を受け付けることと、返金額を利用料の全額に決めることは、いつも一緒に起きる
+  // 利用不能の受付。refunds は返金額も一緒に決めるか、deducts は月次締めの後なら未控除額も一緒に決めるか。
   action receive(accept: bool, refunds: bool, deducts: bool): bool = all { s.decided < 2,
     val t = s.with("refusedWrongly", s.refusedWrongly or (acceptOk and not(accept)))
       .with("acceptedWrongly", s.acceptedWrongly or (accept and not(acceptOk)))
     val r = if (refunds) t.with("refund", 20).with("decided", s.decided + 1) else t
     s' = if (accept) r.with("receivedAt", if (received) s.receivedAt else s.now)
       .with("rest", if (deducts and s.closed >= 1) s.rest + 14 else s.rest) else t }
-  // O2 月次締めを行う。reads は、この予約の利用不能の合意を受け付けたと読むか。carries は、未控除額を次の支払明細へ繰り越すか。
+  // 利用不能の予約の業務連携「月次締めの前後による売上の訂正方法」：対象月の月次締めの時刻である翌月1日0時より前に、プロダクトが利用不能の合意を受け付けた場合は、売上を0円として計上する。
+  // 利用不能の予約の業務連携「月次締めの前後による売上の訂正方法」：月次締めの時刻ちょうどかそれより後に受け付けた場合は、利用不能の受付時刻が属する月の支払明細から控除を始める。
+  // 利用不能の予約の業務連携「控除しきれない未控除額は、次の支払明細へ繰り越す」：支払明細で控除しきれなかった未控除額は、控除し終えるまで次の支払明細へ繰り越す。
+  // 貸主への支払いの業務知識「支払額の計算」：引けるのは、合計が0円になるまでである。
+  // 貸主への支払いの業務知識「月次締めが遅れた場合」：後の対象月の月次締めは、前の対象月の月次締めを終えてから行う。
+  // 月次締め。reads は、この予約の利用不能の合意を受け付けたと読むか。carries は、未控除額を次の支払明細へ繰り越すか。
   action close(other: int, reads: bool, carries: bool): bool =
     val m = s.closed + 1
     all { s.now >= 2 * m + 1, m <= 3,
@@ -61,7 +73,8 @@ module unusable_room {
         s' = s.with("closed", m).with("others", s.others + other).with("paid", s.paid + other - deduct)
           .with("rest", if (carries or deduct == 0) s.rest - deduct else 0)
       } }
-  // O3 借主が予約を取り消す。
+  // 予約の業務知識「予約の取消し」：プロダクトが取消しを確定する時刻が、利用開始時刻より前である
+  // 借主が予約を取り消す。
   action cancel = all { s.now < START, not(s.cancelled), s.decided < 2,
     s' = s.with("cancelled", true).with("refund", 10).with("decided", s.decided + 1) }
 
@@ -73,15 +86,20 @@ module unusable_room {
     any { advance, cancel, receiveNow, closeNow(other), stutter }
   }
 
-  // I1 利用不能の予約では、返金額は利用料の全額で、未控除額が0円なら、貸主に渡る額は0円である。
+  // 利用不能の予約の業務連携「常に成り立つ条件」：利用不能の予約では、返金額は利用料の全額であり、貸主に渡る額は、未控除額が0円になった時に0円になる。
   val bothFixed = received implies s.refund == 20 and (s.closed >= 1 and s.rest == 0 implies overpaid == 0)
-  // I2 未控除額がある間も無くなった後も、過払い額と未控除額は等しい。
+  // 利用不能の予約の業務連携「常に成り立つ条件」：未控除額が残っている間は、過払い額と未控除額が等しい。
+  // 未控除額が0円になった後も、過払い額と等しいかを調べる。
   val overpaidIsRest = s.closed >= 1 implies overpaid == s.rest
-  // I3 返金額が決まるのは、多くても一回である。
+  // 返金の業務知識「常に成り立つ条件」：一件の予約の返金は、多くても一回である。
+  // 利用不能の予約の業務連携「連携する事実と識別方法」：プロダクトは、一件の予約について、利用不能の合意を一度しか受け付けない。
+  // 返金額が決まる回数を数える。
   val refundOnce = s.decided <= 1
-  // A1 事前条件がそろえば、利用不能の受付を断らない。
+  // 利用不能の予約の業務連携「利用不能の受付」：プロダクトは、次の二つを満たせば、利用不能の合意を受け付ける。
+  // 利用不能の予約の業務連携「誤解しやすい点」：利用不能の受付には、利用終了時刻から数える期限が無い。
   val noWrongRefusal = not(s.refusedWrongly)
-  // A2 事前条件が欠ければ、利用不能の合意を受け付けない。
+  // 利用不能の予約の業務連携「利用不能の受付」：プロダクトが受付を断ったとき、予約の状態も、返金額も、貸主の支払明細も変わらない。
+  // 条件が一つでも欠ければ受け付けない。
   val noWrongAccept = not(s.acceptedWrongly)
 
   run beforeCloseTest = init.then(2.reps(_ => advance)).then(receiveNow).then(advance).then(closeNow(0))
