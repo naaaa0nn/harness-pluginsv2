@@ -39,7 +39,7 @@ var allowed = map[string][]string{
 	"usecase/query":   {"文脈の domain/vo", "errors", "shared/vo"},
 	"repository":      {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
 	"query":           {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "shared/vo"},
-	"usecase":         {"tx", "errors", "log", "shared/vo", "contracts"},
+	"usecase":         {"文脈の domain/vo", "tx", "errors", "idgen", "log", "shared/vo", "contracts"},
 	"handler":         {"文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "log", "shared/vo", "contracts", "gen"},
 	"external":        {"usecase/command", "orchestration", "usecase", "目的", "domain/vo", "errors", "log", "shared/vo", "contracts"},
 	"目的":              {"crosscutting/*", "shared/vo", "gen"},

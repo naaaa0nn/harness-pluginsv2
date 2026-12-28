@@ -25,6 +25,7 @@
         │   ├── query/             読み取りのポートの実装。sqlcgen/ を持つ
         │   └── handler/           入口（RPC、受信境界、巡回）
         ├── {procedure}/
+        │   ├── domain/vo/         その手順の値オブジェクト
         │   ├── usecase/           手順と、手順が所有するポート
         │   ├── repository/        手順のポートの実装
         │   └── handler/           入口
@@ -53,9 +54,9 @@ tools/                             この repository の検査
 | `usecase/command` | 自分の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
 | `orchestration` の command | 同じ文脈の `domain`、`domain/vo` | `tx`、`errors`、`idgen`、`shared/vo` |
 | `usecase/query` | 同じ文脈の `domain/vo` | `errors`、`shared/vo` |
-| `repository` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
+| `repository` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `marshaller` と `sqlcgen` |
 | `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`shared/vo`、自分の `sqlcgen` |
-| 手順の `usecase` | — | `tx`、`errors`、`log`、`shared/vo`、`contracts` |
+| 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`idgen`、`log`、`shared/vo`、`contracts` |
 | `handler` | 同じ文脈の `usecase/command`、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
 | `external` | ポートを持つ `usecase` か `{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
 | `{目的}` | — | `crosscutting`、`shared/vo`、`gen` |

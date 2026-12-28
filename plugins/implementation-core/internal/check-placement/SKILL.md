@@ -55,5 +55,6 @@ description: 決まりの違反を、設計、コンパイル、テスト、入�
 
 - [テストが落ちた、通ったを、何と見るか](references/red-and-green.md)
 - [生成した値と操作で、何を作り、期待をどこから取るか](references/generated-cases.md)
-- [何を実物にし、前提をどう作るか](references/real-parts-and-premises.md)
+- [結果と、残った状態で確かめる（古典派のテスト）](references/classical-tests.md)
+- [テストの前提を、どう作るか](references/real-parts-and-premises.md)
 - [何を起こし、何を見れば、守りが働いたと言えるか](references/observed-results.md)
