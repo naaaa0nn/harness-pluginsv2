@@ -10,23 +10,6 @@
     "./skills/verification-strategy",
     "./skills/change-strategy"
   ],
-  "interface": {
-    "displayName": "開発コア",
-    "shortDescription": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる",
-    "longDescription": "業務ルールを実装で守り、違反を検出して復旧し、単純さと正しさを保って次の形へ移す。実装、検証、変更の戦略に加え、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
-    "developerName": "NaoyaNakamori",
-    "category": "Developer Tools",
-    "capabilities": [
-      "Skills"
-    ],
-    "defaultPrompt": [
-      "この機能を、動くところまで作って。",
-      "この決まりをどこに書いて何で確かめるか、設計だけ見せて。",
-      "この不具合の根本原因を直して。",
-      "この変更を引き渡してよいか、確かめて。",
-      "このコードに、削れる所が無いか見て。"
-    ]
-  },
   "metadata": {
     "harness": {
       "marketplace": "harness-plugins",

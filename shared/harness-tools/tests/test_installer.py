@@ -86,6 +86,41 @@ class InstallerTests(unittest.TestCase):
                 self.assertEqual(result.stderr.count("要求した version は 1.2.3"), 2)
                 self.assertNotIn("を確認", result.stdout)
 
+    def test_stale_content_with_the_same_version_is_failure(self):
+        skills = {name: self.repo / "plugins" / name / "skills/work/SKILL.md" for name in ("one", "two")}
+        for skill in skills.values():
+            skill.parent.mkdir(parents=True)
+            skill.write_text("前の中身")
+        removed = skills["two"].parent / "removed.md"
+        removed.write_text("後で消す資料")
+        self.assertEqual(self.install().returncode, 0)
+        cache = self.root / "claude/plugins/cache/fixture"
+        before = {path: path.read_bytes() for path in cache.rglob("*") if path.is_file()}
+
+        skills["one"].write_text("新しい中身")
+        removed.unlink()
+        result = self.install()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("one@fixture 1.2.3（skills/work/SKILL.md）", result.stderr)
+        self.assertIn("two@fixture 1.2.3（skills/work/removed.md）", result.stderr)
+        self.assertIn("version が上がっていない", result.stderr)
+        self.assertNotIn("claude: one@fixture 1.2.3 を確認", result.stdout)
+        self.assertIn("codex: one@fixture 1.2.3 を確認", result.stdout)
+        self.assertEqual({path: path.read_bytes() for path in cache.rglob("*") if path.is_file()}, before)
+
+        self.write_catalogs(self.repo, version="1.2.4")
+        result = self.install()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_files_made_while_using_the_plugin_are_not_stale(self):
+        self.assertEqual(self.install("--plugin", "one").returncode, 0)
+        for base in (self.repo / "plugins/one", self.root / "claude/plugins/cache/fixture/one/1.2.3"):
+            compiled = base / f"scripts/__pycache__/{base.name}.pyc"
+            compiled.parent.mkdir(parents=True)
+            compiled.write_bytes(b"compiled")
+        result = self.install("--plugin", "one")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_unreadable_initial_state_does_not_change_registry(self):
         result = self.install("--plugin", "one", fault="invalid-list")
         self.assertEqual(result.returncode, 1)

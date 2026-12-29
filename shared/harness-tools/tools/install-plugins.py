@@ -111,6 +111,24 @@ def prepare_marketplace(runtime, name, registered, local):
     return root
 
 
+def package_files(root, source=None):
+    """配布物の中身を返す。実行で生まれるファイルと、runtime が導入先の直下に置く隠しファイルは中身に数えない。"""
+    files = {}
+    for path in root.rglob("*"):
+        parts = path.relative_to(root).parts
+        if not path.is_file() or "__pycache__" in parts or path.name == ".DS_Store":
+            continue
+        if source is not None and parts[0].startswith(".") and not (source / parts[0]).exists():
+            continue
+        files["/".join(parts)] = path.read_bytes()
+    return files
+
+
+def stale_files(installed, source):
+    expected, actual = package_files(source), package_files(installed, source)
+    return sorted(name for name in expected.keys() | actual.keys() if expected.get(name) != actual.get(name))
+
+
 def verify_install(runtime, item, package, market_root, marketplace, local):
     name, version, source_path = package
     config = Path(os.environ["CLAUDE_CONFIG_DIR" if runtime == "claude" else "CODEX_HOME"])
@@ -131,6 +149,7 @@ def verify_install(runtime, item, package, market_root, marketplace, local):
     manifest = load_object(cache / f".{runtime}-plugin/plugin.json", "導入された manifest")
     if (manifest.get("name"), manifest.get("version")) != (name, version):
         raise InstallError(f"{name}@{marketplace} の導入先 manifest が不一致。要求した version は {version}")
+    return stale_files(cache, market_root / source_path)
 
 
 def install(runtime, marketplace, packages, local):
@@ -152,11 +171,22 @@ def install(runtime, marketplace, packages, local):
         else:
             command(runtime, "add", identity)
     installed = installed_plugins(runtime, marketplace)
+    stale = []
     for package in packages:
         name, version, _ = package
         identity = f"{name}@{marketplace}"
-        verify_install(runtime, installed.get(identity, {}), package, market_root, marketplace, local)
-        print(f"{runtime}: {identity} {version} を確認")
+        different = verify_install(runtime, installed.get(identity, {}), package, market_root, marketplace, local)
+        if different:
+            rest = f" ほか {len(different) - 1} 件" if len(different) > 1 else ""
+            stale.append(f"  {identity} {version}（{different[0]}{rest}）")
+        else:
+            print(f"{runtime}: {identity} {version} を確認")
+    if stale:
+        raise InstallError("\n".join([
+            "導入先の中身が配布元と違う。配布元の version が上がっていないと、runtime は導入済みの中身を入れ替えない。",
+            *stale,
+            "配布元で version を上げてから、もう一度導入する。古い導入先は、消しも入れ替えもしていない。",
+        ]))
 
 
 def main():

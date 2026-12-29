@@ -10,6 +10,7 @@
 | 資料の太字の `**` が、表示で組になること | [太字の検査](tools/check-emphasis.py) |
 | workflow の外部 Action の固定 | [workflow の検査](tools/check-workflow-actions.py) |
 | plugin の導入・更新と確認 | [導入処理](tools/install-plugins.py) |
+| 中身が変わったのに version が同じ plugin を、リリースの前に挙げること | [version の上げ忘れの検査](tools/check-version-bump.py) |
 | 指定した plugin の version の更新 | [リリース処理](tools/release.py) |
 | 配布契約と配布ツールの回帰、plugin 別の機能テスト | [テスト](tests/) |
 

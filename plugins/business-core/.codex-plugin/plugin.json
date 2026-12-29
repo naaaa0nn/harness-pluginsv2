@@ -2,6 +2,9 @@
   "name": "business-core",
   "version": "13.0.0",
   "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
   "skills": [
     "./skills/playbook",
     "./skills/discover-purpose",

@@ -124,7 +124,21 @@ bash "$repo/install-plugins.sh" --local --plugin explore-essence
 bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 
-Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使うので、別の場所の設定で動かしているなら、この環境変数で指定する。導入処理は有効な version と配布元を照合する。Claude Code の対話セッションに反映するときは再起動する。
+Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使うので、別の場所の設定で動かしているなら、この環境変数で指定する。導入処理は、有効な version、配布元、導入先の中身を照合する。version が同じまま配布元の中身が変わっていると、Claude Code は導入済みの中身を入れ替えないので、該当する plugin を示して失敗する。Claude Code の対話セッションに反映するときは再起動する。
+
+Codex は既定で、skill の名前だけをモデルに渡し、説明文を渡さない。説明文も使って選ばせたいときは、`codex features disable omit_skill_descriptions` で設定する。skill が多いと、説明文は短く切られる。
+
+### 廃止した plugin を消す
+
+marketplace から消えた plugin は、更新しても導入先に残り、その skill も使われ続ける。新しい plugin を導入した後に、次を実行する。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` は、導入のときと同じ場所を指定する。導入していない plugin については失敗と出るが、残りの処理は続く。
+
+```bash
+for plugin in bdd-discovery-and-formulation development-convention domain-modeling formal-verification \
+  product-planning rdb-design screen-design system-design test-design verification verification-strategy; do
+  claude plugin uninstall "$plugin@harness-plugins" --scope user
+  codex plugin remove "$plugin@harness-plugins"
+done
+```
 
 ## 開発
 
@@ -150,6 +164,17 @@ python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version "
 python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version "<新しい version>" --apply
 bash "$repo/scripts/validate.sh"
 git -C "$repo" diff --check
+```
+
+main に入れる前に、version の上げ忘れと、Claude Code の manifest の警告が無いことを確かめる。上げ忘れの検査は、手元の `origin/main` を基準に、中身が変わったのに version が同じ plugin を挙げる。
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+git -C "$repo" fetch origin main
+python3 "$repo/shared/harness-tools/tools/check-version-bump.py" "$repo" --base origin/main
+for manifest in "$repo"/plugins/*/.claude-plugin/plugin.json; do
+  claude plugin validate --strict "${manifest%/.claude-plugin/plugin.json}" || echo "不合格: $manifest"
+done
 ```
 
 対象の plugin を両 runtime に導入し、version と配布元を照合する。GitHub から導入する場合は、公開済みの version と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
