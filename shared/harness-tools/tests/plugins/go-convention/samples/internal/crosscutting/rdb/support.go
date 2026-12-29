@@ -22,17 +22,6 @@ func ExecutorFromContext(ctx context.Context) (Executor, error) {
 	return nil, ErrNoTransaction
 }
 
-func SerializableExecutorFromContext(ctx context.Context) (Executor, error) {
-	t, ok := txcontext.From(ctx)
-	if !ok {
-		return nil, ErrNoTransaction
-	}
-	if !t.Serializable() {
-		return nil, ErrNotSerializable
-	}
-	return t, nil
-}
-
 // Translate は、見本が使う対応だけを翻訳する。
 func Translate(ctx context.Context, err error, constraints Constraints) error {
 	if ctx.Err() != nil {

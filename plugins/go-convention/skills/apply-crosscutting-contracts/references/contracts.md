@@ -16,7 +16,7 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// fn が error を返したら、書いたものだけを消してコミットし、その error を返す。SERIALIZABLE の時は、コミットが通らなければ返さない。
+// fn が error を返したら、書いたものを消して、その error を返す。
 // DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
 // COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
@@ -29,23 +29,22 @@ type ReadManager struct {
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
 
-// Read は、REPEATABLE READ で一つの時点を読む。やり直しは Run と同じで、成否不明の印は付けない。
-func (m *ReadManager) Read[T any](ctx context.Context, fn func(ctx context.Context) (T, error)) (T, error)
-
-// ReadSerializable は、SERIALIZABLE で守る記録を読む。コミットが通った答えだけを返す。
-func (m *ReadManager) ReadSerializable[T any](ctx context.Context, fn func(ctx context.Context) (T, error)) (T, error)
+// Read は、fn を READ ONLY のトランザクションの中で実行する。指定とやり直しは Run と同じで、成否不明の印は付けない。
+func (m *ReadManager) Read[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // Options は、呼ぶ側が決まりから選ぶ指定である。
 type Options struct {
-	Isolation Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）。ゼロ値は無効
+	Isolation Isolation // ReadCommitted か RepeatableRead（封じた型）。ゼロ値は無効
 }
 
-// どれも書いた人の誤りである。成否を確かめられない ErrEnded だけは、成否不明の印を付ける。
+// どれも書いた人の誤りである。何も確定していないので、成否不明の印は付けない。
 var (
 	ErrNoIsolation = errors.Define(errors.ErrInternal, "tx_no_isolation", "分離レベルが無い")
 	ErrNested      = errors.Define(errors.ErrInternal, "tx_nested", "トランザクションを入れ子にできない")
 	ErrRolledBack  = errors.Define(errors.ErrInternal, "tx_rolled_back", "SQL の失敗を飲み込んだので、トランザクションが取り消された")
-	ErrEnded       = errors.OutcomeUnknown(errors.Define(errors.ErrInternal, "tx_ended", "処理が自分でトランザクションを終わらせた"))
+	ErrControl     = errors.Define(errors.ErrInternal, "tx_control", "処理の中から、トランザクションを制御できる形で SQL を送ろうとした")
+	ErrResultOpen  = errors.Define(errors.ErrInternal, "tx_result_open", "読んだ結果を閉じずに、処理が終わった")
+	ErrFinished    = errors.Define(errors.ErrInternal, "tx_finished", "終わったトランザクションを使った")
 )
 ```
 
@@ -67,15 +66,9 @@ type Executor interface {
 var ErrNoTransaction = errors.Define(errors.ErrInternal, "tx_missing", "コンテキストにトランザクションが無い")
 
 func ExecutorFromContext(ctx context.Context) (Executor, error)
-
-// ErrNotSerializable は、SERIALIZABLE で守る記録を、違うレベルで読み書きしようとした、書いた人の誤りである。
-var ErrNotSerializable = errors.Define(errors.ErrInternal, "tx_not_serializable", "SERIALIZABLE のトランザクションでない")
-
-// SerializableExecutorFromContext は、Run の Serializable か ReadSerializable の中でだけ、Executor を返す。
-func SerializableExecutorFromContext(ctx context.Context) (Executor, error)
 ```
 
-ctx に入れる関数は `internal/crosscutting/internal/txcontext` に置き、三つの操作と、始めたレベルを答えるメソッドを持つ型だけを受け取る。Go の `internal` の決まりで、横断的関心事の外からは呼べない。`*pgxpool.Pool` はレベルを答えないので、トランザクションとして登録できない。マネージャーは `pgx.Tx` を埋め込まない型で包んで渡し、`Rows` の `Conn` も `nil` にする。`pgx.Tx` のまま渡すと、型アサーションで `Commit` と接続を取り出せる。
+ctx に入れる関数は `internal/crosscutting/internal/txcontext` に置き、三つの操作と、始めたレベルを答えるメソッドを持つ型だけを受け取る。Go の `internal` の決まりで、横断的関心事の外からは呼べない。`*pgxpool.Pool` はレベルを答えないので、トランザクションとして登録できない。マネージャーは、接続を外から見えないフィールドに持つ型で包んで渡し、`Rows` の `Conn` も `nil` にする。`pgx.Tx` のまま渡すと、型アサーションで `Commit` と接続を取り出せる。
 
 ## rdb.Translate
 

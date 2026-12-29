@@ -19,10 +19,10 @@ description: Go で「tx の張り方を知りたい」「横断的関心事の 
 
 既定の分離レベルや pool への切り替えを用意するか、無ければ止めるか。**止める。** 既定で動くと、決まりを守る仕組みを選び忘れたのか、選んだ結果なのかを、コードから見分けられない。引き受けるのは、単純な更新でも指定を書く手間と、ロールの管理である。今は、次のように書く。
 
-- **分離レベルは、`tx.Options` に毎回書かせる。** 無ければ、トランザクションを始めずに「内部エラー」を返す。名前のある変数に置き、どの決まりを守るかと選んだ理由をコメントに書く。仕組みは[選ぶ順](../../internal/implementation-patterns/SKILL.md#同時に更新されても守る仕組み)に従う。`fn` の中の SQL では変えられない。`SERIALIZABLE` で守る記録は、`rdb.SerializableExecutorFromContext` で取り出し、違うレベルの中なら[失敗させる](references/transaction-manager.md#2-選んだ保証を書き忘れでも途中でも弱めない)。
+- **分離レベルは、`tx.Options` に毎回書かせる。** 無ければ、トランザクションを始めずに「内部エラー」を返す。名前のある変数に置き、どの決まりを守るかと選んだ理由をコメントに書く。仕組みは[選ぶ順](../../internal/implementation-patterns/SKILL.md#同時に更新されても守る仕組み)に従う。`fn` の中の SQL では[変えられない](references/transaction-manager.md#2-選んだ保証を書き忘れでも途中でも弱めない)。原則は、読み取りも書き込みも `ReadCommitted` である。制約でも悲観ロックでも守れない決まりだけは、[別の資料](references/serializable.md)に従う。
 - **参加し忘れたら動かず、参加させられるのはマネージャーだけにする。** 今は、トランザクションを ctx で運び、`rdb.ExecutorFromContext` で取り出す。無ければエラーを返す。pool に切り替えると、usecase がロールバックしても更新が残る。ポートの引数に pgx の型が出ないので、usecase は永続化の製品を知らずに済む。ctx に入れる関数は、[ほかの package から呼べない所](references/contracts.md#rdbexecutor)に置く。捨てるのは、トランザクションが要ることをシグネチャで示すことで、漏れは、ctx にトランザクションが無い場合のテストで見つける。
 - **時計と ID は `clock.Clock` と `idgen.Generator` で注入し、`time.Now()` を本文に書かない。** 要求を受けた時刻で決まる業務は、操作の入口で一度だけ時刻を取り、値で運ぶ。[権利を使う時点で有効でなければならない期限](references/transaction-manager.md#5-消えた試行の跡を残さない)だけは、ロックの後に DB の時刻を読む。巡回で判断の時点をそろえるなら、初めの値を全件に渡す。記録だけに使う時刻は保存側が取り、同じ記録の行で共有する。`testing/synctest` はタイマーの検証には使えるが、実 DB を通すテストの時刻は固定できない。UUID の V7 と V4 の両方が要るなら、生成方式ごとに分ける。
-- **読み取りは `tx.ReadManager` の `Read` で始め、書き込めない専用の DB ロールの pool を使う。** `Read` は `REPEATABLE READ` と `READ ONLY` で始める。`SERIALIZABLE` で守る記録だけは、[`ReadSerializable`](references/transaction-manager.md#3-呼んだ場所で保証を変えない) で読む。`Manager` とは別の型なので、取り違えるとコンパイルが通らない。`READ ONLY` は `fn` から外せないが、始める前の設定や組み立ての誤りに備え、ロールでも防ぐ。取得対象だけに権限を与え、ロールの継承、`PUBLIC` の権限、書き込む関数の経路もふさぐ。`Run` の中で呼ばれたら、参加せずに拒む。
+- **読み取りは `tx.ReadManager` の `Read` で始め、書き込めない専用の DB ロールの pool を使う。** `Read` は `READ ONLY` で始める。同じ時点の値が複数の文で要る時だけ、[`RepeatableRead` を選ぶ](references/transaction-manager.md#3-呼んだ場所で保証を変えない)。`Manager` とは別の型なので、取り違えるとコンパイルが通らない。`READ ONLY` は `fn` から外せないが、始める前の設定や組み立ての誤りに備え、ロールでも防ぐ。取得対象だけに権限を与え、ロールの継承、`PUBLIC` の権限、書き込む関数の経路もふさぐ。`Run` の中で呼ばれたら、参加せずに拒む。
 
 ## 3. 分からないことを、成功とも失敗とも言わない
 

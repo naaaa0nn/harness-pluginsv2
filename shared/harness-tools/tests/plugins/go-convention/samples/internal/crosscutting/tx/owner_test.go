@@ -1,0 +1,422 @@
+package tx_test
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/rdb"
+	"example.com/library/internal/crosscutting/tx"
+)
+
+func reasonOf(err error) string { return errors.Reasons(err)[0].Reason() }
+
+// rewriter は、SQL を COMMIT に書き換える。pgx は、接続もここへ渡す。
+type rewriter struct{}
+
+func (rewriter) RewriteQuery(context.Context, *pgx.Conn, string, []any) (string, []any, error) {
+	return "COMMIT", nil, nil
+}
+
+// TestManagerOwnsTransaction は、処理がトランザクションを終わらせようとし、その失敗を飲み込んでも、何も確定せず、成立と答えないことを確かめる。
+func TestManagerOwnsTransaction(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		sql         []string
+		args        []any
+		wantReason  string
+	}{
+		{
+			id:   "e85a01",
+			name: "トランザクションを制御する文は、送る前に拒む",
+			description: `Given: 行を一つ書いた
+When: トランザクションを制御する文を実行し、失敗を飲み込む
+Then: 書いた人の誤りとして、内部エラー
+  And: 行は残らない`,
+			sql: []string{
+				"BEGIN", "START TRANSACTION", "COMMIT", "COMMIT AND CHAIN", "END", "ABORT", "ROLLBACK", "ROLLBACK AND CHAIN",
+				"SAVEPOINT tx_manager_fn", "RELEASE SAVEPOINT tx_manager_fn", "ROLLBACK TO SAVEPOINT tx_manager_fn", "PREPARE TRANSACTION 'x'", "COMMIT PREPARED 'x'",
+			},
+			args: nil, wantReason: "tx_control",
+		},
+		{
+			id:   "e85a02",
+			name: "制御する文を、空白、注釈、空の文の後に置いても拒む",
+			description: `Given: 行を一つ書いた
+When: 空白、注釈、空の文の後に COMMIT を置いて実行し、失敗を飲み込む
+Then: 書いた人の誤りとして、内部エラー
+  And: 行は残らない`,
+			sql: []string{
+				"\n\t\v\f\r commit", ";; Commit;", "-- name: Find :one\nCOMMIT", "-- SELECT\rCOMMIT", "/* SELECT */COMMIT/**/AND CHAIN", "/***/ /*/ SELECT */ COMMIT",
+				"/* a /* SELECT */ SELECT */ COMMIT", "/* /* */ SELECT */ COMMIT", "-- SELECT 1\n/* /* */ */ COMMIT",
+			},
+			args: nil, wantReason: "tx_control",
+		},
+		{
+			id:   "e85a03",
+			name: "文を並べて、二つ目で終わらせることはできない",
+			description: `Given: 行を一つ書いた
+When: 引数の無い一つの文字列に、SELECT と COMMIT を並べて実行し、失敗を飲み込む
+Then: PostgreSQL が拒み、内部エラー
+  And: 行は残らない`,
+			sql:  []string{"SELECT 1; COMMIT", "SELECT 1; COMMIT AND CHAIN; SELECT 1", "SELECT 1; COMMIT; BEGIN; SAVEPOINT tx_manager_fn"},
+			args: nil, wantReason: "tx_rolled_back",
+		},
+		{
+			id:   "e85a04",
+			name: "手続きと無名の処理の中からも、終わらせることも、レベルを変えることもできない",
+			description: `Given: 行を一つ書いた
+When: DO か CALL の中の COMMIT、設定の関数、SET で変えようとし、失敗を飲み込む
+Then: PostgreSQL が拒み、内部エラー
+  And: 行は残らない`,
+			sql: []string{
+				"DO $$ BEGIN COMMIT; END $$", "DO $$ BEGIN ROLLBACK; END $$", "CALL owner_commit()", "SELECT owner_commit_f()",
+				"SELECT set_config('transaction_isolation', 'read committed', true)", "SET LOCAL transaction_isolation = 'read committed'",
+				"SET TRANSACTION ISOLATION LEVEL READ COMMITTED", "DO $$ BEGIN SET TRANSACTION ISOLATION LEVEL READ COMMITTED; END $$",
+			},
+			args: nil, wantReason: "tx_rolled_back",
+		},
+		{
+			id:   "e85a05",
+			name: "単純プロトコルへ替える引数は拒む",
+			description: `Given: 行を一つ書いた
+When: 単純プロトコルを指定し、SELECT と COMMIT を並べて実行し、失敗を飲み込む
+Then: 書いた人の誤りとして、内部エラー
+  And: 行は残らない`,
+			sql: []string{"SELECT 1; COMMIT"}, args: []any{pgx.QueryExecModeSimpleProtocol}, wantReason: "tx_control",
+		},
+		{
+			id:   "e85a06",
+			name: "SQL を書き換える引数は拒む",
+			description: `Given: 行を一つ書いた
+When: SQL を COMMIT に書き換える引数を渡し、失敗を飲み込む
+Then: 書いた人の誤りとして、内部エラー
+  And: 行は残らない`,
+			sql: []string{"SELECT 1"}, args: []any{rewriter{}}, wantReason: "tx_control",
+		},
+	}
+	pool := connect(t, 1)
+	t.Cleanup(pool.Close)
+	_, err := pool.Exec(t.Context(), `CREATE OR REPLACE PROCEDURE owner_commit() LANGUAGE plpgsql AS 'BEGIN COMMIT; END';
+		CREATE OR REPLACE FUNCTION owner_commit_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN COMMIT; RETURN 1; END'`)
+	require.NoError(t, err)
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			b := newBalances(t, "owner_"+tt.id)
+			calls := map[string]func(ctx context.Context, e rdb.Executor, sql string) error{
+				"Exec": func(ctx context.Context, e rdb.Executor, sql string) error {
+					_, err := e.Exec(ctx, sql, tt.args...)
+					return err
+				},
+				"Query": func(ctx context.Context, e rdb.Executor, sql string) error {
+					rows, err := e.Query(ctx, sql, tt.args...)
+					if err != nil {
+						return err
+					}
+					rows.Close()
+					return rows.Err()
+				},
+				"QueryRow": func(ctx context.Context, e rdb.Executor, sql string) error {
+					var n int
+					return e.QueryRow(ctx, sql, tt.args...).Scan(&n)
+				},
+			}
+			for _, sql := range tt.sql {
+				for name, call := range calls {
+					b.reset(t)
+					_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.RepeatableRead}, func(ctx context.Context) (int, error) {
+						executor, err := rdb.ExecutorFromContext(ctx)
+						if err != nil {
+							return 0, err
+						}
+						if err := execute(ctx, "INSERT INTO "+b.table+" VALUES (3, 0)"); err != nil {
+							return 0, err
+						}
+						assert.Error(t, call(ctx, executor, sql), "%s %q", name, sql)
+						return 7, nil
+					})
+					assert.Equal(t, tt.wantReason, reasonOf(err), "%s %q: %v", name, sql, err)
+					assert.NotErrorIs(t, err, errors.ErrOutcomeUnknown, "%s %q", name, sql)
+					assert.Equal(t, 2, b.stored(t, "SELECT count(*)"), "%s %q", name, sql)
+				}
+			}
+		})
+	}
+}
+
+// TestExecutorAccepts は、普段の書き方を拒まないことを確かめる。
+func TestExecutorAccepts(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		sql         string
+		args        []any
+	}{
+		{id: "e85a07", name: "注釈の後の SELECT と、文の中の commit", description: "Given: Run の処理の中にいる\nWhen: 注釈の後に SELECT を置き、値に commit を含める\nThen: 読める", sql: "-- name: Commit :one\n/* BEGIN */ SELECT length('commit') + $1::int - 5", args: []any{0}},
+		{id: "e85a08", name: "括弧で始まる SELECT", description: "Given: Run の処理の中にいる\nWhen: 括弧で始まる SELECT を実行する\nThen: 読める", sql: "(SELECT 1)", args: nil},
+		{id: "e85a09", name: "名前付きの引数", description: "Given: Run の処理の中にいる\nWhen: NamedArgs で値を渡す\nThen: 読める", sql: "SELECT @n::int", args: []any{pgx.NamedArgs{"n": 1}}},
+		{id: "e85a0a", name: "過不足を許さない名前付きの引数", description: "Given: Run の処理の中にいる\nWhen: StrictNamedArgs で値を渡す\nThen: 読める", sql: "SELECT @n::int", args: []any{pgx.StrictNamedArgs{"n": 1}}},
+		{id: "e85a0b", name: "拡張プロトコルのままの指定", description: "Given: Run の処理の中にいる\nWhen: 拡張プロトコルの中で、実行の仕方を指定する\nThen: 読める", sql: "SELECT $1::int", args: []any{pgx.QueryExecModeDescribeExec, 1}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			b := newBalances(t, "owner_"+tt.id)
+
+			got, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+				executor, err := rdb.ExecutorFromContext(ctx)
+				if err != nil {
+					return 0, err
+				}
+				var n int
+				if err := executor.QueryRow(ctx, tt.sql, tt.args...).Scan(&n); err != nil {
+					return 0, err
+				}
+				tag, err := executor.Exec(ctx, tt.sql, tt.args...)
+				assert.Equal(t, int64(1), tag.RowsAffected())
+				return n, err
+			})
+
+			require.NoError(t, err)
+			assert.Equal(t, 1, got)
+		})
+	}
+}
+
+// TestExecutorExpires は、処理が終わった後に、持ち出した Executor が使えないことを、一つしかない接続で確かめる。
+func TestExecutorExpires(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	refusal := errors.Define(errors.ErrPrecondition, "refused", "断る")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		finish      func(ctx context.Context, attempt int) error
+	}{
+		{
+			id: "e85a0c", name: "成立した後",
+			description: "Given: 処理の中で取り出した Executor を持ち出した\nWhen: 成立した後と、次の Run の中で使う\nThen: 送る前に拒む",
+			finish:      func(context.Context, int) error { return nil },
+		},
+		{
+			id: "e85a0d", name: "拒否した後",
+			description: "Given: 処理の中で取り出した Executor を持ち出した\nWhen: 拒否を返した後と、次の Run の中で使う\nThen: 送る前に拒む",
+			finish:      func(context.Context, int) error { return refusal },
+		},
+		{
+			id: "e85a0e", name: "panic した後",
+			description: "Given: 処理の中で取り出した Executor を持ち出した\nWhen: panic した後と、次の Run の中で使う\nThen: 送る前に拒む",
+			finish:      func(context.Context, int) error { panic("処理の中の panic") },
+		},
+		{
+			id: "e85a0f", name: "やり直した時の、前の試行",
+			description: "Given: 一度目の試行で取り出した Executor を持ち出した\nWhen: 二度目の試行の後と、次の Run の中で使う\nThen: 送る前に拒む",
+			finish: func(ctx context.Context, attempt int) error {
+				if attempt == 1 {
+					return execute(ctx, "DO $$ BEGIN RAISE EXCEPTION 'x' USING ERRCODE = '40001'; END $$")
+				}
+				return nil
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			table := "expire_" + tt.id
+			pool := connect(t, 1)
+			defer pool.Close()
+			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int)")
+			require.NoError(t, err)
+			sut := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler))
+			opts := tx.Options{Isolation: tx.ReadCommitted}
+			var kept rdb.Executor
+			attempt := 0
+			func() {
+				defer func() { _ = recover() }()                                           //nolint:errcheck // panic した後を確かめる
+				_, _ = sut.Run(t.Context(), opts, func(ctx context.Context) (int, error) { //nolint:errcheck // 終わった後を確かめる
+					attempt++
+					executor, err := rdb.ExecutorFromContext(ctx)
+					if attempt == 1 {
+						kept = executor
+					}
+					if err != nil {
+						return 0, err
+					}
+					return 0, tt.finish(ctx, attempt)
+				})
+			}()
+			use := func() {
+				_, err := kept.Exec(t.Context(), "INSERT INTO "+table+" VALUES (1)")
+				assert.Equal(t, "tx_finished", reasonOf(err), "%v", err)
+			}
+
+			use()
+			_, err = sut.Run(t.Context(), opts, func(context.Context) (int, error) {
+				use()
+				return 0, nil
+			})
+
+			require.NoError(t, err)
+			var rows int
+			require.NoError(t, pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&rows))
+			assert.Zero(t, rows)
+		})
+	}
+}
+
+// TestManagerRunOpenRows は、結果を閉じずに返ったら、COMMIT を送らず、成否不明とも言わないことを確かめる。
+func TestManagerRunOpenRows(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		isolation   tx.Isolation
+		result      error
+	}{
+		{
+			id: "e85a10", name: "成功を返した時", isolation: tx.ReadCommitted, result: nil,
+			description: "Given: 行を一つ書き、二行のうち一行だけを読んだ\nWhen: 結果を閉じずに、成功を返す\nThen: 書いた人の誤りとして、内部エラー\n  And: 行は残らず、次の Run が動く",
+		},
+		{
+			id: "e85a11", name: "拒否を返した時", isolation: tx.RepeatableRead, result: errors.ErrPrecondition,
+			description: "Given: 行を一つ書き、二行のうち一行だけを読んだ\nWhen: 結果を閉じずに、拒否を返す\nThen: 書いた人の誤りとして、内部エラー\n  And: 行は残らず、次の Run が動く",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			b := newBalances(t, "owner_"+tt.id)
+
+			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tt.isolation}, func(ctx context.Context) (int, error) {
+				if err := execute(ctx, "INSERT INTO "+b.table+" VALUES (3, 0)"); err != nil {
+					return 0, err
+				}
+				executor, err := rdb.ExecutorFromContext(ctx)
+				if err != nil {
+					return 0, err
+				}
+				rows, err := executor.Query(ctx, "SELECT n FROM "+b.table) //nolint:rowserrcheck // 閉じ忘れを起こす
+				if err != nil {
+					return 0, err
+				}
+				rows.Next()
+				return 7, tt.result
+			})
+
+			assert.Equal(t, "tx_result_open", reasonOf(err), "%v", err)
+			require.NotErrorIs(t, err, errors.ErrOutcomeUnknown)
+			assert.Equal(t, 2, b.stored(t, "SELECT count(*)"))
+			b.run(t, tt.isolation, func(ctx context.Context) error { return execute(ctx, "SELECT 1") })
+		})
+	}
+}
+
+// TestManagerRunBeforeCommit は、COMMIT を送る前に決まった失敗を、fn の返し方に左右されずに伝えることを確かめる。
+func TestManagerRunBeforeCommit(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		fn          func(ctx context.Context) error
+		wantErr     error
+		wantUnknown bool
+	}{
+		{
+			id: "e85a12", name: "処理の中で接続が切れたら、成立しなかったと言える",
+			description: "Given: 処理が、短い期限で SQL を実行する\nWhen: 期限が来て接続が閉じ、処理はその失敗を飲み込む\nThen: いまは利用できない\n  And: 成否が不明ではない",
+			fn: func(ctx context.Context) error {
+				short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+				defer cancel()
+				assert.Error(t, execute(short, "SELECT pg_sleep(5)"))
+				return nil
+			},
+			wantErr: errors.ErrUnavailable, wantUnknown: false,
+		},
+		{
+			id: "e85a13", name: "取り消された試行でも、成否不明の印を失わず、やり直さない",
+			description: "Given: DB が 40001 で試行を取り消した\nWhen: 処理が、成否不明の印の付いた error を返す\nThen: 印の付いた元の error が返る",
+			fn: func(ctx context.Context) error {
+				assert.Error(t, execute(ctx, "DO $$ BEGIN RAISE EXCEPTION 'x' USING ERRCODE = '40001'; END $$"))
+				return errors.OutcomeUnknown(errors.ErrUnavailable)
+			},
+			wantErr: errors.ErrUnavailable, wantUnknown: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			b := newBalances(t, "owner_"+tt.id)
+			calls := 0
+
+			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+				calls++
+				return 7, tt.fn(ctx)
+			})
+
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.wantUnknown, errors.Is(err, errors.ErrOutcomeUnknown))
+			assert.Equal(t, 1, calls)
+		})
+	}
+}
+
+// TestManagerRunParseDeadlock は、Query がすぐに返した 40P01 を拒否に付け替えても、やり直すことを確かめる。
+// 文の解析がテーブルのロックを待つので、行を読む前にデッドロックになる。
+func TestManagerRunParseDeadlock(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	b := newBalances(t, "owner_parse_a")
+	other := newBalances(t, "owner_parse_b")
+	var locked, finished sync.WaitGroup
+	locked.Add(2)
+	var calls atomic.Int64
+	run := func(first, second string) {
+		arrive := sync.OnceFunc(func() { locked.Done(); locked.Wait() })
+		_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+			calls.Add(1)
+			if err := execute(ctx, "LOCK TABLE "+first+" IN ACCESS EXCLUSIVE MODE"); err != nil {
+				return 0, err
+			}
+			arrive()
+			executor, err := rdb.ExecutorFromContext(ctx)
+			if err != nil {
+				return 0, err
+			}
+			rows, err := executor.Query(ctx, "SELECT n FROM "+second)
+			if err != nil {
+				return 0, errors.ErrPrecondition
+			}
+			rows.Close()
+			return 0, rows.Err()
+		})
+		assert.NoError(t, err)
+	}
+
+	finished.Go(func() { run(b.table, other.table) })
+	finished.Go(func() { run(other.table, b.table) })
+	finished.Wait()
+
+	assert.GreaterOrEqual(t, calls.Load(), int64(3))
+}

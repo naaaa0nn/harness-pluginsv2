@@ -109,31 +109,6 @@ Then: 内部エラー
 			},
 			wantErr: nil, wantRows: 0,
 		},
-		{
-			id:   "c63e08",
-			name: "処理が SQL で取り消してから成功を返しても、成立と答えない",
-			description: `Given: 行を一つ書いた
-When: 処理が ROLLBACK を出し、成功を返す
-Then: 処理が終わらせたので、成否が不明
-  And: 行は残らない`,
-			finish:  func(ctx context.Context, _ string, _ context.CancelFunc) error { return execute(ctx, "ROLLBACK") },
-			wantErr: tx.ErrEnded, wantRows: 0,
-		},
-		{
-			id:   "c63e09",
-			name: "処理が SQL でコミットしてから失敗を返しても、不成立と答えない",
-			description: `Given: 行を一つ書いた
-When: 処理が COMMIT を出し、失敗を返す
-Then: 処理が終わらせたので、成否が不明
-  And: 行は残っている`,
-			finish: func(ctx context.Context, _ string, _ context.CancelFunc) error {
-				if err := execute(ctx, "COMMIT"); err != nil {
-					return err
-				}
-				return errors.ErrConflict
-			},
-			wantErr: tx.ErrEnded, wantRows: 1,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
@@ -219,7 +194,7 @@ Then: 二度とも同じ件数である
 			sut := tx.NewPostgresReadManager(pool, slog.New(slog.DiscardHandler))
 			var got []int
 
-			_, err = sut.Read(t.Context(), func(ctx context.Context) (int, error) {
+			_, err = sut.Read(t.Context(), tx.Options{Isolation: tx.RepeatableRead}, func(ctx context.Context) (int, error) {
 				executor, err := rdb.ExecutorFromContext(ctx)
 				if err != nil {
 					return 0, err

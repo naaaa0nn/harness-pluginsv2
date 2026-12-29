@@ -235,7 +235,7 @@ Then: 成否が不明
 			defer cancel()
 			calls := 0
 
-			got, err := sut.Run(ctx, tx.Options{Isolation: tx.Serializable}, func(ctx context.Context) (int, error) {
+			got, err := sut.Run(ctx, tx.Options{Isolation: tx.RepeatableRead}, func(ctx context.Context) (int, error) {
 				calls++
 				executor, err := rdb.ExecutorFromContext(ctx)
 				if err != nil {

@@ -54,6 +54,7 @@ class Sample(NamedTuple):
 
 
 CONTRACTS = "apply-crosscutting-contracts/references/contracts.md"
+SERIALIZABLE = "apply-crosscutting-contracts/references/serializable.md"
 HANDLER = "develop-handler/references/example.md"
 REPOSITORY = "develop-repository/references/example.md"
 USECASE = "develop-usecase/references/example.md"
@@ -65,6 +66,7 @@ READ_SQLC = {"sqlcgen": f"{LOAN}/query/sqlcgen"}
 SAMPLES = [
     Sample(CONTRACTS, "type Options struct", "internal/crosscutting/tx/contract.go"),
     Sample(CONTRACTS, "type Executor interface", "internal/crosscutting/rdb/executor.go"),
+    Sample(SERIALIZABLE, "package rdb", "internal/crosscutting/rdb/serializable_contract.go"),
     Sample(CONTRACTS, "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
     Sample(CONTRACTS, "type Clock interface", "internal/crosscutting/clock/clock.go"),
     Sample(CONTRACTS, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
@@ -153,7 +155,7 @@ def with_imports(code: str, names: dict[str, str]) -> str:
 def bodies(code: str, module: Path, file: str) -> str:
     """本体を省いた関数は、同じ宣言が補う側にあることを確かめて外す。"""
     def supplied(match: re.Match[str]) -> str:
-        support = "".join(path.read_text() for path in (module / file).parent.glob("support.go"))
+        support = "".join(path.read_text() for name in ("support.go", "serializable.go") for path in (module / file).parent.glob(name))
         assert match[1] + " {" in support, f"{file} の宣言が、補う側と違う: {match[1]}"
         return ""
     return re.sub(r"(?:^//.*\n)*^(func [^\n]*[^{}\n])\n(?=\n|func |\Z)", supplied, code, flags=re.M)
@@ -237,7 +239,7 @@ class Samples(unittest.TestCase):
             self.assertIn(expected, result.stdout + result.stderr)
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock|Isolation|UniqueKey|HiddenConflict)|ManagerFixesGuarantee|ReadManager(ReadDatabase|Isolation)|ExecutorHidesTransaction|SerializableExecutorFromContext)$", f"./{L}/handler", "./internal/crosscutting/...", "./api/internal/external/...")
+        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock|Isolation|HiddenConflict|OpenRows|BeforeCommit|ParseDeadlock)|ManagerFixesGuarantee|Manager(OwnsTransaction|IgnoresSessionDefaults)|ReadManagerReadDatabase|Serializable(Read(ReadOnly)?|Isolation|MixedControl|UniqueKey|IgnoresSessionDefaults)|Executor(HidesTransaction|Accepts|Expires)|SerializableExecutorFromContext)$", f"./{L}/handler", "./internal/crosscutting/...", "./api/internal/external/...")
 
     @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
     def test_tests_with_database_pass(self) -> None:

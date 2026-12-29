@@ -14,7 +14,7 @@ type Transaction interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-	Serializable() bool
+	Isolation() string
 }
 
 type key struct{}

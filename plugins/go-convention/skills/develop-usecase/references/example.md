@@ -61,6 +61,9 @@ type MyLoansReader interface {
 	ListDueSoonest(ctx context.Context, user vo.UserID) ([]DueLoan, error)
 }
 
+// viewTxOptions は、冊数と一覧を同じ時点で答える。二つの文で読むので、REPEATABLE READ にする。
+var viewTxOptions = tx.Options{Isolation: tx.RepeatableRead}
+
 // ViewMyLoans は、いま借りている冊数と、返却期限の近い本を返す。
 type ViewMyLoans struct {
 	tx    *tx.ReadManager
@@ -68,7 +71,7 @@ type ViewMyLoans struct {
 }
 
 func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, error) {
-	return u.tx.Read(ctx, func(ctx context.Context) (MyLoans, error) {
+	return u.tx.Read(ctx, viewTxOptions, func(ctx context.Context) (MyLoans, error) {
 		count, err := u.loans.CountActive(ctx, user)
 		if err != nil {
 			return MyLoans{}, err

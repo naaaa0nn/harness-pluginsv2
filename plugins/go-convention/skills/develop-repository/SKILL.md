@@ -23,7 +23,7 @@ description: 保存すると決まった事実を扱うリポジトリか手順�
 
 件数を守るために行をロックするなら、**ロックする SQL と数える SQL を分ける。** 一つの文に書くと、待った後も、待つ前の件数が返る（[守る仕組み](../../internal/implementation-patterns/SKILL.md#同時に更新されても守る仕組み)）。ロックは、行ロックを選んだ時だけ取る。権利を使う時点で有効でなければならない期限も、ロックの後の別の文で `clock_timestamp()` を読み、判断の材料として返す。`now()` と、ロックと同じ文で読んだ時刻は、待つ前の時刻である。
 
-**どのメソッドも、`rdb.ExecutorFromContext` で得た ctx のトランザクションから sqlc の `Queries` を組み、自分では始めない。** `SERIALIZABLE` で守る記録なら、[`rdb.SerializableExecutorFromContext`](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる) で得る。pool に切り替えると、usecase がロールバックしても更新が残る。手順のポートも同じである。ポートごとに変えると、手順を読んでもコミットの位置が分からない。
+**どのメソッドも、`rdb.ExecutorFromContext` で得た ctx のトランザクションから sqlc の `Queries` を組み、自分では始めない。** pool に切り替えると、usecase がロールバックしても更新が残る。手順のポートも同じである。ポートごとに変えると、手順を読んでもコミットの位置が分からない。
 
 ## 3. 書けたと確かめるまで、成功と言わない
 
