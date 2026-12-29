@@ -4,13 +4,53 @@
 資料の形とモデルとの対応は業務コアと同じ部品が判定するので、その網羅は業務コアのテストが持つ。
 """
 
+import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from design_set import FEATURE, FORMAL_CHECK, NOTICE, RECORD, SYSTEM, WHOLE, changed, run, write  # noqa: E402
+
+EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/formulate-formal-verification/assets/examples"
+# 権限の期限と失効の見本で、守りを外すと違反が出る性質。asDesigned は、どの守りも外さない設計である。
+TIMED = {
+    "emergency": ["offExpiry", "offCheckAtCommit", "offApprovedExtend"],
+    "revocation": ["offShortToken", "offStopReissue", "offCutConnection", "offRecheckJob"],
+    "rotation": ["offAddFirst", "offWaitAll", "offStopOld"],
+}
+
+
+@unittest.skipUnless(shutil.which("quint") and shutil.which("java"), "quint と java が無いので、見本のモデルを動かさない")
+class TimedAuthorityExampleTest(unittest.TestCase):
+    def quint(self, *args):
+        with tempfile.TemporaryDirectory() as work:
+            shutil.copy(EXAMPLES / "権限の期限と失効.qnt", work)
+            result = subprocess.run(["quint", args[0], "権限の期限と失効.qnt", *args[1:]], cwd=work, capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def verify(self, module, kind, name, violated):
+        # 並べて動かしても、ほかの quint と同じ port を取り合わないようにする。
+        with socket.socket() as free:
+            free.bind(("127.0.0.1", 0))
+            port = free.getsockname()[1]
+        status, output = self.quint("verify", "--backend=tlc", f"--server-endpoint=localhost:{port}", f"--main={module}", kind, name)
+        self.assertIn("[violation]" if violated else "[ok] No violation found", output, f"{module} {name}")
+        self.assertEqual(status, int(violated))
+
+    def test_removing_each_guard_is_detected(self):
+        for module in TIMED:
+            status, output = self.quint("test", f"--main={module}")
+            self.assertEqual(status, 0, output)
+        checks = [(module, "--invariant", "asDesigned", False) for module in TIMED]
+        checks += [(module, "--invariant", name, True) for module, broken in TIMED.items() for name in broken]
+        checks += [("rotation", "--temporal", "finishes", False), ("rotation", "--temporal", "finishesWithoutResume", True)]
+        with ThreadPoolExecutor(3) as pool:
+            list(pool.map(lambda check: self.verify(*check), checks))
 
 
 class FormalVerificationTest(unittest.TestCase):
