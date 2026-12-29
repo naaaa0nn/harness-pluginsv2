@@ -47,7 +47,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | sum type の漏れ。`default` があっても止める | `gochecksumtype` |
 | 層が知ってはいけない外部の package | `depguard` |
 | 時刻と ID の直接の取得、`panic`、飛ばしたテスト | `forbidigo` |
-| usecase の外でのトランザクションの開始 | `forbidigo` が、pgx と `database/sql` の `Begin` の仲間を止める。`tx` の実装とテストの補助だけを除く。SQL の文字列で送る `BEGIN` と、自分の interface 越しの呼び出しは見つけられない |
+| usecase の外でのトランザクションの開始 | `forbidigo` が、pgx と `database/sql` の `Begin` の仲間を止める。`tx` の実装とテストの補助だけを除く。SQL の文字列で送る `BEGIN` と、自分の interface 越しの呼び出しは見つけられない。トランザクションを ctx に入れる `txcontext` は、コンパイラと `layers` が、`tx` と `rdb` 以外からの import を止める |
 | 注入していない logger、値を埋め込んだメッセージ | `sloglint` |
 | struct に持たせた `context.Context` | `containedctx` |
 | 写しへの代入、時間どうしの掛け算 | `revive`、`durationcheck` |

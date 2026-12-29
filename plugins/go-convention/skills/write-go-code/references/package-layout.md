@@ -30,7 +30,8 @@
         └── orchestration/
             └── usecase/command/   同じ時点で二つ以上の集約へ書くと決まった command
 internal/                          二つ以上の配備単位が使うもの
-├── crosscutting/{目的}/           errors、log、clock、idgen、tx、rdb、config、dockertest、integrationtest
+├── crosscutting/{目的}/           errors、log、clock、idgen、tx、rdb、config、dockertest、integrationtest。
+│                                  トランザクションを ctx に入れる internal/txcontext も置く
 ├── shared/vo/                     二つ以上の集約か配備単位が使う値オブジェクト
 └── contracts/{message}/           配備単位の間のメッセージ
 gen/                               proto から生成したコード
@@ -61,7 +62,7 @@ tools/                             この repository の検査
 | `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、`{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
 | `{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |
 | `app`、`cmd` | すべて | すべて |
-| `crosscutting` | — | `crosscutting` |
+| `crosscutting` | — | `crosscutting`。`internal/txcontext` は `tx` と `rdb` だけ |
 | `shared/vo` | — | `errors`、`shared/vo` |
 | `contracts` | — | `errors`、`shared/vo` |
 

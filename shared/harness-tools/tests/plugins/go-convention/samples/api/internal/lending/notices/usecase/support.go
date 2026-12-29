@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	claimTxOptions  = tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}
-	recordTxOptions = tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}
+	claimTxOptions  = tx.Options{Isolation: tx.ReadCommitted}
+	recordTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 )
 
 var ErrNoticeDestinationRejected = errors.Define(errors.ErrPrecondition, "送信先が通知を拒否した")

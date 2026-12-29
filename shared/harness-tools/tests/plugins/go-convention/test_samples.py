@@ -116,7 +116,8 @@ SAMPLES = [
            "\treturn server\n}\n"),
     Sample(HANDLER, "func TestWithReadMaxBytes", f"{L}/handler/read_max_bytes_test.go", "package handler_test\n\n"),
     Sample(HANDLER, "func TestOperationLogger", f"{L}/handler/operation_logger_test.go", "package handler_test\n\n"),
-    Sample("apply-go-test-convention/references/verification-commands.md", "dockertest.Retry", "internal/crosscutting/integrationtest/open.go",
+    Sample("apply-go-test-convention/references/database-tests.md", "ContainerAttach", "", reason="Docker と dockertest の module が要る。止まり方ごとに container が残らないことは、手元で動かして確かめる"),
+    Sample("apply-go-test-convention/references/database-tests.md", "dockertest.Retry", "internal/crosscutting/integrationtest/open.go",
            "package integrationtest\n\ntype pinger interface{ Ping(ctx context.Context) error }\n\nfunc wait(ctx context.Context, database pinger) (err error) {\n",
            "\treturn err\n}\n\nvar _ = wait\n"),
     Sample("apply-go-test-convention/references/examples.md", "package lending_test", "", reason="test-go-convention.sh が、examples/ のコードとして検査する"),
@@ -203,8 +204,24 @@ class Samples(unittest.TestCase):
     def test_lint(self) -> None:
         self.assertEqual(lint(self.module), {})
 
+    def test_only_the_manager_can_join(self) -> None:
+        misuses = {
+            "use of internal package": ("api/internal/lending/loan/repository", "repository"),
+            "missing method": ("internal/crosscutting/tx", "tx"),
+        }
+        for expected, (directory, package) in misuses.items():
+            path = self.module / directory / "misuse.go"
+            path.write_text(f'package {package}\n\nimport (\n\t"context"\n\n\t"github.com/jackc/pgx/v5/pgxpool"\n\n\t"{CROSS}/internal/txcontext"\n)\n\n'
+                            f"func misuse(ctx context.Context, pool *pgxpool.Pool) context.Context {{\n\treturn txcontext.With(ctx, pool)\n}}\n")
+            try:
+                result = subprocess.run(["go", "build", f"./{directory}"], cwd=self.module, capture_output=True, text=True)
+            finally:
+                path.unlink()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(expected, result.stdout + result.stderr)
+
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", "-skip", "^TestManagerRunOutcome$", f"./{L}/handler", "./internal/crosscutting/tx")
+        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock)|ReadManagerReadDatabase)$", f"./{L}/handler", "./internal/crosscutting/tx")
 
     @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
     def test_tests_with_database_pass(self) -> None:

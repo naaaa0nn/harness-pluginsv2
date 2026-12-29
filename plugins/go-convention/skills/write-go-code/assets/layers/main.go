@@ -116,6 +116,8 @@ func shared(rest []string) string {
 	switch {
 	case len(rest) == 2 && rest[0] == "crosscutting" && slices.Contains(crosscutting, rest[1]):
 		return rest[1]
+	case slices.Equal(rest, []string{"crosscutting", "internal", "txcontext"}):
+		return "txcontext"
 	case len(rest) >= 2 && rest[0] == "shared" && rest[1] == "vo":
 		return "shared/vo"
 	case len(rest) == 2 && rest[0] == "contracts":
@@ -154,6 +156,9 @@ func business(root, rest []string) place {
 }
 
 func permitted(from, to place) bool {
+	if to.layer == "txcontext" { // 参加させる tx と、取り出す rdb だけ
+		return from.layer == "tx" || from.layer == "rdb"
+	}
 	if slices.Contains(crosscutting, from.layer) {
 		return slices.Contains(crosscutting, to.layer)
 	}

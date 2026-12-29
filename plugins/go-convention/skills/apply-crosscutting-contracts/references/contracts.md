@@ -16,10 +16,11 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// コミットを要求した後に結果を確かめられなければ、Translate を通さず errors.ErrOutcomeUnknown を返し、やり直さない。
+// 40001 と 40P01 は、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
+// COMMIT を送った後に、不成立の証拠が無ければ errors.ErrOutcomeUnknown を返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
-// ReadManager は、READ ONLY のトランザクションを始める。読み取り専用のロールの pool で組み立てる。
+// ReadManager は、READ ONLY・REPEATABLE READ のトランザクションを始める。読み取り専用のロールの pool で組み立てる。
 type ReadManager struct {
 	pool   *pgxpool.Pool
 	logger *slog.Logger
@@ -27,15 +28,20 @@ type ReadManager struct {
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
 
-// Read は、値の返し方を Run と同じにする。
-func (m *ReadManager) Read[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
+// Read は、値の返し方とやり直しを Run と同じにする。
+func (m *ReadManager) Read[T any](ctx context.Context, fn func(ctx context.Context) (T, error)) (T, error)
 
-// Options は、業務制約を守る分離レベルとやり直しである。どの項目も省略しない。
+// Options は、呼ぶ側が決まりから選ぶ指定である。
 type Options struct {
-	Isolation  Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）
-	RetryOn    Retry     // やり直す失敗。SerializationFailure など（封じた型）。やり直さないなら NoRetry
-	MaxRetries int       // RetryOn に当たったとき、fn を最初から呼び直す上限の回数
+	Isolation Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）。ゼロ値は無効
 }
+
+// どれも呼び方の間違いなので、分類不能を土台にする。
+var (
+	ErrNoIsolation = errors.Define(errors.ErrUnclassified, "分離レベルが無い")
+	ErrNested      = errors.Define(errors.ErrUnclassified, "トランザクションを入れ子にできない")
+	ErrRolledBack  = errors.Define(errors.ErrUnclassified, "SQL の失敗を飲み込んだので、コミットが取り消しで終わった")
+)
 ```
 
 型引数を持つメソッドを使えない Go では、`tx.Run(ctx, m, opts, fn)` の形の package 関数にする。返す値が無い操作は、`struct{}` を返す。
@@ -55,9 +61,10 @@ type Executor interface {
 // ErrNoTransaction は、トランザクションの無い ctx から Executor を求めた呼び方の間違いで、分類不能を土台にする。
 var ErrNoTransaction = errors.Define(errors.ErrUnclassified, "コンテキストにトランザクションが無い")
 
-func WithExecutor(ctx context.Context, e Executor) context.Context
 func ExecutorFromContext(ctx context.Context) (Executor, error)
 ```
+
+ctx に入れる関数は `internal/crosscutting/internal/txcontext` に置き、`pgx.Tx` だけを受け取る。Go の `internal` の決まりで、横断的関心事の外からは呼べない。`*pgxpool.Pool` は `pgx.Tx` を満たさないので、トランザクションとして登録できない。
 
 ## rdb.Translate
 

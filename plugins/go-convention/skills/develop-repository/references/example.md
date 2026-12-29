@@ -266,7 +266,7 @@ Then: 貸した事実と返した事実が残り、貸出中ではなくなる`,
 			assertRows(tt.wantActiveAfterLent, nil)
 			others := dbassert.RowDigestsExcept(t, suite.Reader, "loan", "active_loan", "loan_return")
 
-			_, err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}, func(ctx context.Context) (struct{}, error) {
+			_, err := txm.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
 				loan, err := repo.FindLoan(ctx, loanID)
 				if err != nil {
 					return struct{}{}, err

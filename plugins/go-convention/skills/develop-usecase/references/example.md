@@ -7,7 +7,7 @@
 ```go
 // borrowTxOptions は、業務制約「貸出上限」を守る。FindBorrower が利用者の行をロックしてから数えるので、
 // 同じ利用者への貸出は一件ずつ進む。待った後に最新の件数を読むため、READ COMMITTED にする。
-var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted, RetryOn: tx.NoRetry, MaxRetries: 0}
+var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 
 // BorrowBook は、利用者が本を借りる。
 type BorrowBook struct {
@@ -54,9 +54,6 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 ## query：借りている本を見る
 
 ```go
-// myLoansTxOptions は、冊数と一覧の二つの SQL を同じ時点で答えさせるため、REPEATABLE READ にする。
-var myLoansTxOptions = tx.Options{Isolation: tx.RepeatableRead, RetryOn: tx.NoRetry, MaxRetries: 0}
-
 // MyLoansReader は、利用者の貸出を読むポートである。
 type MyLoansReader interface {
 	CountActive(ctx context.Context, user vo.UserID) (int, error)
@@ -70,7 +67,7 @@ type ViewMyLoans struct {
 }
 
 func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, error) {
-	return u.tx.Read(ctx, myLoansTxOptions, func(ctx context.Context) (MyLoans, error) {
+	return u.tx.Read(ctx, func(ctx context.Context) (MyLoans, error) {
 		count, err := u.loans.CountActive(ctx, user)
 		if err != nil {
 			return MyLoans{}, err

@@ -11,12 +11,12 @@ description: RPC や HTTP の操作、受信境界、ワーカーの巡回のい
 
 ## 1. 入口は判断せず、変換して渡し、そのまま返す
 
-handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せるか。**主体を得て、リクエストを `dto` で usecase の入力に変換し、usecase を一つ呼び、`return nil, err` で返す。** RPC ごとに書くと、同じ拒否が別の Code で返る。応答への変換と記録は、最も外側の interceptor が一度だけ行う。欠けた値を既定値に丸めず、判断の時刻は[時計](../apply-crosscutting-contracts/SKILL.md#1-忘れたら動くのでなく止まる)から一度取る。`dto` package は、要求と応答の両方向の `<元>To<先>` だけを持つ純粋関数で、結果が sum type なら、[型 switch で移す](references/example.md#dto)。proto の生成型がそのまま外の形なので、同じ項目の struct をもう一つ作らない。生成型が無い JSON の API だけ、`dto` が struct を持つ。捨てるのは、RPC ごとに応答を細かく変える自由である。変えたいなら、具体エラーか API の仕様を変える。
+handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せるか。**主体を得て、リクエストを `dto` で usecase の入力に変換し、usecase を一つ呼び、`return nil, err` で返す。** RPC ごとに書くと、同じ拒否が別の Code で返る。応答への変換と記録は、最も外側の interceptor が一度だけ行う。欠けた値を既定値に丸めず、判断の時刻は[時計](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる)から一度取る。`dto` package は、要求と応答の両方向の `<元>To<先>` だけを持つ純粋関数で、結果が sum type なら、[型 switch で移す](references/example.md#dto)。proto の生成型がそのまま外の形なので、同じ項目の struct をもう一つ作らない。生成型が無い JSON の API だけ、`dto` が struct を持つ。捨てるのは、RPC ごとに応答を細かく変える自由である。変えたいなら、具体エラーか API の仕様を変える。
 
 巡回と受信も入口なので、同じように薄く保つ。
 
 - **巡回**：相手が command なら、巡回が時点を一度取り、query で候補を選び、一件ずつ呼ぶ。個別の失敗の扱いと記録も巡回が持つ。相手が手順なら、`Execute` を一度呼び、要約を記録する。
-- **受信境界**：メッセージを契約の型へ変換して手順を呼ぶ。受け取りの確定と再処理は[処理契約](../apply-crosscutting-contracts/SKILL.md#2-分からないことを成功とも失敗とも言わない)に従い、コミット結果が不明な件で採った扱いを記録する。
+- **受信境界**：メッセージを契約の型へ変換して手順を呼ぶ。受け取りの確定と再処理は[処理契約](../apply-crosscutting-contracts/SKILL.md#3-分からないことを成功とも失敗とも言わない)に従い、コミット結果が不明な件で採った扱いを記録する。
 
 ## 2. 保護は、忘れたら拒む
 

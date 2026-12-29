@@ -12,16 +12,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/internal/txcontext"
 )
 
-type executorKey struct{}
-
-func WithExecutor(ctx context.Context, e Executor) context.Context {
-	return context.WithValue(ctx, executorKey{}, e)
-}
-
 func ExecutorFromContext(ctx context.Context) (Executor, error) {
-	if e, ok := ctx.Value(executorKey{}).(Executor); ok {
+	if e, ok := txcontext.From(ctx); ok {
 		return e, nil
 	}
 	return nil, ErrNoTransaction
@@ -41,7 +36,7 @@ func Translate(ctx context.Context, err error, constraints Constraints) error {
 		}
 	}
 	switch state := SQLState(err); {
-	case state == "40001":
+	case state == "40001", state == "40P01", state == "55P03":
 		return fmt.Errorf("%w: %w", errors.ErrConflict, err)
 	case strings.HasPrefix(state, "57P"), errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, pgconn.ErrConnClosed):
 		return fmt.Errorf("%w: %w", errors.ErrUnavailable, err)
