@@ -7,7 +7,7 @@
 | 分岐の漏れ、検証していない値、依存の向き | `golangci-lint`、`closedtypes`、`layers` | `.golangci.yml`、`tools/` |
 | 業務の判断 | `testing` と testify のテーブル駆動テスト | 集約の `domain` |
 | 操作の順序を変えても、不変条件が成り立つこと | rapid の `t.Repeat` | 同上。[書き方](stateful-pbt.md) |
-| 保存、制約、同時更新 | dockertest で起動した PostgreSQL | `repository`、`usecase` |
+| 保存、制約、同時更新 | dockertest で起動した PostgreSQL。[作り方](database-tests.md) | `repository`、`usecase` |
 | 取得する条件と並び順 | 同上 | `query` |
 | API のレスポンス、認可、エラーの変換 | 本番と同じ組み立てのサーバーを `httptest` で起動する | `handler` |
 | データ競合 | `go test -race` | すべて |
@@ -73,13 +73,3 @@ go test -count=1 ./api/internal/lending/loan/domain -rapid.checks=100000
 - 壊しても、外から見える結果が変わらない：要らない判定なら消す。要るなら、変わらない理由を報告に残す。
 
 見つけた割合は目標にしない。文全体を削除する変異は使わないため、全変異を検出しても記録や通知の呼び忘れは残りうる。その結果を観測するケースがあるかは、テストを読んで確かめる。
-
-## PostgreSQL の起動待ち
-
-```go
-err = dockertest.Retry(ctx, 30*time.Second, 100*time.Millisecond, func() error {
-	attemptCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	return database.Ping(attemptCtx)
-})
-```
