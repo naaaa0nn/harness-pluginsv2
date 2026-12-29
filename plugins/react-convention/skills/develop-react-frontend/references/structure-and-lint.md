@@ -64,8 +64,6 @@ Vite を使わない構成や、すでに別の道具で同じ違反を止めて
 | テスト用 JS plugin（alpha） | `eslint-plugin-testing-library` 7.15.4、`eslint-plugin-playwright` 2.9.0、`eslint` 9.39.5 |
 | DOM テスト環境 | `jsdom` 31.3.0 |
 
-TypeScript 7.1.2 での npm の依存解決は、Testing Library の間接依存用に TypeScript 6.0.3 も選んだ。間接依存の peer 範囲は TypeScript 7 を含まないため、プロジェクトの TypeScript を上げるときは解決結果を確認する。
-
 ```ts
 import { existsSync, readdirSync } from "node:fs";
 import react from "@vitejs/plugin-react";

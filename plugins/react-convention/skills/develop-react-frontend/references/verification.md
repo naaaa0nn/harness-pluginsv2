@@ -32,7 +32,7 @@ DOM を使わないテストは、先頭に `// @vitest-environment node` を置
 
 非同期処理は境界の Promise を `fc.scheduler()` で制御し、操作列と組み合わせる場合は `fc.scheduledModelRun` を使う。たとえば先に送った検索の応答を後から解決し、新しい検索結果を上書きしないことを DOM で確かめる。連打では確定結果が重複せず、画面を離脱した後に遅延応答が次の画面を変えないことを確かめる。離脱後もサーバーで更新が続く仕様なら、再表示時には実際の確定状態を読み直す。
 
-操作順が固定された画面は、少数の具体例で足りる。生成したテストが失敗したら、最小化された入力と操作列、`seed` と `path`、生成に `fc.commands` を使った場合は `replayPath` も記録する。再現した故障は、該当する結果を直接観測する回帰テストにする。
+操作順が固定された画面は、少数の具体例で足りる。生成したテストが失敗したら、縮小後の入力と操作列、`seed` と `path`、生成に `fc.commands` を使った場合は `replayPath` も記録する。再現した故障は、該当する結果を直接観測する回帰テストにする。
 
 ## 採用しない検証
 
@@ -116,7 +116,7 @@ test("切り替えとアンマウントで投影の合図を解除する", () =>
 
 ### 変更した行のミューテーションテスト
 
-StrykerJS の `mutate` に、Pull Request の差分のうち、間違えると損失が大きい判定のファイルと行範囲を渡す。Vitest の DOM シミュレーションで検証する場合は Vitest Runner を使う。Browser Mode は対象外とし、実ブラウザが必要な振る舞いは別のテストで確かめる。
+StrykerJS の `mutate` に、Pull Request の差分のうち、間違えると損失が大きい判定のファイルと行範囲を渡す。実行には Vitest Runner を使う。Browser Mode のテストでも変異を検出できるが、ブラウザの起動で遅くなるので、DOM シミュレーションで判定できるものはそちらで試す。
 
 残った変異は一つずつ調べ、アサーションを足すか、不要な実装を消すか、理由を示して残す。スコアで合否は決めない。
 
@@ -125,7 +125,7 @@ StrykerJS の `mutate` に、Pull Request の差分のうち、間違えると�
 | Testing Library・MSW | `getByRole(role, { name })` で要素を探し、MSW では HTTP リクエストを捕捉する。 | [Testing Library のクエリ](https://testing-library.com/docs/queries/byrole/) [MSW](https://mswjs.io/docs/) |
 | Playwright | `test:e2e` に `playwright test` を登録した場合は、`vp run test:e2e` を実行する。プロジェクトを定義している場合は `vp run test:e2e --project=chromium` のように指定でき、機械検査は `@axe-core/playwright` の `AxeBuilder.analyze()` を使う。 | [Playwright CLI](https://playwright.dev/docs/test-cli) [ロールによる取得](https://playwright.dev/docs/locators) [アクセシビリティ検査](https://playwright.dev/docs/accessibility-testing) |
 | Playwright MCP | 探索と報告に `browser_snapshot` のアクセシビリティスナップショットを使う。 | [Playwright MCP](https://github.com/microsoft/playwright-mcp#tools) |
-| StrykerJS | `mutate` に `ファイル:開始行-終了行` を指定する。Vitest Runner は `testRunner: "vitest"` を使用し、Vitest Browser Mode は対象外である。 | [行範囲の指定](https://stryker-mutator.io/docs/stryker-js/configuration/) [Vitest Runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/) [変異の判定](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/) |
+| StrykerJS | `mutate` に `ファイル:開始行-終了行` を指定する。Vitest Runner は `testRunner: "vitest"` を指定する。 | [行範囲の指定](https://stryker-mutator.io/docs/stryker-js/configuration/) [Vitest Runner](https://stryker-mutator.io/docs/stryker-js/vitest-runner/) [変異の判定](https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/) |
 | fast-check | `fc.scheduler()` と `fc.scheduledModelRun` で非同期の完了順を変える。`fc.assert` に渡す `numRuns` で反復数を指定する。 | [操作モデル](https://fast-check.dev/docs/guides/model-based-testing/) [非同期処理の順序](https://fast-check.dev/docs/guides/race-conditions/) [設定](https://fast-check.dev/docs/reference/configuration/) |
 
 ## 失敗の表示と記録

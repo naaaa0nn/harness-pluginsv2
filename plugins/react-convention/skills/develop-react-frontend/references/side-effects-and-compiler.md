@@ -75,7 +75,7 @@ React 19 は既定の `target: '19'` を使う。React 17・18 は対応する `
 
 Oxc の `compiler: true` だけでは、条件付き Hook 呼び出しなどを変換せずにビルドが通る。回復可能な診断を通常のビルドでは警告として出し、CI では失敗にするため、[統合設定例](structure-and-lint.md#vite-で静的検査をそろえる)の `reportDiagnostics: true` と `build.rolldownOptions.onLog` を組み合わせる。致命的な診断はビルドを失敗させる。導入時は条件付き Hook 呼び出しを含むコンポーネントで、通常の警告と `CI=true` での失敗を確かめる。
 
-`vp build` の変換済み出力で、対象コンポーネントが Compiler のキャッシュを使うコードに変わったことを確かめる。対象を絞って minify を外すと確認しやすい。診断がなくても変換対象から漏れることがある。性能は別に測る。
+`vp build` の変換済み出力で、対象コンポーネントが Compiler のキャッシュを使うコードに変わったことを確かめる。SSR 用の出力は変換されてもキャッシュを使わないので、この方法では判定できない。対象を絞って minify を外すと確認しやすい。診断がなくても変換対象から漏れることがある。性能は別に測る。
 
 Babel 経路では配布用に `panicThreshold: 'none'`、同じ変換経路と対象を使う CI の検査用ビルドでは `'all_errors'` を使う。`logger.logEvent` の `CompileSuccess` を期待した関数と照合し、`CompileSkip`、`CompileError`、`CompileDiagnostic` とイベントのない対象も調べる。
 
