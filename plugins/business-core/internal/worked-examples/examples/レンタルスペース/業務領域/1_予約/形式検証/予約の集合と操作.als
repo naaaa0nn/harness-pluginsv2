@@ -95,7 +95,7 @@ pred onlyByOwner {
 
 // ---- 外せる条件。off に入れた条件だけを、操作が確かめない ----
 abstract sig Rule {}
-one sig VsUsage, VsCleaning, VsClosed, BookBeforeStart, PayNeeded, NoPayIfRefused, FreeCancelled, KeepUnusable,
+one sig VsBooked, VsClosed, CountCleaning, BookBeforeStart, PayNeeded, NoPayIfRefused, KeepUnusable,
   ByLender, CloseVsBooked, ByBorrower, CancelBeforeStart, CancelOnce,
   ResultAfterStart, ResultNotCancelled, ResultOnce extends Rule {}
 
@@ -108,16 +108,14 @@ pred keepNow { Clock.now' = Clock.now }
 // ---- 予約を申し込む ----
 // 予約の業務知識「部屋の時間の区分」：予約の利用時間と、その直後の清掃時間である。取消済みの予約の時間は含めない。利用不能の予約の時間は、残りの時間も含める。
 fun blocking[off: set Rule]: set Request {
-  booked - (FreeCancelled in off => none else cancelledAt.Time) - (KeepUnusable in off => unusableAt.Time else none)
+  active - (KeepUnusable in off => unusableAt.Time else none)
 }
+// 比べる時間。利用時間と清掃時間である。
+fun compared[off: set Rule, r: Request]: set Time { CountCleaning in off => usage[r] else held[r] }
 pred canBook[off: set Rule, r: Request] {
-  all o: blocking[off] - r | o.room = r.room implies {
-    // 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間と重ならない
-    VsUsage in off or no usage[r] & usage[o]
-    VsCleaning in off or (no held[r] & cleaning[o] and no cleaning[r] & held[o])
-  }
-  // 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の貸出停止時間と重ならない
-  VsClosed in off or (all c: Closed & closeRoom.(r.room) | no held[r] & closedTime[c])
+  // 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間とも、貸出停止時間とも重ならない
+  VsBooked in off or (all o: blocking[off] & room.(r.room) - r | no compared[off, r] & compared[off, o])
+  VsClosed in off or (all c: Closed & closeRoom.(r.room) | no compared[off, r] & closedTime[c])
   // 予約の業務知識「予約の申込み」：プロダクトが申込みを確定する時刻が、利用開始時刻より前である
   BookBeforeStart in off or lt[Clock.now, r.start]
 }

@@ -3,16 +3,13 @@ module reservation_sets_before
 open 予約の集合と操作
 
 // ---- 予約の申込み ----
-// 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間と重ならない
-check offVsBooked { (inv and oneStep[VsUsage + VsCleaning]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
-// 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間と重ならない
-// 清掃時間との重なりを確かめない。
-check offVsCleaning { (inv and oneStep[VsCleaning]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
-// 利用時間どうしの比較だけを外しても、反例は出ない。重なる二件では、先に終わるほうの清掃時間が必ず相手に重なる。
-// 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間と重ならない
-check offVsUsage { (inv and oneStep[VsUsage]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 0
-// 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の貸出停止時間と重ならない
+// 予約の業務知識「予約の申込み」：申し込む利用時間と清掃時間が、同じ部屋の予約済み時間とも、貸出停止時間とも重ならない
+// 予約済み時間と比べない。
+check offVsBooked { (inv and oneStep[VsBooked]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
+// 貸出停止時間と比べない。
 check offVsClosed { (inv and oneStep[VsClosed]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
+// 清掃時間を含めず、利用時間だけを比べる。
+check offCountCleaning { (inv and oneStep[CountCleaning]) implies after noOverlap } for 3 but 9 Time, 2 steps expect 1
 // 予約の業務知識「予約の申込み」：プロダクトが申込みを確定する時刻が、利用開始時刻より前である
 check offBookBeforeStart { (inv and oneStep[BookBeforeStart]) implies after bookedBeforeStart } for 3 but 9 Time, 2 steps expect 1
 // 予約の業務知識「予約の申込み」：利用料の支払いが成立する

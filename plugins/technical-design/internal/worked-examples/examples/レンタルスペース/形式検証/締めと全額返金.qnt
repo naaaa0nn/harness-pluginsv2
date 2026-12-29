@@ -5,7 +5,7 @@
 // 月 0、1、2 の締めの時刻は 1、3、5 である。
 // 締めは、締めの時刻に動くとは限らない。遅れても、動かないまま次の月になってもよい。
 module CloseAndRefund {
-  // 受付の状態。none：受付なし。done：確定した。
+  // 受付の状態。none：受付なし。doing：時刻を読んだが、まだ確定していない（条件を外したモデルだけが使う）。done：確定した。
   var clock: int
   var receipt: str
   var acceptedAt: int
@@ -47,20 +47,22 @@ module CloseAndRefund {
   action tick = all { clock < 5, clock' = clock + 1, keepReceipt, keepClosing }
 
   // 貸す人の行をロックしてから時刻を読み、確定まで放さない。間に締めが割り込めないので、一つの操作になる。
-  action receive = all {
-    receipt == "none",
-    clock' = clock, receipt' = "done", acceptedAt' = clock,
-    refundRows' = refundRows + 1,
-    keepClosing,
+  // 同じ結果は、もう一度届くことがある。once：もう受け付けていれば、何も変えない。
+  action receive(once: bool): bool = all {
+    clock' = clock, keepClosing,
+    if (once and receipt == "done") keepReceipt else all {
+      receipt' = "done", acceptedAt' = clock, refundRows' = refundRows + 1,
+    },
   }
 
   // 締めの処理は、締めの時刻を過ぎた月のうち、まだ締めていない一番古い月を選ぶ。
-  action choose(w: int): bool = all {
+  // inOrder：前の月を締め終えるまで、後の月を選ばない。
+  action choose(w: int, inOrder: bool): bool = all {
     chosen.get(w) == -1,
     nondet m = MONTHS.oneOf()
     all {
       clock >= cutoff(m), statements.get(m) == 0,
-      MONTHS.filter(x => x < m).forall(x => statements.get(x) > 0),
+      inOrder implies MONTHS.filter(x => x < m).forall(x => statements.get(x) > 0),
       chosen' = chosen.set(w, m),
     },
     clock' = clock, keepReceipt,
@@ -69,7 +71,8 @@ module CloseAndRefund {
 
   // 選んだ月を締める。useCutoff：締めの時刻より前の受付だけを、その月の売上に使う。
   // once：同じ月の明細がもうあれば、何も残さずに終える。
-  action close(w: int, useCutoff: bool, once: bool): bool = {
+  // carry：前の月に引ききれなかった額も引く。引くのは、明細に載せた売上の分だけである。
+  action close(w: int, useCutoff: bool, once: bool, carry: bool): bool = {
     val m = chosen.get(w)
     all {
       m >= 0,
@@ -82,8 +85,8 @@ module CloseAndRefund {
         all {
           statements' = statements.set(m, statements.get(m) + 1),
           paidForSale' = if (m == 0) (if (seen) 0 else SALE) else paidForSale,
-          deducted' = if (m > 0 and seen)
-              deducted.set(m, deducted.get(m) + min(OTHERS.get(m), paidForSale - deductedTotal))
+          deducted' = if (m > 0 and seen and (carry or acceptedAt >= cutoff(m - 1)))
+              deducted.set(m, deducted.get(m) + min(OTHERS.get(m), if (paidForSale == -1) 0 else paidForSale - deductedTotal))
             else deducted,
         }
       },
@@ -93,36 +96,43 @@ module CloseAndRefund {
   action idle = all { clock' = clock, keepReceipt, keepClosing }
 
   action step = any {
-    tick, receive, idle,
-    choose(1), choose(2), close(1, true, true), close(2, true, true),
+    tick, receive(true), idle,
+    choose(1, true), choose(2, true), close(1, true, true, true), close(2, true, true, true),
   }
 
   // 締めた明細の売上は、締めの時刻より前に受け付けたかどうかだけで決まる。
   val saleFollowsCutoff = paidForSale == -1 or
     paidForSale == (if (receipt == "done" and acceptedAt < cutoff(0)) 0 else SALE)
-  // 次の月に引く額は、その月の締めの時刻より前に受け付けたかどうかだけで決まる。
-  val deductionFollowsCutoff = statements.get(1) == 0 or
-    deducted.get(1) == (if (receipt == "done" and acceptedAt < cutoff(1)) min(OTHERS.get(1), paidForSale) else 0)
-  val neverOverDeducted = deductedTotal <= (if (paidForSale == -1) 0 else paidForSale)
+  // どの月に引く額も、受け付けた時刻と、前の月までに引いた額と、その月の手取りだけで決まる。締めの式は使わずに書く。
+  // 引いた額は、手取りも、まだ引いていない額も超えず、どちらかに届いている。
+  val deductionFollowsCutoff = Set(1, 2).forall(m => statements.get(m) > 0 implies {
+    val total = if (receipt == "done" and acceptedAt >= cutoff(0) and acceptedAt < cutoff(m)) SALE else 0
+    val left = total - (if (m == 2) deducted.get(1) else 0)
+    val amount = deducted.get(m)
+    amount <= OTHERS.get(m) and amount <= left and (amount == OTHERS.get(m) or amount == left)
+  })
   val oneStatement = MONTHS.forall(m => statements.get(m) <= 1)
   val refundOnce = refundRows == (if (receipt == "done") 1 else 0)
-  val safe = saleFollowsCutoff and deductionFollowsCutoff and neverOverDeducted and oneStatement and refundOnce
+  val safe = saleFollowsCutoff and deductionFollowsCutoff and oneStatement and refundOnce
 
-  run usedTest = init.then(tick).then(choose(1)).then(close(1, true, true))
+  run usedTest = init.then(tick).then(choose(1, true)).then(close(1, true, true, true))
     .expect(paidForSale == 7000 and safe)
-  run beforeCutoffTest = init.then(receive).then(tick).then(choose(1)).then(close(1, true, true))
+  run beforeCutoffTest = init.then(receive(true)).then(tick).then(choose(1, true)).then(close(1, true, true, true))
     .expect(paidForSale == 0 and refundRows == 1 and safe)
   // 締めが遅れ、その間に締めの時刻ちょうどの受付が入る。
-  run lateCloseTest = init.then(tick).then(receive).then(tick).then(choose(1)).then(close(1, true, true))
+  run lateCloseTest = init.then(tick).then(receive(true)).then(tick).then(choose(1, true)).then(close(1, true, true, true))
     .expect(acceptedAt == 1 and paidForSale == 7000 and safe)
   // 二か月分の締めが動かず、後からまとめて動いた。古い月から締め、引ききれない額を繰り越す。
-  run missedMonthsTest = init.then(tick).then(receive).then(4.reps(_ => tick))
-    .then(choose(1)).then(close(1, true, true))
-    .then(choose(1)).then(close(1, true, true))
-    .then(choose(1)).then(close(1, true, true))
+  run missedMonthsTest = init.then(tick).then(receive(true)).then(4.reps(_ => tick))
+    .then(choose(1, true)).then(close(1, true, true, true))
+    .then(choose(1, true)).then(close(1, true, true, true))
+    .then(choose(1, true)).then(close(1, true, true, true))
     .expect(paidForSale == 7000 and deducted == Map(0 -> 0, 1 -> 4200, 2 -> 2800) and safe)
   // 同じ月の締めが二つ重なった。
-  run closeTwiceTest = init.then(tick).then(choose(1)).then(choose(2))
-    .then(close(1, true, true)).then(close(2, true, true))
+  run closeTwiceTest = init.then(tick).then(choose(1, true)).then(choose(2, true))
+    .then(close(1, true, true, true)).then(close(2, true, true, true))
     .expect(statements.get(0) == 1 and safe)
+  // 締めた後に、同じ結果がもう一度届いた。
+  run receiveTwiceTest = init.then(tick).then(receive(true)).then(choose(1, true)).then(close(1, true, true, true))
+    .then(tick).then(receive(true)).expect(refundRows == 1 and acceptedAt == 1 and safe)
 }
