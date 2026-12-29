@@ -16,7 +16,7 @@ description: usecase が所有する読み取りポートを満たすクエリ�
 
 ## 1. 読む側は、書く側から分け、何も変えられない
 
-リポジトリの `Find` を使い回すか、別に読むか。**集約は使わない。usecase が所有する読み取りのポートを満たす Query を別に作り、[usecase が始めた読み取り専用のトランザクション](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる)だけを使う。** Query は pool を受け取らず、`rdb.ExecutorFromContext` で取り出し、無ければ error を返す。使い回すと、画面の項目を足すたびに集約へ取り出しの関数が増える。引き受けるのは、読み取り用の型と変換である。`layers` が、読む側から `domain` への import を止める。集約を作らない記録を見せるだけなら、既存のポートに足してよい。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
+リポジトリの `Find` を使い回すか、別に読むか。**集約は使わない。usecase が所有する読み取りのポートを満たす Query を別に作り、[usecase が始めた読み取り専用のトランザクション](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる)だけを使う。** Query は pool を受け取らず、`rdb.ExecutorFromContext`（`SERIALIZABLE` で守る記録なら `rdb.SerializableExecutorFromContext`）で取り出し、無ければ error を返す。使い回すと、画面の項目を足すたびに集約へ取り出しの関数が増える。引き受けるのは、読み取り用の型と変換である。`layers` が、読む側から `domain` への import を止める。集約を作らない記録を見せるだけなら、既存のポートに足してよい。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
 
 ## 2. 答えは、一つの時点の事実から作る
 

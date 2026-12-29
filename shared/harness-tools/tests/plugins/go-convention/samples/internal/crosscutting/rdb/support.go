@@ -16,10 +16,21 @@ import (
 )
 
 func ExecutorFromContext(ctx context.Context) (Executor, error) {
-	if e, ok := txcontext.From(ctx); ok {
-		return e, nil
+	if t, ok := txcontext.From(ctx); ok {
+		return t, nil
 	}
 	return nil, ErrNoTransaction
+}
+
+func SerializableExecutorFromContext(ctx context.Context) (Executor, error) {
+	t, ok := txcontext.From(ctx)
+	if !ok {
+		return nil, ErrNoTransaction
+	}
+	if !t.Serializable() {
+		return nil, ErrNotSerializable
+	}
+	return t, nil
 }
 
 // Translate は、見本が使う対応だけを翻訳する。

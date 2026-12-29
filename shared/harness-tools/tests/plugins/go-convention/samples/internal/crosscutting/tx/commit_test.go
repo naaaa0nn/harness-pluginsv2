@@ -85,7 +85,7 @@ func (r relay) serve(client, database net.Conn) {
 		if err != nil {
 			return
 		}
-		if query, ok := message.(*pgproto3.Query); ok && strings.EqualFold(query.String, "commit") {
+		if query, ok := message.(*pgproto3.Query); ok && strings.HasSuffix(query.String, "commit") {
 			if r.fault.stop == "" {
 				close(drop)
 			}

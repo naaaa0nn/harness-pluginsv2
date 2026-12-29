@@ -72,10 +72,11 @@ func (s server) serve(conn net.Conn, commits *atomic.Int64) {
 		if !ok {
 			return
 		}
-		switch word := strings.ToUpper(strings.Fields(query.String)[0]); word {
-		case "COMMIT":
+		word := strings.ToUpper(strings.Fields(query.String)[0])
+		switch {
+		case strings.HasSuffix(query.String, "commit"): // SAVEPOINT を外す文と、一度に届く
 			reply, hangUp = s.answer(int(commits.Add(1)))
-		case "BEGIN":
+		case word == "BEGIN":
 			reply = done(word, 'T')
 		default:
 			reply = done(word, 'I')
@@ -270,10 +271,11 @@ func TestReadManagerRead(t *testing.T) {
 	}{
 		{
 			id:   "a41c0e",
-			name: "読み終えたら、COMMIT を送らずに終える",
+			name: "コミットの応答が無ければ、読んだ値も、成否不明の印も返さない",
 			description: `Given: 何も変えない読み取り
 When: COMMIT を受け取ると接続を切るサーバーから読む
-Then: 読んだ値が返る`,
+Then: いまは利用できない
+  And: 成否が不明ではない`,
 		},
 	}
 	for _, tt := range tests {
@@ -284,8 +286,89 @@ Then: 読んだ値が返る`,
 
 			got, err := sut.Read(t.Context(), func(context.Context) (int, error) { return 7, nil })
 
-			require.NoError(t, err)
-			assert.Equal(t, 7, got)
+			require.ErrorIs(t, err, errors.ErrUnavailable)
+			require.NotErrorIs(t, err, errors.ErrOutcomeUnknown)
+			assert.Zero(t, got)
+		})
+	}
+}
+
+// TestManagerRunRejected は、処理が失敗を返した時に、確かめるコミットの答えで、返すものが変わることを確かめる。
+func TestManagerRunRejected(t *testing.T) {
+	t.Parallel()
+	refusal := errors.Define(errors.ErrPrecondition, "loan_limit", "貸出上限に達している")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		isolation   tx.Isolation
+		answer      func(commit int) ([]pgproto3.BackendMessage, bool)
+		wantCalls   int
+		wantRefusal bool
+		wantErr     error
+	}{
+		{
+			id:   "a41c14",
+			name: "コミットが通ったら、拒否を返す",
+			description: `Given: SERIALIZABLE で読んで、処理が拒否を返す
+When: コミットが成功する
+Then: その拒否が返る`,
+			isolation: tx.Serializable,
+			answer:    func(int) ([]pgproto3.BackendMessage, bool) { return done("COMMIT", 'I'), false },
+			wantCalls: 1, wantRefusal: true, wantErr: refusal,
+		},
+		{
+			id:   "a41c15",
+			name: "読んだ組み合わせが取り消されたら、初めからやり直す",
+			description: `Given: SERIALIZABLE で読んで、処理が拒否を返す
+When: 一度目のコミットに 40001 が返り、二度目は成功する
+Then: 二度目の拒否が返る`,
+			isolation: tx.Serializable,
+			answer: func(commit int) ([]pgproto3.BackendMessage, bool) {
+				if commit == 1 {
+					return refused("ERROR", "40001"), false
+				}
+				return done("COMMIT", 'I'), false
+			},
+			wantCalls: 2, wantRefusal: true, wantErr: refusal,
+		},
+		{
+			id:   "a41c16",
+			name: "SERIALIZABLE で確かめられなければ、拒否と答えない",
+			description: `Given: SERIALIZABLE で読んで、処理が拒否を返す
+When: コミットの応答の前に接続が切れる
+Then: いまは利用できない
+  And: 書いたものは残らないので、成否が不明ではない`,
+			isolation: tx.Serializable,
+			answer:    func(int) ([]pgproto3.BackendMessage, bool) { return nil, true },
+			wantCalls: 1, wantRefusal: false, wantErr: errors.ErrUnavailable,
+		},
+		{
+			id:   "a41c17",
+			name: "READ COMMITTED なら、接続が切れても、元の拒否を返す",
+			description: `Given: READ COMMITTED で、処理が拒否を返す
+When: コミットの応答の前に接続が切れる
+Then: コミットで確かめることが無いので、その拒否が返る`,
+			isolation: tx.ReadCommitted,
+			answer:    func(int) ([]pgproto3.BackendMessage, bool) { return nil, true },
+			wantCalls: 1, wantRefusal: true, wantErr: refusal,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			calls := 0
+			sut := tx.NewPostgresManager(server{answer: tt.answer}.start(t), slog.New(slog.DiscardHandler))
+
+			_, err := sut.Run(t.Context(), tx.Options{Isolation: tt.isolation}, func(context.Context) (int, error) {
+				calls++
+				return 7, refusal
+			})
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.NotErrorIs(t, err, errors.ErrOutcomeUnknown)
+			assert.Equal(t, tt.wantRefusal, errors.Is(err, refusal))
+			assert.Equal(t, tt.wantCalls, calls)
 		})
 	}
 }
