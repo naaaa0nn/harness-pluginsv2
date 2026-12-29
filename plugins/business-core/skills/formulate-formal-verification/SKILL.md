@@ -36,7 +36,7 @@ description: 業務知識、永続化、業務連携の決まりのうち、ど�
 
 ## 業務知識から、モデルを書く
 
-道具は[反例を生む条件](../../internal/formal-model/references/choose-method.md)に従って、問いごとに選ぶ。一つの業務領域で両方を使ってよい。書き方は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
+道具は[反例を生む条件](../../internal/formal-model/references/choose-method.md)に従って、問いごとに選ぶ。一つの業務領域で両方を使ってよい。書き方は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。組み合わせを調べる [Alloy のモデル](assets/examples/日額の適用.als)、操作の重なりを調べる [Quint のモデル](assets/examples/同じ棚への預け入れ.qnt)と、[その記録](assets/examples/検証の記録.md)が、業務知識の一文をどう式にし、外して違反を出すかの見本である。
 
 | 資料のここから | モデルのここへ |
 |---|---|

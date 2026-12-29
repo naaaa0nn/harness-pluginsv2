@@ -2,10 +2,13 @@
 """形式検証の資料が、決まりを漏れなく扱い、モデルと対応しているかの検査を確かめる。"""
 
 import re
+import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -14,6 +17,11 @@ from validation_cases import staged  # noqa: E402
 SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-formal-verification"
 CHECK = SKILL / "scripts/formal_verification.py"
 EXAMPLES = staged("business-core")
+SMALL = SKILL / "assets/examples"
+SMALL_SOURCES = {
+    "formulate-business-knowledge": "荷物の預かりの業務知識.md",
+    "formulate-persistence": "荷物の預かりの永続化.md",
+}
 TEMPLATE = SKILL / "assets/templates/verification-record.md"
 SHARED_TEMPLATE = SKILL.parents[1] / "internal/formal-model/assets/templates/verification-record.md"
 PLACE = "業務領域/1_予約/形式検証"
@@ -421,6 +429,87 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect(1, "検証するとも、しないとも書かれていないものがある")
         (self.root / RECORD).unlink()
         self.expect(1)
+
+
+class SmallExampleTest(unittest.TestCase):
+    """配布する小さな見本が、記録に書いたとおりの結果を返すことを確かめる。"""
+
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name).resolve()
+        self.place = self.root / "形式検証"
+        shutil.copytree(SMALL, self.place)
+
+    def test_record_covers_every_rule_of_the_sources(self):
+        # 業務知識と永続化は別の入口の見本なので、同じディレクトリに集めて検査する。
+        record = self.place / "検証の記録.md"
+        text = record.read_text(encoding="utf-8")
+        for skill, name in SMALL_SOURCES.items():
+            shutil.copy(SKILL.parent / skill / "assets/examples" / name, self.root)
+            link = f"../../../{skill}/assets/examples/"
+            self.assertIn(link, text)
+            text = text.replace(link, "../")
+        record.write_text(text, encoding="utf-8")
+        result = subprocess.run([sys.executable, "-I", str(CHECK), "check", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(shutil.which("alloy") and shutil.which("java"), "alloy と java が無いので、見本のモデルを動かさない")
+    def test_alloy_example_gives_the_recorded_results(self):
+        # expect と違う結果があれば、道具が 0 以外で終わる。
+        model = (self.place / "日額の適用.als").read_text(encoding="utf-8")
+        commands = re.findall(r"^(?:check|run) \w+", model, re.MULTILINE)
+        self.assertEqual(len(re.findall(r"expect [01]$", model, re.MULTILINE)), len(commands))
+        result = subprocess.run(["alloy", "exec", "-f", "-t", "none", "-o", str(self.root / "out"), "日額の適用.als"], cwd=self.place, capture_output=True, text=True)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(len(re.findall(r"^\d+\. (?:check|run) .*SAT\s*$", output, re.MULTILINE)), len(commands), output)
+
+        # 返す答えか残る日額を誤らせると、asDecided に違反が出る。
+        for rule, wrong in [
+            ("implies gt[r.from, Today])", "implies gt[r.from, Today] and r.from != Today.next)"),
+            ("Registered - from.(r.from)", "{ s: Registered | lte[s.from, Today] }"),
+        ]:
+            with self.subTest(wrong=wrong):
+                self.assertEqual(model.count(rule), 1)
+                (self.root / "wrong.als").write_text(model.replace(rule, wrong), encoding="utf-8")
+                result = subprocess.run(["alloy", "exec", "-f", "-t", "none", "-o", str(self.root / "out"), "wrong.als"], cwd=self.root, capture_output=True, text=True)
+                self.assertRegex(result.stdout + result.stderr, r"check asDecided .*SAT expects=0")
+                self.assertNotEqual(result.returncode, 0)
+
+    @unittest.skipUnless(shutil.which("quint") and shutil.which("java"), "quint と java が無いので、見本のモデルを動かさない")
+    def test_quint_example_gives_the_recorded_results(self):
+        name = "同じ棚への預け入れ.qnt"
+        result = subprocess.run(["quint", "test", name], cwd=self.place, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("4 passing", result.stdout)
+
+        model = (self.place / name).read_text(encoding="utf-8")
+
+        def verify(check):
+            invariant, violated, rule, wrong = check
+            # 並べて動かしても、ほかの quint と同じ port を取り合わないようにする。
+            with socket.socket() as free:
+                free.bind(("127.0.0.1", 0))
+                port = free.getsockname()[1]
+            command = ["quint", "verify", name, "--backend=tlc", f"--server-endpoint=localhost:{port}", "--invariant", invariant]
+            with tempfile.TemporaryDirectory() as work:
+                self.assertIn(rule, model)
+                (Path(work) / name).write_text(model.replace(rule, wrong), encoding="utf-8")
+                done = subprocess.run(command, cwd=work, capture_output=True, text=True)
+            output = done.stdout + done.stderr
+            self.assertIn("[violation]" if violated else "[ok] No violation found", output, invariant)
+            self.assertEqual(done.returncode, int(violated), output)
+
+        checks = [("asDecided", False, "", "")]
+        checks += [(off, True, "", "") for off in ("offRecheckShelf", "offFreeOnReturn", "offCheckRequest", "offRecheckKept")]
+        # 係に返す答えを誤らせると、asDecided に違反が出る。
+        checks += [
+            ("asDecided", True, "== x.shelf)) Earlier else Refused", "== x.shelf)) Earlier else Earlier"),
+            ("asDecided", True, "val again = keeping.get(x.id) == Returned({ shelf: shelfOf(x.id), day: x.day })", 'val again = not(isKept(x.id)) and shelfOf(x.id) != ""'),
+        ]
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(verify, checks))
 
 
 if __name__ == "__main__":
