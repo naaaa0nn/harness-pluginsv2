@@ -115,6 +115,18 @@ func (r guardedRows) Close() {
 	r.guard.note(r.Err())
 }
 
+func (r guardedRows) Scan(dest ...any) error {
+	err := r.Rows.Scan(dest...)
+	r.guard.note(err)
+	return err
+}
+
+func (r guardedRows) Values() ([]any, error) {
+	values, err := r.Rows.Values()
+	r.guard.note(err)
+	return values, err
+}
+
 // Conn は、接続を渡さない。
 func (r guardedRows) Conn() *pgx.Conn { return nil }
 

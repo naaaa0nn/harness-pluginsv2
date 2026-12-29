@@ -483,6 +483,31 @@ func TestManagerRunSwallowed(t *testing.T) {
 			},
 		},
 		{
+			id: "e85a1d", name: "Query の結果の Scan の失敗", wantFailure: nil, result: nil, wantErr: tx.ErrRolledBack, wantRows: 2,
+			description: "Given: 行を一つ書いた\nWhen: 文字を整数へ読む Scan の失敗を飲み込み、結果に何も呼ばずに、成功を返す\nThen: 書いた人の誤りとして、内部エラー\n  And: 行は残らない",
+			fail: func(ctx context.Context, e rdb.Executor, _ string) error {
+				rows, err := e.Query(ctx, "SELECT 'x'::text") //nolint:rowserrcheck // 見ない誤りを起こす
+				if err != nil {
+					return nil // 起こす失敗と違うので、下の確かめで落とす
+				}
+				rows.Next()
+				return rows.Scan(new(int))
+			},
+		},
+		{
+			id: "e85a1e", name: "Query の結果の Values の失敗", wantFailure: nil, result: nil, wantErr: tx.ErrRolledBack, wantRows: 2,
+			description: "Given: 行を一つ書いた\nWhen: 収まらない数の JSON を読む Values の失敗を飲み込み、結果に何も呼ばずに、成功を返す\nThen: 書いた人の誤りとして、内部エラー\n  And: 行は残らない",
+			fail: func(ctx context.Context, e rdb.Executor, _ string) error {
+				rows, err := e.Query(ctx, "SELECT '1e999'::json") //nolint:rowserrcheck // 見ない誤りを起こす
+				if err != nil {
+					return nil // 起こす失敗と違うので、下の確かめで落とす
+				}
+				rows.Next()
+				_, err = rows.Values()
+				return err
+			},
+		},
+		{
 			id: "e85a1b", name: "失敗を別の error に替えた時", fail: missing, wantFailure: nil, result: refusal, wantErr: refusal, wantRows: 2,
 			description: "Given: 行を一つ書いた\nWhen: 引数の足りない SQL の失敗を、拒否に替えて返す\nThen: その拒否が返る\n  And: 行は残らない",
 		},
@@ -512,7 +537,7 @@ func TestManagerRunSwallowed(t *testing.T) {
 				if tt.wantFailure != nil {
 					require.ErrorIs(t, failure, tt.wantFailure)
 				} else {
-					require.Error(t, execute(ctx, "SELECT 1"), "失敗の後の SQL は送らない")
+					assert.Error(t, execute(ctx, "SELECT 1"), "失敗の後の SQL は送らない")
 				}
 				return 7, tt.result
 			})

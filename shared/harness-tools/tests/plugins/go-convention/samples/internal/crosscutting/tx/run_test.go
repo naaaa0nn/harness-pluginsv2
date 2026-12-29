@@ -140,7 +140,7 @@ Then: 成否が不明`,
 			description: `Given: 処理が値を返す
 When: 一度目のコミットに 40001 が返り、二度目は成功する
 Then: 成立する
-  And: 処理は二度呼ばれる`,
+  And: 二度目の処理の値が返る`,
 			answer: func(commit int) ([]pgproto3.BackendMessage, bool) {
 				if commit == 1 {
 					return refused("ERROR", "40001"), false
@@ -155,7 +155,7 @@ Then: 成立する
 			description: `Given: 処理が値を返す
 When: 一度目のコミットに 40P01 が返り、二度目は成功する
 Then: 成立する
-  And: 処理は二度呼ばれる`,
+  And: 二度目の処理の値が返る`,
 			answer: func(commit int) ([]pgproto3.BackendMessage, bool) {
 				if commit == 1 {
 					return refused("ERROR", "40P01"), false
@@ -185,7 +185,7 @@ Then: 同時更新で競合した
 
 			got, err := sut.Run(t.Context(), opts, func(context.Context) (int, error) {
 				calls++
-				return 7, nil
+				return calls, nil // 試行ごとに違う値を返し、前の試行の値と見分ける
 			})
 
 			assert.Equal(t, tt.wantCalls, calls)
@@ -195,7 +195,7 @@ Then: 同時更新で競合した
 			assert.Equal(t, tt.wantUnknown, errors.Is(err, errors.ErrOutcomeUnknown), err)
 			if tt.wantCommit {
 				require.NoError(t, err)
-				assert.Equal(t, 7, got)
+				assert.Equal(t, tt.wantCalls, got)
 				return
 			}
 			require.ErrorIs(t, err, tt.wantErr)
