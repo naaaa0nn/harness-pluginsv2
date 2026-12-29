@@ -52,7 +52,7 @@ module emergency {
   // 戻し忘れると、対応が終わった後も、期限までは使える。残る損失なので、反例が出る。
   val notUsedAfterFinish = off == Set() implies not(s.usedAfter)
 
-  // 空振りでない：期限の内なら使え、承認を得て延ばせば、延ばした分も使える
+  // 空虚な合格でない：期限の内なら使え、承認を得て延ばせば、延ばした分も使える
   run usableTest = designed.then(grant).then(login).then(tick).then(use).expect(s.used and notUsedLate)
   run extendedTest = designed.then(grant).then(login).then(extend).then(tick).then(tick).then(use)
     .expect(s.now == 2 and s.used and notUsedLate)
@@ -105,7 +105,7 @@ module revocation {
   val offCutConnection = off == Set(CutConnection) implies notUsedLate
   val offRecheckJob = off == Set(RecheckJob) implies notUsedLate
 
-  // 空振りでない：外す前は、三つの経路のどれでも使える
+  // 空虚な合格でない：外す前は、三つの経路のどれでも使える
   run usableTest = designed.then(issue).then(connect).then(enqueue).then(useToken).then(useConnection).then(runJob)
     .expect(s.used == Set("token", "connection", "job"))
   // 猶予の内は、外した後も通る
@@ -159,7 +159,7 @@ module rotation {
   temporal fair = and { weakFair(addNew, s), weakFair(switch(1), s), weakFair(switch(2), s),
     weakFair(stopOld, s), weakFair(finish, s), weakFair(resume, s) }
 
-  // 空振りでない：途中で止まっても再開し、最後まで進む
+  // 空虚な合格でない：途中で止まっても再開し、最後まで進む
   run finishedTest = designed.then(addNew).then(switch(1)).then(crash).then(resume).then(switch(2)).then(stopOld).then(finish)
     .expect(s.done and s.accepted == Set("new"))
 }

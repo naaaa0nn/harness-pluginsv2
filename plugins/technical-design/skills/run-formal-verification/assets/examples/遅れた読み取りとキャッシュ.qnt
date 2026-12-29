@@ -90,7 +90,7 @@ module cacheAside {
   val onlyThreeMatter =
     off.intersect(Set(DeleteAfter, KeepDelete, CheckGeneration)) == Set() implies noStaleLeft
 
-  // 空振りでない：更新の後に、今の値がキャッシュに載る
+  // 空虚な合格でない：更新の後に、今の値がキャッシュに載る
   action designed = all {
     off' = Set(), db' = 0, cache' = -1, generation' = 0, writer' = Resting,
     reading' = readers.mapBy(_ => Idle),

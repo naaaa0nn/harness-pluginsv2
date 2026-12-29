@@ -75,7 +75,7 @@ pred writeOk { some reached & (WriteAllTables + EraseLog) implies Migrate in Att
 // --- 直した構成。守りを一つも外さない ---
 check fixedOne { (asDesigned and oneStolen) implies always (appOk and readOk and writeOk) } for 1 but 1..13 steps expect 0
 check fixedTwoWrite { (asDesigned and twoStolen) implies always writeOk } for 1 but 1..13 steps expect 0
-// 空振りでない：公開 API は自分の使う表に、移行は所有者の権限に届く
+// 空虚な合格でない：公開 API は自分の使う表に、移行は所有者の権限に届く
 run apiWorks { asDesigned and Attacker.start = Api and eventually AppTables in reached } for 1 but 1..13 steps expect 1
 run migrateReaches { asDesigned and Attacker.start = Migrate and eventually EraseLog in reached } for 1 but 1..13 steps expect 1
 // 二つ同時なら、全部の表を読まれる組み合わせがある。決める人へ返す

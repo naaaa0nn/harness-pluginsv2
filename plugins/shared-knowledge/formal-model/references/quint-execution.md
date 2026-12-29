@@ -19,6 +19,6 @@ Quint は npm の `@informalsystems/quint` で入れる。対象の Quint の ve
 `typecheck` と `run` が通っても、`verify` で止まる書き方がある。どちらも決まりへの違反ではないので、反例に数えない。
 
 - **`init` と `step` で同じ action を使わない。** TLA+ に変換できず、`QNT409` で止まる。`init` で使う方を、別の名前で書く。
-- **操作の条件の `or` で、左側に右側を守らせない。** TLC は、左側が真でも右側を評価する。`or { not(m.keys().contains(k)), m.get(k) == 0 }` は、`k` が無いときに `m.get(k)` で止まる。`m.keys().contains(k) implies m.get(k) == 0` か `if` で書く。
+- **操作の条件の `or` で、短絡評価に頼らない。** TLC は、左側が真でも右側を評価する。`or { not(m.keys().contains(k)), m.get(k) == 0 }` は、`k` が無いときに `m.get(k)` で止まる。`m.keys().contains(k) implies m.get(k) == 0` か `if` で書く。
 
 トレースを実装のテストへ渡すときは、`--out-itf` で ITF 形式（JSON）に書き出す。
