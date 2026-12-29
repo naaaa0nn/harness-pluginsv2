@@ -50,26 +50,31 @@ var (
 	RepeatableRead = Isolation{"repeatable read", asIs{}}
 )
 
-// mode は、始めるトランザクションの性質である。書かない性質は接続の既定で決まるので、始める文には、選ばせない NOT DEFERRABLE も書く。
 type mode struct {
 	level  Isolation
 	access string
+	simple bool
+}
+
+// simple は、一度に何文も送れる単純プロトコルが、pool の既定かを返す。設定を複製するので、組み立てる時に一度だけ見る。
+func simple(pool *pgxpool.Pool) bool {
+	return pool.Config().ConnConfig.DefaultQueryExecMode == pgx.QueryExecModeSimpleProtocol
 }
 
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager {
-	return &Manager{pool: pool, logger: logger}
+	return &Manager{pool: pool, logger: logger, simple: simple(pool)}
 }
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager {
-	return &ReadManager{pool: pool, logger: logger}
+	return &ReadManager{pool: pool, logger: logger, simple: simple(pool)}
 }
 
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error) {
-	return run(ctx, m.pool, m.logger, mode{level: opts.Isolation, access: readWrite}, fn)
+	return run(ctx, m.pool, m.logger, mode{level: opts.Isolation, access: readWrite, simple: m.simple}, fn)
 }
 
 func (m *ReadManager) Read[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error) {
-	return run(ctx, m.pool, m.logger, mode{level: opts.Isolation, access: readOnly}, fn)
+	return run(ctx, m.pool, m.logger, mode{level: opts.Isolation, access: readOnly, simple: m.simple}, fn)
 }
 
 func run[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, how mode, fn func(ctx context.Context) (T, error)) (T, error) {
@@ -80,7 +85,7 @@ func run[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, ho
 	if how.level.sql == "" {
 		return zero, ErrNoIsolation
 	}
-	if pool.Config().ConnConfig.DefaultQueryExecMode == pgx.QueryExecModeSimpleProtocol {
+	if how.simple {
 		return zero, ErrControl
 	}
 	for attempt := 1; ; attempt++ {
@@ -116,13 +121,14 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, h
 			logger.LogAttrs(ctx, slog.LevelWarn, "トランザクションを片付けられなかった") // pool が接続を捨てる
 		}
 	}()
+	// 書かない性質は接続の既定で決まるので、選ばせない NOT DEFERRABLE も書く。
 	if _, err := conn.Exec(ctx, "begin isolation level "+how.level.sql+" "+how.access+" not deferrable; savepoint "+mark); err != nil {
 		return zero, rdb.Translate(ctx, err, nil)
 	}
 	g := &guard{conn: conn.Conn(), level: how.level.sql, stop: nil}
 	defer func() { g.stop = ErrFinished }() // fn が持ち出しても、次の人のトランザクションに書かせない
 	value, err := fn(txcontext.With(ctx, g))
-	if g.stop != nil && !errors.Is(err, errors.ErrOutcomeUnknown) {
+	if (undone(g.stop) || errors.Is(g.stop, ErrControl)) && !errors.Is(err, errors.ErrOutcomeUnknown) {
 		err = rdb.Translate(ctx, g.stop, nil)
 	}
 	switch { // COMMIT を送る前なので、どれも不成立が確かである
@@ -132,12 +138,10 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, h
 		return zero, ErrResultOpen
 	case err != nil:
 		return zero, how.level.refuse.confirm(ctx, conn, logger, err)
-	case server.TxStatus() == 'E':
-		return zero, ErrRolledBack
 	case ctx.Err() != nil:
 		return zero, ctx.Err()
-	case server.IsClosed():
-		return zero, rdb.Translate(ctx, pgconn.ErrConnClosed, nil)
+	case g.stop != nil:
+		return zero, ErrRolledBack
 	}
 	switch _, err := conn.Exec(ctx, "release savepoint "+mark+"; commit"); {
 	case err == nil:

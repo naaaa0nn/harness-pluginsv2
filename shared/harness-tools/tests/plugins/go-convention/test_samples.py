@@ -239,7 +239,7 @@ class Samples(unittest.TestCase):
             self.assertIn(expected, result.stdout + result.stderr)
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock|Isolation|HiddenConflict|OpenRows|BeforeCommit|ParseDeadlock)|ManagerFixesGuarantee|Manager(OwnsTransaction|IgnoresSessionDefaults)|ReadManagerReadDatabase|Serializable(Read(ReadOnly)?|Isolation|MixedControl|UniqueKey|IgnoresSessionDefaults)|Executor(HidesTransaction|Accepts|Expires)|SerializableExecutorFromContext)$", f"./{L}/handler", "./internal/crosscutting/...", "./api/internal/external/...")
+        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock|Isolation|HiddenConflict|OpenRows|BeforeCommit|ParseDeadlock|Swallowed)|ManagerFixesGuarantee|Manager(OwnsTransaction|IgnoresSessionDefaults)|ReadManagerReadDatabase|Serializable(Read(ReadOnly)?|Isolation|MixedControl|UniqueKey|IgnoresSessionDefaults)|Executor(HidesTransaction|Accepts|Expires)|SerializableExecutorFromContext)$", f"./{L}/handler", "./internal/crosscutting/...", "./api/internal/external/...")
 
     @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
     def test_tests_with_database_pass(self) -> None:

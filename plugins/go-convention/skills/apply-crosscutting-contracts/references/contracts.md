@@ -11,12 +11,13 @@ package tx
 type Manager struct {
 	pool   *pgxpool.Pool
 	logger *slog.Logger // 後始末の失敗を記録する
+	simple bool         // pool の既定が単純プロトコルか。そうなら、始めずに ErrControl を返す
 }
 
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// fn が error を返したら、書いたものを消して、その error を返す。
+// fn が error を返したら、書いたものを消して、その error を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
 // DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
 // COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
@@ -25,6 +26,7 @@ func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx cont
 type ReadManager struct {
 	pool   *pgxpool.Pool
 	logger *slog.Logger
+	simple bool
 }
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
@@ -41,7 +43,7 @@ type Options struct {
 var (
 	ErrNoIsolation = errors.Define(errors.ErrInternal, "tx_no_isolation", "分離レベルが無い")
 	ErrNested      = errors.Define(errors.ErrInternal, "tx_nested", "トランザクションを入れ子にできない")
-	ErrRolledBack  = errors.Define(errors.ErrInternal, "tx_rolled_back", "SQL の失敗を飲み込んだので、トランザクションが取り消された")
+	ErrRolledBack  = errors.Define(errors.ErrInternal, "tx_rolled_back", "SQL の失敗を飲み込んだので、トランザクションを取り消した")
 	ErrControl     = errors.Define(errors.ErrInternal, "tx_control", "処理の中から、トランザクションを制御できる形で SQL を送ろうとした")
 	ErrResultOpen  = errors.Define(errors.ErrInternal, "tx_result_open", "読んだ結果を閉じずに、処理が終わった")
 	ErrFinished    = errors.Define(errors.ErrInternal, "tx_finished", "終わったトランザクションを使った")

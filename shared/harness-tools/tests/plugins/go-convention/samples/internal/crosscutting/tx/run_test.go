@@ -346,9 +346,13 @@ func TestManagerRunSimpleProtocol(t *testing.T) {
 	require.NoError(t, err)
 	defer pool.Close()
 
-	_, err = tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler)).Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(context.Context) (int, error) { return 7, nil })
+	fn := func(context.Context) (int, error) { return 7, nil }
 
-	assert.ErrorIs(t, err, tx.ErrControl)
+	_, runErr := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler)).Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, fn)
+	_, readErr := tx.NewPostgresReadManager(pool, slog.New(slog.DiscardHandler)).Read(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, fn)
+
+	require.ErrorIs(t, runErr, tx.ErrControl)
+	assert.ErrorIs(t, readErr, tx.ErrControl)
 }
 
 func TestManagerRunMisused(t *testing.T) {

@@ -2,29 +2,61 @@ package tx
 
 import (
 	"context"
-	"regexp"
 	"slices"
+	"strings"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// control は、トランザクションを始める、終わらせる、分ける文に当たる。空白、空の文、コメントの後にあっても当たる。
-// ブロックコメントは入れ子になるので、終わりを一つに決めない。見逃さない代わりに、先頭とは別のコメントの直後にこの語がある文も拒む。
-var control = regexp.MustCompile(`(?is)^(?:[\s\v;]|--[^\r\n]*[\r\n]|/\*.*?\*/)*(?:begin|start|commit|end|abort|rollback|savepoint|release|prepare)\b`)
+// controls は、トランザクションを始める、終わらせる、分ける文かを、最初の語で返す。
+func controls(sql string) bool {
+	word, rest := firstWord(sql)
+	switch word {
+	case "begin", "start", "commit", "end", "abort", "rollback", "savepoint", "release":
+		return true
+	case "prepare":
+		word, _ = firstWord(rest)
+		return word == "transaction"
+	}
+	return false
+}
+
+// firstWord は、空白、空の文、コメントを飛ばした直後の語を小文字で返し、その後ろも返す。ブロックコメントは入れ子になる。
+func firstWord(sql string) (word, rest string) {
+	for depth := 0; sql != ""; {
+		switch {
+		case strings.HasPrefix(sql, "/*"):
+			depth++
+			sql = sql[2:]
+		case depth > 0 && strings.HasPrefix(sql, "*/"):
+			depth--
+			sql = sql[2:]
+		case depth > 0, strings.IndexByte(" \t\n\v\f\r;", sql[0]) >= 0:
+			sql = sql[1:]
+		case strings.HasPrefix(sql, "--"):
+			sql = strings.TrimLeftFunc(sql, func(r rune) bool { return r != '\n' && r != '\r' })
+		default:
+			rest = strings.TrimLeftFunc(sql, func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) })
+			return strings.ToLower(strings.TrimSuffix(sql, rest)), rest
+		}
+	}
+	return "", ""
+}
 
 // guard は、fn が DB に触れる唯一の出入口である。Exec と QueryRow も Query を通す。
 // Query は、引数が無くても拡張プロトコルで送るので、一度に一文しか送れない。
 type guard struct {
 	conn  *pgx.Conn
 	level string
-	stop  error // もう何も送らない理由。fn の結果より優先する
+	stop  error // もう何も送らない理由。最初の失敗か、送らせなかったこと
 }
 
 func (g *guard) Isolation() string { return g.level }
 
 func (g *guard) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
-	if g.stop == nil && (control.MatchString(sql) || slices.ContainsFunc(args, rewrites)) {
+	if g.stop == nil && (controls(sql) || slices.ContainsFunc(args, rewrites)) {
 		g.stop = ErrControl
 	}
 	if g.stop != nil {
@@ -46,9 +78,9 @@ func (g *guard) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
 	return guardedRow{rows}
 }
 
-// note は、DB がこの試行を取り消したことを覚える。fn が別の error に替えても、飲み込んでも、やり直すためである。
+// note は、最初の失敗を覚える。DB に届く前の失敗では、DB は取り消さないので、飲み込んだ時に残りを確定させないためである。
 func (g *guard) note(err error) {
-	if g.stop == nil && undone(err) {
+	if g.stop == nil {
 		g.stop = err
 	}
 }
@@ -71,8 +103,11 @@ type guardedRows struct {
 }
 
 func (r guardedRows) Next() bool {
-	defer func() { r.guard.note(r.Err()) }()
-	return r.Rows.Next()
+	if r.Rows.Next() {
+		return true
+	}
+	r.guard.note(r.Err())
+	return false
 }
 
 func (r guardedRows) Close() {
