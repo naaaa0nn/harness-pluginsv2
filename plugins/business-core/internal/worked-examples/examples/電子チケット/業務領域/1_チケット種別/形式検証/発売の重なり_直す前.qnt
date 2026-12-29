@@ -57,6 +57,10 @@ module release_overlap_before {
   // 二度目の発売も成立させる。
   // 破れる性質：recordKept
   action stepReleaseAgain = stepWith({ ...NOW, releaseAgain: true })
+  // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // 再送への応答の表を、操作と性質の両方で同じように読み違え、もう成り立っている依頼を断る。
+  // 破れる性質：resentAnswered
+  action stepMisread = stepWith({ ...NOW, misread: Set("発売") })
   // チケット種別の永続化「再送への応答」：登録を始めた時に決めたtype_idのチケット種別が、もうある
   // もう一度届いた登録で、今の条件を書き換える。
   // 破れる性質：recordKept
@@ -80,6 +84,9 @@ module release_overlap_before {
     .expect(s.released != Set() and not(refusedWhenNot))
   run releasedAfterRemovedTest = ready.then(read(2, "発売", FIRST, 0)).then(remove).then(confirm(2, { ...NOW, asRead: Set("発売") }))
     .expect(not(refusedWhenNot) and not(termsKept))
+  // 読み違いが操作と性質で同じだと、表を使う性質は、どれも違反にならない。
+  run misreadTest = ready.then(release).then(read(1, "発売", FIRST, 0)).then(confirm(1, { ...NOW, misread: Set("発売") }))
+    .expect(s.answer == "断った" and sameAnswer and refusedWhenNot and acceptedWhenOk and not(resentAnswered))
   run overwrittenTest = ready.then(read(2, "修正", EDITED, 0)).then(release).then(confirm(2, { ...NOW, asRead: Set("修正") })).expect(not(termsKept))
   run dayChangedTest = ready.then(read(2, "開催の日時の変更", FIRST, 2)).then(release)
     .then(confirm(2, { ...NOW, asRead: Set("開催の日時の変更") })).expect(not(dayKept))

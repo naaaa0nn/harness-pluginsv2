@@ -23,15 +23,19 @@ module area_overlap {
     leaving: Set[str],                     // 用意したエリアのうち、退場を記録するもの
     released: str -> Set[Seen],            // チケット種別ごとの、発売した時のエリアの一覧と、退場を記録するエリア。発売する前は空
     waiting: int -> Set[Request],          // 確定を待つ操作
+    answer: str,                           // 直前の確定への答え。「成立した」「依頼どおりになっている」「断った」。ほかの操作の後は空
+    last: Set[(str, str, bool, Seen)],  // 検査用。最後に成立した依頼。その後に記録は変わっていない
     faults: Set[str],                      // 検査用。直前の確定の前と後を比べて見つけた、決まりと違う結果
   }
   // 条件を外す所。asRead に入る種類の操作は、読んだ時の答えで決める。off に入る条件は、確かめない。
   // off の「二度目を断る」「見分けない」は、もう一度届いた依頼の扱いを変える。
-  type Rule = { asRead: Set[str], off: Set[str] }
-  pure val NOW = { asRead: Set(), off: Set() }
+  // misread に入る操作は、再送への応答の表を、操作でも性質でも読み違える。
+  type Rule = { asRead: Set[str], off: Set[str], misread: Set[str] }
+  pure val NOW = { asRead: Set(), off: Set(), misread: Set() }
   var s: State
 
-  action init = s' = { areas: Set(), leaving: Set(), released: KINDS.mapBy(_ => Set()), waiting: SLOTS.mapBy(_ => Set()), faults: Set() }
+  action init = s' = { areas: Set(), leaving: Set(), released: KINDS.mapBy(_ => Set()), waiting: SLOTS.mapBy(_ => Set()),
+    answer: "", last: Set(), faults: Set() }
 
   def isReleased(k: str): bool = s.released.get(k) != Set()
   def anyReleased = KINDS.exists(k => isReleased(k))
@@ -86,14 +90,15 @@ module area_overlap {
     val r = { kind: kind, target: target, byOrganizer: byOrganizer, okAtRead: false, setTo: setTo,
       seen: if (kind == "発売") seenNow(target) else { areas: Set(), leaving: Set() } }
     all { s.waiting.get(i) == Set(),
-      s' = { ...s, faults: Set(), waiting: s.waiting.set(i, Set({ ...r, okAtRead: fits(r, Set()) })) } }
+      s' = { ...s, answer: "", faults: Set(), waiting: s.waiting.set(i, Set({ ...r, okAtRead: fits(r, Set()) })) } }
   }
   // 読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
   // チケット種別の永続化「操作の競合」：発売が、チケット種別の修正や削除、開催の日時の変更、エリアを足すことや、退場を記録するかの設定の変更、開催の中止と重なっても、先に成立した結果を見てから、後の答えを決める。
   action confirm(i: int, rule: Rule): bool = {
     nondet r = s.waiting.get(i).oneOf()
+    val done = isSo(r) and not(rule.misread.contains(r.kind))
     val twin = and { rule.off.contains("見分けない"), r.kind == "エリアを足す", r.target == "エリアA", isSo(r), not(anyReleased) }
-    val so = isSo(r) and not(rule.off.contains("二度目を断る")) and not(twin)
+    val so = done and not(rule.off.contains("二度目を断る")) and not(twin)
     val ok = not(so) and (twin or (if (rule.asRead.contains(r.kind)) r.okAtRead else fits(r, rule.off)))
     val rest = { ...s, waiting: s.waiting.set(i, Set()), faults: Set() }
     val after = if (not(ok)) rest
@@ -102,7 +107,9 @@ module area_overlap {
         { ...rest, areas: s.areas.union(Set(a)), leaving: s.leaving.union(Set(a)) } }
       else if (r.kind == "退場を記録するかの設定の変更") { ...rest, leaving: if (r.setTo) s.leaving.union(Set(r.target)) else s.leaving.exclude(Set(r.target)) }
       else { ...rest, released: s.released.set(r.target, Set(seenNow(r.target))) }
-    s' = { ...after, faults: faultsOf(s, r, if (so) "依頼どおりになっている" else if (ok) "成立した" else "断った", after) }
+    val answer = if (so) "依頼どおりになっている" else if (ok) "成立した" else "断った"
+    s' = { ...after, answer: answer, last: if (ok) Set((r.kind, r.target, r.setTo, r.seen)) else s.last,
+      faults: faultsOf(s, r, answer, after, rule.misread) }
   }
 
   action stepWith(rule: Rule): bool = {
@@ -166,11 +173,13 @@ module area_overlap {
     else and { after.areas == b.areas, after.leaving == b.leaving,
       KINDS.forall(k => if (k == r.target) after.released.get(k) == Set(r.seen) else after.released.get(k) == b.released.get(k)) }
   // answer は依頼への答え、after は確定した後の状態。
-  pure def faultsOf(b: State, r: Request, answer: str, after: State): Set[str] = {
+  pure def faultsOf(b: State, r: Request, answer: str, after: State, misread: Set[str]): Set[str] = {
     val same = b.areas == after.areas and b.leaving == after.leaving and b.released == after.released
-    val so = alreadySo(b, r)
+    val so = alreadySo(b, r) and not(misread.contains(r.kind))
     Set(
       { name: "依頼どおりになっているのに、そう答えなかった", is: so and answer != "依頼どおりになっている" },
+      { name: "成立したばかりの依頼がもう一度届いたのに、依頼どおりと答えなかった", is: and { r.byOrganizer,
+        b.last.contains((r.kind, r.target, r.setTo, r.seen)), answer != "依頼どおりになっている" } },
       { name: "依頼どおりになっているのに、記録を変えた", is: so and not(same) },
       { name: "条件がそろっているのに、断った", is: not(so) and not(mustRefuse(b, r)) and (answer != "成立した" or not(onlyAsked(b, r, after))) },
       { name: "条件が欠けているのに、成立した", is: not(so) and mustRefuse(b, r) and (answer != "断った" or not(same)) },
@@ -195,6 +204,9 @@ module area_overlap {
   // 入場の永続化「エリアの用意の再送への応答」：依頼どおりになっていることは断らないという決まりを、エリアの用意にも当てはめる。
   val sameAnswer = not(s.faults.contains("依頼どおりになっているのに、そう答えなかった"))
   // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // 同じ文を、再送への応答の表を使わずに調べる。表の読み違いは、操作と性質が同じように間違うと、上の二つでは見つからないからである。
+  // 成立した依頼は、その後に記録が変わっていなければ、望んだ結果が成り立ったままである。
+  val resentAnswered = not(s.faults.contains("成立したばかりの依頼がもう一度届いたのに、依頼どおりと答えなかった"))
   val recordKept = not(s.faults.contains("依頼どおりになっているのに、記録を変えた"))
   // 入場の永続化「エリアの用意の再送への応答」：足すエリアのarea_idは、主催者が足し始めた時に決め、送り直すときも同じ値を使う。
   // どの依頼も、足すのはPLACESのエリアなので、それより多ければ、一つの依頼から二つ足されている。
@@ -223,11 +235,11 @@ module area_overlap {
   // 会場内のエリアを足す依頼がもう一度、発売の後に届いても、断らず、エリアは増えない。
   run addedAgainTest =
     init.then(add("会場X")).then(add("エリアA")).then(release("チケット種別A")).then(add("エリアA"))
-      .expect(s.areas == Set("会場X", "エリアA") and sameAnswer)
+      .expect(s.areas == Set("会場X", "エリアA") and s.answer == "依頼どおりになっている")
   // 同じ設定の変更がもう一度届いても、設定は依頼した値のままである。発売の後に届いても、断らない。
   run setAgainTest =
     init.then(add("会場X")).then(change("会場X", false)).then(change("会場X", false)).expect(s.leaving == Set())
-      .then(release("チケット種別A")).then(change("会場X", false)).expect(s.leaving == Set() and sameAnswer)
+      .then(release("チケット種別A")).then(change("会場X", false)).expect(s.leaving == Set() and s.answer == "依頼どおりになっている")
   // 別の担当者が設定を戻した後に、前の変更がもう一度届くと、新しい変更として扱う。
   run setAfterChangedBackTest =
     init.then(add("会場X")).then(change("会場X", false)).then(change("会場X", true)).then(change("会場X", false)).expect(s.leaving == Set())

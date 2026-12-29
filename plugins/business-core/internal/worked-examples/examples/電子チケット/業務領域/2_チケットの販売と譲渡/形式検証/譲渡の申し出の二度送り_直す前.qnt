@@ -35,7 +35,15 @@ module offer_resent_before {
   // 回答が付いていなければ、販売期間の終了か中止の後でも、取下げと辞退を成立させる。
   // 破れる性質：refusedWhenNot
   action stepEndAfterStop = stepWith({ ...NOW, endAfterStop: true })
+  // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // 再送への応答の表を、操作と性質の両方で同じように読み違え、もう成り立っている依頼を断る。
+  // 破れる性質：resentAnswered
+  action stepMisread = stepWith({ ...NOW, misread: Set("譲渡の承諾", "譲渡の申し出") })
 
+  // 読み違いが操作と性質で同じだと、表を使う性質は、どれも違反にならない。
+  run misreadTest = init.then(offered("購入者A", "譲渡の相手B")).then(answered("譲渡の承諾", "譲渡の相手B", 1))
+    .then(read(1, "譲渡の承諾", "譲渡の相手B", 1, "")).then(confirm(1, { ...NOW, misread: Set("譲渡の承諾") }))
+    .expect(s.answer == "断る" and sameAnswer and refusedWhenNot and acceptedWhenOk and not(resentAnswered))
   run withdrawnAfterStopTest = init.then(offered("購入者A", "譲渡の相手B")).then(stop).then(read(1, "譲渡の申し出の取下げ", "購入者A", 1, ""))
     .then(confirm(1, { ...NOW, endAfterStop: true })).expect(not(refusedWhenNot))
   run refusedThoughTakenTest = init.then(offered("購入者A", "譲渡の相手B")).then(answered("譲渡の承諾", "譲渡の相手B", 1))

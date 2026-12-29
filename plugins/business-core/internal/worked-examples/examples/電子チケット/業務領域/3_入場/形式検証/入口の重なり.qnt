@@ -1,17 +1,17 @@
-// 二つの入口と一つの出口が、二枚のチケットを、二つのエリアについて同時に読む。中止、開場、閉場が間に入る。
+// 二つの入口と一つの出口が、二枚のチケットを、三つのエリアについて同時に読む。中止、開場、閉場が間に入る。
 // 検証する資料：入場の業務知識、入場の永続化、開催の中止の業務連携。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
-// 会場は退場を記録し、エリアAは記録しない。1のチケットは両方に、2のチケットは会場だけに入場できるチケット種別である。
+// 会場は退場を記録し、エリアBは記録しない。エリアAは、記録する開催と、記録しない開催がある。1のチケットはどのエリアにも、2のチケットは会場だけに入場できるチケット種別である。
 module gate_overlap {
   pure val GATES = Set("入口A", "入口B")
   pure val TICKETS = Set(1, 2)
-  pure val AREAS = Set("会場", "エリアA")
-  pure def recordsLeaving(a: str): bool = a == "会場"
+  pure val AREAS = Set("会場", "エリアA", "エリアB")
   pure def entersWith(t: int): Set[str] = if (t == 1) AREAS else Set("会場")
 
   type Key = (int, str)
   // current は、示されたのが持ち主のチケットか。譲渡前のものなら偽。示した人が持ち主本人かは、答えに使わないので持たない。
   type Request = { key: Key, current: bool, okAtRead: bool }
   type State = {
+    recording: Set[str],           // 退場を記録するエリア。主催者が決めた後は変わらない
     record: Key -> str,            // 係が残した記録。「まだ入っていない」「中にいる」「外にいる」。退場を記録しないエリアの「入った」も、「中にいる」とする
     inside: Key -> int,            // 実際に中にいる人数。プロダクトは知らない
     waiting: str -> Set[Request],  // 入口ごとの、確定を待つ入場
@@ -36,9 +36,11 @@ module gate_overlap {
     leaveAnywhere: false, leaveUnentered: false, leaveOnlyOpen: false }
   var s: State
 
-  action init = s' = { record: tuples(TICKETS, AREAS).mapBy(_ => "まだ入っていない"),
+  pure def start(recording: Set[str]): State = { recording: recording, record: tuples(TICKETS, AREAS).mapBy(_ => "まだ入っていない"),
     inside: tuples(TICKETS, AREAS).mapBy(_ => 0), waiting: GATES.mapBy(_ => Set()), leaving: Set(),
     phase: "開場前", cancelled: false, faults: Set() }
+  action init = { nondet r = Set(Set("会場"), Set("会場", "エリアA")).oneOf() s' = start(r) }
+  def recordsLeaving(a: str): bool = s.recording.contains(a)
 
   // 入場の業務知識「入場」：退場を記録しないエリアでは、そのチケットでまだだれも入場していない。退場を記録するエリアでは、そのチケットが「中にいる」になっていない
   def free(k: Key): bool = s.record.get(k) != "中にいる"
@@ -128,11 +130,11 @@ module gate_overlap {
     // 入場の業務知識「入場」：譲渡した人も入場できると、新しい持ち主と二人で一枚のチケットを使えてしまう
     not(r.current),
     // 入場の業務知識「入場」：このエリアの分の代金が払われていない
-    r.key == (2, "エリアA"),
+    r.key._1 == 2 and r.key._2 != "会場",
     // 入場の業務知識「退場を記録しないエリアでは、一枚のチケットで一度しか入場できない」：プロダクトには、どちらなのかを見分ける手がかりがないので、二度目の入場をいつも断る。
-    r.key._2 == "エリアA" and b.record.get(r.key) != "まだ入っていない",
+    not(b.recording.contains(r.key._2)) and b.record.get(r.key) != "まだ入っていない",
     // 入場の業務知識「退場を記録するエリアでは、外へ出た後にまた入場できる」：退場を記録するエリアでも、出口の係がチケットを読み取らなければ、プロダクトは来場者がまだそのエリアにいると判断する。
-    r.key._2 == "会場" and not(Set("まだ入っていない", "外にいる").contains(b.record.get(r.key))),
+    b.recording.contains(r.key._2) and not(Set("まだ入っていない", "外にいる").contains(b.record.get(r.key))),
   }
   // 入場を確定した後の状態 after を、確定する直前の状態 b と比べる。中の人が増えていれば、入場が成立している。
   pure def entryFaults(b: State, r: Request, after: State): Set[str] = {
@@ -146,7 +148,7 @@ module gate_overlap {
   }
   // 退場を確定した後の状態 after を、確定する直前の状態 b と比べる。
   pure def leaveFaults(b: State, k: Key, after: State): Set[str] = {
-    val recordable = k._2 == "会場" and b.record.get(k) == "中にいる"
+    val recordable = b.recording.contains(k._2) and b.record.get(k) == "中にいる"
     Set(
       { name: "記録する退場を断った", is: recordable and after.record.get(k) != "外にいる" },
       { name: "記録する退場が無いのに、記録が変わった", is: not(recordable) and after.record != b.record },
@@ -167,40 +169,51 @@ module gate_overlap {
   // 入場の業務知識「退場の記録」：どちらの場合も、プロダクトは退場の記録を断り、前の記録をそのまま残す。
   val leaveRefusedWhenNone = not(s.faults.contains("記録する退場が無いのに、記録が変わった"))
 
+  action begin = s' = start(Set("会場"))
+  action beginBoth = s' = start(Set("会場", "エリアA"))
   action entered(g: str, t: int, a: str): bool = read(g, t, a, true).then(confirm(g, NOW))
   run venueThenAreaTest =
-    init.then(nextPhase).then(entered("入口A", 1, "会場")).then(entered("入口B", 1, "エリアA"))
-      .expect(AREAS.forall(a => s.record.get((1, a)) == "中にいる"))
+    begin.then(nextPhase).then(entered("入口A", 1, "会場")).then(entered("入口B", 1, "エリアA"))
+      .expect(Set("会場", "エリアA").forall(a => s.record.get((1, a)) == "中にいる"))
+  // どちらも退場を記録しない二つのエリアに、続けて入場する。前のエリアの記録は変わらない。
+  run otherAreaTest =
+    begin.then(nextPhase).then(entered("入口A", 1, "エリアA")).then(entered("入口B", 1, "エリアB"))
+      .expect(Set("エリアA", "エリアB").forall(a => s.record.get((1, a)) == "中にいる") and s.faults == Set())
+  // 会場もエリアAも退場を記録する。会場の退場を記録しても、エリアAは「中にいる」のままである。
+  run leaveVenueOnlyTest =
+    beginBoth.then(nextPhase).then(entered("入口A", 1, "会場")).then(entered("入口B", 1, "エリアA"))
+      .then(readLeave(1, "会場")).then(confirmLeave(NOW))
+      .expect(s.record.get((1, "会場")) == "外にいる" and s.record.get((1, "エリアA")) == "中にいる" and s.faults == Set())
   run leftThenReturnedTest =
-    init.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(confirmLeave(NOW))
+    begin.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(confirmLeave(NOW))
       .expect(s.record.get((1, "会場")) == "外にいる")
       .then(entered("入口B", 1, "会場")).expect(s.inside.get((1, "会場")) == 1)
   run leftAfterCloseTest =
-    init.then(nextPhase).then(entered("入口A", 1, "会場")).then(nextPhase).then(readLeave(1, "会場")).then(confirmLeave(NOW))
+    begin.then(nextPhase).then(entered("入口A", 1, "会場")).then(nextPhase).then(readLeave(1, "会場")).then(confirmLeave(NOW))
       .expect(s.record.get((1, "会場")) == "外にいる")
   run bothGatesReadTest =
-    init.then(nextPhase).then(read("入口A", 1, "エリアA", true)).then(read("入口B", 1, "エリアA", true))
+    begin.then(nextPhase).then(read("入口A", 1, "エリアA", true)).then(read("入口B", 1, "エリアA", true))
       .expect(GATES.forall(g => s.waiting.get(g).forall(r => r.okAtRead)))
       .then(confirm("入口A", NOW)).then(confirm("入口B", NOW))
       .expect(s.inside.get((1, "エリアA")) == 1)
   run enterMeetsLeaveTest =
-    init.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(entered("入口B", 1, "会場"))
+    begin.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(entered("入口B", 1, "会場"))
       .expect(s.record.get((1, "会場")) == "中にいる" and s.inside.get((1, "会場")) == 1)
   run closeMeetsEntryTest =
-    init.then(nextPhase).then(read("入口A", 1, "会場", true)).expect(s.waiting.get("入口A").forall(r => r.okAtRead)).then(nextPhase)
+    begin.then(nextPhase).then(read("入口A", 1, "会場", true)).expect(s.waiting.get("入口A").forall(r => r.okAtRead)).then(nextPhase)
       .then(confirm("入口A", NOW)).expect(s.record.get((1, "会場")) == "まだ入っていない")
   // 開場の前に読み取っても、答えを決める時に開場していれば入場できる。開場していなければ断る。
   run openMeetsEntryTest =
-    init.then(entered("入口A", 1, "会場")).expect(s.record.get((1, "会場")) == "まだ入っていない")
+    begin.then(entered("入口A", 1, "会場")).expect(s.record.get((1, "会場")) == "まだ入っていない")
       .then(read("入口A", 1, "会場", true)).then(nextPhase).then(confirm("入口A", NOW)).expect(s.record.get((1, "会場")) == "中にいる")
   run cancelledThenShownTest =
-    init.then(cancel).then(nextPhase).then(entered("入口A", 1, "会場")).expect(s.record.get((1, "会場")) == "まだ入っていない")
+    begin.then(cancel).then(nextPhase).then(entered("入口A", 1, "会場")).expect(s.record.get((1, "会場")) == "まだ入っていない")
   // 譲渡前のチケットと、会場だけに入場できるチケットで、エリアAに入場しようとする。
   run wrongTicketRefusedTest =
-    init.then(nextPhase).then(read("入口A", 1, "エリアA", false)).then(confirm("入口A", NOW)).then(entered("入口B", 2, "エリアA"))
+    begin.then(nextPhase).then(read("入口A", 1, "エリアA", false)).then(confirm("入口A", NOW)).then(entered("入口B", 2, "エリアA"))
       .expect(TICKETS.forall(t => s.record.get((t, "エリアA")) == "まだ入っていない"))
   // だれも入場していないチケットが出口で示されても、退場は記録されず、そのチケットで入場できる。
   run leaveWithoutEntryTest =
-    init.then(nextPhase).then(readLeave(1, "会場")).then(confirmLeave(NOW)).expect(s.record.get((1, "会場")) == "まだ入っていない")
+    begin.then(nextPhase).then(readLeave(1, "会場")).then(confirmLeave(NOW)).expect(s.record.get((1, "会場")) == "まだ入っていない")
       .then(entered("入口A", 1, "会場")).expect(s.inside.get((1, "会場")) == 1)
 }

@@ -51,13 +51,13 @@ module gate_overlap_before {
   }
 
   run enteredTwiceTest =
-    init.then(nextPhase).then(read("入口A", 1, "エリアA", true)).then(read("入口B", 1, "エリアA", true))
+    begin.then(nextPhase).then(read("入口A", 1, "エリアA", true)).then(read("入口B", 1, "エリアA", true))
       .then(confirm("入口A", { ...NOW, asRead: true })).then(confirm("入口B", { ...NOW, asRead: true }))
       .expect(not(oneInside))
   run enteredAfterCloseTest =
-    init.then(nextPhase).then(read("入口A", 1, "会場", true)).then(nextPhase).then(confirm("入口A", { ...NOW, asRead: true }))
+    begin.then(nextPhase).then(read("入口A", 1, "会場", true)).then(nextPhase).then(confirm("入口A", { ...NOW, asRead: true }))
       .expect(not(refusedWhenNot))
   run refusedThoughLeftTest =
-    init.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(read("入口B", 1, "会場", true))
+    begin.then(nextPhase).then(entered("入口A", 1, "会場")).then(readLeave(1, "会場")).then(read("入口B", 1, "会場", true))
       .then(confirmLeave(NOW)).then(confirm("入口B", { ...NOW, asRead: true })).expect(not(acceptedWhenOk))
 }

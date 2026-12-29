@@ -25,17 +25,19 @@ module release_overlap {
     released: Set[Release],        // 発売した時の条件と日時と時刻。発売する前は空
     cancelled: bool,
     waiting: int -> Set[Request],  // 確定を待つ依頼
+    answer: str,                   // 直前の確定への答え。「成立した」「依頼どおりになっている」「断った」。ほかの操作の後は空
+    last: Set[(str, Terms, int)],  // 検査用。最後に成立した依頼。その後に記録は変わっていない
     faults: Set[str],              // 検査用。直前の確定の前と後を比べて見つけた、決まりと違う結果
   }
-  // 条件を外す所。asRead に入る操作は、読んだ時の答えで決める。unseen に入る項目は、主催者が見た発売内容から変わったかを比べない。
+  // 条件を外す所。misread に入る操作は、再送への応答の表を、操作でも性質でも読み違える。asRead に入る操作は、読んだ時の答えで決める。unseen に入る項目は、主催者が見た発売内容から変わったかを比べない。
   type Rule = { asRead: Set[str], unseen: Set[str], late: bool, afterCancel: bool, refuseTwice: bool, releaseAgain: bool,
-    registerAgain: bool, cancelFreezes: bool }
+    registerAgain: bool, cancelFreezes: bool, misread: Set[str] }
   pure val NOW = { asRead: Set(), unseen: Set(), late: false, afterCancel: false, refuseTwice: false, releaseAgain: false,
-    registerAgain: false, cancelFreezes: false }
+    registerAgain: false, cancelFreezes: false, misread: Set() }
   var s: State
 
   pure val START = { registered: false, terms: FIRST, day: 0, clock: 0, released: Set(), cancelled: false,
-    waiting: SLOTS.mapBy(_ => Set()), faults: Set() }
+    waiting: SLOTS.mapBy(_ => Set()), answer: "", last: Set(), faults: Set() }
   action init = s' = START
 
   // チケット種別の業務知識「登録・変更・削除・発売の条件」：主催者は、自分が確認した発売内容のままチケット種別を発売する。
@@ -77,15 +79,16 @@ module release_overlap {
   action read(i: int, kind: str, terms: Terms, day: int): bool = {
     val r = { kind: kind, okAtRead: false, terms: if (kind == "発売") s.terms else terms, day: if (kind == "発売") s.day else day }
     all { s.waiting.get(i) == Set(), kind == "発売" implies s.registered,
-      s' = { ...s, faults: Set(), waiting: s.waiting.set(i, Set({ ...r, okAtRead: fits(r, NOW) })) } }
+      s' = { ...s, answer: "", faults: Set(), waiting: s.waiting.set(i, Set({ ...r, okAtRead: fits(r, NOW) })) } }
   }
   // 依頼どおりになっているかを、先に見る。読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
   // チケット種別の永続化「操作の競合」：発売が、チケット種別の修正や削除、開催の日時の変更、エリアを足すことや、退場を記録するかの設定の変更、開催の中止と重なっても、先に成立した結果を見てから、後の答えを決める。
   // チケット種別の永続化「保存の保証」：一緒に確定すること：登録と修正では、チケット種別の一行と、入場できるエリアの全部の行。
   action confirm(i: int, rule: Rule): bool = {
     nondet r = s.waiting.get(i).oneOf()
-    val again = isSo(r) and or { rule.releaseAgain and r.kind == "発売", rule.registerAgain and r.kind == "登録" and s.released == Set() }
-    val so = isSo(r) and not(rule.refuseTwice) and not(again)
+    val done = isSo(r) and not(rule.misread.contains(r.kind))
+    val again = done and or { rule.releaseAgain and r.kind == "発売", rule.registerAgain and r.kind == "登録" and s.released == Set() }
+    val so = done and not(rule.refuseTwice) and not(again)
     val ok = not(so) and (again or (if (rule.asRead.contains(r.kind)) r.okAtRead else fits(r, rule)))
     val rest = { ...s, waiting: s.waiting.set(i, Set()), faults: Set() }
     val after = if (not(ok)) rest
@@ -94,11 +97,12 @@ module release_overlap {
       else if (r.kind == "修正") { ...rest, terms: r.terms }
       else if (r.kind == "削除") { ...rest, registered: false, terms: FIRST }
       else { ...rest, day: r.day }
-    s' = { ...after, faults: faultsOf(s, r, if (so) "依頼どおりになっている" else if (ok) "成立した" else "断った", after) }
+    val answer = if (so) "依頼どおりになっている" else if (ok) "成立した" else "断った"
+    s' = { ...after, answer: answer, last: if (ok) Set((r.kind, r.terms, r.day)) else s.last, faults: faultsOf(s, r, answer, after, rule.misread) }
   }
   // 開催を中止する。条件は開催の中止の業務連携が定めるので、ここではいつでも起こりうることとして入れた。
-  action cancel = all { not(s.cancelled), s' = { ...s, cancelled: true, faults: Set() } }
-  action timePasses = all { s.clock < 2, s' = { ...s, clock: s.clock + 1, faults: Set() } }
+  action cancel = all { not(s.cancelled), s' = { ...s, cancelled: true, answer: "", faults: Set() } }
+  action timePasses = all { s.clock < 2, s' = { ...s, clock: s.clock + 1, answer: "", faults: Set() } }
 
   action stepWith(rule: Rule): bool = {
     nondet i = SLOTS.oneOf()
@@ -152,11 +156,12 @@ module release_overlap {
   }
   pure def kept(x: State): (Set[Terms], int, Set[Release]) = (if (x.registered) Set(x.terms) else Set(), x.day, x.released)
   // answer は依頼への答え、after は確定した後の状態。
-  pure def faultsOf(b: State, r: Request, answer: str, after: State): Set[str] = {
-    val so = alreadySo(b, r)
+  pure def faultsOf(b: State, r: Request, answer: str, after: State, misread: Set[str]): Set[str] = {
+    val so = alreadySo(b, r) and not(misread.contains(r.kind))
     val same = kept(after) == kept(b)
     Set(
       { name: "依頼どおりになっているのに、そう答えなかった", is: so and answer != "依頼どおりになっている" },
+      { name: "成立したばかりの依頼がもう一度届いたのに、依頼どおりと答えなかった", is: b.last.contains((r.kind, r.terms, r.day)) and answer != "依頼どおりになっている" },
       { name: "依頼どおりになっているのに、記録を変えた", is: so and not(same) },
       { name: "条件がそろっているのに、断った", is: not(so) and not(mustRefuse(b, r)) and (answer != "成立した" or kept(after) != asked(b, r)) },
       { name: "条件が欠けているのに、成立した", is: not(so) and mustRefuse(b, r) and (answer != "断った" or not(same)) },
@@ -179,6 +184,9 @@ module release_overlap {
   // 次の文を、二つの性質に分けて調べる。そう答えることと、前にある記録を変えないことである。
   // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
   val sameAnswer = not(s.faults.contains("依頼どおりになっているのに、そう答えなかった"))
+  // 同じ文を、再送への応答の表を使わずに調べる。表の読み違いは、操作と性質が同じように間違うと、上の二つでは見つからないからである。
+  // 成立した依頼は、その後に記録が変わっていなければ、望んだ結果が成り立ったままである。
+  val resentAnswered = not(s.faults.contains("成立したばかりの依頼がもう一度届いたのに、依頼どおりと答えなかった"))
   val recordKept = not(s.faults.contains("依頼どおりになっているのに、記録を変えた"))
 
   action register = read(1, "登録", FIRST, 0).then(confirm(1, NOW))
@@ -205,7 +213,7 @@ module release_overlap {
   run endMeetsReleaseTest = ready.then(read(1, "発売", FIRST, 0)).then(timePasses).expect(s.waiting.get(1).forall(r => r.okAtRead))
     .then(confirm(1, NOW)).expect(s.released == Set())
   // 販売期間が終わった後に、同じ発売がもう一度届いても、発売した時刻は変わらない。
-  run releasedTwiceTest = ready.then(release).then(timePasses).then(release).expect(s.released == Set({ terms: FIRST, day: 1, at: 0 }) and sameAnswer)
+  run releasedTwiceTest = ready.then(release).then(timePasses).then(release).expect(s.released == Set({ terms: FIRST, day: 1, at: 0 }) and s.answer == "依頼どおりになっている")
   // 登録した後に別の担当者が直してから、同じ登録がもう一度届いても、直した条件のままである。
-  run registeredAgainTest = ready.then(edit(MORE_SOLD)).then(register).expect(s.terms == MORE_SOLD and sameAnswer)
+  run registeredAgainTest = ready.then(edit(MORE_SOLD)).then(register).expect(s.terms == MORE_SOLD and s.answer == "依頼どおりになっている")
 }

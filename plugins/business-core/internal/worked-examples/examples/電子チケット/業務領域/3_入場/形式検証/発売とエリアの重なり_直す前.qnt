@@ -52,6 +52,10 @@ module area_overlap_before {
   // 依頼どおりになっている依頼を断る。
   // 破れる性質：sameAnswer
   action stepRefuseTwice = stepWith({ ...NOW, off: Set("二度目を断る") })
+  // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // 再送への応答の表を、操作と性質の両方で同じように読み違え、もう成り立っている依頼を断る。
+  // 破れる性質：resentAnswered
+  action stepMisread = stepWith({ ...NOW, misread: Set("エリアを足す") })
   // 入場の永続化「エリアの用意の再送への応答」：足すエリアのarea_idは、主催者が足し始めた時に決め、送り直すときも同じ値を使う。
   // 二度届いた依頼を見分けず、別の会場内のエリアとして足す。
   // 破れる性質：addedOnce
@@ -63,6 +67,10 @@ module area_overlap_before {
   run settingChangedTest =
     init.then(add("会場X")).then(read(2, "退場を記録するかの設定の変更", "会場X", true, false)).then(release("チケット種別A"))
       .then(confirm(2, { ...NOW, asRead: Set("退場を記録するかの設定の変更") })).expect(not(settingKept))
+  // 読み違いが操作と性質で同じだと、表を使う性質は、どれも違反にならない。
+  run misreadTest =
+    init.then(add("会場X")).then(read(1, "エリアを足す", "会場X", true, false)).then(confirm(1, { ...NOW, misread: Set("エリアを足す") }))
+      .expect(s.answer == "断った" and sameAnswer and refusedWhenNot and acceptedWhenOk and not(resentAnswered))
   run addedTwinTest =
     init.then(add("会場X")).then(add("エリアA")).then(read(1, "エリアを足す", "エリアA", true, false)).then(confirm(1, { ...NOW, off: Set("見分けない") }))
       .expect(s.areas == Set("会場X", "エリアA", COPY) and not(addedOnce))

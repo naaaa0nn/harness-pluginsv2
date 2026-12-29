@@ -1,11 +1,11 @@
-// 二枚まで売れる開催で、発売・購入・譲渡の申し出・譲渡の承諾・入場の依頼一件と、中止の依頼一件が重なる。
+// 三枚まで売れる開催で、発売・購入・譲渡の申し出・譲渡の承諾・入場の依頼一件と、中止の依頼一件が重なる。
 // 検証する資料：開催の中止の業務連携、チケット種別の業務知識、チケットの販売と譲渡の業務知識、入場の業務知識。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
-// チケット種別は二つある。1,000円のチケット種別Aは発売してあり、2,000円のチケット種別Bはまだ発売していない。販売期間が終わってから開場する。
+// チケット種別は二つある。1,000円のチケット種別Aは発売してあり、1,500円のチケット種別Bはまだ発売していない。販売期間が終わってから開場する。
 module cancel_overlap {
   // 譲渡の相手Bは、購入もする。
   pure val PEOPLE = Set("購入者A", "譲渡の相手B")
   pure val KINDS = Set("チケット種別A", "チケット種別B")
-  pure def price(k: str): int = if (k == "チケット種別A") 1000 else 2000
+  pure def price(k: str): int = if (k == "チケット種別A") 1000 else 1500
 
   // kind は「発売」「購入」「譲渡の申し出」「譲渡の承諾」「入場」。ticketType は、購入するチケット種別。ticket は、譲渡か入場のチケット。使わないところは "" と 0 にする。
   // person は、その操作をする人。譲渡を申し出る時だけは、譲渡の相手を表す。
@@ -15,7 +15,10 @@ module cancel_overlap {
   type Frozen = { released: Set[str], tickets: int -> Ticket, waitingOffers: int -> Set[str] }
   type Cancel = { phase: str, reason: str }     // 中止した時期と理由
   type CancelRequest = { byOrganizer: bool, reason: str, okAtRead: bool, seen: Set[int] }
+  // 中止の依頼への答え。answer は「中止した」「中止済み」「断った」。shown は、答えで示した中止の記録。
+  type Reply = { byOrganizer: bool, answer: str, shown: Set[Cancel] }
   type State = {
+    limit: int,                          // 調べる枚数の上限
     now: Frozen,
     entered: Set[int],
     phase: str,                          // 「販売期間中」「販売期間の終了後」「開場時刻の後」
@@ -24,6 +27,7 @@ module cancel_overlap {
     waiting: Set[Request],               // 確定を待つ依頼
     cancelWaiting: Set[CancelRequest],   // 確定を待つ中止の依頼と、読んだ時に売れていたチケット
     atCancel: Set[Frozen],               // 検査用。最初に中止した時の姿
+    replied: Set[Reply],                 // 直前の操作が中止の確定なら、その答え
     faults: Set[str],                    // 検査用。直前の確定の前と後を比べて見つけた、決まりと違う結果
   }
   // 条件を外す所。
@@ -45,8 +49,9 @@ module cancel_overlap {
     noReason: false, keepOffers: false, oldList: false, toHolder: false, flat: false }
   var s: State
 
-  action init = s' = { now: { released: Set("チケット種別A"), tickets: Map(), waitingOffers: Map() }, entered: Set(), phase: "販売期間中",
-    cancel: Set(), refund: PEOPLE.mapBy(_ => 0), waiting: Set(), cancelWaiting: Set(), atCancel: Set(), faults: Set() }
+  pure def start(limit: int): State = { limit: limit, now: { released: Set("チケット種別A"), tickets: Map(), waitingOffers: Map() }, entered: Set(), phase: "販売期間中",
+    cancel: Set(), refund: PEOPLE.mapBy(_ => 0), waiting: Set(), cancelWaiting: Set(), atCancel: Set(), replied: Set(), faults: Set() }
+  action init = s' = start(2)
 
   def cancelled = s.cancel != Set()
   // 中止されていないことのほかの条件のうち、時期、発売、持ち主、譲渡の相手で変わるものだけを見る。
@@ -66,11 +71,11 @@ module cancel_overlap {
       s.now.tickets.get(r.ticket).holder != r.person }
     else if (r.kind == "譲渡の承諾") s.phase == "販売期間中" and s.now.waitingOffers.get(r.ticket).contains(r.person)
     else s.phase == "開場時刻の後" and s.now.tickets.get(r.ticket).holder == r.person and not(s.entered.contains(r.ticket))
-  // 依頼は、条件がそろう前にも、中止の後にも届く。三枚目の購入の依頼は始めない。
+  // 依頼は、条件がそろう前にも、中止の後にも届く。limit 枚が売れた後の購入の依頼は始めない。
   action read(kind: str, person: str, ticketType: str, ticket: int): bool = {
     val r = { kind: kind, person: person, ticketType: ticketType, ticket: ticket, okAtRead: false }
-    all { s.waiting == Set(), kind == "購入" implies s.now.tickets.keys().size() < 2,
-      s' = { ...s, faults: Set(), waiting: Set({ ...r, okAtRead: fits(r) and not(cancelled) }) } }
+    all { s.waiting == Set(), kind == "購入" implies s.now.tickets.keys().size() < s.limit,
+      s' = { ...s, replied: Set(), faults: Set(), waiting: Set({ ...r, okAtRead: fits(r) and not(cancelled) }) } }
   }
   // 読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
   // 開催の中止の業務連携「中止より前に成立した購入と譲渡は残り、中止より後の操作は断る」：プロダクトは、購入や譲渡の承諾の答えを決める時点で開催の中止が成立しているかを確かめる。
@@ -85,7 +90,7 @@ module cancel_overlap {
     val ok = if (rule.blind.contains(r.kind)) fits(r) or (r.kind == "譲渡の承諾" and r.okAtRead)
       else and { fits(r), not(cancelled), not(rule.stopEarly) or s.cancelWaiting == Set() }
     val t = s.now.tickets.keys().size() + 1
-    val rest = { ...s, waiting: Set(), faults: Set() }
+    val rest = { ...s, waiting: Set(), replied: Set(), faults: Set() }
     val after = if (not(ok)) rest
       else if (r.kind == "発売") { ...rest, now: { ...s.now, released: KINDS } }
       // チケットの販売と譲渡の業務知識「購入」：プロダクトは、購入の申込みが表の五つの条件をすべて満たせば、申し込まれた枚数の全部をチケット種別の価格で売る。
@@ -102,7 +107,7 @@ module cancel_overlap {
   // チケットの販売と譲渡の業務知識「販売期間の終了」：どの譲渡の申し出も終わり、チケットの持ち主は、譲渡を申し出た人のまま替わらない。
   action nextPhase = all {
     s.phase != "開場時刻の後", s' = { ...s, phase: if (s.phase == "販売期間中") "販売期間の終了後" else "開場時刻の後",
-      now: { ...s.now, waitingOffers: if (cancelled) s.now.waitingOffers else noOffers }, faults: Set() },
+      now: { ...s.now, waitingOffers: if (cancelled) s.now.waitingOffers else noOffers }, replied: Set(), faults: Set() },
   }
   // 開催を中止する。
   // 開催の中止の業務連携「中止の条件」：中止を申し出たのが、その開催の主催者である
@@ -114,7 +119,7 @@ module cancel_overlap {
   }
   action readCancel(byOrganizer: bool, reason: str): bool = all {
     s.cancelWaiting == Set(),
-    s' = { ...s, faults: Set(), cancelWaiting: Set({ byOrganizer: byOrganizer, reason: reason,
+    s' = { ...s, replied: Set(), faults: Set(), cancelWaiting: Set({ byOrganizer: byOrganizer, reason: reason,
       okAtRead: canCancel(byOrganizer, reason, NOW), seen: s.now.tickets.keys() }) },
   }
   // 中止の依頼も、読んだ時の事実で答えず、確かめ直すことと残すことを、一つの操作で行う。
@@ -135,7 +140,8 @@ module cancel_overlap {
           sum + (if (rule.flat) 1000 else s.now.tickets.get(t).paid) else sum)) }
     // 開催の中止の業務連携「中止の条件」：プロダクトは、すでに記録された中止の時刻と中止の理由を示す。
     val shown = if (rule.showNew) s.cancel.map(x => { ...x, reason: c.reason }) else s.cancel
-    s' = { ...after, faults: cancelFaults(s, c, if (so) "中止済み" else if (ok) "中止した" else "断った", shown, after) }
+    val answer = if (so) "中止済み" else if (ok) "中止した" else "断った"
+    s' = { ...after, replied: Set({ byOrganizer: c.byOrganizer, answer: answer, shown: shown }), faults: cancelFaults(s, c, answer, after) }
   }
 
   action stepWith(rule: Rule): bool = {
@@ -174,8 +180,8 @@ module cancel_overlap {
       { name: "条件が欠けているのに、成立した", is: mustRefuse(b, r) and changed },
     ).filter(f => f.is).map(f => f.name)
   }
-  // 中止の依頼 c への答え answer と、示した中止の記録 shown と、確定した後の状態 after を、確定する直前の状態 b と比べる。
-  pure def cancelFaults(b: State, c: CancelRequest, answer: str, shown: Set[Cancel], after: State): Set[str] = {
+  // 中止の依頼 c への答え answer と、確定した後の状態 after を、確定する直前の状態 b と比べる。
+  pure def cancelFaults(b: State, c: CancelRequest, answer: str, after: State): Set[str] = {
     val same = after.cancel == b.cancel and after.refund == b.refund and after.now == b.now
     val so = c.byOrganizer and b.cancel.size() == 1
     // 開催の中止の業務連携「中止の条件」：主催者の知らないうちに、催しが無くなってしまう
@@ -183,7 +189,6 @@ module cancel_overlap {
     // 開催の中止の業務連携「中止の条件」：すでに入場した来場者がいるかもしれない。使われたチケットの代金まで返すことになる
     val refuses = not(c.byOrganizer) or not(Set("荒天", "会場の都合").contains(c.reason)) or b.phase == "開場時刻の後"
     Set(
-      { name: "中止済みなのに、前の中止の時期と理由を示さなかった", is: so and (answer != "中止済み" or shown != b.cancel) },
       { name: "中止済みなのに、記録を変えた", is: so and not(same) },
       { name: "条件がそろっているのに、断った", is: not(so) and not(refuses) and (answer != "中止した" or after.cancel != Set({ phase: b.phase, reason: c.reason })) },
       { name: "条件が欠けているのに、成立した", is: not(so) and refuses and (answer != "断った" or not(same)) },
@@ -193,7 +198,7 @@ module cancel_overlap {
   // チケット種別の業務知識「開催の中止」：払った額は、主催者がチケット種別に設定した価格で決まる。
   def spent(p: str): int = {
     val mine = s.now.tickets.keys().filter(t => s.now.tickets.get(t).buyer == p)
-    1000 * mine.filter(t => s.now.tickets.get(t).ticketType == "チケット種別A").size() + 2000 * mine.filter(t => s.now.tickets.get(t).ticketType == "チケット種別B").size()
+    1000 * mine.filter(t => s.now.tickets.get(t).ticketType == "チケット種別A").size() + 1500 * mine.filter(t => s.now.tickets.get(t).ticketType == "チケット種別B").size()
   }
 
   // 開催の中止の業務連携「返金額の内訳と返金期限」：購入者ごとの返金額は、その購入者がその開催のチケットに払った額の合計である。
@@ -214,11 +219,13 @@ module cancel_overlap {
   val refusedWhenNot = not(s.faults.contains("条件が欠けているのに、成立した"))
   // 開催の中止の業務連携「中止の条件」：主催者が中止された開催をもう一度中止しようとすると、プロダクトは中止済みと答える。
   // 開催の中止の業務連携「中止の条件」：プロダクトは、すでに記録された中止の時刻と中止の理由を示す。
-  val sameAnswer = not(s.faults.contains("中止済みなのに、前の中止の時期と理由を示さなかった"))
+  // 状態に残した答えを、残っている中止の記録と比べる。中止された開催で、いま中止したのでなければ、主催者への答えは一つしかない。
+  val sameAnswer = s.replied.forall(x => (x.byOrganizer and cancelled and x.answer != "中止した") implies (x.answer == "中止済み" and x.shown == s.cancel))
   // 開催の中止の業務連携「連携する事実と識別方法」：一つの開催で中止が成立するのは一度だけである。
   // 開催の中止の業務連携「中止の条件」：中止の時刻、中止の理由、返金額は変えない。開場時刻が過ぎた後でも、主催者が前と違う理由を書いていても、同じである。
   val cancelKept = not(s.faults.contains("中止済みなのに、記録を変えた"))
 
+  action beginThree = s' = start(3)
   action bought(p: str, k: str): bool = read("購入", p, k, 0).then(confirm(NOW))
   action releasedB = read("発売", "", "", 0).then(confirm(NOW))
   action done(k: str, p: str, t: int): bool = read(k, p, "", t).then(confirm(NOW))
@@ -230,7 +237,10 @@ module cancel_overlap {
   run sameTypeTwiceTest = init.then(bought("購入者A", "チケット種別A")).then(bought("購入者A", "チケット種別A")).then(cancelFor("荒天"))
     .expect(s.refund.get("購入者A") == 2000)
   run twoTypesTest = init.then(releasedB).then(bought("購入者A", "チケット種別B")).then(bought("購入者A", "チケット種別A")).then(cancelFor("荒天"))
-    .expect(s.refund.get("購入者A") == 3000)
+    .expect(s.refund.get("購入者A") == 2500)
+  // 1,000円の二枚と、1,500円の一枚を購入した人に、3,500円を返す。
+  run threeTicketsTest = beginThree.then(releasedB).then(bought("購入者A", "チケット種別A")).then(bought("購入者A", "チケット種別A"))
+    .then(bought("購入者A", "チケット種別B")).then(cancelFor("荒天")).expect(s.refund.get("購入者A") == 3500 and s.faults == Set())
   run enteredWithoutCancelTest =
     init.then(bought("購入者A", "チケット種別A")).then(nextPhase).then(nextPhase).then(done("入場", "購入者A", 1))
       .expect(s.entered == Set(1))
@@ -249,6 +259,6 @@ module cancel_overlap {
     init.then(nextPhase).then(readCancel(true, "荒天")).then(nextPhase).then(confirmCancel(NOW)).expect(not(cancelled))
   // 同じ時期に違う理由で届いても、開場した後に届いても、前の中止の時期と理由を示し、記録は変わらない。
   run cancelledTwiceTest =
-    init.then(cancelFor("荒天")).then(cancelFor("会場の都合")).expect(s.cancel == Set({ phase: "販売期間中", reason: "荒天" }) and sameAnswer)
-      .then(nextPhase).then(nextPhase).then(cancelFor("荒天")).expect(s.cancel == Set({ phase: "販売期間中", reason: "荒天" }) and sameAnswer)
+    init.then(cancelFor("荒天")).then(cancelFor("会場の都合")).expect(s.cancel == Set({ phase: "販売期間中", reason: "荒天" }) and s.replied == Set({ byOrganizer: true, answer: "中止済み", shown: s.cancel }))
+      .then(nextPhase).then(nextPhase).then(cancelFor("荒天")).expect(s.cancel == Set({ phase: "販売期間中", reason: "荒天" }) and s.replied == Set({ byOrganizer: true, answer: "中止済み", shown: s.cancel }))
 }
