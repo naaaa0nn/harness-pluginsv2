@@ -16,7 +16,7 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// 40001 と 40P01 は、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
+// fn の error の連鎖かコミットの答えに 40001 か 40P01 があれば、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
 // COMMIT を送った後に、不成立の証拠が無ければ errors.ErrOutcomeUnknown を返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
@@ -28,7 +28,7 @@ type ReadManager struct {
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
 
-// Read は、値の返し方とやり直しを Run と同じにする。
+// Read は、COMMIT を送らず ROLLBACK で終える。やり直しは Run と同じにする。
 func (m *ReadManager) Read[T any](ctx context.Context, fn func(ctx context.Context) (T, error)) (T, error)
 
 // Options は、呼ぶ側が決まりから選ぶ指定である。
@@ -36,11 +36,12 @@ type Options struct {
 	Isolation Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）。ゼロ値は無効
 }
 
-// どれも呼び方の間違いなので、分類不能を土台にする。
+// どれも書いた人の誤りである。成否を確かめられない ErrEnded だけは、「成否が不明」を土台にする。
 var (
 	ErrNoIsolation = errors.Define(errors.ErrUnclassified, "分離レベルが無い")
 	ErrNested      = errors.Define(errors.ErrUnclassified, "トランザクションを入れ子にできない")
-	ErrRolledBack  = errors.Define(errors.ErrUnclassified, "SQL の失敗を飲み込んだので、コミットが取り消しで終わった")
+	ErrRolledBack  = errors.Define(errors.ErrUnclassified, "SQL の失敗を飲み込んだので、トランザクションが取り消された")
+	ErrEnded       = errors.Define(errors.ErrOutcomeUnknown, "処理が自分でトランザクションを終わらせた")
 )
 ```
 

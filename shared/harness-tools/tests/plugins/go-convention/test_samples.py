@@ -221,7 +221,7 @@ class Samples(unittest.TestCase):
             self.assertIn(expected, result.stdout + result.stderr)
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock)|ReadManagerReadDatabase)$", f"./{L}/handler", "./internal/crosscutting/tx")
+        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock)|ReadManagerRead(Database|Rollback))$", f"./{L}/handler", "./internal/crosscutting/tx")
 
     @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
     def test_tests_with_database_pass(self) -> None:

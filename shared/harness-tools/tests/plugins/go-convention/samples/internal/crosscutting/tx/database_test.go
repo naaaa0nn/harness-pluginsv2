@@ -48,6 +48,7 @@ func TestManagerRunDatabase(t *testing.T) {
 		description string
 		finish      func(ctx context.Context, table string, cancel context.CancelFunc) error
 		wantErr     error // 処理が戻らない終わり方では nil
+		wantRows    int
 	}{
 		{
 			id:   "c63e01",
@@ -60,7 +61,7 @@ Then: 書いた人の誤りとして、分類不能
 				_ = execute(ctx, "INSERT INTO "+table+" SELECT 1/0") //nolint:errcheck // 飲み込む誤りを起こす
 				return nil
 			},
-			wantErr: tx.ErrRolledBack,
+			wantErr: tx.ErrRolledBack, wantRows: 0,
 		},
 		{
 			id:   "c63e02",
@@ -69,7 +70,7 @@ Then: 書いた人の誤りとして、分類不能
 When: 処理が panic する
 Then: 行は残らず、次の Run が動く`,
 			finish:  func(context.Context, string, context.CancelFunc) error { panic("処理の中の panic") },
-			wantErr: nil,
+			wantErr: nil, wantRows: 0,
 		},
 		{
 			id:   "c63e03",
@@ -81,7 +82,7 @@ Then: 行は残らず、次の Run が動く`,
 				runtime.Goexit()
 				return nil
 			},
-			wantErr: nil,
+			wantErr: nil, wantRows: 0,
 		},
 		{
 			id:   "c63e04",
@@ -94,7 +95,7 @@ Then: 中断が返る
 				cancel()
 				return ctx.Err()
 			},
-			wantErr: context.Canceled,
+			wantErr: context.Canceled, wantRows: 0,
 		},
 		{
 			id:   "c63e05",
@@ -106,7 +107,48 @@ Then: 分類不能
 			finish: func(ctx context.Context, table string, _ context.CancelFunc) error {
 				return execute(ctx, "INSERT INTO "+table+" VALUES (1)")
 			},
-			wantErr: nil,
+			wantErr: nil, wantRows: 0,
+		},
+		{
+			id:   "c63e08",
+			name: "処理が SQL で取り消してから成功を返しても、成立と答えない",
+			description: `Given: 行を一つ書いた
+When: 処理が ROLLBACK を出し、成功を返す
+Then: 処理が終わらせたので、成否が不明
+  And: 行は残らない`,
+			finish:  func(ctx context.Context, _ string, _ context.CancelFunc) error { return execute(ctx, "ROLLBACK") },
+			wantErr: tx.ErrEnded, wantRows: 0,
+		},
+		{
+			id:   "c63e09",
+			name: "処理が SQL でコミットしてから失敗を返しても、不成立と答えない",
+			description: `Given: 行を一つ書いた
+When: 処理が COMMIT を出し、失敗を返す
+Then: 処理が終わらせたので、成否が不明
+  And: 行は残っている`,
+			finish: func(ctx context.Context, _ string, _ context.CancelFunc) error {
+				if err := execute(ctx, "COMMIT"); err != nil {
+					return err
+				}
+				return errors.ErrConflict
+			},
+			wantErr: tx.ErrEnded, wantRows: 1,
+		},
+		{
+			id:   "c63e0a",
+			name: "処理が pgx.Tx に戻してコミットしても、成否が不明",
+			description: `Given: 行を一つ書いた
+When: 処理が Executor を pgx.Tx に戻してコミットし、成功を返す
+Then: 処理が終わらせたので、成否が不明
+  And: 行は残っている`,
+			finish: func(ctx context.Context, _ string, _ context.CancelFunc) error {
+				executor, err := rdb.ExecutorFromContext(ctx)
+				if err != nil {
+					return err
+				}
+				return executor.(pgx.Tx).Commit(ctx) //nolint:forcetypeassert // 戻す誤りを起こす
+			},
+			wantErr: tx.ErrEnded, wantRows: 1,
 		},
 	}
 	for _, tt := range tests {
@@ -138,7 +180,7 @@ Then: 分類不能
 
 			if tt.id == "c63e05" {
 				assert.Equal(t, "23505", rdb.SQLState(got))
-				assert.NotErrorIs(t, got, errors.ErrOutcomeUnknown)
+				assert.Equal(t, errors.ErrUnclassified, errors.Category(got))
 			} else {
 				require.ErrorIs(t, got, tt.wantErr)
 			}
@@ -155,7 +197,7 @@ Then: 分類不能
 				return rows, err
 			})
 			require.NoError(t, err)
-			assert.Zero(t, rows)
+			assert.Equal(t, tt.wantRows, rows)
 			assert.Equal(t, opened, pool.Stat().NewConnsCount())
 			pool.Close() // 漏れた接続があると戻らないので、defer にしない
 		})
@@ -213,6 +255,66 @@ Then: 二度とも同じ件数である
 
 			assert.Equal(t, tt.wantRows, got)
 			assert.Equal(t, tt.wantSQLState, rdb.SQLState(err))
+		})
+	}
+}
+
+// TestReadManagerReadRollback は、書けるロールで組み立てても、Read の後に行が残らないことを確かめる。
+func TestReadManagerReadRollback(t *testing.T) {
+	t.Parallel()
+	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
+	tests := []struct {
+		id          string
+		name        string
+		description string
+		last        string
+		want        int
+		wantErr     error
+	}{
+		{
+			id:   "c63e0b",
+			name: "読み取り専用を外して書いても、行は残らない",
+			description: `Given: Read の中で読み取り専用を外し、行を足した
+When: 成功を返す
+Then: 読んだ値が返る
+  And: 行は残らない`,
+			last: "SELECT 1", want: 7, wantErr: nil,
+		},
+		{
+			id:   "c63e0c",
+			name: "SQL の失敗を飲み込んだら、読めたと答えない",
+			description: `Given: Read の中で読み取り専用を外し、行を足した
+When: 次の SQL の失敗を飲み込み、成功を返す
+Then: 書いた人の誤りとして、分類不能
+  And: 行は残らない`,
+			last: "SELECT 1/0", want: 0, wantErr: tx.ErrRolledBack,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			table := "read_" + tt.id
+			pool := connect(t, 1)
+			defer pool.Close()
+			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int)")
+			require.NoError(t, err)
+			sut := tx.NewPostgresReadManager(pool, slog.New(slog.DiscardHandler))
+
+			got, err := sut.Read(t.Context(), func(ctx context.Context) (int, error) {
+				for _, sql := range []string{"SET TRANSACTION READ WRITE", "INSERT INTO " + table + " VALUES (1)"} {
+					if err := execute(ctx, sql); err != nil {
+						return 0, err
+					}
+				}
+				_ = execute(ctx, tt.last) //nolint:errcheck // 飲み込む誤りを起こす
+				return 7, nil
+			})
+
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, tt.want, got)
+			var rows int
+			require.NoError(t, pool.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&rows))
+			assert.Zero(t, rows)
 		})
 	}
 }

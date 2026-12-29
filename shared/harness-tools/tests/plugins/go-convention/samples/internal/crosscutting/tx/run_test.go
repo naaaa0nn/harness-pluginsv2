@@ -270,10 +270,10 @@ func TestReadManagerRead(t *testing.T) {
 	}{
 		{
 			id:   "a41c0e",
-			name: "読み取りの終わりに切断されたら、依存先の不調である",
+			name: "読み終えたら、COMMIT を送らずに終える",
 			description: `Given: 何も変えない読み取り
-When: コミットの応答の前に接続が切れる
-Then: 依存先が利用できない`,
+When: COMMIT を受け取ると接続を切るサーバーから読む
+Then: 読んだ値が返る`,
 		},
 	}
 	for _, tt := range tests {
@@ -284,8 +284,8 @@ Then: 依存先が利用できない`,
 
 			got, err := sut.Read(t.Context(), func(context.Context) (int, error) { return 7, nil })
 
-			require.ErrorIs(t, err, errors.ErrUnavailable)
-			assert.Zero(t, got)
+			require.NoError(t, err)
+			assert.Equal(t, 7, got)
 		})
 	}
 }

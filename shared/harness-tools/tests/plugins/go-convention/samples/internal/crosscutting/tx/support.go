@@ -94,27 +94,38 @@ func wait(ctx context.Context, attempt int) error {
 
 func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, opts pgx.TxOptions, fn func(ctx context.Context) (T, error)) (T, error) {
 	var zero T
-	t, err := pool.BeginTx(ctx, opts)
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return zero, rdb.Translate(ctx, err, nil)
+	}
+	defer conn.Release() // 終わり方を確かめるまで、接続を手放さない
+	t, err := conn.BeginTx(ctx, opts)
 	if err != nil {
 		return zero, rdb.Translate(ctx, err, nil)
 	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer cancel()
-		// 終わった後は ErrTxClosed が返るだけで、pool に返した接続には触れない。
 		if err := t.Rollback(cleanup); err != nil && !errors.Is(err, pgx.ErrTxClosed) && !errors.Is(err, pgconn.ErrConnClosed) {
 			logger.LogAttrs(cleanup, slog.LevelWarn, "トランザクションを片付けられなかった")
 		}
 	}()
 	value, err := fn(txcontext.With(ctx, t))
-	if err != nil {
+	switch status := conn.Conn().PgConn().TxStatus(); {
+	case status == 'I':
+		return zero, ErrEnded
+	case err != nil:
 		return zero, err
+	case status == 'E':
+		return zero, ErrRolledBack
+	case opts.AccessMode == pgx.ReadOnly:
+		return value, nil // 取り消しで終えるので、書けてしまっても残らない
 	}
 	// ここまでの失敗は、COMMIT を送る前なので、不成立が確かである。
 	if ctx.Err() != nil {
 		return zero, rdb.Translate(ctx, ctx.Err(), nil)
 	}
-	if t.Conn().IsClosed() {
+	if conn.Conn().IsClosed() {
 		return zero, rdb.Translate(ctx, pgconn.ErrConnClosed, nil)
 	}
 	switch err := t.Commit(ctx); {
@@ -122,7 +133,7 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, o
 		return value, nil
 	case errors.Is(err, pgx.ErrTxCommitRollback):
 		return zero, ErrRolledBack
-	case opts.AccessMode == pgx.ReadOnly, refused(err):
+	case refused(err):
 		return zero, rdb.Translate(ctx, err, nil)
 	default:
 		return zero, errors.ErrOutcomeUnknown
