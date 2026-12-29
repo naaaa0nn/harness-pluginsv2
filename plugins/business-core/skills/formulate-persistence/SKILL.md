@@ -33,7 +33,14 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 資料にして返す
 
-[テンプレート](assets/templates/command-data-model.md)を使い、[書式](references/document-format.md)に従って書く。書く前に[書き方の例](assets/examples/荷物の預かりの永続化.md)を読む。
+[テンプレート](assets/templates/command-data-model.md)を使い、[書式](references/document-format.md)に従って書く。書く前に、守りたいことがいちばん近い例を表から一つ選び、ほかの例とまとめずに、その path だけを開く。近いものが無ければ、荷物の預かりを選ぶ。例は書き方だけを示すので、例の決まりやテーブルを持ち込まない。
+
+| 守りたいこと | 例 |
+|---|---|
+| 一つの場所や物を、同時に二つの件が使わない | [荷物の預かり](assets/examples/荷物の預かりの永続化.md) |
+| 何件もの合計や件数が、上限を超えない | [米の共同購入](assets/examples/米の共同購入の永続化.md) |
+| 何行もの記録が、全部そろって残る | [電気代の分担](assets/examples/電気代の分担の永続化.md) |
+| 後から直しても、前の値と理由が残る | [ゴールの記録](assets/examples/ゴールの記録の永続化.md) |
 
 保存先の絶対パスを[検査](scripts/immutable_model.py)の `check` に渡す。形と参照は判定するが、業務制約が業務知識のどの決まりを成り立たせるかは分からない。書き手が、リンク先の決まりを読んで確かめる。
 

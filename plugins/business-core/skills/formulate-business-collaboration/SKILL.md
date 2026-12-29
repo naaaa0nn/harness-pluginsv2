@@ -43,7 +43,8 @@ description: 業務領域の間で、何を渡し、だれが何を引き受け�
 
 ## 資料にして返す
 
-1. [ひな形](assets/templates/business-collaboration.md)の注記に答え、当事者が場面を思い描けるように書く。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、図は[図の規約](../../internal/diagrams/SKILL.md)、確定した答えと、根拠から確定しない箇所は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従う。
+1. 近い例を次の二つから一つ選び、まとめずに、その path だけを開く。先の業務が成立した後に、後の業務が断るか、前提が変わるなら[家電を設置できないとき](assets/examples/家電を設置できないときの業務連携.md)、二つの業務が同じ数を分け合うなら[ケーキの取り置き](assets/examples/ケーキの取り置きの業務連携.md)である。例は書き方だけを示すので、例の取り決めを持ち込まない。
+   [ひな形](assets/templates/business-collaboration.md)の注記に答え、当事者が場面を思い描けるように書く。固定の節は[残し方](../../internal/document-consistency/references/fixed-sections.md)、図は[図の規約](../../internal/diagrams/SKILL.md)、確定した答えと、根拠から確定しない箇所は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従う。
 2. 取り決めは一つずつ、結論を言い切った見出しで置く。言い切れなければ、書き方を直す前に、[一つの名前に二つの話が入っていないか](../../internal/business-documents/references/business-knowledge.md#1-概念とその関係)を疑う。
 3. 取り決めが定める答えを、[場面の選び方](../../internal/bdd/references/choose-scenarios.md)と[BDD の案内](../../internal/bdd/SKILL.md)に従って BDD にし、結果を取り決めから導けることを確かめる。ID は `BDD-<業務連携>-<番号>` で、名前を `業務連携ID` で宣言し、番号は資料の中で 1 から付ける。
 4. 保存先の絶対パスを[検査](scripts/business_collaboration.py)の `check` に、BDD の ID を持つ資料のディレクトリをすべて `check-names` に渡す。
