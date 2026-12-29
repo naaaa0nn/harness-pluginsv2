@@ -13,8 +13,8 @@ module filing_and_cancel_before {
   action stepOpenYear = plan("openYear")
 
   // 年ごとの経費の業務知識「申告の記録の条件」：内訳の立替が、どれも、その年の経費に入っているか、入っていたことがある
-  // その年の経費に入ったことの無い立替も、内訳に入れさせる。
-  // 破れる性質：itemsBelong
+  // その年の経費に入ったことの無い立替も、内訳に入れさせる。その立替は、取消し理由の無い、減った立替になる。
+  // 破れる性質：itemsBelong、reasonExists
   action stepAnyClaim = plan("anyClaim")
 
   // 年ごとの経費の業務知識「申告の記録の条件」：内訳の立替が、どれも、その年の経費に入っているか、入っていたことがある
@@ -23,7 +23,7 @@ module filing_and_cancel_before {
   action stepOnlyCurrent = plan("onlyCurrent")
 
   // 年ごとの経費の業務知識「申告の記録の条件」：合計が、内訳の立替の支払額を足した額と同じである。内訳が無ければ、合計は0円である
-  // 内訳の立替の支払額を足した額と違う合計も記録する。
+  // 内訳の立替の支払額を足した額と違う合計も記録する。違った分だけ、差額も理由の立替と合わなくなる。
   // 破れる性質：totalIsSum、gapExplained
   action stepAnyTotal = plan("anyTotal")
 
@@ -43,8 +43,8 @@ module filing_and_cancel_before {
   // 破れる性質：filedAsSent
   action stepRecordNow = plan("recordNow")
 
-  // 操作は、今の決まりのままにする。次の三つは、数え方と見せ方の決まりだけを変える。
-  // 破れる性質：countedAfterClosing、countedByApproval、changeShownUnlessZero
+  // 操作は、今の決まりのままにする。次の五つは、数え方と見せ方の決まりだけを変える。
+  // 破れる性質：countedAfterClosing、countedByApproval、changeShownUnlessZero、gapReversed、gapWithoutFiling
   action stepAsAgreed = plan("")
 
   // 年ごとの経費の業務知識「常に成り立つ条件」：事業主が承認していて取り消していない立替は、支払年の経費にだけ、一度数える。
@@ -64,6 +64,16 @@ module filing_and_cancel_before {
   // 差額が0円なら、増えた立替と減った立替を見せない。
   // 破れる性質：changeShownUnlessZero
   val changeShownUnlessZero = changeShown("hideZero")
+
+  // 年ごとの経費の業務知識「申告との差の計算」：差額は、今の年の経費から、申告の合計を引いて出す。
+  // 申告の合計から、今の年の経費を引く。
+  // 破れる性質：gapReversed
+  val gapReversed = explained("reversed")
+
+  // 年ごとの経費の業務知識「申告との差の計算」：申告を記録していない年は、比べる相手が無いので、申告との差を出さない。合計0円の申告を記録した年は、申告の記録があるので、申告との差を出す。
+  // 申告を記録していない年を、合計0円で申告した年と同じに扱う。
+  // 破れる性質：gapWithoutFiling
+  val gapWithoutFiling = gapOnlyWhenFiled("withoutFiling")
 
   // 立替の申請と承認の永続化「再送への応答」：依頼した人が望んだ結果がもう成り立っていれば、プロダクトは「もうそうなっている」と答える。
   // もう記録してある申告を、断ったと答える。
