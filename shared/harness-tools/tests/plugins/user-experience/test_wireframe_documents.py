@@ -373,6 +373,8 @@ class WireframeDocumentTests(unittest.TestCase):
     def test_state_diagram_matches_sections_and_operations(self):
         base = self.document.read_text()
         diagram = """
+## 状態遷移
+
 ```mermaid
 stateDiagram-v2
     state "項目がある" as some
@@ -396,9 +398,11 @@ stateDiagram-v2
             '名前に読点がある状態を並べる': ((diagram + sections + head + create + back.replace('どの状態にも', '項目が無い（読めた時だけ）、項目がある')).replace('項目が無い', '項目が無く、作れる'), None),
             '状態が一つなら図は要らない': (sections.split('### 項目が無い')[0] + head + leave, None),
             '状態が複数で図も理由も無い': (sections + operations, '状態図も'),
-            '図が要らない理由がある': ('\n## 状態の移り\n\n該当なし。利用者の種類で状態が決まり、開いた後は移らない。\n' + sections + operations, None),
-            '理由が空': ('\n## 状態の移り\n\n該当なし。\n' + sections + operations, '状態図も'),
-            '理由が雛形のまま': ('\n## 状態の移り\n\n該当なし。<理由>\n' + sections + operations, '状態図も'),
+            '図が要らない理由がある': ('\n## 状態遷移\n\n該当なし。利用者の種類で状態が決まり、開いた後は移らない。\n' + sections + operations, None),
+            '理由が空': ('\n## 状態遷移\n\n該当なし。\n' + sections + operations, '状態図も'),
+            '理由が雛形のまま': ('\n## 状態遷移\n\n該当なし。<理由>\n' + sections + operations, '状態図も'),
+            '別の見出しの状態図': (diagram.replace('## 状態遷移', '## 状態の移り') + sections + operations, '「## 状態遷移」の節が無い'),
+            '別の見出しの理由': ('\n## 状態の移り\n\n該当なし。利用者の種類で状態が決まり、開いた後は移らない。\n' + sections + operations, '状態図も'),
             '別の節の該当なし': (sections + operations + '\n## 置かないもの\n\n該当なし。出さない項目は無い。\n', '状態図も'),
             '見出しだけの状態': (diagram + sections + '\n### 読み込めない\n' + operations, '状態図に無い'),
             '図だけの状態': (diagram + sections.replace('### 項目が無い\n', '') + operations, '見出しが'),

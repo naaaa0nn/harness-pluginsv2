@@ -13,7 +13,7 @@ description: 何を作るかの着想から、コンセプトと世界観を定�
 |---|---|---|
 | [`imagine-what-to-build`](../imagine-what-to-build/SKILL.md) | だれの世界に、どんな変化を起こしたいか | 本人が続きをやりたくなった場面が、一つある。だれのどんな変化かは、仮でよい |
 | [`shape-concept`](../shape-concept/SKILL.md) | その体験と、何が当たり前の世界か | 変えると魅力が消えるところが言え、そこから判断が一つ出てきた。まだ仮でよい |
-| [`try-with-people`](../try-with-people/SKILL.md) | 現実の人の心と行動が動くか | 確かめたいことが起きたうえで、見込みが当たったか外れたかを言える |
+| [`try-with-people`](../try-with-people/SKILL.md) | 現実の人の心と行動が動くか | 確かめたいことが起きたうえで、仮説が当たったか外れたかを言える |
 | [`decide-to-build`](../decide-to-build/SKILL.md) | それに賭けるか | 本人が、約束、外に置くもの、諦めるもの、やめる条件を決めた |
 
 ```mermaid

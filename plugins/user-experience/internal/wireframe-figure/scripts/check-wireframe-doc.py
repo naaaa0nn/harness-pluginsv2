@@ -7,7 +7,8 @@
 番号の照合は、直前の図の編集用定義を読み取れる場合に行う。
 wireframe 属性で取り込む画像は、編集可能な画面図の現在のバイト列と一致する必要がある。
 画面資料では、状態図の状態と「状態ごとの画面」の見出しを照合し、操作の表の「出る状態」が見出しにあることと、どの状態からも出られることを確かめる。
-状態図が要るかは判定しない。状態が複数あるのに、図も「## 状態の移り」の「該当なし。<理由>」も無いときだけ、書き忘れとして知らせる。
+状態図が要るかは判定しない。状態が複数あるのに、図も「## 状態遷移」の「該当なし。<理由>」も無いときだけ、書き忘れとして知らせる。
+状態図があるときは、「## 状態遷移」の節があることを確かめる。
 違反があれば理由を出力して終了コード 1。
 """
 import argparse
@@ -60,7 +61,7 @@ def marker_problems(prose, current, location):
 STATES = '状態ごとの画面'
 OPERATIONS = '操作'
 EVERY = 'どの状態にも'
-MOVES = '状態の移り'
+MOVES = '状態遷移'
 WAIVED = re.compile(r'^該当なし。\s*[^\s<]')
 STATE = re.compile(r'^state\s+"([^"]+)"\s+as\s+(\w+)$')
 CHOICE = re.compile(r'^state\s+(\w+)\s+<<\w+>>$')
@@ -84,10 +85,11 @@ def state_problems(document, text):
     diagrams = [body for body in re.findall(r'^```mermaid\s*\n(.*?)^```', text, re.DOTALL | re.MULTILINE)
                 if body.lstrip().startswith('stateDiagram')]
     prose = re.sub(r'^```.*?^```', '', text, flags=re.DOTALL | re.MULTILINE)
-    headings, operations, section, column, waived = set(), [], None, None, False
+    headings, operations, section, column, waived, titled = set(), [], None, None, False, False
     for line in map(str.strip, prose.splitlines()):
         if line.startswith('## '):
             section = line[3:].strip()
+            titled = titled or section == MOVES
         if section == MOVES and WAIVED.match(line):
             waived = True
         if section == STATES and line.startswith('### '):
@@ -115,6 +117,8 @@ def state_problems(document, text):
         if len(headings) > 1 and not waived:
             yield f'{document}: 状態が複数あるのに、状態図も、「## {MOVES}」の「該当なし。<理由>」も無い'
         return
+    if not titled:
+        yield f'{document}: 状態図があるのに、「## {MOVES}」の節が無い'
     names, known, labels = {}, {'[*]'}, []
     for line in (line.strip() for body in diagrams for line in body.splitlines()):
         if match := STATE.match(line):
