@@ -1,6 +1,6 @@
 // 申告の記録、取消し、遅れた承認、年の替わりがどの順に重なっても、年の経費と申告との差が正しいかを調べる。
 // 検証する資料：年ごとの経費の業務知識、年ごとの経費の永続化。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
-// 年は二つ（1と2）。時刻は年で表し、3になると二つとも終わっている。1年目に払った立替は、1年目、2年目、3年目のどれにも承認されうる。立替は三件で、1年目に2円が二件、2年目に1円が一件ある。
+// 年は二つ（1と2）。時刻は年で表し、3になると二つとも終わっている。1年目に払った立替は、1年目、2年目、3年目のどれにも承認されうる。立替は三件で、1年目に二件、2年目に1円が一件ある。1年目の一件目は2円で、二件目は、1円の場合と2円の場合を調べる。増えた立替と減った立替が両方ある年に、差額が0円になる場合と、ならない場合を分けるためである。
 module filing_and_cancel {
   type Claim = { st: str, okYear: int }              // okYear は、承認した年。承認したことが無ければ 0
   type Filing = { items: Set[int], total: int }
@@ -10,11 +10,11 @@ module filing_and_cancel {
   pure val CLAIMS: Set[int] = Set(1, 2, 3)
   pure val YEARS: Set[int] = Set(1, 2)
   pure val PAID: int -> int = Map(1 -> 1, 2 -> 1, 3 -> 2)
-  pure val AMOUNT: int -> int = Map(1 -> 2, 2 -> 2, 3 -> 1)
   pure val NONE: Filing = { items: Set(), total: -1 }     // 記録が無い
   pure val NO_GAP: Gap = { given: false, amount: 0, added: Set(), removed: Set() }
   pure val IDLE: Entry = { year: 0, sawNone: false }
 
+  var amounts: int -> int                 // 立替の支払額。初めに決まり、変わらない
   var now: int
   var claims: int -> Claim                // 立替の状態。「申請中」と「否認」は、どちらも年の経費に入らないので、「申請中か否認」にまとめる
   var filings: int -> Filing              // 年ごとの申告の記録
@@ -29,7 +29,7 @@ module filing_and_cancel {
   var hasty: bool                         // 望んだ結果になっていないのに、もうそうなっていると答えたことがある
 
   // ---- 導く値 ----
-  pure def sum(s: Set[int]): int = s.fold(0, (a, c) => a + AMOUNT.get(c))
+  def sum(s: Set[int]): int = s.fold(0, (a, c) => a + amounts.get(c))
   // その年の経費に入っている立替。off は、数え方の決まりを変える。
   // 年ごとの経費の業務知識「年の経費の計算」：支払年がその年で、「承認」になっている立替の支払額を、すべて足す。
   // 年ごとの経費の業務知識「立替を数える年」：立替をどの年の経費に数えるかは、支払日だけで決まる。
@@ -45,7 +45,8 @@ module filing_and_cancel {
     val now_ = counted("", y)
     val then_ = if (filed(y)) filings.get(y) else { items: Set(), total: 0 }
     // 年ごとの経費の業務知識「申告との差の計算」：差額は、今の年の経費から、申告の合計を引いて出す。
-    val amount = if (off == "reversed") then_.total - sum(now_) else sum(now_) - then_.total
+    val both = now_.exclude(then_.items) != Set() and then_.items.exclude(now_) != Set()
+    val amount = if (off == "reversed") then_.total - sum(now_) else if (off == "zeroWhenBoth" and both) 0 else sum(now_) - then_.total
     // 年ごとの経費の業務知識「申告との差の計算」：申告を記録していない年は、比べる相手が無いので、申告との差を出さない。
     if (not(filed(y)) and off != "withoutFiling") NO_GAP
     // 年ごとの経費の業務知識「申告との差」：差額が0円でも、増えた立替と減った立替があれば見せる。
@@ -55,11 +56,13 @@ module filing_and_cancel {
     else { given: true, amount: amount, added: now_.exclude(then_.items), removed: then_.items.exclude(now_) }
   }
 
-  action init = all {
-    now' = 1, claims' = CLAIMS.mapBy(_ => { st: "申請中か否認", okYear: 0 }), filings' = YEARS.mapBy(_ => NONE), screens' = Set(1, 2).mapBy(_ => IDLE),
+  // second は、二件目の支払額。
+  action start(second: int): bool = all {
+    amounts' = Map(1 -> 2, 2 -> second, 3 -> 1), now' = 1, claims' = CLAIMS.mapBy(_ => { st: "申請中か否認", okYear: 0 }), filings' = YEARS.mapBy(_ => NONE), screens' = Set(1, 2).mapBy(_ => IDLE),
     twice' = false, changed' = false, stranger' = false, needless' = false, careless' = false, deaf' = false, hasty' = false,
   }
-  action keepChecks = all { twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
+  action init = { nondet second = Set(1, 2).oneOf() start(second) }
+  action keepChecks = all { amounts' = amounts, twice' = twice, changed' = changed, stranger' = stranger, needless' = needless, careless' = careless, deaf' = deaf, hasty' = hasty }
 
   // 承認することと取り消すことは、立替の申請と承認の操作である。支払日より前には、立替が無い。
   // 立替の申請と承認の業務知識「申請の条件」：支払日が、まだ来ていない日ではない
@@ -121,7 +124,7 @@ module filing_and_cancel {
       careless' = (careless or (ok and not(must))),
       deaf' = (deaf or (wanted and not(already))),
       hasty' = (hasty or (already and not(wanted))),
-      now' = now, claims' = claims,
+      now' = now, claims' = claims, amounts' = amounts,
     }
   }
   action stutter = all { now' = now, claims' = claims, filings' = filings, screens' = screens, keepChecks }
@@ -192,26 +195,32 @@ module filing_and_cancel {
 
   action fileOk(w: int, items: Set[int]): bool = file("", w, true, { items: items, total: sum(items) })
   // 申告を記録した後に取り消す。申告との差はマイナス2になる。
-  run cancelAfterRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1))
+  run cancelAfterRecordTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1))
     .expect(gap("", 1).amount == -2 and gap("", 1).removed == Set(1) and gap("", 1).added == Set())
   // 申告を記録した後に、遅れて承認する。支払年の経費が増える。
-  run lateApprovalTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(approve(2))
+  run lateApprovalTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(approve(2))
     .expect(gap("", 1).amount == 2 and gap("", 1).added == Set(2) and counted("", 2) == Set())
   // 内訳なし、合計0円で記録した後に、遅れて承認する。
-  run emptyFilingTest = init.then(newYear).then(begin(1, 1)).then(fileOk(1, Set())).then(approve(1)).expect(filed(1) and gap("", 1).amount == 2)
+  run emptyFilingTest = start(2).then(newYear).then(begin(1, 1)).then(fileOk(1, Set())).then(approve(1)).expect(filed(1) and gap("", 1).amount == 2)
   // 申告した後、記録する前に取り消す。申告の内訳のまま残る。
-  run cancelBeforeRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(cancel(1)).then(fileOk(1, Set(1)))
+  run cancelBeforeRecordTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(cancel(1)).then(fileOk(1, Set(1)))
     .expect(filings.get(1).total == 2 and gap("", 1).amount == -2)
   // 取り消した立替の支払額と、遅れて承認した立替の支払額が同じである。申告との差が0円でも、二件を見せる。
-  run sameTotalTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
+  run sameTotalTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
     .expect(gap("", 1).amount == 0 and gap("", 1).removed == Set(1) and gap("", 1).added == Set(2))
   // 二つの画面が、どちらも記録は無いと読み、同じ申告を送る。一つだけ残り、後には、もう記録してあると答える。
-  run sameFilingTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(fileOk(2, Set(1)))
+  run sameFilingTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(fileOk(2, Set(1)))
     .expect(filings.get(1).items == Set(1) and sameRequestAnswered)
   // 二つの画面が、どちらも記録は無いと読み、内訳の違う申告を送る。先の一つだけが残る。
-  run bothRecordTest = init.then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(fileOk(2, Set()))
+  run bothRecordTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(begin(2, 1)).then(fileOk(1, Set(1))).then(fileOk(2, Set()))
     .expect(filings.get(1).items == Set(1))
   // 申告を記録しないまま、支払年の翌々年に承認する。支払年の経費に入り、申告との差は出ない。
-  run notFiledTest = init.then(newYear).then(newYear).then(approve(1))
+  run notFiledTest = start(2).then(newYear).then(newYear).then(approve(1))
     .expect(claims.get(1).okYear == 3 and counted("", 1) == Set(1) and counted("", 3) == Set() and not(gap("", 1).given))
+  // 取り消した立替より、遅れて承認した立替の支払額が少ない。増減が両方あり、申告との差はマイナス1になる。
+  run bothWaysTest = start(1).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
+    .expect(gap("", 1).amount == -1 and gap("", 1).removed == Set(1) and gap("", 1).added == Set(2))
+  // 申告の内訳に無い立替を、遅れて承認した後に取り消す。増えた立替から外れ、減った立替にも出ない。
+  run cancelAddedTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(approve(2)).then(cancel(2))
+    .expect(gap("", 1) == { given: true, amount: 0, added: Set(), removed: Set() })
 }

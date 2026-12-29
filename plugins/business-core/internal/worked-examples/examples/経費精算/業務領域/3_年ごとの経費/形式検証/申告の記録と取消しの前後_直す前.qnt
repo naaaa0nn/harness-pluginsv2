@@ -43,8 +43,8 @@ module filing_and_cancel_before {
   // 破れる性質：filedAsSent
   action stepRecordNow = plan("recordNow")
 
-  // 操作は、今の決まりのままにする。次の五つは、数え方と見せ方の決まりだけを変える。
-  // 破れる性質：countedAfterClosing、countedByApproval、changeShownUnlessZero、gapReversed、gapWithoutFiling
+  // 操作は、今の決まりのままにする。次の六つは、数え方と見せ方の決まりだけを変える。
+  // 破れる性質：countedAfterClosing、countedByApproval、changeShownUnlessZero、gapReversed、gapZeroWhenBoth、gapWithoutFiling
   action stepAsAgreed = plan("")
 
   // 年ごとの経費の業務知識「常に成り立つ条件」：事業主が承認していて取り消していない立替は、支払年の経費にだけ、一度数える。
@@ -69,6 +69,11 @@ module filing_and_cancel_before {
   // 申告の合計から、今の年の経費を引く。
   // 破れる性質：gapReversed
   val gapReversed = explained("reversed")
+
+  // 年ごとの経費の業務知識「申告との差の計算」：差額は、今の年の経費から、申告の合計を引いて出す。
+  // 増えた立替と減った立替が両方あれば、額が違っても、差額を0円にする。
+  // 破れる性質：gapZeroWhenBoth
+  val gapZeroWhenBoth = explained("zeroWhenBoth")
 
   // 年ごとの経費の業務知識「申告との差の計算」：申告を記録していない年は、比べる相手が無いので、申告との差を出さない。合計0円の申告を記録した年は、申告の記録があるので、申告との差を出す。
   // 申告を記録していない年を、合計0円で申告した年と同じに扱う。
