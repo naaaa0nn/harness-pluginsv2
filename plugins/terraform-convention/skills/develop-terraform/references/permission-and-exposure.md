@@ -35,7 +35,7 @@ HCL、plan、使い捨ての DB の検査は、[守りを一つ壊すと失敗�
 
 ## Google Cloud
 
-**IAM Deny と Principal Access Boundary で上限を強制し、適用後の確認を厚くする。** plan の IAM ポリシーを AWS と同じ強さで自動推論する公式製品は、確認できていない。plan の段では、ロールを権限に展開し、サービスアカウントへの成り代わりもたどって、許さない組を照合する。
+**IAM Deny と Principal Access Boundary で上限を強制し、適用後の確認を厚くする。** plan の IAM ポリシーを AWS と同じ強さで自動推論する公式製品は、確認できていない。plan の段では、ロールを権限に展開し、サービスアカウントへの成り代わりもたどって、許さない組を照合する。成り代わりは、トークンを発行する権限だけでなく、鍵を作る権限と、`actAs` を持つ主体がコードをデプロイできる場合も数える。`roles/editor` は後の二つを含み、`projectEditor` を通じてバケットの中身も読めることがある。
 
 - **上限が効く権限かを確かめる。** [IAM Deny で拒否できる権限](https://docs.cloud.google.com/iam/docs/deny-overview)も、[Principal Access Boundary が止める権限](https://docs.cloud.google.com/iam/docs/principal-access-boundary-policies)も一部に限られる。対象外の権限は、許可の割り当てを絞るしかない。
 - **適用後は、二つの分析を組み合わせる。** [Policy Analyzer](https://docs.cloud.google.com/policy-intelligence/docs/policy-analyzer-overview) は許可を持つ主体を広く探せるが、Deny と Principal Access Boundary を考慮しない。許さない組は、それらも評価する [Policy Troubleshooter](https://docs.cloud.google.com/policy-intelligence/docs/troubleshoot-access) で一組ずつ判定する。
