@@ -1,6 +1,6 @@
 ---
 name: apply-go-test-convention
-description: Go のテストを、層を問わない共通の形（実装前の失敗と実装後の成功の確認、対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest の実物の DB、遷移の列の不変条件を確かめるステートフル PBT）で書く・直す。「テストを書いて」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」と言われたとき、また層の skill が土台にするときに使う。
+description: Go の「テストを書いて」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」と言われたとき、また層の skill が土台にするときに使う。Go のテストを、層を問わない共通の形（実装前の失敗と実装後の成功の確認、対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest の実物の DB、遷移の列の不変条件を確かめるステートフル PBT）で書く・直す。
 ---
 
 # apply-go-test-convention

@@ -1,6 +1,6 @@
 ---
 name: apply-crosscutting-contracts
-description: トランザクション、再送、DB 接続、時計と ID、エラー分類の参照を Go で定義し、その契約に沿って実装と呼び出しをそろえる。「横断的関心事の package を作って」「tx の張り方を知りたい」「Translate の契約は」と言われたとき、また層の skill がこれらを使うときに使う。
+description: Go で「tx の張り方を知りたい」「横断的関心事の package を作って」「Translate の契約は」と言われたとき、また層の skill がこれらを使うときに使う。トランザクション、再送、DB 接続、時計と ID、エラー分類の参照を定義し、その契約に沿って実装と呼び出しをそろえる。
 ---
 
 # apply-crosscutting-contracts
