@@ -33,7 +33,7 @@ description: コマンドの判定根拠と確定範囲を、変更前後の BDD
 
 ## 資料にして返す
 
-[テンプレート](assets/templates/command-data-model.md)を使い、[書式](references/document-format.md)に従って書く。
+[テンプレート](assets/templates/command-data-model.md)を使い、[書式](references/document-format.md)に従って書く。書く前に[書き方の例](assets/examples/荷物の預かりの永続化.md)を読む。
 
 保存先の絶対パスを[検査](scripts/immutable_model.py)の `check` に渡す。形と参照は判定するが、業務制約が業務知識のどの決まりを成り立たせるかは分からない。書き手が、リンク先の決まりを読んで確かめる。
 
