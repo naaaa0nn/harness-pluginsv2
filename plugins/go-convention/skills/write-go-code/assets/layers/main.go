@@ -40,18 +40,18 @@ var allowed = map[string][]string{
 	"usecase/query":         {"文脈の domain/vo", "tx", "errors", "shared/vo"},
 	"repository":            {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/marshaller", "自分の repository/sqlcgen", "rdb", "clock", "idgen", "errors", "shared/vo", "contracts"},
 	"repository/marshaller": {"自分の domain", "自分の domain/vo", "自分の usecase", "自分の repository/sqlcgen", "rdb", "errors", "shared/vo", "contracts"},
-	"query":                 {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "log", "shared/vo"},
-	"usecase":               {"文脈の domain/vo", "tx", "errors", "idgen", "log", "shared/vo", "contracts"},
-	"handler":               {"自分の handler/dto", "文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "log", "shared/vo", "contracts", "gen"},
+	"query":                 {"自分の usecase/query", "文脈の domain/vo", "自分の query/sqlcgen", "rdb", "errors", "failure", "log", "shared/vo"},
+	"usecase":               {"文脈の domain/vo", "tx", "errors", "failure", "idgen", "log", "shared/vo", "contracts"},
+	"handler":               {"自分の handler/dto", "文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "目的", "clock", "errors", "failure", "log", "shared/vo", "contracts", "gen"},
 	"handler/dto":           {"文脈の usecase/command", "文脈の orchestration", "文脈の usecase/query", "文脈の usecase", "文脈の domain/vo", "errors", "shared/vo", "contracts", "gen"},
 	"external":              {"usecase/command", "orchestration", "usecase", "目的", "domain/vo", "errors", "log", "shared/vo", "contracts"},
-	"目的":                    {"errors", "log", "clock", "idgen", "rdb", "config", "shared/vo", "gen"},
+	"目的":                    {"errors", "failure", "log", "clock", "idgen", "rdb", "config", "shared/vo", "gen"},
 	"shared/vo":             {"errors", "shared/vo"},
 	"contracts":             {"errors", "shared/vo"},
 }
 
 // crosscutting は、横断的関心事のうち、本番のコードが使うものである。
-var crosscutting = []string{"errors", "log", "clock", "idgen", "tx", "rdb", "config"}
+var crosscutting = []string{"errors", "failure", "log", "clock", "idgen", "tx", "rdb", "config"}
 
 // testOnly は、テストだけが使う置き場である。
 var testOnly = []string{"builders", "mock", "testsqlcgen", "dockertest", "integrationtest"}

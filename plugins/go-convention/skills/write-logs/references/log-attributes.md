@@ -10,11 +10,11 @@
 | `on_behalf_of_id` | `string`。代理された主体の内部 ID | 代理関係を確認する認可処理 |
 | `operation`、対象別の ID（`book_id` など） | `string`。操作名には Connect の `req.Spec().Procedure` を使える | 境界が操作名を、入力の変換や対象の解決を行う処理が検証済みの ID を設定する |
 | `outcome` | `string`。`accepted`、`success`、`partial_success`、`rejected`、`failed`、`unknown` | 結果が確定した境界。成否が不明なら処理契約による照合の結果を使う |
-| `error_category`、`reason`、`sqlstate` | `string`。分類、承認済みの固定理由コード、SQLSTATE | 分類と SQLSTATE は `log.ErrorAttrs`、理由は拒否・失敗の根拠を知る箇所。RPC で個別の理由が無い場合は公開 Code を使う |
+| `kind`、`reason`、`outcome_unknown`、`sqlstate`、`exception` | 種類の名前、理由コード、SQLSTATE は `string`、成否不明か、対応表の例外に当たったかは `bool` | `failure.Of(err).Attrs()` だけが付ける |
 | `request_id`、`operation_id` | `string`。呼び出し単位の ID と、受付以降をたどる処理 ID | 呼び出しの境界、処理の受付を確定する箇所 |
-| `failed_step` | `string`。失敗箇所を指す定型値 | 具体エラーの発生箇所 |
+| `failed_step` | `string`。失敗箇所を指す定型値 | `errors.Stored`。ほかの失敗では、箇所を知る層が `errors.With` で付ける |
 | `duration_ms` | `int64` の経過ミリ秒 | 記録する境界 |
-| `scope`、`processed_count`、`failed_count` | `string` の処理範囲、`int` の処理件数・失敗件数 | 手順が結果の型で返し、巡回境界が一件で記録する。一部成功の要約は INFO。対象別の失敗は処理した箇所で WARN または ERROR にし、同じ処理 ID を使う |
+| `scope`、`processed_count`、`failed_count` | `string` の処理範囲、`int` の処理件数・失敗件数 | 手順が結果の型で返し、巡回境界が一件で記録する。一部成功の要約は INFO。対象別の失敗は処理した箇所で記録し、同じ処理 ID を使う |
 
 ## 境界で属性を組み立てる
 
@@ -34,10 +34,8 @@ type Operation struct {
 	Name         string
 	RequestID    string
 	OperationID  OperationID
-	Level        *slog.Level
 	Target       slog.Attr // 固定キーと検証済みの ID
-	Outcome      string
-	Reason       string
+	Outcome      string // 失敗では failure.Failure の Outcome を入れる
 }
 
 type operationKey struct{}
@@ -75,59 +73,6 @@ func (o Operation) Attrs(duration time.Duration) []slog.Attr {
 	if o.Target.Key != "" {
 		attrs = append(attrs, o.Target)
 	}
-	if o.Reason != "" {
-		attrs = append(attrs, slog.String("reason", o.Reason))
-	}
-	return attrs
-}
-
-// FailureDefaults は境界まで届いた失敗の運用上の既定を返す。
-func FailureDefaults(err error) (string, slog.Level) {
-	switch errors.Category(err) {
-	case errors.ErrInvalidInput, errors.ErrUnauthenticated, errors.ErrForbidden,
-		errors.ErrNotFound, errors.ErrAlreadyExists, errors.ErrPrecondition, errors.ErrUnimplemented:
-		return "rejected", slog.LevelInfo
-	case errors.ErrRateLimited, errors.ErrConflict, errors.ErrExhausted, errors.ErrTimeout, errors.ErrUnavailable:
-		return "failed", slog.LevelWarn
-	case errors.ErrOutcomeUnknown:
-		return "unknown", slog.LevelError
-	case errors.ErrCanceled:
-		return "failed", slog.LevelInfo // 呼び出し元による中断
-	default:
-		return "failed", slog.LevelError
-	}
-}
-
-func (o *Operation) Finish(err error) slog.Level {
-	outcome, level := "success", slog.LevelInfo
-	if err != nil {
-		outcome, level = FailureDefaults(err)
-	}
-	if o.Outcome == "" {
-		o.Outcome = outcome
-	}
-	if o.Level != nil {
-		level = *o.Level
-	}
-	return level
-}
-
-func ErrorAttrs(err error) []slog.Attr {
-	if err == nil {
-		return nil
-	}
-	class := errors.Category(err)
-	attrs := []slog.Attr{slog.String("error_category", class.Error())}
-	details := errors.DetailsOf(err)
-	if details.TargetKey != "" && details.TargetID != "" {
-		attrs = append(attrs, slog.String(details.TargetKey, details.TargetID))
-	}
-	if details.FailedStep != "" {
-		attrs = append(attrs, slog.String("failed_step", details.FailedStep))
-	}
-	if state := rdb.SQLState(err); state != "" {
-		attrs = append(attrs, slog.String("sqlstate", state))
-	}
 	return attrs
 }
 ```
@@ -151,7 +96,7 @@ delivery := log.Operation{
 logger.LogAttrs(ctx, slog.LevelInfo, "通知の受け取りを確定した", delivery.Attrs(elapsed)...)
 ```
 
-巡回の境界は、手順が返した範囲と件数で要約を一件記録する。一部成功の要約は INFO で残し、個別の失敗は同じ処理 ID を付けて対応に応じた WARN または ERROR で記録する。
+巡回の境界は、手順が返した範囲と件数で要約を一件記録する。一部成功の要約は INFO で残し、個別の失敗は同じ処理 ID を付けて記録する。巡回が失敗しても次の巡回が拾うので、`failure.NextRun` を渡す。
 
 ```go
 result, err := publisher.Execute(ctx, operationID)
@@ -162,15 +107,19 @@ sweep := log.Operation{
 	RequestID: sweepID,
 	OperationID: operationID,
 }
-if err == nil && result.FailedCount > 0 {
+level, failed := slog.LevelInfo, []slog.Attr(nil)
+switch {
+case err != nil:
+	f := failure.Of(err)
+	level, failed, sweep.Outcome = f.Level(failure.NextRun), f.Attrs(), f.Outcome()
+case result.FailedCount == 0:
+	sweep.Outcome = "success"
+case result.FailedCount == result.ProcessedCount:
+	sweep.Outcome = "failed"
+default:
 	sweep.Outcome = "partial_success"
-	if result.FailedCount == result.ProcessedCount {
-		sweep.Outcome = "failed"
-	}
 }
-level := sweep.Finish(err)
-attrs := append(sweep.Attrs(elapsed), log.ErrorAttrs(err)...)
-logger.LogAttrs(ctx, level, "延滞通知の巡回結果を記録した", append(attrs,
+logger.LogAttrs(ctx, level, "延滞通知の巡回結果を記録した", append(append(sweep.Attrs(elapsed), failed...),
 	slog.String("scope", result.Scope), slog.Int("processed_count", result.ProcessedCount),
 	slog.Int("failed_count", result.FailedCount))...)
 ```

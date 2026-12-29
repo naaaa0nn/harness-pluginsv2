@@ -136,7 +136,7 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, o
 	case refused(err):
 		return zero, rdb.Translate(ctx, err, nil)
 	default:
-		return zero, errors.ErrOutcomeUnknown
+		return zero, errors.OutcomeUnknown(rdb.Translate(ctx, err, nil))
 	}
 }
 

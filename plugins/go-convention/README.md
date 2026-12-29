@@ -10,16 +10,16 @@
 - 「保存した結果とロールバックを PostgreSQL で確かめて」なら `develop-repository`。
 - 「この一覧の取得と並びを実装して、返る行をテストして」なら `develop-query-service`。
 - 「この RPC を実装し、本番と同じ組み立てを通して確かめて」なら `develop-handler`。
-- 「この外部エラーの分類と翻訳を定めて」なら `handle-errors`。
+- 「この外部エラーの種類と翻訳を定めて」なら `handle-errors`。
 
 ## 何ができるか
 
 | 入口 | 受け取るもの | 返すもの |
 |---|---|---|
 | [`write-go-code`](skills/write-go-code/SKILL.md) | 対象の Go コード、業務上の語と設計の根拠 | 型・関数・インターフェース・名前・パッケージの規約を適用した Go コード |
-| [`apply-crosscutting-contracts`](skills/apply-crosscutting-contracts/SKILL.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラー翻訳・分類表などの契約と、その定義や使用箇所 |
-| [`handle-errors`](skills/handle-errors/SKILL.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と分類、外部エラーの翻訳、応答や続行の扱い |
-| [`write-logs`](skills/write-logs/SKILL.md) | 対象処理と境界、エラーの分類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
+| [`apply-crosscutting-contracts`](skills/apply-crosscutting-contracts/SKILL.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラーの翻訳などの契約と、その定義や使用箇所 |
+| [`handle-errors`](skills/handle-errors/SKILL.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と種類、外部エラーの翻訳、応答とログレベルの対応表、続行の扱い |
+| [`write-logs`](skills/write-logs/SKILL.md) | 対象処理と境界、失敗の種類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
 | [`apply-go-test-convention`](skills/apply-go-test-convention/SKILL.md) | 対象の Go の振る舞い、資料の具体例や不変条件、既存テスト | 公開 API で観測する Go テスト。必要に応じて実 DB や生成した操作列を使う検査 |
 | [`develop-domain-model`](skills/develop-domain-model/SKILL.md) | 業務知識、採用した決まりの置き場、確定済みなら保存契約（永続化の資料が決めた、保存する値とコミット方法） | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化ポート・復元 |
 | [`develop-repository`](skills/develop-repository/SKILL.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリまたは手順のポートと、PostgreSQL を通すテスト |
@@ -44,7 +44,7 @@ Go は、ゼロ値を誰でも作れ、`switch` の漏れを止めず、`map` �
 | [結果を捨てず、分からないことを言い切らない](skills/write-go-code/SKILL.md#5-結果を捨てず分からないことを言い切らない) | 保存していない操作を成功と返し、成立済みの操作をやり直す | いつも成功か失敗かで答えることを捨てる |
 | [トランザクションの始まりと終わりは、一つの部品だけが書く](skills/apply-crosscutting-contracts/SKILL.md#1-トランザクションの始まりと終わりは一つの部品だけが書く) | 片付けの漏れと二重の成立が、障害や混雑の時に初めて現れる | 処理が関数に包まれ、何度も呼ばれうる |
 | [忘れたら、動くのでなく止まる](skills/apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる) | 選び忘れが、同時実行や障害の時に初めて現れる | 単純な処理でも指定を書く。一部が壊れても動き続けることを捨てる |
-| [失敗の意味は、受け取る人の次の行動で決まる](skills/handle-errors/SKILL.md) | 同じ失敗が、通った層によって違う応答になる | エラーの文から呼び出し経路を読めることを捨てる |
+| [失敗の種類を一つ選べば、応答もログも決まる](skills/handle-errors/SKILL.md) | 同じ失敗が、入口によって違う応答とログになる | エラーの文から呼び出し経路を読めることと、handler で一件だけ応答を変えることを捨てる |
 | [業務は、技術を知らない](skills/write-go-code/SKILL.md#8-業務は技術を知らない) | 画面や保存の都合で、業務の決まりが変わる | package と interface が増える |
 | [本物で確かめ、壊して落ちるのを見る](skills/apply-go-test-convention/SKILL.md) | SQL、制約、ロックが誤っていても緑になる | テストが遅くなる |
 

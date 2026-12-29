@@ -7,9 +7,7 @@ import (
 	"example.com/library/internal/crosscutting/errors"
 )
 
-// ErrMalformedBookID は、公開すると決めた理由コードを持つ。
-var ErrMalformedBookID = errors.Define(errors.ErrInvalidInput, "本の ID の形式が不正").
-	WithRejections(errors.Rejection{Reason: "malformed"})
+var ErrMalformedBookID = errors.Define(errors.ErrInvalidInput, "book_id_malformed", "本の ID の形式が不正")
 
 type UserID struct{ v uuid.UUID }
 

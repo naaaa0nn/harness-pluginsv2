@@ -20,17 +20,17 @@ func (q *LoanQuery) CountActive(ctx context.Context, user vo.UserID) (int, error
 
 ## 破損行を一覧から除く場合
 
-個別修復が必要なため、復元に失敗した変換は `ErrStoredLoanCorrupted.WithDetails(errors.Details{TargetKey: "loan_id", TargetID: row.LoanID.String(), FailedStep: "restore_loan"})` を返す。
+個別修復が必要なため、復元に失敗した変換は `errors.With(errors.Stored(err, "restore_loan"), "loan_id", row.LoanID.String())` を返す。除いた行は人が直すまで戻らないので、`failure.GaveUp` を渡す。
 
 ```go
 for _, row := range rows {
 	item, err := loanRowToSummary(row)
 	if err != nil {
-		if !errors.Is(err, ErrStoredLoanCorrupted) {
+		if !errors.Is(err, errors.ErrStoredValue) {
 			return nil, err
 		}
-		attrs := log.ErrorAttrs(err)
-		q.logger.LogAttrs(ctx, slog.LevelError, "保存値の壊れた貸出を一覧から除いた", attrs...)
+		f := failure.Of(err)
+		q.logger.LogAttrs(ctx, f.Level(failure.GaveUp), "保存値の壊れた貸出を一覧から除いた", f.Attrs()...)
 		continue
 	}
 	items = append(items, item)

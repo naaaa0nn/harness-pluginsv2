@@ -32,7 +32,7 @@ type LoanReceipt struct {
 
 func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt, error) {
 	loanID := loanvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
-	return u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (LoanReceipt, error) {
+	receipt, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (LoanReceipt, error) {
 		borrower, err := u.loans.FindBorrower(ctx, req.User, req.Book)
 		if err != nil {
 			return LoanReceipt{}, err
@@ -46,6 +46,7 @@ func (u *BorrowBook) Execute(ctx context.Context, req LoanRequest) (LoanReceipt,
 		}
 		return LoanReceipt{Loan: res.Event.LoanID(), Due: res.Event.Due()}, nil
 	})
+	return receipt, errors.ConfirmBy(err, "borrow_unconfirmed", "少し待ってから、借りている本の一覧で、貸出を確かめてください")
 }
 ```
 
@@ -83,18 +84,18 @@ func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, err
 
 ## 手順：延滞の通知の発行
 
-`Claim` は回収と送信済みの記録を照合して再処理可能な要求だけを回収し、成否不明の要求は保留する。送信先は同じ冪等キーでの重複を防ぐ。
+`Claim` は、送信済みの記録が無く、リースが切れた要求を回収する。送信先は同じ冪等キーでの重複を防ぐので、成否不明の要求も、リースが切れたら同じキーで再送して完了させる。
 
-`Claim` は別の中継が同じ要求を先に回収した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否した `ErrNoticeDestinationRejected` でも続行する。拒否が続く場合の調査用に WARN で個別に記録し、巡回の処理 ID を付ける。
+`Claim` は別の中継が同じ要求を先に回収した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否した `ErrNoticeDestinationRejected` でも続行する。次の巡回が拾うので `failure.NextRun` で個別に記録し、巡回の処理 ID を付ける。
 
 ```go
-var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "別の中継が通知を回収した")
+var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "notice_already_claimed", "別の中継が通知を回収した")
 
 // PublishOverdueNotices は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNotices struct {
 	tx        *tx.Manager
 	requests  OverdueNoticeRequests // 手順が所有するポート
-	publisher NoticePublisher       // 手順が所有する、外部へ送るポート
+	publisher NoticePublisher       // 手順が所有する、外部へ送るポート。送った後の時間切れと切断には、成否不明の印を付けて返す
 	logger    *slog.Logger
 	relay     contract.RelayID
 	batch     contract.BatchSize
@@ -134,16 +135,16 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.Ope
 		if !errors.Is(err, ErrNoticeDestinationRejected) {
 			return result, err
 		}
-		attrs := append(log.ErrorAttrs(err),
+		f := failure.Of(err)
+		attrs := append(f.Attrs(),
 			slog.String("actor_type", "scheduled_job"),
 			slog.String("actor_id", "overdue_notices"),
 			slog.String("operation", "notice.publish"),
 			slog.String("operation_id", operationID.String()),
 			slog.String("notice_request_id", c.RequestID().Value()),
-			slog.String("outcome", "rejected"),
-			slog.String("reason", "notice_destination_rejected"),
+			slog.String("outcome", f.Outcome()),
 		)
-		u.logger.LogAttrs(ctx, slog.LevelWarn, "この通知の送信が拒否されたため次へ進む", attrs...)
+		u.logger.LogAttrs(ctx, f.Level(failure.NextRun), "この通知の送信が拒否されたため次へ進む", attrs...)
 	}
 	return result, nil
 }
@@ -196,7 +197,7 @@ sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog
 | コミットの範囲 | 一緒に確定する書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
 | 複数の集約の事実で決まる可否 | ドメインが断ったら何も保存しないこと。読んだ事実がコミットまでに変わる場合 |
 | query の時点 | 複数の SQL を使うなら、読み取りのポートを包み、SQL の間に別のコミットを挟んでも、同じ時点の答えになる |
-| 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。拒否も再送に返す仕様なら、処理済みの記録と再送の結果も見る |
+| 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。冪等キーを使う操作なら、処理済みの記録と再送の結果も見る |
 | 時刻と ID | 入力の時刻と、発行した ID が、出力と保存に使われる |
 | 過負荷の制限 | 上限に達していると `Run` が始まらず、具体エラーが返る |
 | 依存から外した相手 | 相手が停止していても、決めた結果が返る |

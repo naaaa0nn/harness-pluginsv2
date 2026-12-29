@@ -13,7 +13,7 @@ var (
 	recordTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 )
 
-var ErrNoticeDestinationRejected = errors.Define(errors.ErrPrecondition, "送信先が通知を拒否した")
+var ErrNoticeDestinationRejected = errors.Define(errors.ErrPrecondition, "notice_destination_rejected", "送信先が通知を拒否した")
 
 type OverdueNoticeRequests interface {
 	ListClaimable(ctx context.Context, batch contract.BatchSize) ([]contract.ClaimCandidate, error)

@@ -30,7 +30,7 @@
         └── orchestration/
             └── usecase/command/   同じ時点で二つ以上の集約へ書くと決まった command
 internal/                          二つ以上の配備単位が使うもの
-├── crosscutting/{目的}/           errors、log、clock、idgen、tx、rdb、config、dockertest、integrationtest。
+├── crosscutting/{目的}/           errors、failure、log、clock、idgen、tx、rdb、config、dockertest、integrationtest。
 │                                  トランザクションを ctx に入れる internal/txcontext も置く
 ├── shared/vo/                     二つ以上の集約か配備単位が使う値オブジェクト
 └── contracts/{message}/           配備単位の間のメッセージ
@@ -55,9 +55,9 @@ tools/                             この repository の検査
 | `usecase/query` | 同じ文脈の `domain/vo` | `tx`、`errors`、`shared/vo` |
 | `repository` | 自分の `repository/marshaller`、`domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`clock`、`idgen`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
 | `repository/marshaller` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
-| `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`log`、`shared/vo`、自分の `sqlcgen` |
-| 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`idgen`、`log`、`shared/vo`、`contracts` |
-| `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`log`、`shared/vo`、`contracts`、`gen` |
+| `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`failure`、`log`、`shared/vo`、自分の `sqlcgen` |
+| 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`failure`、`idgen`、`log`、`shared/vo`、`contracts` |
+| `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`failure`、`log`、`shared/vo`、`contracts`、`gen` |
 | `handler/dto` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo` | `errors`、`shared/vo`、`contracts`、`gen` |
 | `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、`{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
 | `{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |

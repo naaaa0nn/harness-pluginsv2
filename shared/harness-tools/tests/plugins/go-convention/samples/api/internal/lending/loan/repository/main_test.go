@@ -21,7 +21,7 @@ const (
 	bookA = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"
 )
 
-var errNotLocal = errors.Define(errors.ErrInvalidInput, "DSN に、手元の一時の DB を指定する")
+var errNotLocal = errors.Define(errors.ErrInvalidInput, "dsn_not_local", "DSN に、手元の一時の DB を指定する")
 
 var suite integrationtest.Suite
 

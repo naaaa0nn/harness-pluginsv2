@@ -31,13 +31,13 @@ IMPORTS = {
     "commonv1": f"{MODULE}/gen/common/v1", "authorization": f"{API}/authorization", "authn": f"{API}/authn",
     "app": f"{API}/app", "process": f"{API}/process", "rpcerr": f"{API}/rpcerr",
     "integrationtest": f"{CROSS}/integrationtest", "dockertest": f"{CROSS}/dockertest", "dbassert": f"{CROSS}/integrationtest/dbassert",
-    "tx": f"{CROSS}/tx", "rdb": f"{CROSS}/rdb", "errors": f"{CROSS}/errors", "log": f"{CROSS}/log",
+    "tx": f"{CROSS}/tx", "rdb": f"{CROSS}/rdb", "errors": f"{CROSS}/errors", "log": f"{CROSS}/log", "failure": f"{CROSS}/failure",
     "clock": f"{CROSS}/clock", "idgen": f"{CROSS}/idgen",
-    "connect": "connectrpc.com/connect", "wrapperspb": "google.golang.org/protobuf/types/known/wrapperspb",
+    "connect": "connectrpc.com/connect", "protoreflect": "google.golang.org/protobuf/reflect/protoreflect", "wrapperspb": "google.golang.org/protobuf/types/known/wrapperspb",
     "pgx": "github.com/jackc/pgx/v5", "pgconn": "github.com/jackc/pgx/v5/pgconn", "pgxpool": "github.com/jackc/pgx/v5/pgxpool",
     "assert": "github.com/stretchr/testify/assert", "require": "github.com/stretchr/testify/require",
     "bytes": "bytes", "context": "context", "fmt": "fmt", "slog": "log/slog", "http": "net/http", "httptest": "net/http/httptest",
-    "json": "encoding/json/v2", "os": "os", "regexp": "regexp", "signal": "os/signal", "strings": "strings", "syscall": "syscall",
+    "json": "encoding/json/v2", "net": "net", "slices": "slices", "os": "os", "regexp": "regexp", "signal": "os/signal", "strings": "strings", "syscall": "syscall",
     "testing": "testing", "time": "time", "uuid": "uuid",
 }
 
@@ -68,12 +68,14 @@ SAMPLES = [
     Sample(CONTRACTS, "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
     Sample(CONTRACTS, "type Clock interface", "internal/crosscutting/clock/clock.go"),
     Sample(CONTRACTS, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
-    Sample("handle-errors/references/categories.md", "package errors", "internal/crosscutting/errors/errors.go"),
-    Sample("handle-errors/SKILL.md", "ErrStoredLoanCorrupted", f"{L}/repository/marshaller/stored.go",
+    Sample("handle-errors/references/kinds.md", "package errors", "internal/crosscutting/errors/errors.go"),
+    Sample("handle-errors/references/tables.md", "package failure", "internal/crosscutting/failure/failure.go"),
+    Sample("handle-errors/references/tables.md", "func sendFailure", "api/internal/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc SendFailure(err error) error { return sendFailure(err) }\n"),
+    Sample("handle-errors/SKILL.md", "errors.Stored(err", f"{L}/repository/marshaller/stored.go",
            "package marshaller\n\nfunc restoreBorrower(user vo.UserID, book vo.BookID, row sqlcgen.GetUserLoanStandingRow) (domain.Borrower, error) {\n",
            "\treturn domain.NewBorrower(user, book, loanvo.NewStanding(lent, loanvo.NoOverdue)), nil\n}\n\nvar _ = restoreBorrower\n", SQLC),
     Sample("write-go-code/SKILL.md", "func ParseStatus", "internal/shared/vo/status.go",
-           'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "知らない状態")\n\n'),
+           'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),
     Sample("develop-domain-model/SKILL.md", "type Loan interface", f"{L}/domain/loan.go", "package domain\n\n"),
     Sample(LOGS, "type Operation struct", "internal/crosscutting/log/operation.go", "package log\n\n"),
     Sample(LOGS, "delivery := ", "api/internal/lending/notices/handler/receive.go",
@@ -195,6 +197,20 @@ class Samples(unittest.TestCase):
         for block in blocks(REPOSITORY, "sql"):
             self.assertIn(block, supplied)
 
+    def test_table_is_the_shared_one(self) -> None:
+        """対応表のコードが、共通の知識の表と、種類の順、応答、既定のレベルまで一致する。"""
+        shared = (SKILLS.parent / "internal/failures-and-logs/SKILL.md").read_text()
+        want = re.findall(r"^\| (\S+) \|.*\| (\d{3})[^|]*\| `(\w+)` \| `(\w+)` \|$", shared, re.M)
+        kinds = dict(re.findall(r'(Err\w+) += Kind\{(\d+),', (self.module / "internal/crosscutting/errors/errors.go").read_text()))
+        names = dict(re.findall(r'(Err\w+) += Kind\{.*"([^"]+)"\}', (self.module / "internal/crosscutting/errors/errors.go").read_text()))
+        rows = re.findall(r"errors\.(Err\w+): +\{connect\.Code(\w+), (\S+), slog\.Level(\w+),", (self.module / "internal/crosscutting/failure/failure.go").read_text())
+        status = {"statusClientClosedRequest": "499", "http.StatusUnauthorized": "401", "http.StatusForbidden": "403", "http.StatusBadRequest": "400",
+                  "http.StatusNotFound": "404", "http.StatusConflict": "409", "http.StatusTooManyRequests": "429", "http.StatusGatewayTimeout": "504",
+                  "http.StatusServiceUnavailable": "503", "http.StatusInternalServerError": "500"}
+        self.assertEqual(len(want), 12)
+        got = [(names[kind].removesuffix("が発生した"), status[http], code, level.upper()) for kind, code, http, level in sorted(rows, key=lambda row: int(kinds[row[0]]))]
+        self.assertEqual(got, want)
+
     def test_closedtypes(self) -> None:
         self.run_go("run", "./tools/closedtypes", "./...")
 
@@ -221,7 +237,7 @@ class Samples(unittest.TestCase):
             self.assertIn(expected, result.stdout + result.stderr)
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock)|ReadManagerRead(Database|Rollback))$", f"./{L}/handler", "./internal/crosscutting/tx")
+        self.run_go("test", "-skip", "^Test(ManagerRun(Outcome|Database|Deadlock)|ReadManagerRead(Database|Rollback))$", f"./{L}/handler", "./internal/crosscutting/...", "./api/internal/external/...")
 
     @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
     def test_tests_with_database_pass(self) -> None:

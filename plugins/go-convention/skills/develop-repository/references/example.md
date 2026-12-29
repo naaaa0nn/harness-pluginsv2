@@ -63,7 +63,7 @@ DELETE FROM active_loan WHERE loan_id = @loan_id AND version = @read_version;
 
 ```go
 // ErrLoanVersionConflict は、読んだ後に、別の操作が貸出の状態を変えたことを表す。
-var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "貸出が先に更新された")
+var ErrLoanVersionConflict = errors.Define(errors.ErrConflict, "loan_version_conflict", "貸出が先に更新された")
 
 // loanConstraints は、永続化の制約の名前から、永続化が決めた業務の結果の具体エラーへの対応である。
 var loanConstraints = rdb.Constraints{
@@ -114,17 +114,10 @@ func (r *LoanRepository) FindLoan(ctx context.Context, id loanvo.LoanID) (domain
 ```go
 package marshaller
 
-// ErrStoredLoanCorrupted は、保存された貸出を値オブジェクトへ戻せないことを表す。運用者がデータを直すまで解決しない。
-var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
-
-var ErrStoredLentCount = errors.Define(ErrStoredLoanCorrupted, "保存された貸出冊数が不正")
-
 func GetUserLoanStandingRowToBorrower(user vo.UserID, book vo.BookID, row sqlcgen.GetUserLoanStandingRow) (domain.Borrower, error) {
 	lent, err := loanvo.NewLentCount(int(row.ActiveCount))
 	if err != nil {
-		return domain.Borrower{}, ErrStoredLentCount.WithDetails(errors.Details{
-			TargetKey: "user_id", TargetID: user.String(), FailedStep: "restore_lent_count",
-		})
+		return domain.Borrower{}, errors.With(errors.Stored(err, "restore_lent_count"), "user_id", user.String())
 	}
 	overdue := loanvo.NoOverdue
 	if row.HasOverdue {
@@ -133,8 +126,16 @@ func GetUserLoanStandingRowToBorrower(user vo.UserID, book vo.BookID, row sqlcge
 	return domain.NewBorrower(user, book, loanvo.NewStanding(lent, overdue)), nil
 }
 
-// GetLoanRowToLoan は、どのテーブルに行があるかで状態の型を選ぶ。両立しない組は、書き忘れか破損である。
 func GetLoanRowToLoan(id loanvo.LoanID, row sqlcgen.GetLoanRow) (domain.Loan, error) {
+	loan, err := restoreLoan(id, row)
+	if err != nil {
+		return nil, errors.With(errors.Stored(err, "restore_loan"), "loan_id", id.String())
+	}
+	return loan, nil
+}
+
+// restoreLoan は、どのテーブルに行があるかで状態の型を選ぶ。両立しない組は、書き忘れか破損である。
+func restoreLoan(id loanvo.LoanID, row sqlcgen.GetLoanRow) (domain.Loan, error) {
 	switch {
 	case row.IsActive && !row.IsReturned && row.IsOverdue:
 		return domain.RestoreOverdue(id, loanvo.NewVersion(row.Version))
@@ -143,9 +144,7 @@ func GetLoanRowToLoan(id loanvo.LoanID, row sqlcgen.GetLoanRow) (domain.Loan, er
 	case !row.IsActive && row.IsReturned:
 		return domain.RestoreReturned(id)
 	default:
-		return nil, ErrStoredLoanCorrupted.WithDetails(errors.Details{
-			TargetKey: "loan_id", TargetID: id.String(), FailedStep: "restore_loan",
-		})
+		return nil, errors.Stored(nil, "restore_loan")
 	}
 }
 

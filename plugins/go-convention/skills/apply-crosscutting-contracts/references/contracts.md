@@ -17,7 +17,7 @@ func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
 // fn の error の連鎖かコミットの答えに 40001 か 40P01 があれば、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
-// COMMIT を送った後に、不成立の証拠が無ければ errors.ErrOutcomeUnknown を返し、やり直さない。
+// COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、やり直さない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // ReadManager は、READ ONLY・REPEATABLE READ のトランザクションを始める。読み取り専用のロールの pool で組み立てる。
@@ -36,12 +36,12 @@ type Options struct {
 	Isolation Isolation // ReadCommitted、RepeatableRead、Serializable（封じた型）。ゼロ値は無効
 }
 
-// どれも書いた人の誤りである。成否を確かめられない ErrEnded だけは、「成否が不明」を土台にする。
+// どれも書いた人の誤りである。成否を確かめられない ErrEnded だけは、成否不明の印を付ける。
 var (
-	ErrNoIsolation = errors.Define(errors.ErrUnclassified, "分離レベルが無い")
-	ErrNested      = errors.Define(errors.ErrUnclassified, "トランザクションを入れ子にできない")
-	ErrRolledBack  = errors.Define(errors.ErrUnclassified, "SQL の失敗を飲み込んだので、トランザクションが取り消された")
-	ErrEnded       = errors.Define(errors.ErrOutcomeUnknown, "処理が自分でトランザクションを終わらせた")
+	ErrNoIsolation = errors.Define(errors.ErrInternal, "tx_no_isolation", "分離レベルが無い")
+	ErrNested      = errors.Define(errors.ErrInternal, "tx_nested", "トランザクションを入れ子にできない")
+	ErrRolledBack  = errors.Define(errors.ErrInternal, "tx_rolled_back", "SQL の失敗を飲み込んだので、トランザクションが取り消された")
+	ErrEnded       = errors.OutcomeUnknown(errors.Define(errors.ErrInternal, "tx_ended", "処理が自分でトランザクションを終わらせた"))
 )
 ```
 
@@ -59,8 +59,8 @@ type Executor interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// ErrNoTransaction は、トランザクションの無い ctx から Executor を求めた呼び方の間違いで、分類不能を土台にする。
-var ErrNoTransaction = errors.Define(errors.ErrUnclassified, "コンテキストにトランザクションが無い")
+// ErrNoTransaction は、トランザクションの無い ctx から Executor を求めた呼び方の間違いである。
+var ErrNoTransaction = errors.Define(errors.ErrInternal, "tx_missing", "コンテキストにトランザクションが無い")
 
 func ExecutorFromContext(ctx context.Context) (Executor, error)
 ```

@@ -11,7 +11,7 @@ description: RPC や HTTP の操作、受信境界、ワーカーの巡回のい
 
 ## 1. 入口は判断せず、変換して渡し、そのまま返す
 
-handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せるか。**主体を得て、リクエストを `dto` で usecase の入力に変換し、usecase を一つ呼び、`return nil, err` で返す。** RPC ごとに書くと、同じ拒否が別の Code で返る。応答への変換と記録は、最も外側の interceptor が一度だけ行う。欠けた値を既定値に丸めず、判断の時刻は[時計](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる)から一度取る。`dto` package は、要求と応答の両方向の `<元>To<先>` だけを持つ純粋関数で、結果が sum type なら、[型 switch で移す](references/example.md#dto)。proto の生成型がそのまま外の形なので、同じ項目の struct をもう一つ作らない。生成型が無い JSON の API だけ、`dto` が struct を持つ。捨てるのは、RPC ごとに応答を細かく変える自由である。変えたいなら、具体エラーか API の仕様を変える。
+handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せるか。**主体を得て、リクエストを `dto` で usecase の入力に変換し、usecase を一つ呼び、`return nil, err` で返す。** RPC ごとに書くと、同じ拒否が別の Code で返る。応答への変換と記録は、最も外側の interceptor が一度だけ行う。欠けた値を既定値に丸めず、判断の時刻は[時計](../apply-crosscutting-contracts/SKILL.md#2-忘れたら動くのでなく止まる)から一度取る。`dto` package は、要求と応答の両方向の `<元>To<先>` だけを持つ純粋関数で、結果が sum type なら、[型 switch で移す](references/example.md#dto)。proto の生成型がそのまま外の形なので、同じ項目の struct をもう一つ作らない。生成型が無い JSON の API だけ、`dto` が struct を持つ。捨てるのは、RPC ごとに応答を細かく変える自由である。変えたいなら、具体エラーか API の仕様を変えるか、[対応表の例外](../handle-errors/SKILL.md#4-応答とログは一つの判定から作る)に理由を書いて足す。
 
 巡回と受信も入口なので、同じように薄く保つ。
 
@@ -20,7 +20,7 @@ handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せ
 
 ## 2. 保護は、忘れたら拒む
 
-認可を handler の中で確かめるか、外で決めるか。**Procedure ごとの方針の表を interceptor が引き、載っていない手続きは拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。主体と資源の持ち主が一致するかは、表では分からないので、その条件を持つ部品へ主体を渡す。引き受けるのは、RPC を足すたびに表も直すことである。
+認可を handler の中で確かめるか、外で決めるか。**Procedure ごとの方針の表を interceptor が引く。登録した手続きが表に無ければ[起動時に落とし](references/example.md#handler)、呼ばれた時も拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。対象の状態で決まる許可は、表では分からない。条件を持つ部品へ主体を渡し、状態を変える操作では、変更と同じ `Run` の中で、今の状態から確かめる。引き受けるのは、RPC を足すたびに表も直すことである。
 
 **認証より前に、読み取りの上限を効かせる。** Connect v1 の unary は、interceptor が動く前に本文を読むので、認証の interceptor だけでは守れない。HTTP サーバーと Connect の両方に置く。
 
@@ -30,7 +30,7 @@ handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せ
 
 ストリーミングでは、全体の量とメッセージ一件の上限を別々に決める。引き受けるのは、大きな正当な要求の上限を手続きごとに決める手間である。[組み立てとテスト](references/example.md#http-と-connect-v1-の読み取り上限)に従う。
 
-**拒んだ要求も、panic も記録に残す。** interceptor は、記録、認証、認可、利用上限の順に外から並べ、翻訳も最も外に置く。主体の解決に使う資源にも上限が要るなら、その上限だけを解決の前に置く。内側が作った `connect.Error` は、分類不能として扱う。panic は interceptor の中と、HTTP middleware の両方で回収する。Connect の本文処理で起きた panic は、interceptor に届かないからである。記録の形は [write-logs](../write-logs/SKILL.md) に従う。
+**拒んだ要求も、panic も記録に残す。** interceptor は、記録、認証、認可、利用上限の順に外から並べ、翻訳も最も外に置く。主体の解決に使う資源にも上限が要るなら、その上限だけを解決の前に置く。内側が作った `connect.Error` は種類を持たないので、「内部エラー」になる。panic は interceptor の中と、HTTP middleware の両方で回収する。Connect の本文処理で起きた panic は、interceptor に届かないからである。記録の形は [write-logs](../write-logs/SKILL.md) に従う。
 
 ## 3. 確かめる組み立てと、動かす組み立てを同じにする
 
@@ -42,8 +42,8 @@ handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せ
 
 シグナルで中断された ctx を `Shutdown` に渡すと、処理中の要求を待たずに終わる。**中断されていない、期限付きの別の ctx を渡し、サーバー、ワーカー、pool の順に止める。** pool を先に閉じると、終わりかけの処理が接続を失う。引き受けるのは、停止にかかる時間である。
 
-`main` は、シグナルを ctx に変え、logger を作り、`run(ctx, logger)` を呼び、結果を一度記録して終了コードを決める。`os.Exit` は `defer` を実行しないので、`main` に `defer` を書かず、後始末は `run` に置く。`run` は、設定が欠けていれば起動せず、依存先のエラーも翻訳して返す。
+`main` は、シグナルを ctx に変え、logger を作り、`run(ctx, logger)` を呼び、結果を一度記録して終了コードを決める。`os.Exit` は `defer` を実行しないので、`main` に `defer` を書かず、後始末は `run` に置く。`run` は、設定が欠けているか矛盾していれば起動しない。依存先の一時的な停止では起動をやめず、その依存先を使う要求だけを「いまは利用できない」で断る。
 
 ## 止まるとき
 
-公開する操作、入力、結果、分類、保護契約、判断の持ち主が未決なら、影響する入口を保留する。本番の組み立てを呼ぶ部品が足りないか、interceptor の置き換えが要るなら、検証できない保証を添えて返す。報告には、入口が呼ぶ処理、変換と主体の出どころ、方針と組み立ての変更、観測した結果、担う BDD の ID を書く。
+公開する操作、入力、結果、失敗の種類、保護契約、判断の持ち主が未決なら、影響する入口を保留する。本番の組み立てを呼ぶ部品が足りないか、interceptor の置き換えが要るなら、検証できない保証を添えて返す。報告には、入口が呼ぶ処理、変換と主体の出どころ、方針と組み立ての変更、観測した結果、担う BDD の ID を書く。

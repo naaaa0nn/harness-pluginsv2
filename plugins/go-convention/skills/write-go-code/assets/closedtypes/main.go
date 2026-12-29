@@ -4,7 +4,7 @@
 // 検証する型（非公開の項目だけの struct と、それを返す New* か Parse*）を対象にする。
 // どれも型の形と置き場だけで決まるので、同じコードには、いつも同じ答えを返す。生成したコードは見ない。
 //
-// main.go は宣言と空の値、branch.go は場合の分け方、change.go は書き換えと捨てた結果を見る。shape.go は型の形を読む。
+// main.go は宣言と空の値、branch.go は場合の分け方、change.go は書き換えと捨てた結果を見る。restore.go は保存値から作る所を見る。shape.go は型の形を読む。
 package main
 
 import (
@@ -57,6 +57,8 @@ func run(pass *analysis.Pass) (any, error) {
 			return true
 		})
 	}
+	restores := &checker{Pass: pass, results: nil, unset: nil, allowed: nil, replaced: nil}
+	restores.restored()
 	return nil, nil //nolint:nilnil // analysis は、結果を渡さない検査に nil を求める
 }
 

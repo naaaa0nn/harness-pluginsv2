@@ -8,7 +8,7 @@ import (
 	"example.com/library/internal/crosscutting/errors"
 )
 
-var ErrNegativeLentCount = errors.Define(errors.ErrInvalidInput, "貸出冊数が負")
+var ErrNegativeLentCount = errors.Define(errors.ErrInvalidInput, "lent_count_negative", "貸出冊数が負")
 
 type LoanID struct{ v uuid.UUID }
 

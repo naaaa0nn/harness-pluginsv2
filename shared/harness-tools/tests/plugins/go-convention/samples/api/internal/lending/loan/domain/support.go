@@ -9,10 +9,10 @@ import (
 )
 
 var (
-	ErrBookOnLoan      = errors.Define(errors.ErrPrecondition, "貸出中の本を借りる")
-	ErrLoanLimit       = errors.Define(errors.ErrPrecondition, "貸出上限に達した").WithRejections(errors.Rejection{Reason: "loan_limit"})
-	ErrOverdueLoan     = errors.Define(errors.ErrPrecondition, "延滞がある")
-	ErrAlreadyReturned = errors.Define(errors.ErrPrecondition, "返却済み")
+	ErrBookOnLoan      = errors.Define(errors.ErrPrecondition, "book_on_loan", "貸出中の本を借りる")
+	ErrLoanLimit       = errors.Define(errors.ErrPrecondition, "loan_limit", "貸出上限に達した")
+	ErrOverdueLoan     = errors.Define(errors.ErrPrecondition, "overdue_loan", "延滞がある")
+	ErrAlreadyReturned = errors.Define(errors.ErrPrecondition, "already_returned", "返却済み")
 )
 
 const loanLimit = 5

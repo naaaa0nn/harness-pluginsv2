@@ -177,9 +177,9 @@ Then: 同時更新で競合した
 			name: "コミットが取り消しで終わったら、失敗が確かである",
 			description: `Given: 処理が値を返す
 When: コミットの応答が ROLLBACK である
-Then: 書いた人の誤りとして、分類不能`,
+Then: 書いた人の誤りとして、内部エラー`,
 			answer:     func(int) ([]pgproto3.BackendMessage, bool) { return done("ROLLBACK", 'I'), false },
-			wantCommit: false, wantUnknown: false, wantCalls: 1, wantErr: errors.ErrUnclassified,
+			wantCommit: false, wantUnknown: false, wantCalls: 1, wantErr: tx.ErrRolledBack,
 		},
 	}
 	for _, tt := range tests {

@@ -22,8 +22,10 @@ func NewLoanServer(borrowBook *command.BorrowBook, c clock.Clock) *LoanServer {
 }
 
 func (s *LoanServer) ReturnBook(context.Context, *connect.Request[loanv1.ReturnBookRequest]) (*connect.Response[loanv1.ReturnBookResponse], error) {
-	return nil, errors.ErrUnimplemented
+	return nil, errors.ErrInternal
 }
+
+var ErrPolicyMissing = errors.Define(errors.ErrInternal, "policy_missing", "手続きの方針が無い")
 
 type policy struct{ v string }
 

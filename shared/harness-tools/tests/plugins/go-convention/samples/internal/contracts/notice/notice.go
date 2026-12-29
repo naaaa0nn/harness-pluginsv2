@@ -3,7 +3,7 @@ package notice
 
 import "example.com/library/internal/crosscutting/errors"
 
-var ErrEmptyRequestID = errors.Define(errors.ErrInvalidInput, "通知の要求の ID が空")
+var ErrEmptyRequestID = errors.Define(errors.ErrInvalidInput, "notice_request_id_empty", "通知の要求の ID が空")
 
 type RequestID struct{ v string }
 

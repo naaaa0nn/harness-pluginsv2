@@ -1,4 +1,4 @@
-// Package errors は、エラーの分類を持つ。
+// Package errors は、失敗の種類を持つ。
 package errors
 
 import (

@@ -52,10 +52,10 @@ func TestManagerRunDatabase(t *testing.T) {
 	}{
 		{
 			id:   "c63e01",
-			name: "SQL のエラーを飲み込んだら、分類不能で、行は残らない",
+			name: "SQL のエラーを飲み込んだら、内部エラーで、行は残らない",
 			description: `Given: 行を一つ書いた
 When: 次の SQL の失敗を飲み込み、成功を返す
-Then: 書いた人の誤りとして、分類不能
+Then: 書いた人の誤りとして、内部エラー
   And: 行は残らず、次の Run が動く`,
 			finish: func(ctx context.Context, table string, _ context.CancelFunc) error {
 				_ = execute(ctx, "INSERT INTO "+table+" SELECT 1/0") //nolint:errcheck // 飲み込む誤りを起こす
@@ -102,7 +102,7 @@ Then: 中断が返る
 			name: "コミットで制約に反したら、成否は確かで、行は残らない",
 			description: `Given: コミットの時に確かめる一意制約がある
 When: 同じ値を書いてコミットする
-Then: 分類不能
+Then: 内部エラー
   And: 行は残らず、次の Run が動く`,
 			finish: func(ctx context.Context, table string, _ context.CancelFunc) error {
 				return execute(ctx, "INSERT INTO "+table+" VALUES (1)")
@@ -180,7 +180,7 @@ Then: 処理が終わらせたので、成否が不明
 
 			if tt.id == "c63e05" {
 				assert.Equal(t, "23505", rdb.SQLState(got))
-				assert.Equal(t, errors.ErrUnclassified, errors.Category(got))
+				assert.Equal(t, errors.ErrInternal, errors.KindOf(got))
 			} else {
 				require.ErrorIs(t, got, tt.wantErr)
 			}
@@ -285,7 +285,7 @@ Then: 読んだ値が返る
 			name: "SQL の失敗を飲み込んだら、読めたと答えない",
 			description: `Given: Read の中で読み取り専用を外し、行を足した
 When: 次の SQL の失敗を飲み込み、成功を返す
-Then: 書いた人の誤りとして、分類不能
+Then: 書いた人の誤りとして、内部エラー
   And: 行は残らない`,
 			last: "SELECT 1/0", want: 0, wantErr: tx.ErrRolledBack,
 		},

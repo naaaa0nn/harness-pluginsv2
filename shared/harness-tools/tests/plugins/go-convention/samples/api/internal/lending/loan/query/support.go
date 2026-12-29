@@ -14,8 +14,6 @@ import (
 	"example.com/library/internal/shared/vo"
 )
 
-var ErrStoredLoanCorrupted = errors.Define(errors.ErrInternal, "保存された貸出を復元できない")
-
 type LoanQuery struct{ logger *slog.Logger }
 
 func NewLoanQuery(logger *slog.Logger) *LoanQuery { return &LoanQuery{logger: logger} }
@@ -36,7 +34,7 @@ func (q *LoanQuery) ListDueSoonest(ctx context.Context, user vo.UserID) ([]readu
 
 func loanRowToSummary(row sqlcgen.ListDueSoonestRow) (readusecase.DueLoan, error) {
 	if !row.LoanID.Valid {
-		return readusecase.DueLoan{}, ErrStoredLoanCorrupted.WithDetails(errors.Details{TargetKey: "loan_id", TargetID: row.LoanID.String(), FailedStep: "restore_loan"})
+		return readusecase.DueLoan{}, errors.With(errors.Stored(nil, "restore_loan"), "loan_id", row.LoanID.String())
 	}
 	return readusecase.DueLoan{Loan: loanvo.NewLoanIDFromUUID(uuid.UUID(row.LoanID.Bytes)), Due: loanvo.NewDue(row.DueOn)}, nil
 }

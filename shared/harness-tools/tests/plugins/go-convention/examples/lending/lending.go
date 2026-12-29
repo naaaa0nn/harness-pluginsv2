@@ -9,12 +9,12 @@ import (
 
 // 業務知識の拒む理由に一つずつ対応する。
 var (
-	ErrUserHasOverdue   = errors.Define(errors.ErrPrecondition, "延滞の貸出がある利用者が本を借りる")
-	ErrLoanLimitReached = errors.Define(errors.ErrPrecondition, "貸出上限に達している利用者が本を借りる")
+	ErrUserHasOverdue   = errors.Define(errors.ErrPrecondition, "user_has_overdue", "延滞の貸出がある利用者が本を借りる")
+	ErrLoanLimitReached = errors.Define(errors.ErrPrecondition, "loan_limit", "貸出上限に達している利用者が本を借りる")
 )
 
 // 値の構造として必ず拒む値。
-var ErrCountNegative = errors.Define(errors.ErrInvalidInput, "冊数が負である")
+var ErrCountNegative = errors.Define(errors.ErrInvalidInput, "count_negative", "冊数が負である")
 
 // loanLimit は、一人が同時に借りられる冊数の上限である。
 const loanLimit = 5
