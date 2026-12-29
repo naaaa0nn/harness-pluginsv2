@@ -52,8 +52,8 @@ Effect が必要な外部同期は、利用箇所を一覧できるよう `src/s
 ```ts
 function handleReloadSettings() {
   loadSettings()
-    .then(settings => setSettings(settings))
-    .catch(() => setError('設定を取得できませんでした。再試行してください。'))
+    .then((settings) => setSettings(settings))
+    .catch(() => setError("設定を取得できませんでした。再試行してください。"));
 }
 ```
 
