@@ -70,8 +70,7 @@ Then: 貸出中の貸出が生まれる
   And: 利用者Aの延滞の貸出は無い
 When: 利用者Aが2026年10月1日 10:00に本を借りる
 Then: 貸出は生まれない
-  NOTE: Rule: 貸出上限に達している利用者が本を借りる
-    Reason: 一人の貸出中と延滞の貸出は5冊を超えない`,
+  Reason: 借りられる上限は5冊で、利用者Aの5冊は上限に達している`,
 			lent:    five,
 			overdue: none,
 			lentAt:  lending.NewLentAt(time.Date(2026, 10, 1, 10, 0, 0, 0, time.UTC)),
@@ -83,9 +82,7 @@ Then: 貸出は生まれない
 			description: `Given: 利用者Bは延滞の貸出を1冊持っている
   And: 利用者Bの借りている冊数は1冊である
 When: 利用者Bが2026年10月20日 10:00に本を借りる
-Then: 貸出は生まれない
-  NOTE: Rule: 延滞の貸出がある利用者が本を借りる
-    Reason: 返していない延滞がある利用者には新しい本を貸さない`,
+Then: 貸出は生まれない`,
 			lent:    one,
 			overdue: one,
 			lentAt:  lending.NewLentAt(time.Date(2026, 10, 20, 10, 0, 0, 0, time.UTC)),

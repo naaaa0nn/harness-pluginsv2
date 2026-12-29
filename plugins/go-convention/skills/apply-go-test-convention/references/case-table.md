@@ -17,7 +17,7 @@
 
 ## 資料の BDD を写す
 
-- `id`、`name`、`description` に、資料の ID、見出し、gherkin を、字下げと `NOTE:` も含めてそのまま写す。
+- `id`、`name`、`description` に、資料の ID、見出し、gherkin を、字下げと、Then の後の注記（`Reason:`、`NOTE:`）も含めてそのまま写す。
 - 資料に無いケースは、生成した ID（`7c2e19`）を使う。`id` と `name` は同じ package で一意にし、消した ID を再利用しない。
 - `description` は、改行した raw string が読みやすい。`Given:`、`When:`、`Then:` を行頭にこの順で一度ずつ置く。`And:` は `Given:` か `Then:` の後にだけ置く。
 - 資料の ID を写すファイルには、`// BDD の資料: <repository 相対の path>` を一つだけ書く。

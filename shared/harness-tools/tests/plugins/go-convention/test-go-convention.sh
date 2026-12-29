@@ -270,6 +270,18 @@ elif key == "changed-title":
     edit(domain, 'name: "5冊借りている利用者は6冊目を借りられない"', 'name: "6冊目を借りられる"')
 elif key == "changed-description":
     edit(domain, "Then: 貸出は生まれない", "Then: 貸出が生まれる")
+elif key in ("reason", "reason-dropped", "reason-changed", "reason-as-note"):
+    # 資料の BDD に単独の Reason: を付け、テストの側の写し方を変える
+    doc = root / "docs/lending/業務知識.md"
+    reason = "\n  Reason: 借りられる上限は5冊で、利用者Aの5冊は上限に達している"
+    edit(doc, "Then: 貸出は生まれない", "Then: 貸出は生まれない" + reason)
+    copied = {
+        "reason": reason,
+        "reason-dropped": "",
+        "reason-changed": reason.replace("上限は5冊", "上限は6冊"),
+        "reason-as-note": reason.replace("Reason:", "NOTE:"),
+    }[key]
+    edit(domain, "Then: 貸出は生まれない", "Then: 貸出は生まれない" + copied)
 elif key == "no-declaration":
     edit(domain, "// BDD の資料: docs/lending/業務知識.md\n", "")
 elif key == "unknown-id":
@@ -322,6 +334,10 @@ bdd_mutated "別の書き方の表で変えた結果" other-form-description rej
 bdd_mutated "別の書き方の表と別の package の同じ BDD" other-form-duplicate reject "か所に現れる"
 bdd_mutated "資料から変えたケース名" changed-title reject "name が資料と一致しない"
 bdd_mutated "資料から変えた結果の記述" changed-description reject "description が資料と一致しない"
+bdd_mutated "単独の Reason: を写した BDD" reason accept
+bdd_mutated "Reason: を写していない BDD" reason-dropped reject "description が資料と一致しない"
+bdd_mutated "Reason: の文を変えた BDD" reason-changed reject "description が資料と一致しない"
+bdd_mutated "Reason: を NOTE: に変えた BDD" reason-as-note reject "description が資料と一致しない"
 bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"
 bdd_mutated "資料に無い ID" unknown-id reject "見出しに無い"
 bdd_mutated "id と列挙の両方に現れる BDD" both-id-and-list reject "か所に現れる"
