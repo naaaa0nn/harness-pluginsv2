@@ -8,7 +8,7 @@
 
 | 原則 | 違反の例 | lint で検出する範囲 |
 |---|---|---|
-| レンダーは純粋に保つ。 | レンダー中に乱数を引く、props を変更する、ref を読む。 | `react/purity` は既知の非純粋関数を、`react/immutability` と `react/refs` は値の変更や ref の読み書きを検出する。`react/globals` はグローバル変数の変更、`react/set-state-in-render` は無条件の state 更新を検出する。 |
+| レンダーは純粋に保つ。 | レンダー中に乱数を生成する、props を変更する、ref を読む。 | `react/purity` は既知の非純粋関数を、`react/immutability` と `react/refs` は値の変更や ref の読み書きを検出する。`react/globals` はグローバル変数の変更、`react/set-state-in-render` は無条件の state 更新を検出する。 |
 | 一つの事実は一か所で持ち、派生値はレンダーで求める。 | Effect で計算した合計を state にコピーする。 | `react/set-state-in-effect` は Effect 内の同期的な state 更新を検出する。値の重複はレビューで見る。 |
 | 操作に伴う変更はイベントから始める。 | 購入フラグを Effect で監視して注文する。 | 画面での Effect の直接利用を lint で止める。操作と更新の対応はレビューとテストで確かめる。 |
 | 外部との同期は開始と終了を対にする。 | 接続先を変えても古い購読が残る。 | `react/exhaustive-deps` は依存の漏れを検出する。解除の有無はテストで確かめる。 |
@@ -30,7 +30,7 @@
 |---|---|---|
 | 表示用の値を計算する | props と state からレンダー中に求める。 | なし |
 | 対象が変わったら初期化する | 仕様上入力を破棄するときは対象の ID を子の `key` に使う。 | なし |
-| フォームを送信する | イベントハンドラーから処理を始める。React 19 のフォーム Action は、拒否を戻り値にして正常終了すると、非制御入力を初期化する。入力を残す場合は制御入力を使うか、送信値を Action の状態に戻して再表示する。 | Server Function を渡す Action は対応するサーバー実行環境が必要。 |
+| フォームを送信する | イベントハンドラーから処理を始める。React 19 のフォーム Action は、拒否を例外にせず戻り値で返すと、非制御入力を初期化する。入力を残す場合は制御入力を使うか、送信値を Action の状態に戻して再表示する。 | Server Function を渡す Action は対応するサーバー実行環境が必要。 |
 | 親に操作結果を知らせる | 同じイベントで通知するか、親を state の持ち主にする。 | なし |
 | 表示データを取得する | [表示データの取得](libraries.md#防ぐ誤りで道具を選ぶ)の条件に従って取得機構を選ぶ。 | 採用する製品の React 対応範囲に従う。 |
 | 外部ストアを購読する | `useSyncExternalStore` に購読・解除とスナップショット取得を渡す。 | React 18 以降。SSR では `getServerSnapshot` がサーバーと初回 hydration で同じ値を返すようにする。 |
@@ -47,7 +47,7 @@ Effect が必要な外部同期は、利用箇所を一覧できるよう `src/s
 
 既存の Effect が多い場合は、新規・変更ファイルから直接利用を止める。末尾の `overrides.files` には未変更のファイルだけを列挙する。その階層の import 制約は `restrictImports` の第2引数を `true` にして再指定する。修正したファイルはリストから外す。
 
-イベントハンドラーには同期関数を使い、開始した Promise の拒否も処理する。例えば通知設定の再読み込みでは、設定を表示するか、再試行を案内する。
+イベントハンドラーには同期関数を使い、開始した Promise の拒否も処理する。通知設定の再読み込みでは、設定を表示するか、再試行を案内する。
 
 ```ts
 function handleReloadSettings() {
@@ -61,7 +61,7 @@ function handleReloadSettings() {
 
 ## React Compiler の導入
 
-**Oxc の経路から始める。** 実験段階だが、Babel を別に通さず、Vite の変換経路だけで済む。既存のメモ化を外すときは、前後の動作と性能を確かめる。
+**Oxc の経路から始める。** 実験段階だが、Babel を別に通さずに済む。既存のメモ化を外すときは、前後の動作と性能を確かめる。
 
 | ビルド経路 | 選ぶ条件と設定 |
 |---|---|
@@ -77,7 +77,7 @@ Oxc の `compiler: true` だけでは、条件付き Hook 呼び出しなどを�
 
 `vp build` の変換済み出力で、対象コンポーネントが Compiler のキャッシュを使うコードに変わったことを確かめる。SSR 用の出力は変換されてもキャッシュを使わないので、この方法では判定できない。対象を絞って minify を外すと確認しやすい。診断がなくても変換対象から漏れることがある。性能は別に測る。
 
-Babel 経路では配布用に `panicThreshold: 'none'`、同じ変換経路と対象を使う CI の検査用ビルドでは `'all_errors'` を使う。`logger.logEvent` の `CompileSuccess` を期待した関数と照合し、`CompileSkip`、`CompileError`、`CompileDiagnostic` とイベントのない対象も調べる。
+Babel 経路では本番ビルドに `panicThreshold: 'none'`、同じ変換経路と対象を使う CI の検査用ビルドでは `'all_errors'` を使う。`logger.logEvent` の `CompileSuccess` を期待した関数と照合し、`CompileSkip`、`CompileError`、`CompileDiagnostic` とイベントのない対象も調べる。
 
 Vite+ の統合設定で Babel を使う場合は、`@babel/core`、`babel-plugin-react-compiler`、`@rolldown/plugin-babel` を入れ、統合設定の React plugin の import を置き換える。`babel` の import を追加し、`plugins` を次の例に合わせる。CI では `CI=true` でビルドする。
 
@@ -107,6 +107,6 @@ export default defineConfig({
 
 ## 実験段階の道具は戻せる形で採る
 
-**違反を早く見つけられるか、道具の組み合わせを減らせるなら、安定するのを待たずに採る。** 依存の version を固定し、設定と依存を一緒に戻せるようにする。更新ごとに違反例と出力の差分を確かめる。
+**違反を早く見つけられるか、道具の組み合わせを減らせるなら、安定するのを待たずに採る。** 依存の version を固定し、設定とまとめてロールバックできるようにする。更新ごとに違反例と出力の差分を確かめる。
 
-lint や整形は、影響が開発時に閉じるので、先に入れ、不具合が出たら戻す。ビルド変換は配布物を変えるので、配布するビルドを E2E で確かめてから入れ、対象を広げる前にも確かめる。
+lint や整形は、影響が開発環境にとどまるので、先に入れ、不具合が出たらロールバックする。ビルド変換はビルド成果物を変えるので、本番ビルドを E2E で確かめてから入れ、対象を広げる前にも確かめる。

@@ -6,23 +6,23 @@
 
 | 確かめる結果 | 実際の実装を使う範囲 | 差し替える範囲 |
 |---|---|---|
-| 入力の保持、空表示、失敗表示、再試行 | React コンポーネント、Hook、API アダプターを動かし、Testing Library で DOM を操作する。 | Mock Service Worker（MSW）で HTTP 境界の応答を差し替える。拒否、応答の途切れ、一部の不正レコードなど、画面が受け取る条件を制御する。 |
-| 配布される画面の主要な操作 | Playwright で配布用ビルドの主要操作を確認する。サーバーがあれば実 API まで通し、再読み込み後の結果も確かめる。 | テストで制御できない外部サービスに差し替えを置く。差し替えた箇所の連携結果は別途確かめる。 |
+| 入力の保持、空表示、失敗表示、再試行 | React コンポーネント、Hook、API アダプターを動かし、Testing Library で DOM を操作する。 | Mock Service Worker（MSW）で HTTP 境界の応答を差し替える。拒否、接続断、一部の不正レコードなど、画面が受け取る条件を制御する。 |
+| 配布される画面の主要な操作 | Playwright で本番ビルドの主要操作を確認する。サーバーがあれば実 API まで通し、再読み込み後の結果も確かめる。 | テストで制御できない外部サービスをテストダブルにする。差し替えた箇所の連携結果は別途確かめる。 |
 | SSR の初回表示、フォーカス、ブラウザ固有の挙動 | 実ブラウザで初回表示と操作後の状態を確かめる。SSR がある場合は、初回表示の不一致や、開発ビルドでの hydration の警告を確認する。 | 必要なら外部 API の応答だけを差し替え、ブラウザ、HTML、hydration は実装を使う。 |
 
 読み取りや更新を変更するときは、結果が分かれる条件を試す。
 
 - 独立したレコードの一部が不正でも、正常なレコードを引き続き操作できる。レスポンス全体が不正なときは、正常に取得した 0 件と異なる表示が出る。
 - 描画前に連打して最初の送信が拒否されたときは、入力が保持され、本人が再試行するまで更新は成立しない。再試行した操作は新たに受け付けられる。React 19 のフォーム Action で拒否を戻り値にした場合も、入力が表示と再送に残ることを確かめる。
-- MSW では操作を冪等キーごとに保存してから応答を途切れさせる。読み取りには保存した内容を返す。再送のキーと内容が初回と一致し、読み戻した確定結果が一つ表示されることを確かめる。重複防止は実 API でも検証する。
+- MSW では操作を冪等キーごとに保存してから、応答を返さずに接続を切る。読み取りには保存した内容を返す。再送のキーと内容が初回と一致し、読み戻した確定結果が一つ表示されることを確かめる。重複防止は実 API でも検証する。
 
 ## テストの検査
 
 DOM を使わないテストは、先頭に `// @vitest-environment node` を置くと、既定が jsdom でも Node.js で実行できる。
 
 - DOM テストでは `testing-library/no-wait-for-side-effects` で `waitFor` 中の操作を止め、結果だけを待つ。
-- Playwright の待ち忘れは `playwright/missing-playwright-await` を使い、型情報を使う `typescript/no-floating-promises` と併せて検査する。
-- Vitest には `vitest/require-awaited-expect-poll` も適用する。Vitest の `expect.requireAssertions: true` でアサーションが実行されなかったテストを失敗させる。並行テストではテストコンテキストの `expect` を使う。 [Vitest の設定](https://vitest.dev/config/expect)
+- Playwright の `await` 漏れは `playwright/missing-playwright-await` を使い、型情報を使う `typescript/no-floating-promises` と併せて検査する。
+- Vitest には `vitest/require-awaited-expect-poll` も適用する。`expect.requireAssertions: true` でアサーションが実行されなかったテストを失敗させる。並行テストではテストコンテキストの `expect` を使う。 [Vitest の設定](https://vitest.dev/config/expect)
 
 `testing-library/no-wait-for-side-effects` と `playwright/missing-playwright-await` は型情報を使わず、[Vite+ の設定例](structure-and-lint.md#vite-で静的検査をそろえる)では対象のテストだけに適用する。依存の脆弱性検査には `vp pm audit` を使い、依存が変わった Pull Request と定期実行で行う。
 
@@ -32,7 +32,7 @@ DOM を使わないテストは、先頭に `// @vitest-environment node` を置
 
 非同期処理は境界の Promise を `fc.scheduler()` で制御し、操作列と組み合わせる場合は `fc.scheduledModelRun` を使う。たとえば先に送った検索の応答を後から解決し、新しい検索結果を上書きしないことを DOM で確かめる。連打では確定結果が重複せず、画面を離脱した後に遅延応答が次の画面を変えないことを確かめる。離脱後もサーバーで更新が続く仕様なら、再表示時には実際の確定状態を読み直す。
 
-操作順が固定された画面は、少数の具体例で足りる。生成したテストが失敗したら、縮小後の入力と操作列、`seed` と `path`、生成に `fc.commands` を使った場合は `replayPath` も記録する。再現した故障は、該当する結果を直接観測する回帰テストにする。
+操作順が固定された画面は、少数の具体例で足りる。生成したテストが失敗したら、縮小後の入力と操作列、`seed` と `path`、生成に `fc.commands` を使った場合は `replayPath` も記録する。再現した不具合は、該当する結果を直接観測する回帰テストにする。
 
 ## 採用しない検証
 
@@ -42,21 +42,21 @@ DOM を使わないテストは、先頭に `// @vitest-environment node` を置
 
 ## 検証の実行時点
 
-手元と CI で同じスクリプトと lockfile を使う（`vp run check`、`vp test`、`vp build`）。導入先に決まった配分があれば、それに従う。
+手元と CI で同じスクリプトと lockfile を使う（`vp run check`、`vp test`、`vp build`）。導入先に検証の配分の決まりがあれば従う。
 
 | 時点 | 画面の変更で実行する検証 |
 |---|---|
 | 手元 | 型と lint、変更した機能の DOM テスト。操作結果が変わる画面は、実ブラウザで操作する。 |
-| Pull Request | 型と lint、整形の確認、DOM テスト、短い生成テスト、変更した画面のアクセシビリティの機械検査、変更が影響する目的の E2E。変更した行のうち、間違えると損失が大きい判定のミューテーションテスト。失敗したらマージしない。 |
-| Pull Request（報告だけではマージを止めない） | 画面や動線を変えたら、AI エージェントが、テスト用データを入れた独立の環境で、Playwright MCP を使って影響範囲を操作する。疑う点、操作範囲、期待結果の根拠は人が指定する。報告を仕様と照合し、今回の変更が原因の不具合はマージ前に直す。 |
-| リリース前 | 配布するビルドで、果たせないと損失が大きい目的の E2E を、実 API まで通す。変更した動線をキーボードとスクリーンリーダーで操作し、対応するブラウザで確かめる。 |
+| Pull Request | 型と lint、整形の確認、DOM テスト、試行回数を抑えた生成テスト、変更した画面のアクセシビリティの機械検査、変更が影響する目的の E2E。変更した行のうち、間違えると損失が大きい判定のミューテーションテスト。失敗したらマージしない。 |
+| Pull Request（報告だけではマージを止めない） | 画面や動線を変えたら、AI エージェントが、テスト用データを入れた隔離した環境で、Playwright MCP を使って影響範囲を操作する。疑う点、操作範囲、期待結果の根拠は人が指定する。報告を仕様と照合し、今回の変更が原因の不具合はマージ前に直す。 |
+| リリース前 | 本番ビルドで、果たせないと損失が大きい目的の E2E を、実 API まで通す。変更した動線をキーボードとスクリーンリーダーで操作し、対応するブラウザで確かめる。 |
 | 毎晩 | 試行回数を増やした生成テスト、損失が大きい判定のミューテーションテスト、残りの目的の E2E。 |
 
 アクセシビリティの機械検査には Playwright と axe を使う。未設定や不正な ARIA 属性は見つかるが、ラベルの意味が伝わるか、フォーカスが操作の順に移るかは分からない。そこは人が確かめる。
 
 ### 副作用と Compiler の検証
 
-既存の Effect が多い間は、新規・変更ファイルが Effect 制限から除外されていないことを Pull Request で確かめる。既存コードだけに限った [override の例外リスト](side-effects-and-compiler.md#oxlint-での検査)を、修正に合わせて減らす。
+既存の Effect が多い間は、新規・変更ファイルが Effect 制限から除外されていないことを Pull Request で確かめる。既存コードだけの [override の例外リスト](side-effects-and-compiler.md#oxlint-での検査)を、修正に合わせて減らす。
 
 - 操作で一度更新した後に再描画しても、確定した結果が増えないことを確かめる。
 - 外部同期の Hook は、StrictMode で接続し、対象の切り替えとアンマウントで不要な接続が解除されることを確かめる。セットアップの回数は固定しない。
@@ -112,11 +112,11 @@ test("切り替えとアンマウントで投影の合図を解除する", () =>
 
 ### DOM シミュレーションで再現できない挙動
 
-レイアウトや実ブラウザのフォーカスが結果を左右するコンポーネントには、Vitest Browser Mode を使う。Vite+ と同じ Vitest にそろえた `@vitest/browser-playwright` と `playwright` を加え、`test.browser` に `enabled: true`、`provider: playwright()`、`instances: [{ browser: 'chromium' }]` を置く。provider は `vite-plus/test/browser-playwright` から読み、Node.js のテストと併用するなら `test.projects` で分ける。CI ではプロジェクトの Playwright でブラウザを準備し、配布ビルドを通す E2E も Playwright で行う。
+レイアウトや実ブラウザのフォーカスが結果を左右するコンポーネントには、Vitest Browser Mode を使う。Vite+ と同じ Vitest にそろえた `@vitest/browser-playwright` と `playwright` を加え、`test.browser` に `enabled: true`、`provider: playwright()`、`instances: [{ browser: 'chromium' }]` を置く。provider は `vite-plus/test/browser-playwright` から読み、Node.js のテストと併用するなら `test.projects` で分ける。CI ではプロジェクトの Playwright でブラウザを準備し、本番ビルドを通す E2E も Playwright で行う。
 
 ### 変更した行のミューテーションテスト
 
-StrykerJS の `mutate` に、Pull Request の差分のうち、間違えると損失が大きい判定のファイルと行範囲を渡す。実行には Vitest Runner を使う。Browser Mode のテストでも変異を検出できるが、ブラウザの起動で遅くなるので、DOM シミュレーションで判定できるものはそちらで試す。
+StrykerJS の `mutate` に、Pull Request の差分のうち、間違えると損失が大きい判定のファイルと行範囲を渡す。実行には Vitest Runner を使う。Browser Mode のテストでも変異を検出できるが、起動が遅いので、DOM シミュレーションで判定できるものはそちらで試す。
 
 残った変異は一つずつ調べ、アサーションを足すか、不要な実装を消すか、理由を示して残す。スコアで合否は決めない。
 

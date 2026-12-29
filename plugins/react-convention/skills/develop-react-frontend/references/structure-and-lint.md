@@ -17,7 +17,7 @@ flowchart TD
 
 `src/shared/external-sync/` は外部との同期を担う Hook のディレクトリとする。Effect を許す箇所を一か所に集めるため、利用する機能が一つでもここに置く。[副作用と React Compiler](side-effects-and-compiler.md)の lint 設定を組み合わせる。
 
-以下の設定例は、依存先を alias で見分けられるよう、親への相対 import を禁止する。同じ import 制約を検査できるなら、パスの書き方は替えてよい。同じディレクトリ以下は相対 import を使う。同じ機能の別フォルダへは `@features/<自分の機能>/…`、同じブラウザ側の組み立て内では `@app/client/…` を使う。`app` から機能を使うときは `@features/<機能名>` の `index.ts` に限る。`server` は `shared` を使え、`app` と `features` への依存を禁止する。
+設定例は、依存先を alias で見分けられるよう、親への相対 import を禁止する。同じ import 制約を検査できるなら、パスの書き方は替えてよい。同じディレクトリ以下は相対 import を使う。同じ機能の別フォルダへは `@features/<自分の機能>/…`、同じブラウザ側の組み立て内では `@app/client/…` を使う。`app` から機能を使うときは `@features/<機能名>` の `index.ts` に限る。`server` は `shared` を使え、`app` と `features` への依存を禁止する。
 
 TypeScript の `compilerOptions.paths` とビルドの両方に対応する alias を設定する。プロジェクトのルートから、`"@features/*": ["./src/features/*"]`、`"@app/*": ["./src/app/*"]`、`"@shared/*": ["./src/shared/*"]`、`"@server/*": ["./src/server/*"]` のようにワイルドカードで記述する。ディレクトリへの指定が `index.ts` に解決されることを確認する。
 
@@ -27,13 +27,13 @@ TypeScript の `compilerOptions.paths` とビルドの両方に対応する alia
 
 ブラウザだけで動く構成では、公開可能なコードと設定だけをビルドに含める。権限や共有データの確定が必要なら API を通す。React のアプリにサーバー側がある構成では、サーバー専用処理は `src/server/`、ブラウザ側の組み立ては `src/app/client/` に置く。共通の型や変換は公開可能なモジュールに置き、レスポンスや props は必要な項目に絞る。
 
-Server Components では `'use client'` が推移的な依存をクライアント側に含める。パスだけでサーバー専用コードを分離できない場合は、導入先が提供するサーバー専用のマーカーを使う。Client Component からそのコードを import するとビルドが失敗することを確かめる。Next.js の場合は、サーバー専用モジュールに `import 'server-only'` を置く。
+Server Components では `'use client'` が推移的な依存をクライアント側に含める。パスだけでサーバー専用コードを分離できない場合は、導入先が提供するサーバー専用のマーカーを使う。Client Component からそのコードを import するとビルドが失敗することを確かめる。Next.js では、サーバー専用モジュールに `import 'server-only'` を置く。
 
 SSR した HTML はブラウザの初回レンダーと一致させる。API やサーバー連携は、導入先で解決された `react`、`react-dom` とサーバー連携の version で利用できるか確認する。
 
 ## 更新の受付と冪等キー
 
-画面を開き直したときは、まずサーバーから成否を読み直す。成否がまだ不明で、開き直した後も再送を許すなら、初回のキーと送信内容を、サーバー側の操作記録など、画面を閉じても残り、開き直した後に読み出せる場所に保持する。保持できない場合は成否の確認だけを行う。
+画面を開き直したときは、まずサーバーから成否を読み直す。成否がまだ不明で、開き直した後も再送を許すなら、初回のキーと送信内容を、サーバー側の操作記録など、画面を閉じても失われない場所に永続化する。永続化できない場合は成否の確認だけを行う。
 
 受付フラグは、イベントハンドラーの中だけで読み書きする。送信中の表示は state から求め、レンダー中に ref を読まない。
 
@@ -225,11 +225,11 @@ export default defineConfig({
 
 後の override は同じ規則の設定を置き換える。機能名に英小文字・数字・ハイフンを使い、`group` の `!` は後に置く。依存のインストール先は Git 管理外でも走査から除外する。
 
-別名で import した React から Effect を呼べると、禁止したはずの同期が気づかれずに画面へ戻る。自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
+別名で import した React から Effect を呼べると、lint を回避して画面コードで Effect を使える。自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
 
 ### 手元と CI で同じ検査を呼ぶ
 
-機能別 override はディレクトリを読むため、Vite+ は静的抽出から設定の評価に切り替わる。`VP_SKIP_STATIC_CONFIG=1` で毎回評価するよう指定し、手元と CI で `vp run check` を使う。`package.json` の例では Windows でも同じ入口にするため `cross-env` を開発依存に加える。
+機能別 override はディレクトリを読むため、Vite+ は静的抽出から設定の評価に切り替わる。`VP_SKIP_STATIC_CONFIG=1` で毎回評価するよう指定し、手元と CI で `vp run check` を使う。Windows でも同じコマンドで動かすため `cross-env` を開発依存に加える。
 
 ```json
 {
@@ -243,10 +243,10 @@ export default defineConfig({
 
 ### 型と整形
 
-TypeScript では `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`noUncheckedSideEffectImports` を有効にする。この例では数値を真偽値に使う式や、数値と文字列の暗黙の加算を止める。型付き lint は `allowJs` で対象に含めた JavaScript にも働く規則がある。TypeScript に限定する規則は JavaScript の override で明示的に無効にし、両方のファイルで確認する。alias の未解決は型検査とビルドで、循環は import の規則で検出する。
+TypeScript では `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`noImplicitReturns`、`noFallthroughCasesInSwitch`、`noUncheckedSideEffectImports` を有効にする。数値を真偽値に使う式や、数値と文字列の暗黙の加算を止める。型付き lint は `allowJs` で対象に含めた JavaScript にも働く規則がある。TypeScript に限定する規則は JavaScript の override で明示的に無効にし、両方のファイルで確認する。alias の未解決は型検査とビルドで、循環は import の規則で検出する。
 
 型付き lint と型診断が必要範囲を満たせば `tsc --noEmit` を重ねない。走査外の型診断、固定した TypeScript の診断、project references のビルドや型生成が要る場合はその工程を残す。[`files: []` のルート設定](https://www.typescriptlang.org/docs/handbook/project-references.html#overall-structure)では `tsc -b` で参照先を検査する。診断差の照合には `TSRS_FAST=0` も使う。規則の例外はファイルと規則を限定し、コメントを残す場合は理由をレビューする。新規アプリでは抑制コメントをレビューで除き、既存の抑制が多い場合は未使用の抑制を止めるところから始める。
 
-Fast Refresh で export の制約を検査する場合は `react/only-export-components` を追加する。未使用ファイル・export・依存が増えたら Knip などで検出し、動的な入口と生成物を設定する。
+Fast Refresh で export の制約を検査する場合は `react/only-export-components` を追加する。未使用ファイル・export・依存が増えたら Knip などで検出し、動的なエントリーポイントと生成物を設定する。
 
-整形には `fmt` を使う。import の並べ替えを採るなら lint と重複させず、副作用 import の順は保つ。Tailwind 4 の並べ替えには入口のスタイルシートを指定する。既存の整形設定を移すときは、引き継がれなかった項目と出力差分を見る。
+整形には `fmt` を使う。import の並べ替えを採るなら lint と重複させず、副作用 import の順は保つ。Tailwind 4 の並べ替えにはエントリーポイントのスタイルシートを指定する。既存の整形設定を移すときは、引き継がれなかった項目と出力差分を見る。

@@ -19,7 +19,7 @@ infrastructure/
 
 | 追加するもの | 推奨する構成 | 追加する条件 |
 |---|---|---|
-| child module | 一度しか使わない構成は root module に書く。単一リソースを包むだけの module を作ると、引数と参照先が増える | 同じ保証を複数の root module で維持する、または複数リソースを独立したテストの単位にする |
+| child module | 再利用しない構成は root module に書く。単一リソースを包むだけの module を作ると、引数と参照先が増える | 同じ保証を複数の root module で維持する、または複数リソースを独立したテストの単位にする |
 | 入力変数 | 固定値はリソースに書き、同じ意味の値を複数箇所で参照する場合は `locals` に置く。入力変数が増えるほど呼び出し側が決める項目も増える | 環境や module の呼び出しごとに変わり、呼び出し側に選択を委ねる値がある |
 | 環境の分岐 | 環境差は root module の値や呼び出しに示す。共有 module 内で環境名による分岐を作ると、本番の呼び出しに開発向けの分岐が適用され、保持期間などの保証を破っても呼び出し元の設定から気づけない | バックアップの有無など、構成として独立した選択肢があり、各選択の保証を検査できる。環境名に依存しない入力として表す |
 
@@ -36,7 +36,7 @@ HCP Terraform や Terraform Enterprise で環境ごとの workspace に state �
 
 **確認時と違う CLI や provider を使うと、同じコードでも plan が変わりうる。** 手元と CI で Terraform CLI を揃え、root module に `required_version` と `required_providers` を宣言する。root module ごとの `.terraform.lock.hcl` を管理し、CI でも使う。外部 module は registry では version の完全一致、Git では commit で固定する。更新時は依存関係の差分と plan を確認する。
 
-**検査の道具も、CI で権限のそばで動く依存として固定する。** 配布元が改ざんされると、検査の job が持つ認証情報や plan を読まれる。
+**検査ツールも、CI で認証情報にアクセスできる依存として固定する。** 配布元が改ざんされると、検査の job が持つ認証情報や plan を読まれる。
 
 配布する child module が CLI や provider を一つの version に固定すると、呼び出し側で他の module の条件と両立せず、共通の version を選べないことがある。child module には互換性の制約を書き、具体的な version は root module で選ぶ。
 
@@ -44,13 +44,13 @@ HCP Terraform や Terraform Enterprise で環境ごとの workspace に state �
 |---|---|
 | CLI と外部 module の指定 | `required_version` は実行する CLI が制約に合うかを検査する。registry の module は `version`、Git の module は `source` の `ref` で指定する。[依存の固定](https://developer.hashicorp.com/terraform/language/style#version-pinning)、[Git の module source](https://developer.hashicorp.com/terraform/language/modules/configuration#install-a-specific-version-of-the-module) |
 | provider の実際の選択 | `.terraform.lock.hcl` が provider の version とチェックサムを記録する。外部 module の選択は記録しない。[依存関係の lock ファイル](https://developer.hashicorp.com/terraform/language/files/dependency-lock) |
-| CI で使う検査の道具 | 後から指す先を変えられるタグではなく、GitHub Actions の action は commit SHA、コンテナイメージは digest で指定する。直接取得する実行ファイルは、記録したチェックサムと照合する。[action の固定](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) |
+| CI で使う検査ツール | 参照先を変更できるタグではなく、GitHub Actions の action は commit SHA、コンテナイメージは digest で指定する。直接取得する実行ファイルは、記録したチェックサムと照合する。[action の固定](https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions) |
 
 ## state の保護と復旧
 
 state の更新が競合するか、コードと実リソースの対応を失うと、稼働中のリソースを再作成しうる。読み取り権限が広いと state の秘密値が漏れるおそれもある。**state は同時に書き込めないようにし、アクセスを制限し、復元できるようにする。**
 
-- **共同で管理する state は、ロックと世代復元を使える共有 backend に保管する。** その置き場が壊れると、復旧に使う state も失うため、置き場自体を同じ state で管理しない。
+- **共同で管理する state は、ロックと世代復元を使える共有 backend に保管する。** その backend が壊れると、復旧に使う state も失うため、backend 自体を同じ state で管理しない。
 - **読み取り権限も必要な主体に絞る。** backend と provider の認証情報はコードや backend 引数に埋め込まず、対象が提供する認証手段で実行時に渡す。state、バックアップ、保存した plan、その JSON、秘密値を含む入力はリポジトリや公開ログに出さない。
 - **本番の state と実リソースへの書き込み権限は、ほかの環境から必ず分ける。** 開発用の実行主体が適用先を取り違えると、本番を変更できてしまうためである。backend と provider の両方で分離を確かめる。
 
