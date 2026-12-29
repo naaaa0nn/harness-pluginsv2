@@ -48,7 +48,7 @@ module shelf {
     keeping.get(id) == New, keeping' = keeping.set(id, Looked({ shelf: shelf, sawFree: free(shelf) })),
     off' = off, handover' = handover, firstDay' = firstDay, wrongReply' = wrongReply,
   }
-  // 確かめ直すことと残すことを、一歩で行う。
+  // 確かめ直すことと残すことを、一つの遷移で行う。
   action keep(id: int): bool = match keeping.get(id) {
     | Looked(x) =>
         // 荷物の預かりの業務知識「荷物の預け入れ」：選んだ棚に、預かり中の荷物が無い
