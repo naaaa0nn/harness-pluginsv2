@@ -22,12 +22,15 @@ module same_application_before {
   // 上の文は、拒まないことの一つである。同じ人の購入があれば、別の申込みでも、成立したと答える。
   // 破れる性質：refusedWhenNot
   action stepByPerson = stepWith({ ...NOW, byPerson: true })
-
+  // チケットの販売と譲渡の業務知識「購入」：代金の支払いが成立しなければ、購入も成立せず、残り枚数も変わらない。
+  // 代金の支払いが成立しなくても、購入を成立させる。
+  // 破れる性質：refusedWhenNot
+  action stepUnpaid = stepWith({ ...NOW, unpaid: true })
 
   // 保有上限枚数が2枚で、二度とも「まだ購入が無い」と読むと、二度購入できる。
-  run boughtTwiceTest = begin(2).then(open).then(read(1)).then(read(2)).then(confirm(1, { ...NOW, asRead: true }))
-    .then(confirm(2, { ...NOW, asRead: true })).expect(not(onlyOnce))
+  run boughtTwiceTest = begin(2).then(open).then(read(1)).then(read(2)).then(confirm(1, true, { ...NOW, asRead: true }))
+    .then(confirm(2, true, { ...NOW, asRead: true })).expect(not(onlyOnce))
   // 保有上限枚数が1枚なら、購入できているのに断られる。
-  run refusedThoughBoughtTest = begin(1).then(open).then(read(1)).then(read(2)).then(confirm(1, { ...NOW, asRead: true }))
-    .then(confirm(2, { ...NOW, asRead: true })).expect(not(sameAnswer))
+  run refusedThoughBoughtTest = begin(1).then(open).then(read(1)).then(read(2)).then(confirm(1, true, { ...NOW, asRead: true }))
+    .then(confirm(2, true, { ...NOW, asRead: true })).expect(not(sameAnswer))
 }

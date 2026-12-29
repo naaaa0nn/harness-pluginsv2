@@ -26,19 +26,28 @@ module area_overlap_before {
   // 会場を二つ足せる。
   // 破れる性質：oneVenue
   action stepTwoVenues = stepWith({ ...NOW, off: Set("会場は一つ") })
+  // 入場の業務知識「エリアと退場を記録するかの設定」：まだ会場が無いのに、会場内のエリアを足そうとしている
+  // 会場が無くても、会場内のエリアを足せる。
+  // 破れる性質：oneVenue
+  action stepAreaFirst = stepWith({ ...NOW, off: Set("会場が先") })
   // 入場の業務知識「エリア」：主催者は、会場内のエリアの中に、さらにエリアを作ることはできない。
   // 会場内のエリアの中に、エリアを足せる。
   // 破れる性質：oneVenue
   action stepNested = stepWith({ ...NOW, off: Set("会場内のエリアの中") })
   // 入場の永続化「保存の保証」：操作する人が、その開催の主催者であること。
   // 主催者でない人も変えられる。
-  // 破れる性質：onlyByOrganizer
+  // 破れる性質：refusedWhenNot
   action stepAnyone = stepWith({ ...NOW, off: Set("主催者") })
 
   // チケット種別の業務知識「登録・変更・削除・発売の条件」：主催者は、自分が確認した発売内容のままチケット種別を発売する。
-  // 発売で、主催者が見たエリアと退場を記録するかの設定から変わったかを比べない。
-  // 破れる性質：releasedAsSeen
-  action stepReleaseUnseen = stepWith({ ...NOW, off: Set("見た発売内容") })
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催に用意したエリアと、入場できるエリアの退場を記録するかの設定も含む。
+  // 発売で、主催者が見たエリアの一覧から変わったかを比べない。
+  // 破れる性質：refusedWhenNot
+  action stepReleaseUnseenArea = stepWith({ ...NOW, off: Set("見たエリア") })
+  // チケット種別の業務知識「登録・変更・削除・発売の条件」：開催に用意したエリアと、入場できるエリアの退場を記録するかの設定も含む。
+  // 発売で、主催者が見た、退場を記録するかの設定から変わったかを比べない。
+  // 破れる性質：refusedWhenNot
+  action stepReleaseUnseenSetting = stepWith({ ...NOW, off: Set("見た退場の設定") })
   // 入場の永続化「エリアの用意の再送への応答」：依頼どおりになっていることは断らないという決まりを、エリアの用意にも当てはめる。
   // 依頼どおりになっている依頼を断る。
   // 破れる性質：sameAnswer
@@ -49,9 +58,12 @@ module area_overlap_before {
   action stepAddTwin = stepWith({ ...NOW, off: Set("見分けない") })
 
   run addedAfterReleaseTest =
-    init.then(done("エリアを足す", "会場")).then(read(2, "エリアを足す", "エリアA", true)).then(done("発売", "チケット種別A"))
+    init.then(add("会場X")).then(read(2, "エリアを足す", "エリアA", true, false)).then(release("チケット種別A"))
       .then(confirm(2, { ...NOW, asRead: Set("エリアを足す") })).expect(not(areasKept))
   run settingChangedTest =
-    init.then(done("エリアを足す", "会場")).then(read(2, "退場を記録するかの設定の変更", "会場", true)).then(done("発売", "チケット種別A"))
+    init.then(add("会場X")).then(read(2, "退場を記録するかの設定の変更", "会場X", true, false)).then(release("チケット種別A"))
       .then(confirm(2, { ...NOW, asRead: Set("退場を記録するかの設定の変更") })).expect(not(settingKept))
+  run addedTwinTest =
+    init.then(add("会場X")).then(add("エリアA")).then(read(1, "エリアを足す", "エリアA", true, false)).then(confirm(1, { ...NOW, off: Set("見分けない") }))
+      .expect(s.areas == Set("会場X", "エリアA", COPY) and not(addedOnce))
 }

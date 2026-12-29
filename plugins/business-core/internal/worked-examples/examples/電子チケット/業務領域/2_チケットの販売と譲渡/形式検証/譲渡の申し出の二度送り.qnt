@@ -20,8 +20,8 @@ module offer_resent {
     faults: Set[str],              // 検査用。確定の前と後を比べて見つけた、決まりと違う結果
   }
   // 条件を外す所。どれも偽なら、いまの決まりである。
-  type Rule = { refuseTwice: bool, asRead: bool, limitFirst: bool, onSaleFirst: bool, anyTaker: bool, endAfterStop: bool }
-  pure val NOW = { refuseTwice: false, asRead: false, limitFirst: false, onSaleFirst: false, anyTaker: false, endAfterStop: false }
+  type Rule = { refuseTwice: bool, asRead: bool, limitFirst: bool, anyGiver: bool, byRowOnly: bool, onSaleFirst: bool, anyTaker: bool, endAfterStop: bool }
+  pure val NOW = { refuseTwice: false, asRead: false, limitFirst: false, anyGiver: false, byRowOnly: false, onSaleFirst: false, anyTaker: false, endAfterStop: false }
   var s: State
 
   action init = s' = { holder: "購入者A", offers: Map(), extra: false, open: true, waiting: SLOTS.mapBy(_ => Set()), faults: Set() }
@@ -50,21 +50,25 @@ module offer_resent {
   // チケットの販売と譲渡の永続化「譲渡の再送への応答」：持ち主が依頼していて、その譲渡の申し出が、もう取り下げられている
   // チケットの販売と譲渡の永続化「譲渡の再送への応答」：譲渡の相手が依頼していて、その譲渡の申し出が、もう承諾されている
   // チケットの販売と譲渡の永続化「譲渡の再送への応答」：譲渡の相手が依頼していて、その譲渡の申し出が、もう辞退されている
-  def isSo(r: Request, anyTaker: bool): bool =
-    if (r.kind == "譲渡の申し出") s.holder == r.person and waitingOffers.exists(o => anyTaker or s.offers.get(o).taker == r.taker)
+  // チケットの販売と譲渡の永続化「譲渡の再送への応答」：取り下げた人がもう持ち主でなければ、同じ取下げが届いても断る。
+  // チケットの販売と譲渡の永続化「譲渡の再送への応答」：販売期間の終了か開催の中止の後は、回答待ちの譲渡の申し出が無いので、同じ譲渡の申し出が届いても断る。
+  def isSo(r: Request, rule: Rule): bool =
+    if (r.kind == "譲渡の申し出") s.holder == r.person and s.offers.keys().exists(o => and { s.offers.get(o).answer == "回答待ち",
+      s.open or rule.byRowOnly, rule.anyTaker or s.offers.get(o).taker == r.taker })
     else s.offers.get(r.offer).answer == r.kind and
-      (if (r.kind == "譲渡の申し出の取下げ") s.holder == r.person else s.offers.get(r.offer).taker == r.person)
+      (if (r.kind == "譲渡の申し出の取下げ") s.holder == r.person or (rule.anyGiver and s.offers.get(r.offer).giver == r.person)
+        else s.offers.get(r.offer).taker == r.person)
 
   action read(i: int, kind: str, person: str, offer: int, taker: str): bool = {
     val r = { kind: kind, person: person, offer: offer, taker: taker, soAtRead: false }
     all { s.waiting.get(i) == Set(), s.offers.keys().size() <= LAST_OFFER,
-      s' = { ...s, waiting: s.waiting.set(i, Set({ ...r, soAtRead: isSo(r, false) })) } }
+      s' = { ...s, waiting: s.waiting.set(i, Set({ ...r, soAtRead: isSo(r, NOW) })) } }
   }
   // チケットの販売と譲渡の永続化「譲渡の再送への応答」：譲渡の承諾では、保有上限枚数より先に、もう承諾したかを確かめる。
   // 依頼どおりになっているかを先に確かめる。確かめ直すことと残すことを、一つの操作で行う。
   action confirm(i: int, rule: Rule): bool = {
     nondet r = s.waiting.get(i).oneOf()
-    val so = and { not(rule.refuseTwice), if (rule.asRead) r.soAtRead else isSo(r, rule.anyTaker),
+    val so = and { not(rule.refuseTwice), if (rule.asRead) r.soAtRead else isSo(r, rule),
       not(rule.onSaleFirst and not(s.open)),
       not(rule.limitFirst and r.kind == "譲渡の承諾" and held(r.person) + 1 > PERSON_LIMIT) }
     val ok = not(so) and fits(r, rule)
@@ -149,7 +153,7 @@ module offer_resent {
     ).filter(f => f.is).map(f => f.name)
   }
 
-  // チケット種別の永続化「再送への応答」：依頼した人の望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
+  // チケット種別の永続化「再送への応答」：依頼した人が今もその操作をできる立場にあり、望んだ結果がもう成り立っていれば、プロダクトは「依頼どおりになっている」と答え、前にある記録と時刻を変えない。
   // 成り立っていれば断らないことと、成り立っていなければ「依頼どおりになっている」と答えないことに分けて調べる。
   val sameAnswer = not(s.faults.contains("依頼どおりになっているのに断った"))
   val saidOnlyWhenSo = not(s.faults.contains("そうなっていないのに依頼どおりになっていると答えた"))
@@ -186,6 +190,13 @@ module offer_resent {
   run bothReadWaitingTest = init.then(offered("購入者A", "譲渡の相手B")).then(read(1, "譲渡の承諾", "譲渡の相手B", 1, ""))
     .then(read(2, "譲渡の承諾", "譲渡の相手B", 1, "")).expect(SLOTS.forall(i => s.waiting.get(i).forall(r => not(r.soAtRead))))
     .then(confirm(1, NOW)).then(confirm(2, NOW)).expect(s.holder == "譲渡の相手B" and sameAnswer)
+  // 取り下げた後に別の申し出で持ち主が替わると、前の持ち主の同じ取下げは断る。
+  run withdrawnThenGivenTest = init.then(offered("購入者A", "譲渡の相手B")).then(answered("譲渡の申し出の取下げ", "購入者A", 1))
+    .then(offered("購入者A", "譲渡の相手C")).then(answered("譲渡の承諾", "譲渡の相手C", 2)).then(read(1, "譲渡の申し出の取下げ", "購入者A", 1, ""))
+    .expect(s.waiting.get(1).forall(r => not(alreadySo(s, r)) and mustRefuse(s, r))).then(confirm(1, NOW)).expect(s.faults == Set())
+  // 販売期間の終了か中止の後に、同じ譲渡の申し出がもう一度届くと断る。
+  run offeredAfterStopTest = init.then(offered("購入者A", "譲渡の相手B")).then(stop).then(read(1, "譲渡の申し出", "購入者A", 0, "譲渡の相手B"))
+    .expect(s.waiting.get(1).forall(r => not(alreadySo(s, r)) and mustRefuse(s, r))).then(confirm(1, NOW)).expect(s.faults == Set())
   // 販売期間の終了か中止で終わった譲渡の申し出は、取下げも辞退も断る。
   run endAfterStopTest = init.then(offered("購入者A", "譲渡の相手B")).then(stop).then(answered("譲渡の申し出の取下げ", "購入者A", 1))
     .then(answered("譲渡の辞退", "譲渡の相手B", 1)).expect(s.offers.get(1).answer == "回答待ち" and s.holder == "購入者A")

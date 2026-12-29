@@ -30,7 +30,7 @@ module cancel_overlap_before {
   action stepStopEarly = stepWith({ ...NOW, stopEarly: true })
   // 開催の中止の業務連携「中止の条件」：まだ開場時刻になっていない
   // 中止を確定する時に、開場前かを確かめ直さない。
-  // 破れる性質：nobodyEntered、cancelledRightly
+  // 破れる性質：nobodyEntered、refusedWhenNot
   action stepCancelLate = stepWith({ ...NOW, late: true })
   // 開催の中止の業務連携「連携する事実と識別方法」：一つの開催で中止が成立するのは一度だけである。
   // 中止した開催を、もう一度中止できる。
@@ -40,13 +40,21 @@ module cancel_overlap_before {
   // もう中止した開催への、主催者の中止を断る。
   // 破れる性質：sameAnswer
   action stepRefuseTwice = stepWith({ ...NOW, refuseTwice: true })
+  // 開催の中止の業務連携「中止の条件」：プロダクトは、すでに記録された中止の時刻と中止の理由を示す。
+  // もう中止した開催への中止に、二度目に書かれた理由を示す。
+  // 破れる性質：sameAnswer
+  action stepShowNew = stepWith({ ...NOW, showNew: true })
+  // 開催の中止の業務連携「出来事と業務への影響」：回答待ちの譲渡の申し出は終わる。
+  // 中止しても、回答待ちの譲渡の申し出を終わらせない。
+  // 破れる性質：offersEndAtCancel
+  action stepKeepOffers = stepWith({ ...NOW, keepOffers: true })
   // 開催の中止の業務連携「中止の条件」：中止を申し出たのが、その開催の主催者である
   // 主催者でない人の依頼で、中止できる。
-  // 破れる性質：cancelledRightly
+  // 破れる性質：refusedWhenNot
   action stepCancelAnyone = stepWith({ ...NOW, anyone: true })
   // 開催の中止の業務連携「中止の条件」：中止の理由が書かれている
   // 理由の無い依頼で、中止できる。
-  // 破れる性質：cancelledRightly
+  // 破れる性質：refusedWhenNot
   action stepCancelNoReason = stepWith({ ...NOW, noReason: true })
   // 開催の中止の業務連携「返金の相手と額」：開催の中止が成立すると、プロダクトは、それまでに売れたチケット一枚ごとに、購入者へ払った額の全額を返すと決める。
   // 中止を依頼した時に読んだ一覧で、返金額を決める。
@@ -57,10 +65,18 @@ module cancel_overlap_before {
   // 破れる性質：refundEqualsPaid
   action stepRefundHolder = stepWith({ ...NOW, toHolder: true })
 
+  // 開催の中止の業務連携「返金の相手と額」：同じ開催のチケットを複数枚購入した人には、各チケットに払った額の合計を返す。
+  // どのチケットも1,000円として返す。
+  // 破れる性質：refundEqualsPaid
+  action stepRefundFlat = stepWith({ ...NOW, flat: true })
+
   run refundedToHolderTest =
-    init.then(done("購入", "購入者A", 0)).then(done("譲渡の申し出", "譲渡の相手B", 1)).then(done("譲渡の承諾", "譲渡の相手B", 1))
-      .then(readCancel(true, true)).then(confirmCancel({ ...NOW, toHolder: true })).expect(not(refundEqualsPaid))
+    init.then(bought("購入者A", "チケット種別A")).then(done("譲渡の申し出", "譲渡の相手B", 1)).then(done("譲渡の承諾", "譲渡の相手B", 1))
+      .then(readCancel(true, "荒天")).then(confirmCancel({ ...NOW, toHolder: true })).expect(not(refundEqualsPaid))
   run enteredThenCancelledTest =
-    init.then(done("購入", "購入者A", 0)).then(readCancel(true, true)).then(nextPhase).then(nextPhase)
+    init.then(bought("購入者A", "チケット種別A")).then(readCancel(true, "荒天")).then(nextPhase).then(nextPhase)
       .then(done("入場", "購入者A", 1)).then(confirmCancel({ ...NOW, late: true })).expect(not(nobodyEntered))
+  // 同じ時期に、もう一度中止が成立する。
+  run cancelledAgainTest =
+    init.then(cancelFor("荒天")).then(readCancel(true, "会場の都合")).then(confirmCancel({ ...NOW, twice: true })).expect(not(cancelKept))
 }
