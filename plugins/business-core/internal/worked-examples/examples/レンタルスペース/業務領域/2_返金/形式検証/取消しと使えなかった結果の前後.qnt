@@ -123,6 +123,12 @@ module refund_once {
   action commitCancel(n: int, answer: str, feeAt: int): bool = all { s.cancels.get(n).state == "read",
     val t = judged(s, expectedCancel(s), answer).with("cancels", s.cancels.set(n, FINISHED))
     s' = if (answer == YES) decide(t, FEE - cancelFee(feeAt)).with("cancelledAt", s.now) else t }
+  // 予約の業務知識「予約の取消し」：取り消す人が、その予約の借主である
+  // 予約の永続化「保存の保証」：依頼してよい人でなければ、同じ依頼でも断る。
+  // 借主でない人が、予約を取り消そうとする。もう取り消されていても、答えは「断る」である。
+  action otherCancel(answer: str): bool =
+    val t = judged(s, NO, answer)
+    s' = if (answer == YES) decide(t, FEE - cancelFee(s.now)).with("cancelledAt", s.now) else t
   // 利用不能の受付
   action readResult(op: int): bool = all { s.results.get(op).state == "new",
     s' = s.with("results", s.results.set(op, { state: "read", at: 0, saw: resultOk })) }
@@ -142,7 +148,7 @@ module refund_once {
     val t = judged(s, NO, answer)
     s' = if (answer == YES) record(t, at).with("byOther", true) else t
 
-  action reads(op: int): bool = any { advance, readCancel(op), readResult(op), readRecord(op), stutter }
+  action reads(op: int): bool = any { advance, otherCancel(NO), readCancel(op), readResult(op), readRecord(op), stutter }
   // 今の決まり
   action cancelNow(n: int): bool = commitCancel(n, answerOf(cancelDone, cancelOk), s.now)
   action resultNow(op: int): bool = commitResult(op, answerOf(resultDone, resultOk))
@@ -226,6 +232,9 @@ module refund_once {
   // 利用開始時刻より前に取り消し、利用開始時刻より後に同じ取消しがもう一度届く。何も変わらない。
   run cancelAgainTest = init.then(readCancel(1)).then(cancelNow(1)).then(2.reps(_ => advance)).then(readCancel(2)).then(cancelNow(2))
     .expect(s.decided == 1 and s.cancelledAt == 0 and s.refund.amount == 2 and noWrongRepeat)
+  // 借主が取り消す前にも後にも、借主でない人の取消しは断る。
+  run otherCancelTest = init.then(otherCancel(NO)).expect(s.cancelledAt == -1).then(readCancel(1)).then(cancelNow(1)).then(otherCancel(NO))
+    .expect(s.decided == 1 and noWrongRepeat and noWrongAccept and noWrongRefusal)
   // 同じ返金時刻の記録が、もう一度届く。
   run sameRecordTest = init.then(readCancel(1)).then(cancelNow(1)).then(readRecord(1)).then(recordBy(1, 0)).then(advance)
     .then(readRecord(2)).then(recordBy(2, 0)).expect(s.returned == 1 and s.refund.returnedAt == 0 and noWrongRepeat)

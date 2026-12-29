@@ -26,4 +26,22 @@ module RoomConflictBefore {
     nondet id = REQUESTS.oneOf()
     any { others(id), decide(id, isKept(id), isFree, views.get(id).early) }
   }
+  // 利用が始まる時刻より前かを、確かめずに取り消す。
+  // 破れる性質：rightCancelAnswer
+  action stepCancelLate = {
+    nondet id = REQUESTS.oneOf()
+    any { others(id), decideNow(id), cancelBy(true, if (isCancelled) "already" else "cancelled") }
+  }
+  // もう取り消された予約の取消しを断る。
+  // 破れる性質：rightCancelAnswer
+  action stepRefuseCancelAgain = {
+    nondet id = REQUESTS.oneOf()
+    any { others(id), decideNow(id), cancelBy(true, if (isCancelled or started) "refused" else "cancelled") }
+  }
+  // 予約した本人かを確かめる前に、もう取り消されていると答える。
+  // 破れる性質：rightCancelAnswer
+  action stepAnswerOther = {
+    nondet id = REQUESTS.oneOf()
+    any { others(id), decideNow(id), cancelBy(false, if (isCancelled) "already" else "refused") }
+  }
 }

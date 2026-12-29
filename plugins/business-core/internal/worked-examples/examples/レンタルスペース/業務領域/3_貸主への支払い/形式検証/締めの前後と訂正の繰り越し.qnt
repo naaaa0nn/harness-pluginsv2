@@ -2,7 +2,7 @@
 // 一つの支払明細の支払時刻を、二人の運営担当者が重ねて記録しようとする場合と、売上の訂正を貸主に知らせることも調べる。
 // 検証する資料：貸主への支払いの業務知識、貸主への支払いの永続化、予約の業務知識、予約の永続化、利用不能の予約の業務連携。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 貸主一人を扱う。予約1、2、3の利用終了時刻は、1月目、2月目、3月目にある。予約2の利用開始時刻だけは、1月目にある。
-// 売上は手数料を引いた後の額で、6、4、4とする。取消料は半分である。
+// 売上は手数料を引いた後の額で、6、4、8とする。予約1の6は、2月分の4では控除しきれず、3月分の8では控除しきれる。取消料は半分である。
 module payout_closing {
   type Line = { sale: int, book: int, month: int, net: int }     // 支払明細に計上した売上
   type Book = { month: int, sales: int, deduct: int }            // 支払明細。売上の合計と、控除額の合計
@@ -15,7 +15,7 @@ module payout_closing {
     lines: Set[Line], books: List[Book],
     pay: int -> str,             // 最初の支払明細の支払時刻を記録する、二人の運営担当者。new、unpaid（未払いだと確かめた）、other（未払いでないと確かめた）、done
     paidAt: int,                 // 最初の支払明細の支払時刻。0 は記録なし
-    told: Set[int],              // 売上の訂正を貸主に知らせた予約
+    told: int -> int,            // 予約ごとの、売上の訂正を貸主に知らせた回数
     // ここから下は検査用である。
     paidTimes: int, byOther: bool, refusedWrongly: bool, acceptedWrongly: bool,
     repeatWrongly: bool,         // 「もう記録されている」と答えるべき時に答えないか、違う時に答えたか
@@ -23,7 +23,7 @@ module payout_closing {
   pure val SALES = Set(1, 2, 3)
   pure val LAST = 5
   pure val WORKERS = Set(1, 2)
-  pure def full(r: int): int = if (r == 1) 6 else 4
+  pure def full(r: int): int = if (r == 1) 6 else if (r == 2) 4 else 8
   pure def startOf(r: int): int = if (r == 2) 1 else r
   pure def least(a: int, b: int): int = if (a < b) a else b
   // 運営担当者が伝える支払時刻。一つの月に、異なる時刻を二つ置く。二つが同じ時刻かどうかで、答えが変わるからである。
@@ -54,7 +54,7 @@ module payout_closing {
 
   action init = s' = {
     now: 1, cancelled: SALES.mapBy(_ => 0), unusable: SALES.mapBy(_ => 0), reading: WORKERS.mapBy(_ => 0),
-    closed: 0, lines: Set(), books: [], pay: WORKERS.mapBy(_ => "new"), paidAt: 0, told: Set(),
+    closed: 0, lines: Set(), books: [], pay: WORKERS.mapBy(_ => "new"), paidAt: 0, told: SALES.mapBy(_ => 0),
     paidTimes: 0, byOther: false, refusedWrongly: false, acceptedWrongly: false, repeatWrongly: false,
   }
   // 貸主への支払いの業務知識「月次締めが遅れた場合」：月次締めが翌月1日0時に動かなかったときは、後で動いた時に、同じ対象月の分として月次締めをする。
@@ -74,7 +74,13 @@ module payout_closing {
   // 利用不能の受付。月の中の前後は区別しない。tells は、受け付けた時に、売上の訂正を貸主に知らせるか。
   action acceptBy(r: int, tells: bool): bool = all {
     s.now >= startOf(r), s.cancelled.get(r) == 0, s.unusable.get(r) == 0,
-    s' = s.with("unusable", s.unusable.set(r, s.now)).with("told", if (tells) s.told.union(Set(r)) else s.told),
+    s' = s.with("unusable", s.unusable.set(r, s.now)).with("told", if (tells) s.told.set(r, 1) else s.told),
+  }
+  // 貸主への支払いの業務知識「売上の訂正の知らせ」：同じ予約の利用不能の合意が再送されても、もう一度は知らせない。
+  // もう受け付けた利用不能の合意の再送。tells は、もう一度知らせるか。
+  action resend(r: int, tells: bool): bool = all {
+    s.unusable.get(r) > 0, s.told.get(r) < 2,
+    s' = if (tells) s.with("told", s.told.set(r, s.told.get(r) + 1)) else s,
   }
   // 貸主への支払いの業務知識「売上の訂正の知らせ」：対象月の月次締めの時刻ちょうどかそれより後に利用不能の合意を受け付けたら、プロダクトは、受け付けた時に、売上の訂正を貸主に知らせる。
   action acceptUnusable(r: int): bool = acceptBy(r, s.now > r)
@@ -152,7 +158,7 @@ module payout_closing {
   pure def answerOf(same: bool, ok: bool): str = if (same) ALREADY else if (ok) YES else NO
   action payBy(w: int, at: int): bool = commitPay(w, at, answerOf(paySame(at), payOk and inTime(at)))
   action payNow(w: int, at: int): bool = any { payBy(w, at), otherPay(at, NO) }
-  action events(r: int, w: int): bool = any { nextMonth, cancel(r), acceptUnusable(r), dropClose(w), readPay(w), stutter }
+  action events(r: int, w: int): bool = any { nextMonth, cancel(r), acceptUnusable(r), resend(r, false), dropClose(w), readPay(w), stutter }
   action step = {
     nondet r = SALES.oneOf()
     nondet w = WORKERS.oneOf()
@@ -189,8 +195,9 @@ module payout_closing {
     1.to(book.month - 1).forall(m => s.books.select(b => b.month == m).length() > 0) implies
       book.deduct <= book.sales and book.deduct <= left and (book.deduct == book.sales or book.deduct == left))
   // 貸主への支払いの業務知識「売上の訂正の知らせ」：対象月の月次締めの時刻ちょうどかそれより後に利用不能の合意を受け付けたら、プロダクトは、受け付けた時に、売上の訂正を貸主に知らせる。
-  // 計上した売上が後で控除になる予約を、そしてそれだけを、貸主に知らせてある。
-  val toldWhenCorrected = s.lines.forall(l => s.told.contains(l.sale) iff (l.net > 0 and s.unusable.get(l.sale) > 0))
+  // 貸主への支払いの業務知識「売上の訂正の知らせ」：同じ予約の利用不能の合意が再送されても、もう一度は知らせない。
+  // 計上した売上が後で控除になる予約は一度だけ、ほかの予約は一度も、貸主に知らせていない。
+  val toldWhenCorrected = s.lines.forall(l => s.told.get(l.sale) == (if (l.net > 0 and s.unusable.get(l.sale) > 0) 1 else 0))
   // 貸主への支払いの業務知識「支払いの記録」：別の支払時刻が、もう記録されていない
   // 支払時刻を記録する回数を数える。
   val paidOnce = s.paidTimes <= 1
@@ -218,8 +225,12 @@ module payout_closing {
   action closeMonth = nextMonth.then(startClose(1, s.closed + 2)).then(closeNow(1))
   def lastPayable: int = payable(s.books[s.books.length() - 1])
   run carryOverTest = init.then(nextMonth).then(acceptUnusable(1)).then(startClose(1, 2)).then(closeNow(1)).expect(lastPayable == 6)
-    .then(closeMonth).expect(lastPayable == 0 and deducted == 4).then(closeMonth).expect(lastPayable == 2 and deducted == 6)
-  run cancelMonthTest = init.then(cancel(3)).then(closeMonth).expect(lastPayable == 8)
+    .then(closeMonth).expect(lastPayable == 0 and deducted == 4).then(closeMonth).expect(lastPayable == 6 and deducted == 6)
+  // 一つの支払明細で控除しきれて、支払額が残る。
+  run deductAtOnceTest = init.then(closeMonth).then(cancel(3)).then(acceptUnusable(1)).then(closeMonth)
+    .expect(s.books[1] == { month: 2, sales: 8, deduct: 6 } and lastPayable == 2 and s.books[0].sales == 6 and restOf(2) == 0)
+    .then(closeMonth).expect(s.books[2].deduct == 0)
+  run cancelMonthTest = init.then(cancel(3)).then(closeMonth).expect(lastPayable == 10)
     .then(closeMonth).then(closeMonth).expect(s.books[2].sales == 0)
   run emptyMonthTest = init.then(4.reps(_ => closeMonth)).expect(s.books.length() == 4 and s.books[3] == { month: 4, sales: 0, deduct: 0 })
   run receiptBeforeCloseTest = init.then(acceptUnusable(1)).then(closeMonth).expect(lastPayable == 0 and owed(1) == 0)
@@ -228,10 +239,13 @@ module payout_closing {
   // 月次締めが二か月遅れても、利用不能の合意を受け付けた月の順に扱う。
   run lateCloseTest = init.then(2.reps(_ => nextMonth)).then(acceptUnusable(1)).then(startClose(1, 2)).then(closeNow(1))
     .then(startClose(1, 3)).then(closeNow(1)).expect(s.books[0].sales == 6 and s.books[1].deduct == 0)
-    .then(closeMonth).expect(s.books[2].deduct == 4)
+    .then(closeMonth).expect(s.books[2].deduct == 6 and lastPayable == 2)
   // 1月分の月次締めが遅れている間に受け付けても、売上の訂正を知らせる。月次締めの時刻より前の受付では知らせない。
-  run tellTest = init.then(acceptUnusable(2)).then(nextMonth).then(acceptUnusable(1)).expect(s.told == Set(1) and s.closed == 0)
+  run tellTest = init.then(acceptUnusable(2)).then(nextMonth).then(acceptUnusable(1)).expect(s.told == Map(1 -> 1, 2 -> 0, 3 -> 0) and s.closed == 0)
     .then(startClose(1, 2)).then(closeNow(1)).then(closeMonth).expect(toldWhenCorrected)
+  // 月次締めの後に受け付けた利用不能の合意が、同じ月と次の月に再送される。知らせるのは一度だけである。
+  run resendTest = init.then(closeMonth).then(acceptUnusable(1)).then(resend(1, false)).then(closeMonth).then(resend(1, false))
+    .expect(s.told.get(1) == 1 and s.unusable.get(1) == 2 and toldWhenCorrected)
   run twoClosersTest = init.then(nextMonth).then(startClose(1, 2)).then(startClose(2, 2)).then(closeNow(1))
     .then(dropClose(2)).expect(s.books.length() == 1)
   run twoRecordsTest = init.then(closeMonth).then(readPay(1)).then(readPay(2)).then(payBy(1, timeIn(2, 0)))

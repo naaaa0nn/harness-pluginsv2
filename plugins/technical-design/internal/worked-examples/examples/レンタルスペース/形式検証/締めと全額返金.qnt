@@ -10,6 +10,7 @@ module CloseAndRefund {
   var receipt: str
   var acceptedAt: int
   var refundRows: int
+  var notices: int               // 売上の訂正を貸す人に知らせる行の数
   // 二つの締めの処理が、それぞれ締めようと決めた月。-1 は決めていない。
   var chosen: int -> int
   // 月ごとの明細の数、利用した月の明細に載った手取り、月ごとに引いた額。
@@ -29,7 +30,7 @@ module CloseAndRefund {
   val deductedTotal = MONTHS.fold(0, (sum, m) => sum + deducted.get(m))
 
   action init = all {
-    clock' = 0, receipt' = "none", acceptedAt' = -1, refundRows' = 0,
+    clock' = 0, receipt' = "none", acceptedAt' = -1, refundRows' = 0, notices' = 0,
     chosen' = Map(1 -> -1, 2 -> -1),
     statements' = Map(0 -> 0, 1 -> 0, 2 -> 0),
     paidForSale' = -1,
@@ -37,7 +38,7 @@ module CloseAndRefund {
   }
 
   action keepReceipt = all {
-    receipt' = receipt, acceptedAt' = acceptedAt, refundRows' = refundRows,
+    receipt' = receipt, acceptedAt' = acceptedAt, refundRows' = refundRows, notices' = notices,
   }
   action keepClosing = all {
     chosen' = chosen, statements' = statements,
@@ -48,12 +49,19 @@ module CloseAndRefund {
 
   // 貸す人の行をロックしてから時刻を読み、確定まで放さない。間に締めが割り込めないので、一つの操作になる。
   // 同じ結果は、もう一度届くことがある。once：もう受け付けていれば、何も変えない。
-  action receive(once: bool): bool = all {
+  // tells：初めて受け付けた時に、知らせの行も残す。tellsAgain：もう一度届いた時にも残す。
+  action receiveWith(once: bool, tells: bool, tellsAgain: bool): bool = all {
     clock' = clock, keepClosing,
-    if (once and receipt == "done") keepReceipt else all {
+    if (once and receipt == "done") all {
+      receipt' = receipt, acceptedAt' = acceptedAt, refundRows' = refundRows,
+      notices' = if (tellsAgain) notices + 1 else notices,
+    } else all {
       receipt' = "done", acceptedAt' = clock, refundRows' = refundRows + 1,
+      notices' = if (tells) notices + 1 else notices,
     },
   }
+  // 締めの処理が動いたかを見ずに、締めの時刻を過ぎていれば知らせる。
+  action receive(once: bool): bool = receiveWith(once, clock >= cutoff(0), false)
 
   // 締めの処理は、締めの時刻を過ぎた月のうち、まだ締めていない一番古い月を選ぶ。
   // inOrder：前の月を締め終えるまで、後の月を選ばない。
@@ -113,7 +121,9 @@ module CloseAndRefund {
   })
   val oneStatement = MONTHS.forall(m => statements.get(m) <= 1)
   val refundOnce = refundRows == (if (receipt == "done") 1 else 0)
-  val safe = saleFollowsCutoff and deductionFollowsCutoff and oneStatement and refundOnce
+  // 締めの時刻から後に受け付けた結果だけを、一度だけ知らせる。
+  val noticeOnce = notices == (if (receipt == "done" and acceptedAt >= cutoff(0)) 1 else 0)
+  val safe = saleFollowsCutoff and deductionFollowsCutoff and oneStatement and refundOnce and noticeOnce
 
   run usedTest = init.then(tick).then(choose(1, true)).then(close(1, true, true, true))
     .expect(paidForSale == 7000 and safe)
@@ -134,5 +144,8 @@ module CloseAndRefund {
     .expect(statements.get(0) == 1 and safe)
   // 締めた後に、同じ結果がもう一度届いた。
   run receiveTwiceTest = init.then(tick).then(receive(true)).then(choose(1, true)).then(close(1, true, true, true))
-    .then(tick).then(receive(true)).expect(refundRows == 1 and acceptedAt == 1 and safe)
+    .then(tick).then(receive(true)).expect(refundRows == 1 and acceptedAt == 1 and notices == 1 and safe)
+  // 締めの時刻より前に受け付けた結果が、締めた後にもう一度届いても、知らせない。
+  run noNoticeTest = init.then(receive(true)).then(tick).then(choose(1, true)).then(close(1, true, true, true)).then(receive(true))
+    .expect(refundRows == 1 and notices == 0 and safe)
 }

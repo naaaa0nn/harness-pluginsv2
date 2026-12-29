@@ -93,6 +93,22 @@ module refund_once_before {
     nondet at = TIMES.oneOf()
     any { reads(op), commitCancel(op, if (s.now < START) YES else NO, s.now), resultNow(op), recordsNow(op, at) }
   }
+  // 予約の業務知識「予約の取消し」：取り消す人が、その予約の借主である
+  // 借主でない人の取消しも成立させる。
+  // 破れる性質：noWrongAccept
+  action stepCancelByOther = {
+    nondet op = OPERATORS.oneOf()
+    nondet at = TIMES.oneOf()
+    any { reads(op), otherCancel(answerOf(cancelDone, cancelOk)), resultNow(op), recordsNow(op, at) }
+  }
+  // 予約の永続化「保存の保証」：依頼してよい人でなければ、同じ依頼でも断る。
+  // 借主かを確かめる前に、もう取り消されていると答える。
+  // 破れる性質：noWrongRepeat
+  action stepAnswerOtherCancel = {
+    nondet op = OPERATORS.oneOf()
+    nondet at = TIMES.oneOf()
+    any { reads(op), cancelNow(op), otherCancel(if (cancelDone) ALREADY else NO), resultNow(op), recordsNow(op, at) }
+  }
   // 予約の業務知識「予約の取消し」：借主が取消済みの自分の予約をもう一度取り消そうとしたら、プロダクトは断らずに、もう取り消されていると答える
   // もう取消済みの予約の取消しを断る。
   // 破れる性質：noWrongRepeat

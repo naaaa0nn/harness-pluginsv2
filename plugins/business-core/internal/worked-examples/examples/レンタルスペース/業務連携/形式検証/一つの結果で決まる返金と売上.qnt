@@ -1,7 +1,7 @@
 // 利用不能の合意を一度受け付けたとき、返金額と貸主の売上の両方が、月次締めの前後にかかわらず正しく決まるかを調べる。
 // 検証する資料：利用不能の予約の業務連携、返金の業務知識、返金の永続化、貸主への支払いの業務知識、予約の業務知識。注釈は、資料名「節の見出し」：決まりの文、の順に書く。
 // 予約一件と、その貸主の三か月分の支払明細を扱う。利用料は20、手数料を引いた後の売上は14とする。
-// 予約を取り消せば半額の10を返し、取消料から手数料を引いた額は7である。ほかの予約の売上は、月ごとに0か7とする。
+// 予約を取り消せば半額の10を返し、取消料から手数料を引いた額は7である。ほかの予約の売上は、月ごとに0、7、21のどれかとする。7では控除しきれず、21では控除しきれる。
 module unusable_room {
   // 時刻は八つに分ける。
   pure val BEFORE_START = 0     // 利用開始時刻より前
@@ -85,7 +85,7 @@ module unusable_room {
   // 今の決まり
   action receiveNow = receive(acceptOk, true, true)
   action step = {
-    nondet other = Set(0, 7).oneOf()
+    nondet other = Set(0, 7, 21).oneOf()
     any { advance, cancel, receiveNow, closeNow(other), stutter }
   }
 
@@ -122,6 +122,10 @@ module unusable_room {
   run carryOverTest = init.then(3.reps(_ => advance)).then(closeNow(0)).then(receiveNow).then(2.reps(_ => advance))
     .then(closeNow(7)).expect(s.paid == 14 and s.rest == 7 and overpaid == 7)
     .then(2.reps(_ => advance)).then(closeNow(7)).expect(s.rest == 0 and overpaid == 0)
+  // 一つの支払明細で控除しきれて、支払額が残る。
+  run deductAtOnceTest = init.then(3.reps(_ => advance)).then(receiveNow).then(closeNow(0)).then(2.reps(_ => advance)).then(closeNow(21))
+    .expect(s.refund == 20 and s.deducts.get(2) == 14 and s.others.get(2) - s.deducts.get(2) == 7 and s.rest == 0 and overpaid == 0)
+    .then(2.reps(_ => advance)).then(closeNow(21)).expect(s.deducts.get(3) == 0)
   // 3月目に受け付け、遅れて2月目の月次締めをしても、2月分からは控除しない。
   run receiveBeforeLateCloseTest = init.then(3.reps(_ => advance)).then(closeNow(0)).then(3.reps(_ => advance)).then(receiveNow)
     .then(closeNow(7)).expect(s.deducts.get(2) == 0 and s.rest == 14)

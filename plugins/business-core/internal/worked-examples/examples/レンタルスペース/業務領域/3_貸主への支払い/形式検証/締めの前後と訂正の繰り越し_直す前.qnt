@@ -128,6 +128,15 @@ module payout_closing_before {
     nondet at = timeIn(1, 0).to(timeIn(s.now + 1, 1)).oneOf()
     any { nextMonth, cancel(r), acceptBy(r, s.closed >= r), dropClose(w), readPay(w), stutter, start(w), closeNow(w), payNow(w, at) }
   }
+  // 貸主への支払いの業務知識「売上の訂正の知らせ」：同じ予約の利用不能の合意が再送されても、もう一度は知らせない。
+  // 再送された利用不能の合意でも、対象月の月次締めの時刻を過ぎていれば知らせる。
+  // 破れる性質：toldWhenCorrected
+  action stepTellAgain = {
+    nondet r = SALES.oneOf()
+    nondet w = WORKERS.oneOf()
+    nondet at = timeIn(1, 0).to(timeIn(s.now + 1, 1)).oneOf()
+    any { events(r, w), start(w), closeNow(w), payNow(w, at), resend(r, s.now > r) }
+  }
   // 貸主への支払いの業務知識「支払いの記録」：記録する人が、運営担当者である
   // 運営担当者でない人の記録も受ける。
   // 破れる性質：onlyOperator

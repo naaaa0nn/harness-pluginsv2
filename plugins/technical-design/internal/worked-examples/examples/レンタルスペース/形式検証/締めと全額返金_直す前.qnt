@@ -13,13 +13,13 @@ module CloseAndRefundBefore {
   // ロックの前に時刻を読む受付。読んだ時刻と、確定した時刻がずれる。
   action readClockFirst = all {
     receipt == "none",
-    clock' = clock, receipt' = "doing", acceptedAt' = clock, refundRows' = refundRows,
+    clock' = clock, receipt' = "doing", acceptedAt' = clock, refundRows' = refundRows, notices' = notices,
     keepClosing,
   }
   action commitLater = all {
     receipt == "doing",
     clock' = clock, receipt' = "done", acceptedAt' = acceptedAt,
-    refundRows' = refundRows + 1,
+    refundRows' = refundRows + 1, notices' = if (acceptedAt >= cutoff(0)) notices + 1 else notices,
     keepClosing,
   }
   // 破れる性質：safe のうち saleFollowsCutoff
@@ -45,4 +45,10 @@ module CloseAndRefundBefore {
   // 同じ結果がもう一度届くと、もう一度受け付ける。
   // 破れる性質：safe のうち refundOnce
   action stepReceiveAgain = any { tick, receive(false), idle, closings }
+  // 締めの処理が終わったかどうかで、知らせるかを決める。
+  // 破れる性質：safe のうち noticeOnce
+  action stepNoticeByClosed = any { tick, receiveWith(true, statements.get(0) > 0, false), idle, closings }
+  // 同じ結果がもう一度届いた時にも、締めの時刻を過ぎていれば知らせの行を残す。
+  // 破れる性質：safe のうち noticeOnce
+  action stepNoticeAgain = any { tick, receiveWith(true, clock >= cutoff(0), clock >= cutoff(0)), idle, closings }
 }
