@@ -20,7 +20,7 @@ handler で `errors.Is` を見て `connect.NewError` を作るか、外に任せ
 
 ## 2. 保護は、忘れたら拒む
 
-認可を handler の中で確かめるか、外で決めるか。**Procedure ごとの方針の表を interceptor が引く。登録した手続きが表に無ければ[起動時に落とし](references/example.md#handler)、呼ばれた時も拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。対象の状態で決まる許可は、表では分からない。条件を持つ部品へ主体を渡し、状態を変える操作では、変更と同じ `Run` の中で、今の状態から確かめる。引き受けるのは、RPC を足すたびに表も直すことである。
+認可を handler の中で確かめるか、外で決めるか。**Procedure ごとの方針の表を interceptor が引く。登録した手続きが表に無ければ[起動時に落とし](references/example.md#handler)、呼ばれた時も拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。表が決めるのは、入口をだれに開くかだけである。見せてよいかは Query が、操作を成立させてよいかはドメインのコマンドが、引数で受け取った主体から決める。コマンドの判定に使う事実は、変更と同じ `Run` の中で読む。引き受けるのは、RPC を足すたびに表も直すことである。
 
 **認証より前に、読み取りの上限を効かせる。** Connect v1 の unary は、interceptor が動く前に本文を読むので、認証の interceptor だけでは守れない。HTTP サーバーと Connect の両方に置く。
 

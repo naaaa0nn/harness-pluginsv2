@@ -92,6 +92,7 @@
 |---|---|---|
 | [機能を作る](skills/implementation-strategy/references/build/implement-feature.md) | 「この機能を作って」「設計だけ見せて」 | 実装 |
 | [同時の操作でも決まりを守る](skills/implementation-strategy/references/consistency/ensure-consistency.md) | 「集約をまたぐ決まりをどう守る？」 | 実装 |
+| [認可をどの層に置くか決める](skills/implementation-strategy/references/model/place-authorization.md) | 「認証や認可をどの層に書く？」 | 実装 |
 | [API のスキーマを決める](skills/implementation-strategy/references/schema/api-schema.md) | 「API のスキーマを決めて」 | 実装 |
 | [DB のスキーマを決める](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」 | 実装 |
 | [API と DB の変更を、使っている相手を壊さずに移す](skills/change-strategy/references/transition/move-in-stages.md) | 「この列を足す移行を書いて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 変え続ける |
