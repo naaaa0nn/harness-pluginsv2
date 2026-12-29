@@ -15,6 +15,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/singlechecker"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 func main() { singlechecker.Main(analyzer) }
@@ -149,6 +150,7 @@ func (c *checker) mapLiteral(expr ast.Expr) {
 
 // closedUse は、封じた型の使い方を見る。テストのコードにも当てる。
 func (c *checker) closedUse(n ast.Node) {
+	c.conversions(n, c.pointer)
 	switch n := n.(type) {
 	case *ast.SwitchStmt:
 		if n.Tag == nil {
@@ -169,13 +171,6 @@ func (c *checker) closedUse(n ast.Node) {
 			if v := c.packageVar(lhs); v != nil && len(c.values(v.Type())) > 0 {
 				c.Reportf(lhs.Pos(), "封じた値 %s を書き換えている", v.Name())
 			}
-		}
-	case *ast.UnaryExpr:
-		if n.Op != token.AND {
-			return
-		}
-		if named, ok := types.Unalias(c.TypesInfo.TypeOf(n.X)).(*types.Named); ok && c.own(named) && c.variant(named) {
-			c.Reportf(n.Pos(), "%s のポインタは、封じた interface を満たすのに、値の case に当たらない", named.Obj().Name())
 		}
 	case *ast.StructType:
 		for _, field := range n.Fields.List {
@@ -211,17 +206,12 @@ func (c *checker) missing(at ast.Node, t types.Type, exprs []ast.Expr, where str
 // unverified は、検証を通っていない値が生まれる所を見る。失敗と一緒に返す空の値は通す。
 func (c *checker) unverified(n ast.Node) {
 	info := c.TypesInfo
+	c.conversions(n, c.absent)
 	switch n := n.(type) {
 	case *ast.ReturnStmt:
 		if len(n.Results) > 1 && c.failure(n.Results[len(n.Results)-1]) {
 			for _, r := range n.Results {
 				c.allowed[ast.Unparen(r)] = true
-			}
-			return
-		}
-		if c.results != nil && c.results.Len() == len(n.Results) {
-			for i, r := range n.Results {
-				c.absent(r, c.results.At(i).Type())
 			}
 		}
 	case *ast.BinaryExpr:
@@ -231,11 +221,6 @@ func (c *checker) unverified(n ast.Node) {
 	case *ast.AssignStmt:
 		for _, lhs := range n.Lhs {
 			c.allowed[ast.Unparen(lhs)] = true
-		}
-		if len(n.Lhs) == len(n.Rhs) {
-			for i, r := range n.Rhs {
-				c.absent(r, info.TypeOf(n.Lhs[i]))
-			}
 		}
 		if len(n.Lhs) == 2 && len(n.Rhs) == 1 {
 			if _, isMap := ast.Unparen(n.Rhs[0]).(*ast.IndexExpr); isMap {
@@ -251,7 +236,6 @@ func (c *checker) unverified(n ast.Node) {
 			return
 		}
 		c.omitted(n)
-		c.nilElement(n)
 	case *ast.ValueSpec:
 		if n.Type == nil || len(n.Values) > 0 {
 			return
@@ -260,10 +244,8 @@ func (c *checker) unverified(n ast.Node) {
 			c.Reportf(n.Pos(), "%s の空の値は、検証を通っていない", typeName(t))
 		}
 	case *ast.CallExpr:
-		if sig, ok := types.Unalias(info.TypeOf(n.Fun)).(*types.Signature); ok {
-			for i, arg := range n.Args {
-				c.absent(arg, parameter(sig, i, n.Ellipsis.IsValid()))
-			}
+		if fn := typeutil.StaticCallee(info, n); fn != nil && (fn.FullName() == "slices.Contains" || fn.FullName() == "slices.Index") {
+			c.allowed[ast.Unparen(n.Args[1])] = true // 空の値が混ざっていれば、拒むためである
 		}
 		c.allocated(n)
 	case *ast.IndexExpr:
@@ -304,8 +286,48 @@ func (c *checker) allocated(call *ast.CallExpr) {
 	}
 }
 
-// nilElement は、struct の項目と、slice、配列、map の要素に、nil を書いているかを見る。
-func (c *checker) nilElement(lit *ast.CompositeLit) {
+// conversions は、値を別の型の置き場へ渡す所（戻り値、代入、宣言、引数、変換、要素、チャネルへの送信）ごとに、渡す式と、受ける型を see へ渡す。
+func (c *checker) conversions(n ast.Node, see func(expr ast.Expr, to types.Type)) {
+	info := c.TypesInfo
+	switch n := n.(type) {
+	case *ast.ReturnStmt:
+		if c.results == nil || c.results.Len() != len(n.Results) || len(n.Results) > 1 && c.failure(n.Results[len(n.Results)-1]) {
+			return
+		}
+		for i, r := range n.Results {
+			see(r, c.results.At(i).Type())
+		}
+	case *ast.AssignStmt:
+		if len(n.Lhs) == len(n.Rhs) {
+			for i, r := range n.Rhs {
+				see(r, info.TypeOf(n.Lhs[i]))
+			}
+		}
+	case *ast.ValueSpec:
+		if n.Type != nil {
+			for _, value := range n.Values {
+				see(value, info.TypeOf(n.Type))
+			}
+		}
+	case *ast.CallExpr:
+		if info.Types[n.Fun].IsType() {
+			see(n.Args[0], info.TypeOf(n.Fun))
+		} else if sig, ok := types.Unalias(info.TypeOf(n.Fun)).(*types.Signature); ok {
+			for i, arg := range n.Args {
+				see(arg, parameter(sig, i, n.Ellipsis.IsValid()))
+			}
+		}
+	case *ast.CompositeLit:
+		c.elements(n, see)
+	case *ast.SendStmt:
+		if ch, ok := info.TypeOf(n.Chan).Underlying().(*types.Chan); ok {
+			see(n.Value, ch.Elem())
+		}
+	}
+}
+
+// elements は、struct の項目と、slice、配列、map の要素を見る。
+func (c *checker) elements(lit *ast.CompositeLit, see func(expr ast.Expr, to types.Type)) {
 	for i, elt := range lit.Elts {
 		value, to := elt, types.Type(nil)
 		pair, keyed := elt.(*ast.KeyValueExpr)
@@ -322,7 +344,21 @@ func (c *checker) nilElement(lit *ast.CompositeLit) {
 		case interface{ Elem() types.Type }:
 			to = t.Elem()
 		}
-		c.absent(value, to)
+		see(value, to)
+	}
+}
+
+// pointer は、封じた interface へ、状態の型のポインタを渡しているかを見る。具象型のポインタのまま使う所は通す。
+func (c *checker) pointer(expr ast.Expr, to types.Type) {
+	if to == nil || !c.closedInterface(to) {
+		return
+	}
+	p, ok := types.Unalias(c.TypesInfo.TypeOf(expr)).(*types.Pointer)
+	if !ok {
+		return
+	}
+	if named, ok := types.Unalias(p.Elem()).(*types.Named); ok && c.own(named) && c.variant(named) {
+		c.Reportf(expr.Pos(), "%s のポインタは、封じた interface を満たすのに、値の case に当たらない", named.Obj().Name())
 	}
 }
 

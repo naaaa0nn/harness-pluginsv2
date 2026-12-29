@@ -60,6 +60,24 @@ func take(loan.Loan) {}
 
 func pointer() loan.Loan { return &loan.Lost{} } // 指摘: ポインタ
 
+func pointerElement() []loan.Loan { return []loan.Loan{&loan.Lost{}} } // 指摘: ポインタ
+
+func pointerArgument(l loan.Lost) { take(&l) } // 指摘: ポインタ
+
+func pointerConverted(l loan.Lost) loan.Loan { return loan.Loan(&l) } // 指摘: ポインタ
+
+func pointerDeclared(l loan.Lost) loan.Loan {
+	var kept loan.Loan = &l // 指摘: ポインタ
+	return kept
+}
+
+func pointerSent(ch chan<- loan.Loan, l loan.Lost) { ch <- &l } // 指摘: ポインタ
+
+func nilDeclared() loan.Loan {
+	var none loan.Loan = nil // 指摘: nil
+	return none
+}
+
 type embedded struct{ loan.Loan } // 指摘: 埋め込む
 
 func overwrite() {

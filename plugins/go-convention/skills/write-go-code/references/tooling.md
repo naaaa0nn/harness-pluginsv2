@@ -80,6 +80,7 @@ linters:
     errcheck:
       check-type-assertions: true
       check-blank: true
+      exclude-functions: ["(io.ReadCloser).Close"] # 読むだけの本文は、閉じる時の失敗で結果が変わらない
     rowserrcheck:
       packages: [github.com/jackc/pgx/v5]
     sloglint:
@@ -120,11 +121,11 @@ linters:
             - {pkg: math/rand$, desc: math/rand/v2 を使う}
             - {pkg: encoding/json$, desc: 新規の JSON 境界では encoding/json/v2 を使う}
         errors:
-          files: ["$all", "!**/internal/crosscutting/errors/**"]
+          files: ["$all", "!$test", "!**/internal/crosscutting/errors/**"]
           deny:
             - {pkg: errors$, desc: エラーの分類を持つ package を使う}
         domain:
-          files: ["**/domain/**", "**/internal/shared/vo/**"]
+          files: ["**/domain/**", "**/internal/shared/vo/**", "!$test"]
           deny:
             - {pkg: log, desc: ドメインは記録しない}
             - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}
@@ -157,7 +158,10 @@ linters:
             - {pkg: connectrpc.com/connect, desc: 永続化は入口のプロトコルを知らない}
   exclusions:
     rules:
-      - {path: _test\.go$, linters: [forbidigo], text: '^use of `(fmt|log|slog|panic|time|uuid)'}
+      # テストと、テストだけが使う package
+      - {path: '(_test\.go$|/builders/|internal/crosscutting/(dockertest|integrationtest)/)', linters: [forbidigo], text: '^use of `(fmt|log|slog|panic|time|uuid)'}
+      - {path: '(_test\.go$|/builders/|internal/crosscutting/(dockertest|integrationtest)/)', linters: [bodyclose, noctx]}
+      - {path: _test\.go$, linters: [errcheck], text: ^Error return value is not checked, source: '^([^,]|,[^ ]|, [^_])*\.\('} # 一つの値で受ける型アサーション
       - {path: 'internal/crosscutting/(tx|dockertest|integrationtest)/', linters: [forbidigo], text: 'tx の Run か Read で始める'}
       - {path: internal/crosscutting/clock/, linters: [forbidigo], text: '^use of `time'}
       - {path: internal/crosscutting/idgen/, linters: [forbidigo], text: '^use of `uuid'}
@@ -191,10 +195,10 @@ formatters:
 | 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、対応表に無いキーの一つの値での読み取り |
 | 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |
-| sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`&Lost{}` |
+| sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`var l Loan = &Lost{}` |
 | 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
+正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
 
 usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、永続化ポートが返す型）を分ける所と、そのメソッドかポートが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 

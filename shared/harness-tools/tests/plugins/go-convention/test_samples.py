@@ -4,6 +4,7 @@
 資料のコードを samples/ の module へ差し込んで検査する。資料が省いた型と関数は、samples/ の support.go などが補う。
 差し込み先の無いコードを資料へ足すと落ちる。
 """
+import os
 import re
 import shutil
 import subprocess
@@ -203,7 +204,11 @@ class Samples(unittest.TestCase):
         self.assertEqual(lint(self.module), {})
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", f"./{L}/handler", "./internal/crosscutting/tx")
+        self.run_go("test", "-skip", "^TestManagerRunOutcome$", f"./{L}/handler", "./internal/crosscutting/tx")
+
+    @unittest.skipUnless(os.environ.get("DSN"), "DSN に、手元の一時の PostgreSQL を指定すると確かめる")
+    def test_tests_with_database_pass(self) -> None:
+        self.run_go("test", "-count=1", "-p=1", f"./{L}/repository", "./internal/crosscutting/tx")
 
 
 if __name__ == "__main__":

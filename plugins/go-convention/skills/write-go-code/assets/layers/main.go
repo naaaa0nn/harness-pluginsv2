@@ -70,7 +70,7 @@ func run(pass *analysis.Pass) (any, error) {
 		}
 		if from.layer == "" {
 			pass.Reportf(file.Name.Pos(), "木に無い置き場である")
-			continue
+			break // package に一度だけ知らせる
 		}
 		for _, spec := range file.Imports {
 			path, err := strconv.Unquote(spec.Path.Value)

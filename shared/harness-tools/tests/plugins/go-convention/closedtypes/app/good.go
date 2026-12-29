@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"slices"
 
 	"example.com/library/loan"
 	"example.com/library/shelf"
@@ -191,3 +192,27 @@ func backToInterface[L loan.Loan](l L) string {
 }
 
 func count(n *int) { *n = 1 }
+
+// found は、見つけた一つを、具象型のポインタで持つ。封じた interface には渡さない。
+type found struct{ last *loan.Returned }
+
+func lastReturned(ls []loan.Loan) (found, error) {
+	var f found
+	for _, l := range ls {
+		switch l := l.(type) {
+		case loan.OnLoan, loan.Lost:
+		case loan.Returned:
+			f.last = &l
+		default:
+			return found{}, errors.New("知らない貸出")
+		}
+	}
+	return f, nil
+}
+
+func complete(ids []loan.BorrowerID) error {
+	if slices.Contains(ids, loan.BorrowerID{}) {
+		return errors.New("空の番号が混ざっている")
+	}
+	return nil
+}
