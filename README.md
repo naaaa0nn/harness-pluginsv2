@@ -100,7 +100,6 @@ flowchart TB
 | どの問いに、どの資料と skill で答えるか | [要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md) |
 | 迷った判断を、業務、体験、技術設計のどこが持つか | [責務の分担](shared/docs/責務の分担.md) |
 | 要件を決めてから公開した後までを、どの順で進めるか | [開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md) |
-| できあがる資料の見本（電子チケット、経費精算、レンタルスペース） | [何を作るか](plugins/product-core/internal/worked-examples/SKILL.md)、[業務](plugins/business-core/internal/worked-examples/SKILL.md)、[体験](plugins/user-experience/internal/worked-examples/SKILL.md)、[技術設計](plugins/technical-design/internal/worked-examples/SKILL.md) |
 
 ### 推奨と、導入先の決まり
 

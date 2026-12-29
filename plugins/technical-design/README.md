@@ -130,7 +130,7 @@
 
 キャッシュを失った時の扱いも、レイテンシの目標も、部分的な失敗からの復旧も、一つの機能の話なら `formulate-feature-design` に頼む。形式検証だけなら、`run-formal-verification` に頼む。「この部品を奪われたらどこまで届くか確かめて」「DB のロールの分け方を確かめて」は、`formulate-formal-verification` が、確かめる問いから決める。
 
-できあがる資料は、次の形になる。書き上がった一式は、[三つの事業の見本](internal/worked-examples/SKILL.md)で見られる。
+できあがる資料は、次の形になる。
 
 ```text
 <事業>/

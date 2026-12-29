@@ -8,9 +8,12 @@ import unittest
 from pathlib import Path
 
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from validation_cases import staged  # noqa: E402
+
 PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
-EXAMPLES = PACKAGE / "internal/worked-examples/examples"
+EXAMPLES = staged("user-experience")
 CHECKER = SKILL / "scripts/use_case.py"
 BDD_IDS = PACKAGE / "internal/bdd/scripts/bdd_ids.py"
 NAME = re.compile(r"^ユースケースID: `([A-Z-]+)`$", re.MULTILINE)

@@ -24,7 +24,6 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "wireframe-figure": "./internal/wireframe-figure",
-        "worked-examples": "./internal/worked-examples",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "bdd": "./internal/bdd",
         "document-consistency": "./internal/document-consistency",

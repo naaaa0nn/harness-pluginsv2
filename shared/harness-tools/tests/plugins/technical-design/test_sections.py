@@ -8,9 +8,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
 from section_checks import SharedRowChecks  # noqa: E402
+from validation_cases import staged  # noqa: E402
 
 PACKAGE = ROOT / "plugins/technical-design"
-EXAMPLES = PACKAGE / "internal/worked-examples/examples"
+EXAMPLES = staged("technical-design")
 
 
 class SectionsTest(SharedRowChecks, unittest.TestCase):

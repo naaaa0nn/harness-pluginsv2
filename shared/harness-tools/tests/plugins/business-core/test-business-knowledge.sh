@@ -41,7 +41,7 @@ fresh; accepts "持ち主の資料の正例" check "$owner"
 fresh; accepts "前提で持ち主を指す資料の正例" check "$user"
 fresh; accepts "前提のリンク先がある資料の組の正例" check-set "$owner" "$user"
 
-examples="$ROOT/plugins/business-core/internal/worked-examples/examples"
+examples=("$ROOT"/shared/validation-cases/*/business-core)
 example_count=0
 while IFS= read -r -d '' example; do
   example_count=$((example_count + 1))
@@ -52,7 +52,7 @@ while IFS= read -r -d '' example; do
     fail "同梱見本 $example"
     printf '%s\n' "$output"
   fi
-done < <(find "$examples" -type f -name '*の業務知識.md' -print0)
+done < <(find "${examples[@]}" -type f -name '*の業務知識.md' -print0)
 [ "$example_count" -gt 0 ] || fail "同梱見本が見つからない"
 
 # 固定の節の有無と順

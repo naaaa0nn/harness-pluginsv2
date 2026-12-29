@@ -3,11 +3,15 @@
 
 import re
 import shutil
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/business-core/internal/worked-examples/examples"
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from validation_cases import staged  # noqa: E402
+
+EXAMPLES = staged("business-core")
 PRODUCT, PREMISE, DIVISION = "プロダクト全体.md", "業務の前提.md", "業務領域の分け方.md"
 FORMAL, RECORD = "形式検証", "検証の記録.md"
 BEFORE = "_直す前"

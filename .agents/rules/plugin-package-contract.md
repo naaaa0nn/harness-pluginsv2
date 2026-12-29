@@ -1,6 +1,6 @@
 # plugin の配布契約
 
-Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧は `shared/` に置く。
+Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧、[検証用の題材](../../shared/validation-cases/README.md)は `shared/` に置き、配布物から参照しない。
 
 ## `plugins/` の直下に配布ディレクトリを置く
 

@@ -8,9 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from validation_cases import staged  # noqa: E402
+
 SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-formal-verification"
 CHECK = SKILL / "scripts/formal_verification.py"
-EXAMPLES = SKILL.parents[1] / "internal/worked-examples/examples"
+EXAMPLES = staged("business-core")
 TEMPLATE = SKILL / "assets/templates/verification-record.md"
 SHARED_TEMPLATE = SKILL.parents[1] / "internal/formal-model/assets/templates/verification-record.md"
 PLACE = "業務領域/1_予約/形式検証"

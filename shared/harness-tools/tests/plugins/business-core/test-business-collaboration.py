@@ -9,10 +9,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from validation_cases import staged  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[5]
 SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
-WORKED = ROOT / "plugins/business-core/internal/worked-examples/examples"
+WORKED = staged("business-core")
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"
 SCENARIO = """# 受付の取り決め

@@ -14,8 +14,6 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 5. **反例と、写せなかった文を、業務の言葉の問いにして業務知識へ返す。** 反例を、危険として書き残して終えない。決まりを直すか、決める人が損を引き受けるまで続ける。モデルの写し違いなら、モデルを直す。決まりが答えを出していないなら、だれが、いつ、何をして、何が起きたかの一件にし、答えごとの損得と推奨を添えて、業務知識か永続化の「未決事項」に書く。答えは[元の資料へ返して直し](../../internal/verification-principles/references/process.md#検証で見つかった問題の対応先)、モデルも合わせて確かめ直す。直すときは[決まりの直し方](../../internal/document-consistency/references/resolve-mismatches.md)と、その資料を作る入口に従う。元の資料を直す依頼でなければ、[一件と直す案](../../internal/decisions-and-mismatches/references/return-mismatches.md#不一致の報告内容と報告先)を決める人に渡し、元の決まりに「未決」を残す。
 6. 範囲、コマンド、条件を外した結果を `検証の記録.md` に書く。判断する人が読む結論、前提、残存リスク、扱わなかったことも、動かした結果で直す。[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。
 
-問いの種類ごとの小さなモデルは[見本](assets/examples/README.md)にある。
-
 ## 業務領域の間では、三つの性質を確かめる
 
 各業務領域の決まりが正しいことを前提に、操作の順序、通知の遅れ、拒否がどう組み合わさっても、次が成り立つかを確かめる。

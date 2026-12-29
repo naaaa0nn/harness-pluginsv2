@@ -6,8 +6,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from design_set import FEATURE, FEATURE_CHECK, PLUGIN, SYSTEM, changed, run, messages, write  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
+from design_set import FEATURE, FEATURE_CHECK, SYSTEM, changed, run, messages, write  # noqa: E402
+from validation_cases import staged  # noqa: E402
 
 TEMPLATE = FEATURE_CHECK.parents[1] / "assets/templates/feature-design.md"
 RETRY = "    N->>M: もう一度送る\n"
@@ -128,7 +129,7 @@ class FeatureDesignTest(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
 
     def test_all_bundled_examples(self):
-        examples = sorted((PLUGIN / "internal/worked-examples/examples").glob("*/機能/*.md"))
+        examples = sorted(staged("technical-design").glob("*/機能/*.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):

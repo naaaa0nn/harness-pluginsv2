@@ -37,7 +37,7 @@ description: 一つの機能について、最優先することと譲ること�
 
 ## 書いて、確かめて返す
 
-[テンプレート](assets/templates/feature-design.md)に沿って `機能/<機能の名前>.md` を書き、[見本の一覧](assets/examples/README.md)から条件の近いものを読む。四つの固定の見出しの間は、その機能で一番大事なことを先に置く。
+[テンプレート](assets/templates/feature-design.md)に沿って `機能/<機能の名前>.md` を書く。四つの固定の見出しの間は、その機能で一番大事なことを先に置く。
 
 1. この skill のディレクトリで `python3 -I scripts/feature_design.py <資料の絶対パス>` を動かす。固定の見出し、「壊れたら」の表の空欄と確かめ方、リンク先、番号、シーケンス図の相手を見る。判断の中身は見ない。
 2. [書いていない AI か人に、破れる一件を挙げさせる](../../internal/design-decisions/SKILL.md#書いていない人に破れる一件を挙げさせる)。

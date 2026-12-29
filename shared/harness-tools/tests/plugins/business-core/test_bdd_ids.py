@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from validation_cases import staged  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[5]
-EXAMPLES = ROOT / "plugins/business-core/internal/worked-examples/examples"
+EXAMPLES = staged("business-core")
 COMMAND = ROOT / "plugins/shared-knowledge/bdd/scripts/bdd_ids.py"
 
 

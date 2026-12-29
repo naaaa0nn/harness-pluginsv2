@@ -31,6 +31,6 @@ description: 利用者が目的を達成するまでの動線と分岐を、画�
 
 見せ方や順の選択が残ったら、[残る判断を返す](../formulate-wireframe/SKILL.md#残る判断を返す)に従う。画面の配置によって変わる分岐は、該当する画面を仮に描いてから確定する。分岐を足す前に、[解くことか](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)を問う。それでも決められない分岐は、答えによって結果が分かれる具体例、選択肢、推奨と理由を返す。
 
-[テンプレート](assets/templates/user-flow.md)に沿って書き、[見本の一覧](assets/examples/README.md)から条件の合うものを読む。観測をどの分岐に写すか迷ったら、[事業ごとの見本](../../internal/worked-examples/SKILL.md)でユースケースと対応する動線を読む。
+[テンプレート](assets/templates/user-flow.md)に沿って書く。
 
 保存した資料と図の絶対パス、仮置きと未決、必要な画面図や変更提案、検査結果を返す。

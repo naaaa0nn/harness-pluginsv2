@@ -6,11 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from design_set import FEATURE_CHECK, FORMAL_CHECK, PLUGIN, SYSTEM_CHECK, run, write  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
+from design_set import FEATURE_CHECK, FORMAL_CHECK, SYSTEM_CHECK, run, write  # noqa: E402
+from validation_cases import staged  # noqa: E402
 
-WORKED_EXAMPLES = PLUGIN / "internal/worked-examples"
-EXAMPLES = WORKED_EXAMPLES / "examples"
+EXAMPLES = staged("technical-design")
 SUBJECT, COMPARISON, SYSTEM = "題材の説明.md", "設計パターンの比較.md", "全体.md"
 FILES, PLACES = {SUBJECT, COMPARISON, SYSTEM}, {"全体.assets", "機能", "形式検証"}
 FORMAL = "形式検証"
@@ -65,8 +65,7 @@ class ExampleLayoutTest(unittest.TestCase):
         page.write_text(page.read_text(encoding="utf-8") + "\n- 期限を延ばすか。[題材の説明](../題材の説明.md#予約)を決めた人に聞く。\n", encoding="utf-8")
 
     def test_bundled_examples_follow_the_layout(self):
-        listed = re.findall(r"\(examples/([^/)]+)/題材の説明\.md\)", (WORKED_EXAMPLES / "SKILL.md").read_text(encoding="utf-8"))
-        self.assertEqual({path.name for path in EXAMPLES.iterdir()}, set(listed))
+        self.assertTrue(list(EXAMPLES.iterdir()))
         self.assertEqual(list(problems(EXAMPLES)), [])
 
     def test_missing_or_misplaced_file_is_reported(self):

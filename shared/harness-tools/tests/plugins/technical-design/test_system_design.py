@@ -9,8 +9,9 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from design_set import CELLS, FEATURE, PLUGIN, QUINT, RECORD, SYSTEM, SYSTEM_CHECK, changed, messages, model, run, svg, write  # noqa: E402
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[2])]
+from design_set import CELLS, FEATURE, QUINT, RECORD, SYSTEM, SYSTEM_CHECK, changed, messages, model, run, svg, write  # noqa: E402
+from validation_cases import staged  # noqa: E402
 
 TEMPLATE = SYSTEM_CHECK.parents[1] / "assets/templates/system-design.md"
 SECTIONS = ("機能の一覧", "機能をまたぐ約束", "部品と、分けた理由", "構成", "権限", "全体が止まったとき", "記録を失ったとき", "費用", "どう確かめたか", "まだ決まっていないこと")
@@ -119,7 +120,7 @@ class SystemDesignTest(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
 
     def test_all_bundled_examples(self):
-        examples = sorted((PLUGIN / "internal/worked-examples/examples").glob("*/全体.md"))
+        examples = sorted(staged("technical-design").glob("*/全体.md"))
         self.assertTrue(examples, "同梱見本が無い")
         for example in examples:
             with self.subTest(example=example):
