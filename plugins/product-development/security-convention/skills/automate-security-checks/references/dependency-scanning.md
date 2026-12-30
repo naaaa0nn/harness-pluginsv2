@@ -2,7 +2,7 @@
 
 **日々の検査の対象は、今配布している成果物の digest に結び付く SBOM または保存したイメージである。** 現在のソースだけを走査すると、利用者が使う旧版の依存に新しく判明した弱点が残る。変更時は採用する依存を検査する。言語固有の解析を使うなら、その解析が覆う対象と判断を区別して数える。
 
-対応する lockfile と CycloneDX を照合するなら OSV-Scanner を使う。導入先のエコシステム、OS パッケージ、例外の表現を覆えない場合は、それを扱う検査を選ぶ。2.8.1 で、SBOM と lockfile を合成 DB に照合した。変数は信頼済み DB のディレクトリ、設定ファイル、対象の絶対パスを指す。
+道具の比較は [選ぶ入口](../../select-security-controls/SKILL.md#困りごとから選ぶ) の依存の弱点を扱う節を参照する。次は OSV-Scanner で lockfile と CycloneDX を照合する場合の設定である。2.8.1 で、SBOM と lockfile を合成 DB に照合した。変数は信頼済み DB のディレクトリ、設定ファイル、対象の絶対パスを指す。
 
 ```sh
 OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$database" \

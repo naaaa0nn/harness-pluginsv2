@@ -30,7 +30,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
 | 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
 | 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
-| DB や CI に守りを組み込み、外れたら分かるようにしたい | [`security-convention`](plugins/product-development/security-convention/README.md) | 「外の PR から公開の鍵を守って」 |
+| セキュリティの困りごとから設定や道具を選び、導入したい | [`security-convention`](plugins/product-development/security-convention/README.md) | 「private でコード解析する選択肢を比べて」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
@@ -55,7 +55,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | plugin | 受け持つ仕事 |
 |---|---|
 | [`security-design`](plugins/product-development/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
-| [`security-convention`](plugins/product-development/security-convention/README.md) | 許したことだけができる形に作り、外れたら分かるようにする。 層ごとの構成を組み込み、現状との差を調べ、逸脱を継続して検出する。 |
+| [`security-convention`](plugins/product-development/security-convention/README.md) | セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。 |
 | [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
 
 ### 作るプロダクトについて決める：言語での書き方

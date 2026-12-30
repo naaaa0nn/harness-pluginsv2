@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 import sys
+from graphlib import TopologicalSorter
 from pathlib import Path
 
 
@@ -12,7 +13,11 @@ WORKFLOW_NAME = re.compile(r"[\w.-]+\.ya?ml", re.ASCII)
 JOB_ID = re.compile(r"[a-zA-Z_][a-zA-Z0-9_-]*")
 SCOPE = re.compile(r"[a-z][a-z0-9-]*")
 ACTION_NAME = re.compile(r"[\w.-]+/[\w.-]+(?:/[\w.-]+)*", re.ASCII)
-ACTION_SHA = re.compile(rf"{ACTION_NAME.pattern}@[0-9a-fA-F]{{40}}", re.ASCII)
+FULL_SHA = re.compile(r"[0-9a-fA-F]{40}")
+LOCKED_SHA = re.compile(r"sha1-[0-9a-f]{40}|sha256-[0-9a-f]{64}")
+LOCK_HOST = re.compile(r"github\.com|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.ghe\.com")
+WORKFLOW_PREFIX = ".github/workflows/"
+LOCKFILE_NAME = "actions.lock"
 LEVEL = {"none": 0, "read": 1, "write": 2}
 
 
@@ -85,13 +90,93 @@ def load_policy(path):
     return workflows
 
 
-def read_workflow(path):
+def read_yaml(path, max_size=None):
     if not path.is_file() or path.is_symlink():
-        raise ValueError("expected a regular workflow file")
-    result = subprocess.run(["yq", "-o=json", ".", "-"], input=path.read_bytes(), capture_output=True)
+        raise ValueError("expected a regular YAML file")
+    with path.open("rb") as stream:
+        content = stream.read() if max_size is None else stream.read(max_size + 1)
+    if max_size is not None and len(content) > max_size:
+        raise ValueError("lockfile exceeds the supported size")
+    result = subprocess.run(["yq", "-o=json", ".", "-"], input=content, capture_output=True)
     if result.returncode or result.stderr:
         raise ValueError("invalid or unsupported YAML")
     return mapping(json.loads(result.stdout, object_pairs_hook=unique_mapping))
+
+
+def lock_pin(value, allow_subpath=False):
+    if not isinstance(value, str):
+        raise ValueError("expected an Action reference")
+    name, _, ref = value.partition("@")
+    parts = name.split("/")
+    if (not ACTION_NAME.fullmatch(name) or any(part in {".", ".."} for part in parts)
+            or (not allow_subpath and len(parts) != 2) or not ref
+            or re.search(r"[\s\x00-\x1f\x7f~^:?*\[\\@]|\.\.", ref)
+            or ref.endswith(".") or any(not part or part.startswith(".") or part.endswith(".lock")
+                                       for part in ref.split("/"))):
+        raise ValueError("invalid Action reference")
+    return "/".join(parts[:2]).lower() + "@" + ref
+
+
+def pin_set(values):
+    if not isinstance(values, list):
+        raise ValueError("expected a sequence of Action pins")
+    return {lock_pin(value) for value in values}
+
+
+def load_lockfile(path):
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return {}, {}
+    lock = read_yaml(path, max_size=1 << 20)
+    if lock.get("version") != "v0.0.3" or set(lock) - {"version", "workflows", "dependencies"}:
+        raise ValueError("unsupported workflow lockfile format")
+
+    dependencies = {}
+    for key, entry in mapping(lock.get("dependencies", {})).items():
+        pin = lock_pin(key)
+        required = {"ref", "commit", "owner_id", "repo_id"}
+        if (pin in dependencies or not required <= set(mapping(entry))
+                or set(entry) - (required | {"hostname", "uses"})):
+            raise ValueError("duplicate pin or unexpected lockfile dependency fields")
+        ref = entry["ref"]
+        commit = entry["commit"]
+        hostname = entry.get("hostname", "github.com")
+        if (not isinstance(ref, str) or not ref.strip()
+                or not isinstance(commit, str) or not LOCKED_SHA.fullmatch(commit.lower())
+                or not isinstance(hostname, str) or not LOCK_HOST.fullmatch(hostname)
+                or any(type(entry[field]) is not int or not 0 < entry[field] < 2**63
+                       for field in ("owner_id", "repo_id"))):
+            raise ValueError("invalid lockfile dependency metadata")
+        key_ref = pin.partition("@")[2]
+        if re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", key_ref):
+            if commit.partition("-")[2].lower() != key_ref.lower():
+                raise ValueError("lockfile commit differs from the full SHA in its pin")
+        elif ref != key_ref:
+            raise ValueError("lockfile ref differs from its pin")
+        dependencies[pin] = pin_set(entry.get("uses", []))
+
+    workflows = {}
+    for path, values in mapping(lock.get("workflows", {})).items():
+        name = path.removeprefix(WORKFLOW_PREFIX)
+        if name == path or not WORKFLOW_NAME.fullmatch(name):
+            raise ValueError("invalid workflow path in lockfile")
+        workflows[name] = pin_set(values)
+
+    if any(pins - dependencies.keys() for pins in (*workflows.values(), *dependencies.values())):
+        raise ValueError("lockfile references a dependency without metadata")
+    TopologicalSorter(dependencies).prepare()
+    return workflows, dependencies
+
+
+def transitive_pins(direct, dependencies):
+    pending = list(direct)
+    seen = set(direct)
+    while pending:
+        new = dependencies[pending.pop()] - seen
+        pending.extend(new)
+        seen.update(new)
+    return seen
 
 
 def permission_violations(grants, limits, publish=False):
@@ -113,13 +198,8 @@ def step_violations(step, publish_actions=None):
         if not isinstance(command, str) or not command.strip():
             raise ValueError("expected a run step or Action reference")
         return
-    ref = step["uses"]
-    if not isinstance(ref, str) or ref.startswith(("./", "docker://")):
-        raise ValueError("unsupported Action reference")
-    if not ACTION_SHA.fullmatch(ref):
-        yield "MUTABLE_REF"
     if publish_actions is not None:
-        action = ref.partition("@")[0].lower()
+        action = step["uses"].partition("@")[0].lower()
         settings = mapping(step.get("with", {}))
         if (action == "actions/cache" or action.startswith("actions/cache/")
                 or settings.get("cache") not in (None, "", False, "false")
@@ -129,9 +209,15 @@ def step_violations(step, publish_actions=None):
             yield "PUBLISH_ACTION"
 
 
-def workflow_results(path, policy):
+def workflow_results(path, policy, lockfile):
     name = path.name
-    workflow = read_workflow(path)
+    workflow = read_yaml(path)
+    locked_pins = None
+    direct_pins = set()
+    all_steps_read = True
+    if lockfile is not None:
+        locked_workflows, dependencies = lockfile
+        locked_pins = locked_workflows.get(name)
     defaults = workflow.get("permissions", {})
     if "permissions" not in workflow:
         yield "UNVERIFIED", name, "workflow permissions must be explicit"
@@ -142,14 +228,17 @@ def workflow_results(path, policy):
     jobs = mapping(workflow.get("jobs"))
     expected = policy["jobs"]
     if not jobs:
+        all_steps_read = False
         yield "UNVERIFIED", name, "workflow has no jobs"
     for job_id, job_policy in expected.items():
         if job_policy["required"] and job_id not in jobs:
+            all_steps_read = False
             yield "UNVERIFIED", f"{name}:{job_id}", "required job is missing"
 
     for job_id, job in jobs.items():
         location = f"{name}:{job_id}"
         if job_id not in expected:
+            all_steps_read = False
             yield "UNVERIFIED", location, "job is missing from the trusted inventory"
             continue
         job_policy = expected[job_id]
@@ -161,21 +250,35 @@ def workflow_results(path, policy):
                 for rule in permission_violations(grants, job_policy["permissions"], publish):
                     yield rule, location, "effective job permissions"
             if "uses" in job:
-                for rule in step_violations(job):
-                    yield rule, location, "reusable workflow"
+                pin = lock_pin(job["uses"], allow_subpath=True)
+                if not FULL_SHA.fullmatch(pin.partition("@")[2]):
+                    yield "MUTABLE_REF", location, "reusable workflow"
                 raise ValueError("reusable workflows are outside this example")
             steps = job.get("steps")
             if not isinstance(steps, list) or not steps:
                 raise ValueError("expected a nonempty steps sequence")
         except ValueError as error:
+            all_steps_read = False
             yield "UNVERIFIED", location, str(error)
             continue
         for index, step in enumerate(steps, 1):
             try:
+                if "uses" in mapping(step):
+                    pin = lock_pin(step["uses"], allow_subpath=True)
+                    if locked_pins is not None:
+                        direct_pins.add(pin)
+                        if pin not in locked_pins:
+                            yield "LOCKFILE_MISMATCH", location, f"step {index}: missing workflow pin"
+                    elif lockfile is not None and not FULL_SHA.fullmatch(pin.partition("@")[2]):
+                        yield "MUTABLE_REF", location, f"step {index}"
                 for rule in step_violations(step, job_policy.get("actions")):
                     yield rule, location, f"step {index}"
             except ValueError as error:
+                all_steps_read = False
                 yield "UNVERIFIED", location, f"step {index}: {error}"
+    if (all_steps_read and locked_pins is not None and direct_pins <= locked_pins
+            and transitive_pins(direct_pins, dependencies) != locked_pins):
+        yield "LOCKFILE_MISMATCH", name, "workflow pins differ from its dependency graph"
 
 
 def main(policy_path, directory):
@@ -187,11 +290,23 @@ def main(policy_path, directory):
     required = {name for name, workflow in workflows.items()
                 if any(job["required"] for job in workflow["jobs"].values())}
     checks = set()
+    lockfile = None
+    try:
+        lockfile = load_lockfile(path / LOCKFILE_NAME)
+        locked_workflows, dependencies = lockfile
+        used = set().union(*locked_workflows.values())
+        if locked_workflows.keys() - names or dependencies.keys() - used:
+            checks.add("LOCKFILE_MISMATCH")
+            print("LOCKFILE_MISMATCH", LOCKFILE_NAME, "stale workflow or dependency entries",
+                  file=sys.stderr)
+    except (OSError, ValueError) as error:
+        print("UNVERIFIED", LOCKFILE_NAME, error, file=sys.stderr)
+        checks.add("UNVERIFIED")
     for name in sorted(required | names):
         try:
             if name not in workflows:
                 raise ValueError("workflow is missing from the trusted inventory")
-            for rule, location, detail in workflow_results(path / name, workflows[name]):
+            for rule, location, detail in workflow_results(path / name, workflows[name], lockfile):
                 print(rule, repr(location), detail, file=sys.stderr)
                 checks.add(rule)
         except (OSError, ValueError) as error:
