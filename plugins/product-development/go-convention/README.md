@@ -38,7 +38,7 @@
 | 7. 層ごとに検出する違反を決める | 判定は `domain`、SQL と制約は `repository`、コミットの範囲は `usecase`、認可と応答は `NewMux` を通す `handler` のテストで見る。利用者の目的を通す E2E には、Go に固有のことは無い | [ディレクトリごとのテスト](skills/verify-in-go/references/where-to-test.md) |
 | 8. 自分の DB は、本物で確かめる | dockertest で本番と同じ製品と tag の PostgreSQL を起動し、コミットまで通す | [テスト用の DB](skills/verify-in-go/references/database-tests.md) |
 | 9. 赤を見ていないテストは、数えない | 実装前の赤は `go test` で、書いた後の赤は、変更した行に Gremlins をかけて見る | [検証する](skills/verify-in-go/SKILL.md) |
-| 10. 取り消せない誤りは実行前に防ぐ | 外部への送信は `Run` の外に置き、回収と送信済みの記録を別の `Run` にする。ほかは Go に固有のことは無い | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
+| 10. 取り消せない誤りは実行前に防ぐ | 外部への送信は `Run` の外に置き、送信対象の回収と送信済みの記録を別の `Run` にする。ほかは Go に固有のことは無い | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 11. 成功に必要な変更でエラーを分類する | `errors.Define` で12種類から一つを選ぶ。途中の層は `%w` で包まず、そのまま返す | [エラー](skills/implement-in-go/references/failures/errors.md) |
 | 12. ログは操作の結果を一度だけ記録する | `log/slog` の logger を境界の部品にだけ注入し、レベルは `failure.Of` の対応表から引く | [ログ](skills/implement-in-go/references/failures/logs.md) |
 | 13. デプロイ経路は一つにし、リリースを分ける | Go に固有のことは無い。パイプラインに載せる Go の検査だけを決める | [検証の構成](skills/verify-in-go/references/verification-commands.md) |

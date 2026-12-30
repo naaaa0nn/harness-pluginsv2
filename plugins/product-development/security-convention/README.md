@@ -36,7 +36,7 @@ AI と開発端末の対策では、製品の AI、CI で動く AI、開発端�
 |---|---|---|---|
 | [security-design](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/security-design/README.md) | 許さない損失、判断を飛ばしたり守りを書き換えたりできる主体、奪われたときの影響範囲と強制・観測条件 | 候補と適用条件、組み込んだ守り、実効設定と設計の食い違い | 損失と許す操作を依頼と実設定から取る |
 | [development-core](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/development-core/README.md) | 変更の正しさを判定する条件、配備を止める段階、日々の検査と結果を受け取る条件 | 守りを強制する設定、検査範囲、違反と検査不能の結果 | 検査の設定担当者が CI 責任者に停止条件を確認する |
-| [operations](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/operations/README.md) | 設定と実際の結果が食い違った本番の事例 | 守りを強制する設定と、その実効性を点検する記録 | 点検担当者が本番の担当者に配備後の記録を確認する |
+| [operations](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/operations/README.md) | 設定と実際の結果が食い違った本番の事例 | 守りを強制する設定と、その実効性を点検する記録 | 点検担当者が本番の担当者に配備後に対策が動いた記録を確認する |
 | [go-convention](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/go-convention/README.md)、[react-convention](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/react-convention/README.md) | 言語固有の実装と検査が覆う範囲 | 言語・成果物を横断した候補、既存検査で覆えない対象 | 既存の言語別 CI と成果物を照合する |
 | [technical-design](https://github.com/naaaa0nn/harness-pluginsv2/blob/main/plugins/product-development/technical-design/README.md) | 構成と実効権限、Terraform の適用を止める検査 | plan の検査で覆えない実環境の構成、適用後に必要な証拠 | 実設定を読み、証拠を取得できない構成は未確認にする |
 
