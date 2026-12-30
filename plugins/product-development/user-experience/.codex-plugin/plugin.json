@@ -1,6 +1,6 @@
 {
   "name": "user-experience",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
   "author": {
     "name": "NaoyaNakamori"
