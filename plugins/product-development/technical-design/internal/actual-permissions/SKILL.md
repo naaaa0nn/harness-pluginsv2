@@ -69,7 +69,7 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 | 許さない操作が入っていないか | [`CheckAccessNotGranted`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_CheckAccessNotGranted.html) | `PASS` は許していないこと、`FAIL` は許す可能性があることを示す |
 | リソースのポリシーが公開を許さないか | [`CheckNoPublicAccess`](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html) | 対応するリソースの種類に限る |
 
-判定するのは渡したポリシーだけである。適用後は、[内部アクセスの分析](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html#access-analyzer-concepts-internal)で SCP、RCP、permissions boundary と合成した結果を、外部アクセスの分析で信頼する範囲の外への共有を調べる。
+判定するのは渡したポリシーだけである。適用後は、[内部アクセスの分析](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html#access-analyzer-concepts-internal)で SCP、RCP、permissions boundary と合成した結果を（SCP と RCP は、評価に適用されたかを結果の項目で確かめる）、外部アクセスの分析で信頼する範囲の外への共有を調べる。
 
 経路は [Network Access Analyzer](https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/how-network-access-analyzer-works.html) で、許さない経路の条件を書いて探す。見つかった経路は代表例であり、全件ではない。IPv6 と、別のアカウントや Region を通る経路は対象外なので、該当する構成では「検出なし」を証拠にしない。
 
@@ -102,4 +102,4 @@ PostgreSQL では、次の経路を照合に含める。`GRANT` 文を読むだ�
 
 - **許した操作の成功と対にする。** 同じ主体と接続で許した操作が成功しなければ、拒否の原因が認証や接続の失敗でないと言えない。拒否の結果は、権限エラー、対象の行が見えないこと、変更されないことのうち、その操作で期待するものと照合する。
 - **失ってよい対象で試す。** 権限の設定が誤っていれば、その操作は実行される。検証環境に専用の対象を置き、本番では試さない。
-- **権限を外した直後の結果で判定しない。** [権限の変更は結果整合である](https://docs.cloud.google.com/iam/docs/access-change-propagation)ため、反映を待って再試行する。
+- **権限の変更が反映されてから判定する。** クラウドの IAM の変更は遅れて伝わる（[Google Cloud の例](https://docs.cloud.google.com/iam/docs/access-change-propagation)）ので、反映を待って再試行する。
