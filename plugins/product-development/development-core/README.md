@@ -102,7 +102,7 @@
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |
-| [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番で二重請求が起きている」 | 検証 |
+| [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番の二重請求の原因を直して」 | 検証 |
 | [不要な処理を減らす](skills/change-strategy/references/simplification/reduce-code.md) | 「不要な処理を減らして」 | 変え続ける |
 | 作り直す、移す、やめる | 「作り直して」「廃止して」「列の意味を変えて」 | 変え続ける |
 
