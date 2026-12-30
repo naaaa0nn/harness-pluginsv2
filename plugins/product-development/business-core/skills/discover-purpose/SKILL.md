@@ -20,7 +20,7 @@ description: 何をする業務かと、なぜあるかを調べ、決まりを�
 - **担当者だけでは変えられない取り決め**（法令、条例、契約、取引先との合意、内部規程）→ 定め。該当箇所を読み、取り決めが何を求め、誰がどの部分を変更できるかを確かめる。「法律で決まっている」は、当事者の思い込みであることがある。
 - **物事の性質や当事者の都合** → 問題。「担当者が見落とした」で止まったら、別の人でも見落とす理由を聞く。
 
-業務がある理由に含めるのは、別の人や別の日でも起きる問題だけである。[問題の書き方](../../internal/business-documents/references/problems-and-rules.md#問題は本質から書く)と[定めとの見分け方](../../internal/business-documents/references/problems-and-rules.md#定めを問題に言い換えない)に従う。
+業務がある理由に含めるのは、別の人や別の日でも起きる問題だけである。[問題の書き方](../../internal/business-documents/references/problems-and-rules.md#問題は繰り返し起きる理由から書く)と[定めとの見分け方](../../internal/business-documents/references/problems-and-rules.md#定めを問題に言い換えない)に従う。
 
 ## 業務がある理由は、始めた人ややめる判断ができる人の答えだけで決める
 
