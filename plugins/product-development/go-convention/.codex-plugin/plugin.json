@@ -1,6 +1,6 @@
 {
   "name": "go-convention",
-  "version": "9.1.0",
+  "version": "9.1.1",
   "description": "Go のドメイン、永続化、取得、usecase、入口の層ごとの実装とテスト（TDD の一単位）と、言語、エラー、ログ、テストの共通の形、横断的関心事の契約の、勧める書き方を配布する",
   "author": {
     "name": "NaoyaNakamori"
