@@ -1,0 +1,10 @@
+{
+  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core"],
+  "bdd": ["business-core", "user-experience"],
+  "document-consistency": ["business-core", "user-experience"],
+  "diagrams": ["business-core", "user-experience"],
+  "formal-model": ["business-core", "technical-design"],
+  "verification-principles": ["business-core", "technical-design", "development-core"],
+  "using-recommendations": ["development-core", "go-convention", "react-convention", "terraform-convention"],
+  "failures-and-logs": ["development-core", "go-convention"]
+}

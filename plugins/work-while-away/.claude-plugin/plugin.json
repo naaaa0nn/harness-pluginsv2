@@ -1,0 +1,16 @@
+{
+  "name": "work-while-away",
+  "version": "1.0.0",
+  "description": "寝ている間など、利用者に質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻ったときに何が進み何を決めればよいかを短い時間で判断できる報告を返す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/work-while-away"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins"
+    }
+  }
+}

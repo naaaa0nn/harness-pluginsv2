@@ -1,0 +1,26 @@
+{
+  "name": "development-core",
+  "version": "10.0.0",
+  "description": "業務ルールを実装で守り、違反を検出して復旧し、単純さと正しさを保って次の形へ移す。実装、検証、変更の戦略に加え、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/implementation-strategy",
+    "./skills/verification-strategy",
+    "./skills/change-strategy"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "initial-assessment": "./internal/initial-assessment",
+        "implementation-principles": "./internal/implementation-principles",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations",
+        "failures-and-logs": "./internal/failures-and-logs"
+      }
+    }
+  }
+}

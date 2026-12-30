@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import sys
 
 runtime = Path(sys.argv[0]).name
@@ -55,14 +56,18 @@ elif arguments[0] in {"add", "install", "update"}:
     entry = next(item for item in catalog["plugins"] if item["name"] == name)
     version = entry["version"]
     source = entry["source"] if runtime == "claude" else entry["source"]["path"]
-    source_manifest = root / source / f".{runtime}-plugin/plugin.json"
-    data = json.loads(source_manifest.read_text())
-    if fault == "cache-version":
-        data["version"] = "9.9.9"
     cache = config / "plugins/cache" / marketplace / name / version
-    manifest = cache / f".{runtime}-plugin/plugin.json"
-    manifest.parent.mkdir(parents=True, exist_ok=True)
-    manifest.write_text(json.dumps(data))
+    # Claude Code は、version が同じなら導入済みの中身を入れ替えない。Codex は毎回入れ替える。
+    if runtime == "codex" and cache.exists():
+        shutil.rmtree(cache)
+    if not cache.exists():
+        shutil.copytree(root / source, cache)
+    if runtime == "claude":
+        (cache / ".in_use").mkdir(exist_ok=True)
+        (cache / ".in_use/1").write_text("")
+    if fault == "cache-version":
+        manifest = cache / f".{runtime}-plugin/plugin.json"
+        manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), version="9.9.9")))
     row = {"version": "9.9.9" if fault == "listed-version" else version, "enabled": True}
     if runtime == "claude":
         key = "id"

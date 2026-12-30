@@ -1,0 +1,14 @@
+version: "2"
+sql:
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/query/loan.sql
+    gen: {go: {package: sqlcgen, out: api/internal/lending/loan/repository/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/query/my_loans.sql
+    gen: {go: {package: sqlcgen, out: api/internal/lending/loan/query/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/query/loan_test_support.sql
+    gen: {go: {package: testsqlcgen, out: api/internal/lending/loan/testsqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}

@@ -1,26 +1,149 @@
 # harness-pluginsv2
 
-Claude Code と Codex で使うハーネスの plugin を、一つのリポジトリの marketplace から個別に導入・更新できる。
+> **AI の速さを、多く出すことに使わない。一つを深く捉え、少なく残すことに使う。**
+
+Claude Code と Codex に入れて、何を作るかを決める所から、業務、体験、設計、コードまでを AI と一緒に詰める plugin 集である。要望や不具合が来たとき、機能や例外を足す前に、足したくなった理由を掘る。
+
+効果を示す数字は、まだ無い。なぜこう考えるのか、どんな仕事には向かないかは、[コンセプト](コンセプト.md)にある。
+
+## どこから始めるか
+
+まず一つだけ試すなら、[`explore-essence`](plugins/explore-essence/README.md) を[導入](#導入と更新)し、山かっこの中を書き換えて頼む。業務の資料もコードも要らない。
+
+```text
+本質を探究して。最近、〈要望〉、〈要望〉、〈要望〉が続けて来た。別々に見えるが、同じことではないか。
+```
+
+三つを同じ理由で説明できる捉え方と、それで要らなくなるもの、選択として残るものが返る。説明できなければ、次に何を確かめるかが返る。
+
+困っていることが決まっているなら、次の表から選ぶ。
+
+| いま困っていること | 使う plugin | 頼み方 |
+|---|---|---|
+| 何を作ればよいか、決められない | [`product-core`](plugins/product-core/README.md) | 「何を作るか一緒に考えて」 |
+| 好評なのに、何かが違う | [`product-core`](plugins/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
+| 仕様に「ただし」が増え続ける | [`business-core`](plugins/business-core/README.md) | 「業務コアを詰めて」 |
+| 使う人が、途中で止まる | [`user-experience`](plugins/user-experience/README.md) | 「この体験を詰めて」 |
+| 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/technical-design/README.md) | 「この設計の案を出して詰めて」 |
+| テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/development-core/README.md) | 「この変更を引き渡せるか見て」 |
+| 本番で、いま被害が出ている | [`development-core`](plugins/development-core/README.md) | 「本番で被害が出ている」 |
+| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+
+頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
+
+## plugin の一覧
+
+### 何が正しく、どう作るかを決める五つ
+
+| plugin | 受け持つ仕事 |
+|---|---|
+| [`product-core`](plugins/product-core/README.md) | だれのどんな変化を起こすかを選び、起きたかを人の行動で確かめて、作るか、続けるか、やめるかを決める |
+| [`business-core`](plugins/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
+| [`user-experience`](plugins/user-experience/README.md) | 使う人が何をやり遂げれば終わりかを決め、画面を使わない案も比べて、動線と、要る所だけの画面を決める |
+| [`technical-design`](plugins/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める |
+| [`development-core`](plugins/development-core/README.md) | 決まった仕様をコードにし、間違いに気づけるようにし、不具合の修正と本番の復旧、次の形への移行までを扱う |
+
+### 守り方と、言語やツールでの書き方
+
+| plugin | 受け持つ仕事 |
+|---|---|
+| [`security-design`](plugins/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
+| [`go-convention`](plugins/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
+| [`react-convention`](plugins/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
+| [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、どの設定が保証を満たすかと、適用すると何が消えるかを示す |
+
+### どの仕事にも添えられる五つ
+
+| plugin | 受け持つ仕事 |
+|---|---|
+| [`explore-essence`](plugins/explore-essence/README.md) | 例外や個別の決まりを、同じ理由で説明できる捉え方を探す。業務、コード、規約、組織など、対象を問わない |
+| [`grill`](plugins/grill/README.md) | 人が決めることだけを対話で確かめ、決定、根拠、残る未決を記録にする |
+| [`work-while-away`](plugins/work-while-away/README.md) | 寝ている間など質問できない時間の仕事を、合意した範囲で進め、戻った人が短い時間で決められる報告を返す |
+| [`write-doc`](plugins/write-doc/README.md) | 読み手に伝わる文章を書き、書いた経緯を知らない読み手に読ませて直す |
+| [`skill-authoring`](plugins/skill-authoring/README.md) | 繰り返し頼む仕事を skill にし、エージェントの記憶を棚卸しする |
+
+## 組み合わせると、何が強くなるか
+
+**どの plugin も、それだけを導入して最後まで使える。** 組み合わせると、一つの理由が、業務、体験、設計、コードの判断をそろえる。そして、形にして初めて見つかった反例が、その判断を決めた所へ返る。
+
+```mermaid
+flowchart TB
+    P["product-core<br/>起こしたい変化"]
+    B["business-core<br/>何が正しいか、なぜか"]
+    U["user-experience<br/>どうやり遂げるか"]
+    T["technical-design<br/>壊れたとき何を失わないか"]
+    D["development-core と言語の plugin<br/>コードとテスト"]
+    P --> B
+    B --> U
+    B --> T
+    U --> D
+    T --> D
+    U -.->|"使う人が止まった"| B
+    T -.->|"どう作っても満たせない"| B
+    D -.->|"どの決まりにも<br/>当てはまらない"| B
+    B -.->|"これでは変化が起きない"| P
+    classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
+    class P,B,U,T,D normal
+    linkStyle 0,1,2,3,4 stroke:#8ab6ec,stroke-width:2px
+    linkStyle 5,6,7,8 stroke:#ff1f2a,stroke-width:2px
+```
+
+青い線は、決めた理由が渡る道である。赤い点線は、反例が返る道である。図は業務へ返る場合を中心に描いた。待てる長さのように体験で決めたことは体験へ、作り方で決めたことは技術設計へ返す。
+
+一つだけで使うと、ほかの所で決めたことは、依頼と人の答えから集めることになる。反例も、その plugin が見る範囲でしか見つからない。
+
+反例は、ひとりでには返らない。plugin は返す場面と返す先を示し、使う人がそれを次の plugin に渡す。業務へ返すときは、`business-core` に「決まりを見直すべきか」と頼む。
+
+| 知りたいこと | 読む資料 |
+|---|---|
+| 一つの反例が一周する例と、plugin ごとに渡すもの、受け取るもの、無いときの進め方 | 各 plugin の README の「ほかの plugin と組み合わせる」 |
+| どの問いに、どの資料と skill で答えるか | [要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md) |
+| 迷った判断を、業務、体験、技術設計のどこが持つか | [責務の分担](shared/docs/責務の分担.md) |
+| 要件を決めてから公開した後までを、どの順で進めるか | [開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md) |
+
+### 推奨と、導入先の決まり
+
+コードの書き方は、三つの層に分かれる。`development-core` は、言語を問わず何を満たすかを示す。`go-convention`、`react-convention`、`terraform-convention` は、その言語やツールでどう書くかを勧める。**何を採用するかは導入先のリポジトリが決め、決まっていることがあれば、そちらに従う。**
+
+推奨には、それが無いと何がなぜ起きるかを添えてある。長く残るのはその理由で、道具や書き方は替えてよい。たとえば lint の理由は、規約違反を、レビューの前に毎回同じ基準で見つけることである。ESLint から Oxlint に替えても、この理由は変わらない。同じ違反をより速く見つけられるなら替え、見つけられなくなる違反があれば、別の検査で補うか、移行を見送る。
+
+- **替える**：いまの方法では求める結果を得られないとき。または、もっとよく得られる方法があり、効果が移行の手間を上回るとき。いままで防げた誤りを新しい方法でも防げるかを、わざと違反させて確かめる。
+- **替えない**：求める結果も、かかる手間も変わらないとき。
+- **理由のほうを見直す**：その理由では説明できない場面が見つかったとき。例外を足すのは、その後である。
 
 ## 導入と更新
 
-リポジトリ直下の `install-plugins.sh` は、両 marketplace にある宣言から導入する plugin と版を読む。`--local` で現在の checkout を配布元にする。GitHub を配布元にする場合は、`naaaa0nn/harness-pluginsv2` の公開と対象版の反映が前提になる。
+リポジトリ直下の `install-plugins.sh` は、両 marketplace にある宣言から導入する plugin と version を読む。`--local` で現在の checkout を配布元にする。GitHub を配布元にする場合は、`naaaa0nn/harness-pluginsv2` の公開と対象の version の反映が前提になる。
 
 リポジトリ内で次のコマンドを実行する。`--plugin` を省略すると全件、`--runtime` を省略すると両 runtime が対象になる。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin grill
+bash "$repo/install-plugins.sh" --local --plugin explore-essence
 bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 
-Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使う。導入処理は有効な版と配布元を照合する。Claude Code の対話セッションに反映するときは再起動する。
+Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使うので、別の場所の設定で動かしているなら、この環境変数で指定する。導入処理は、有効な version、配布元、導入先の中身を照合する。version が同じまま配布元の中身が変わっていると、Claude Code は導入済みの中身を入れ替えないので、該当する plugin を示して失敗する。Claude Code の対話セッションに反映するときは再起動する。
+
+Codex は既定で、skill の名前だけをモデルに渡し、説明文を渡さない。説明文も使って選ばせたいときは、`codex features disable omit_skill_descriptions` で設定する。skill が多いと、説明文は短く切られる。
+
+### 廃止した plugin を消す
+
+marketplace から消えた plugin は、更新しても導入先に残り、その skill も使われ続ける。新しい plugin を導入した後に、次を実行する。`CLAUDE_CONFIG_DIR` と `CODEX_HOME` は、導入のときと同じ場所を指定する。導入していない plugin については失敗と出るが、残りの処理は続く。
+
+```bash
+for plugin in bdd-discovery-and-formulation development-convention domain-modeling formal-verification \
+  product-planning rdb-design screen-design system-design test-design verification verification-strategy; do
+  claude plugin uninstall "$plugin@harness-plugins" --scope user
+  codex plugin remove "$plugin@harness-plugins"
+done
+```
 
 ## 開発
 
-plugin の配布物は、関心に対応する分類の `plugins/<分類>/<plugin名>/` に置く。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+plugin の配布物は `plugins/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[写す道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
-検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah 版 `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存が揃ったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
+検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存がそろったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
@@ -32,89 +155,25 @@ git -C "$repo" diff --check
 
 ## リリースの手順
 
-対象 plugin に関係する題材で [作業成果を評価](.agents/rules/evaluation-cases.md) し、配布に必要な条件の根拠を確認する。そのうえで `release.py` に plugin 名と新しい版を渡す。`--apply` を付けると、その plugin の版だけを両 marketplace と両 manifest で更新する。
+対象 plugin に関係する題材で作業成果を評価し、配布に必要な条件の根拠を確認する。題材と評価の規約は、別の非公開の置き場が持つ。そのうえで `release.py` に plugin 名と、現在より大きい version を渡す。次の例の `<新しい version>` は、上げる先の version に書き換える。`--apply` を付けると、その plugin の version だけを両 marketplace と両 manifest で更新する。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
-python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version 5.4.0
-python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version 5.4.0 --apply
+python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version "<新しい version>"
+python3 "$repo/shared/harness-tools/tools/release.py" --plugin grill --version "<新しい version>" --apply
 bash "$repo/scripts/validate.sh"
 git -C "$repo" diff --check
 ```
 
-対象の plugin を両 runtime に導入し、版と配布元を照合する。GitHub から導入する場合は、公開済みの版と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。
+main に入れる前に、version の上げ忘れと、Claude Code の manifest の警告が無いことを確かめる。上げ忘れの検査は、手元の `origin/main` を基準に、中身が変わったのに version が同じ plugin を挙げる。
 
-## plugin の関係
-
-**すでにある事実・要求・合意を確かめるなら `discover`、少数の原則で一貫した答えを決めるなら `decide`、確定した答えを資料にするなら `write-*` を選ぶ。** いずれも `bdd-discovery-and-formulation` の入口で、問いに応じて使える。ほかの plugin の成果は、利用者が渡した場合に案件の資料と同じように判断の材料にできる。
-
-### 上流で確かめた約束を、設計と実装へ渡す
-
-矢印は渡せる根拠と受け取り先の例を示す。点線の資料は利用者が選んで渡す。両向きの矢印は、一つの対話で事実の確認と決定を行き来できることを示す。案件の問いに必要なつながりを選び、食い違いは判断を持つ資料へ戻す。約束を決めてから公開した後までの順序は[開発プロセスのあるべき姿](shared/docs/開発プロセスのあるべき姿.md)が持つ。[要件から実装と検証までの全体像](shared/docs/要件から実装と検証までの全体像.md)と[ハーネスプラグインの設計原則](shared/docs/ハーネスプラグインの設計原則.md)に、資料が持つ判断と照合の例がある。
-
-```mermaid
-flowchart TD
-    P["product-planning<br/>課題と価値仮説"]
-    R["system-design<br/>要件・非機能要件"]
-    A["業務の目的や依頼の断片"]
-    subgraph BDD["bdd-discovery-and-formulation"]
-        X["discover<br/>すでにある答えを確かめる"]
-        C["decide<br/>原則から答えを導く"]
-        B["write-*<br/>業務知識・業務連携・ユースケース"]
-        L["write-*<br/>永続化・照会"]
-        X <-->|根拠と論点| C
-    end
-    D["domain-modeling<br/>責務と整合性の境界"]
-    DB["rdb-design<br/>制約・インデックス・トランザクション"]
-    V["test-design<br/>検証方針とシナリオ"]
-    I["development-convention<br/>実装の進め方と層の判断"]
-    G["go-convention<br/>業務処理と保存・取得"]
-    F["react-convention<br/>表示と操作"]
-    E["verification<br/>仕様と対象版の検証"]
-
-    A -->|確かめたい問い| X
-    A -->|決めたい問い| C
-    A -->|確定した答えと根拠| B
-    A -->|確定した答えと根拠| L
-    P -.->|価値仮説と対象利用者| R
-    P -.->|利用者が渡す価値仮説| BDD
-    R -.->|利用者が渡す要求資料| BDD
-    B -->|業務知識と BDD| D
-    L -->|保存の保証と読み取り要求| DB
-    B -->|業務の例と利用者が見る結果| V
-    B -->|業務知識・利用者の場面| F
-    D -->|ドメインモデル| G
-    L -->|永続化・照会| G
-    DB -->|物理設計| G
-    V -->|受入条件と観測する場面| I
-    I -->|実装パターンと進め方| G
-    V -->|合意した API 契約を写したシナリオ| G
-    V -->|利用者が見る結果のシナリオ| F
-    B -->|合意した決まりと業務例| E
-    L -->|仕様と保存の保証| E
-    G -->|実装とテストの証拠| E
-    F -->|実装とテストの証拠| E
-    V -->|検証方針と期待結果| E
+```bash
+repo=$(git rev-parse --show-toplevel)
+git -C "$repo" fetch origin main
+python3 "$repo/shared/harness-tools/tools/check-version-bump.py" "$repo" --base origin/main
+for manifest in "$repo"/plugins/*/.claude-plugin/plugin.json; do
+  claude plugin validate --strict "${manifest%/.claude-plugin/plugin.json}" || echo "不合格: $manifest"
+done
 ```
 
-### 作りたい成果から公開入口を選ぶ
-
-「渡せる関連資料」には、利用者が入口に渡せる資料の例を示す。案件ですでに確定した資料も使える。
-
-| plugin | 受け持つ仕事と公開入口 | 主な入力 | 主な出力 | 渡せる関連資料 |
-|---|---|---|---|---|
-| [`product-planning`](plugins/discover/product-planning/README.md) | 課題発見 `discover-hidden-problem`、目指す方向 `set-product-north-star`、戦略 `set-product-strategy` | 具体的な出来事、顧客理解、価値仮説、確定した North Star | 課題と価値仮説、North Star、戦略 | — |
-| [`grill`](plugins/discover/grill/README.md) | 成果を変える未決を利用者と一問ずつ詰める `grill` | 検討対象、既存資料、利用者の回答 | 確認した前提、決定、未決 | — |
-| [`system-design`](plugins/design/system-design/README.md) | 要件 `discover-requirements`、非機能要件 `define-non-functional-requirements`、クラウド構成 `design-cloud-architecture` | 依頼と根拠資料。構成設計には要件、論理設計、指定クラウド、運用・予算制約 | 要件、非機能要件、インフラ構成とその判断理由 | `product-planning` の価値仮説、`bdd-discovery-and-formulation` の業務用語や論理設計 |
-| [`bdd-discovery-and-formulation`](plugins/discover/bdd-discovery-and-formulation/README.md) | 見つける `discover`、決める `decide`、書く `write-business-knowledge`・`write-business-collaboration`・`write-use-case`・`write-persistence`・`write-query-model` | 目的と問い。決定には合意した原則、執筆には確定した答えと根拠 | 根拠のある既存の答え、原則から導いた答えと持ち主への問い、業務知識・業務連携・ユースケース・永続化・照会と BDD | 利用者が渡す既存資料、コード、運用記録、要求や品質資料 |
-| [`domain-modeling`](plugins/design/domain-modeling/README.md) | 業務判断の持ち主と境界の設計 `model-domain` | 業務の例と規則。あれば既存の論理・物理設計や実装 | ドメインモデル、境界を選ぶ根拠、残る保証と未決 | `bdd-discovery-and-formulation` の業務知識、照合時は `rdb-design` の物理設計 |
-| [`rdb-design`](plugins/design/rdb-design/README.md) | RDB の物理設計 `design-rdb-physical` | 残す事実、復元と取得、禁止する結果、対象 DBMS と版 | 制約、インデックス、分離、再試行と保証の範囲 | `bdd-discovery-and-formulation` の保存・照会の契約。あれば `domain-modeling`、`system-design` の設計 |
-| [`screen-design`](plugins/design/screen-design/README.md) | 画面の骨組み `draft-screen-skeleton`、画面間の動線 `draft-ux-story` | 画面と利用者の目的、業務規則、公開契約。動線には既存の画面図や画像 | 状態ごとの画面図と資料、分岐を含む UX 資料 | `bdd-discovery-and-formulation` の業務規則、合意した公開契約 |
-| [`security-design`](plugins/design/security-design/README.md) | 守る結果の決定 `decide-what-to-protect`、脅威・防御・検証の設計 `design-security`、今の実装の監査 `audit-security` | 業務上の約束、許容範囲、対象構成、運用体制、調べる版のコード・設定・差分 | 守る結果と許容損失の資料、被害に至る経路・強制点・検証計画、成立する経路と塞ぐ順 | 利用者が渡す要件、構成・設定、コード、既存の検証結果 |
-| [`test-design`](plugins/design/test-design/README.md) | 製品と変更の方針 `design-verification-strategy`・`design-change-verification`、観測の持ち場 `design-property-placement`、API・E2E `design-api-test-scenarios`・`design-e2e-test-scenarios`、探索 `plan-exploratory-testing` | 守る結果、合意した公開契約、設計、既存の試験 | 検証方針、受入条件、観測の配分、シナリオ、探索計画 | 業務資料、設計資料、既存の試験結果 |
-| [`verification`](plugins/verify/verification/README.md) | 仕様の照合 `verify-spec`、形式モデルと高速化 `verify-with-model`、対象版の受入 `verify-implementation`、既存の証拠の監査 `audit-evidence` | 合意した約束と業務例、仕様・設計、対象版の検査と記録 | 矛盾・未決、モデルと反例、約束ごとの証拠と範囲、対象版の判定または検査の効き目 | 業務知識、永続化資料、対象版と実行条件 |
-| [`development-convention`](plugins/implement/development-convention/README.md) | 層の責務 `apply-layer-convention`、内側からの実装 `develop-inside-out`、公開面の絞り込み `apply-yagni`、根本修正 `fix-root-cause`、入口の保護 `protect-entry-points`、読みやすさ `write-readable-code` | 確定した業務・設計資料、API の公開契約、既存コードとテスト、対象入口 | 実装とテスト、責務と境界の判断、入口の保護の宣言 | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design` のシナリオ |
-| [`go-convention`](plugins/implement/go-convention/README.md) | Go 共通 `write-go-code`・`apply-crosscutting-contracts`・`handle-errors`・`write-logs`・`apply-go-test-convention`、層別実装 `develop-domain-model`・`develop-repository`・`develop-query-service`・`develop-usecase`・`develop-handler` | 業務知識、ドメインモデル、保存と照会の設計、物理設計、公開契約 | Go の各層のコードとテスト、横断契約、エラー・ログの扱い | `bdd-discovery-and-formulation`、`domain-modeling`、`rdb-design`、`test-design`、`development-convention` |
-| [`react-convention`](plugins/implement/react-convention/README.md) | React の表示と操作を実装・修正 `develop-react-frontend` | 対象の画面と操作、既存の実行環境とコード、表示・操作に関わる約束 | React の実装、観測した結果と未決 | — |
-| [`skill-authoring`](plugins/work/skill-authoring/README.md) | skill の作成・更新 `author-skill`、題材での効き目の比較 `evaluate-skill`、記憶の棚卸し `triage-agent-memory` | 繰り返す仕事と例、対象のリポジトリ規約、既存 skill や記憶 | 自己完結した skill、記憶の行き先と根拠 | 採用した棚卸しの提案や現場で判断が分かれた例 |
-| [`write-doc`](plugins/work/write-doc/README.md) | 読み手に渡す文章の執筆・改訂 `write-doc` | 素材、読み手とその問い。指定があれば保存先や書式 | 説明資料・PR 本文・報告・返信文などの完成文 | `grill` の決定、案件の既存資料 |
+対象の plugin を両 runtime に導入し、version と配布元を照合する。GitHub から導入する場合は、公開済みの version と一致する checkout から `install-plugins.sh --plugin <plugin名>` を実行する。

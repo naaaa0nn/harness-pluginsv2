@@ -1,0 +1,23 @@
+{
+  "name": "write-doc",
+  "version": "17.0.0",
+  "description": "読み手の分野で通る用語と一度でたどれる構成で文章を書き、定義した読み手に読ませて、伝わらない所を直す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/write-doc",
+    "./skills/review-doc"
+  ],
+  "interface": {
+    "displayName": "Write Doc",
+    "capabilities": [
+      "Skills"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins"
+    }
+  }
+}
