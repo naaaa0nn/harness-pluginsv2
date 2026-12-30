@@ -13,7 +13,7 @@ description: 業務の決まりと、待てる時間などの目標をもとに�
 
 | 工程 | すること | 次へ進む条件 |
 |---|---|---|
-| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、**優先することと失ってよいものを決める人に聞く。** 次に、比較資料を作り、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) と [`run-formal-verification`](../run-formal-verification/SKILL.md) で各パターンを同じ失敗で試す。**案ごとに失うものを見せ、対話で**一つに絞る | 候補はすべて[比較の検証条件](../explore-technical-design/SKILL.md#どのパターンも同じ問いで形式検証する)を満たした。そのうえで、決める人が案を選んだか、設計者が未回答の問いと仮に進めるパターンを示した |
+| 1 | [`explore-technical-design`](../explore-technical-design/SKILL.md) で今の構成と制約を調べ、**優先することと失ってよいものを決める人に聞く。** 次に、比較資料を作り、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) と [`run-formal-verification`](../run-formal-verification/SKILL.md) で各パターンを同じ失敗で試す。**案ごとに失うものを見せ、対話で**一つに絞る | 候補はすべて[比較の検証条件](../explore-technical-design/SKILL.md#どのパターンも同じ問いで形式検証する)を満たした。そのうえで、決める人が案を選んだ。採否が未決なら、選ぶために確かめる必要がある保証と費用を明記し、その比較に要る範囲だけ、仮の案で工程 2 から 4 を進める。選ばれた案としては確定しない。 |
 | 2 | [`formulate-system-design`](../formulate-system-design/SKILL.md) で、機能の一覧、機能をまたぐ約束、部品を先に書く | どの機能も、最優先することと譲ることを一文で言い切れる。またぐ約束に、破れる一件と、それぞれの機能がすることがある |
 | 3 | [`formulate-feature-design`](../formulate-feature-design/SKILL.md) で、機能ごとに一枚を書き、工程1と同じ二つの skill で壊れ方を形式検証する。取り返せない損失がある機能から始める | どの約束にも、満たすものか、満たせない理由がある。どの壊れ方にも、戻し方と確かめ方がある。検証したものに反例が残っておらず、省いたものは引き受けた人と失うものを記録した |
 | 4 | [`formulate-system-design`](../formulate-system-design/SKILL.md) で、構成、費用、権限、全体の戻し方を書き、全体の戻し方と、部品か鍵を奪われた時に届く範囲を形式検証する | 頼る保証ごとに、得られるかと、費用が制約内かを、分けて示した。奪われた時に残る損失には、引き受けた人がいる。既存の配置を使う場合も、その環境で確かめた |
@@ -30,6 +30,8 @@ description: 業務の決まりと、待てる時間などの目標をもとに�
 | 別の案でも満たせないか、設計が原因でない | 避けられない損の一件を、その要件を決めた人に見せ、だれが引き受けるか、約束を直すかを対話で決める。対話の結果、目標の値が変われば、工程3にも戻る |
 
 原因の見分け方は [`design-decisions`](../../internal/design-decisions/SKILL.md)、未決は[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)、返し方は[満たせない要件の返し方](../../internal/decisions-and-mismatches/references/return-mismatches.md#要件を満たせない場合の判定と報告)に従う。
+
+戻った工程で分割、保証、目標の値を変えたら、その判断に依存する機能と全体の構成を照合し直す。以前に通った形式検証と費用の計算も、前提が変わった範囲でやり直す。
 
 ## 終える条件
 

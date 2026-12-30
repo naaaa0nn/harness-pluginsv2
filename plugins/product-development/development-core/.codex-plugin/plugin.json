@@ -6,6 +6,7 @@
     "name": "NaoyaNakamori"
   },
   "skills": [
+    "./skills/playbook",
     "./skills/implementation-strategy",
     "./skills/verification-strategy",
     "./skills/change-strategy"
@@ -20,6 +21,7 @@
       "Skills"
     ],
     "defaultPrompt": [
+      "この機能の開発を、実装から引き渡しの確認まで一通り進めて。",
       "この機能を、動くところまで作って。",
       "この決まりをどこに書いて何で確かめるか、設計だけ見せて。",
       "この不具合の根本原因を直して。",

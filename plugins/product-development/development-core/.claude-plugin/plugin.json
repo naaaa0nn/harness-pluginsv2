@@ -6,6 +6,7 @@
     "name": "NaoyaNakamori"
   },
   "skills": [
+    "./skills/playbook",
     "./skills/implementation-strategy",
     "./skills/verification-strategy",
     "./skills/change-strategy"
