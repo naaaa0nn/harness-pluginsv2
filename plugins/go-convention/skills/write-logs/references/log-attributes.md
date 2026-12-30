@@ -9,7 +9,7 @@
 | `actor_type`、`actor_id` | `string`。種別は `user`、`service`、`scheduled_job`、`unauthenticated`。未認証なら ID を省略する | 認証が確認した内部 ID を設定する。受信境界は確認済みの送信元、ワーカーは組み立てで定めたジョブ名を使う |
 | `on_behalf_of_id` | `string`。代理された主体の内部 ID | 代理関係を確認する認可処理 |
 | `operation`、対象別の ID（`book_id` など） | `string`。操作名には Connect の `req.Spec().Procedure` を使える | 境界が操作名を、入力の変換や対象の解決を行う処理が検証済みの ID を設定する |
-| `outcome` | `string`。`accepted`、`success`、`partial_success`、`rejected`、`failed`、`unknown` | 結果が確定した境界。成否が不明なら処理契約による照合の結果を使う |
+| `outcome` | `string`。`accepted`、`success`、`partial_success`、`rejected`、`failed`、`unknown` | 処理結果を判定した境界。処理契約に従って照合できた場合はその結果を使い、成否が不明のままなら `unknown` を使う |
 | `kind`、`reason`、`outcome_unknown`、`sqlstate`、`exception` | 種類の名前、理由コード、SQLSTATE は `string`、成否不明か、対応表の例外に当たったかは `bool` | `failure.Of(err).Attrs()` だけが付ける |
 | `request_id`、`operation_id` | `string`。呼び出し単位の ID と、受付以降をたどる処理 ID | 呼び出しの境界、処理の受付を確定する箇所 |
 | `failed_step` | `string`。失敗箇所を指す定型値 | `errors.Stored`。ほかの失敗では、箇所を知る層が `errors.With` で付ける |

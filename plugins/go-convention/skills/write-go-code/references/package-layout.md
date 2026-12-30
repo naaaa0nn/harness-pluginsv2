@@ -1,10 +1,10 @@
-# package の木と import の向き
+# パッケージ構成と import の制約
 
 戦術的 DDD と CQRS を採用する Go の構成例である。導入先の構成に合わせて依存の表と[検査](tooling.md#構成に合わせた検査)を調整する。
 
-## 木
+## ディレクトリ構成
 
-確定した業務文脈を `{context}`、集約を `{aggregate}`、単純なパターンの手順を `{procedure}`、別々に起動するプロセス（API、Outbox の中継、配信のワーカー）を `{deploy}` とする。対応する責務があるディレクトリだけを作る。
+確定した業務文脈を `{context}`、集約を `{aggregate}`、集約を使わない手順を `{procedure}`、別々に起動するプロセス（API、Outbox の中継、配信のワーカー）を `{deploy}` とする。対応する責務があるディレクトリだけを作る。
 
 ```text
 {deploy}/
@@ -42,7 +42,7 @@ tools/                             この repository の検査
 
 テストだけが使う置き場は三つである。Builder は組み立てる対象の実装の直下の `builders/` に、mock は interface を所有する package の直下の `mock/` に、テストが全行を読む SQL の生成先は集約の直下の `testsqlcgen/` に置く。
 
-## import してよい相手
+## パッケージごとに許可する import
 
 この構成にするなら、相手を次の表に限る。`_test.go` は、この表の対象にしない。「自分の」は同じ集約か同じ手順の中を指す。
 
@@ -57,10 +57,10 @@ tools/                             この repository の検査
 | `repository/marshaller` | 自分の `domain`、`domain/vo`、手順なら自分の `usecase` | `rdb`、`errors`、`shared/vo`、`contracts`、自分の `sqlcgen` |
 | `query` | 自分の `usecase/query`、同じ文脈の `domain/vo` | `rdb`、`errors`、`failure`、`log`、`shared/vo`、自分の `sqlcgen` |
 | 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`failure`、`idgen`、`log`、`shared/vo`、`contracts` |
-| `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、`{目的}` | `clock`、`errors`、`failure`、`log`、`shared/vo`、`contracts`、`gen` |
+| `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、配備単位の `internal/{目的}` | `clock`、`errors`、`failure`、`log`、`shared/vo`、`contracts`、`gen` |
 | `handler/dto` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo` | `errors`、`shared/vo`、`contracts`、`gen` |
-| `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、`{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
-| `{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |
+| `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、配備単位の `internal/{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
+| 配備単位の `internal/{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |
 | `app`、`cmd` | すべて | すべて |
 | `crosscutting` | — | `crosscutting`。`internal/txcontext` は `tx` と `rdb` だけ |
 | `shared/vo` | — | `errors`、`shared/vo` |
@@ -68,8 +68,8 @@ tools/                             この repository の検査
 
 - **集約に触れるのは、集約を変える側だけである。** `usecase/command` は `domain` を使い、`usecase/query`、`query`、`handler` は値オブジェクトだけを使う。読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
 - **書く側は、読む側を使わない。** コマンドの判断に要る材料は、`domain` の永続化ポートの Find が集める。判断に使う事実は、コマンドのトランザクションでコミットまで保護する。
-- **実装を知るのは、組み立てだけである。** `repository`、`query`、`external` を import するのは `app` と `cmd` に限る。ほかは、使う側が所有するポートだけを知る。
-- **トランザクションを始めるのは usecase だけである。** `tx` を import できるのは `usecase` と組み立てに限る。`repository` と `query` は、`rdb` が ctx から取り出したものだけを使い、pool を持たない。
+- **具象実装を組み立てるのは `app` と `cmd` だけである。** `repository`、`query`、`external` の import はこの二つに限る。他のパッケージは、呼び出し側が定義するポートを使う。
+- **トランザクションを始めるのは usecase だけである。** `tx` を import できるのは `usecase` と実装を組み立てる `app` と `cmd` に限る。`repository` と `query` は、`rdb` が ctx から取り出したものだけを使い、pool を持たない。
 - **変換は、時計も ID も記録も使わない。** `marshaller` と `dto` は `clock`、`idgen`、`log` を import できない。要る値は、呼ぶ側が渡す。行からリードモデルへの変換は `query` の中の純粋関数に置く。行を読んで形を移すことが `query` の仕事のほとんどなので、package は分けない。
 - **一つの業務の操作で一緒に成り立つべき変更は、同じ DB にあるなら、業務文脈をまたいでも一つのトランザクションでコミットする。** 分けてコミットすると、間でクラッシュした時に片方だけが残る。始めるのは、その操作を持つ文脈の `orchestration` の command で、保存はそれぞれの集約のリポジトリが行う。結果整合性は、業務の責任者が不整合を引き受けると決めた時に選ぶ。いつも一緒に変わっているなら、文脈の分け方も疑う。
 - **配備単位は、互いの業務のコードを使わない。** Go の `internal` の決まりで、コンパイラが止める。協調するときは、`contracts` のメッセージか、相手が公開する入口を通す。

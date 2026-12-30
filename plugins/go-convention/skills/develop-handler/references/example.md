@@ -46,7 +46,7 @@ func CheckPolicies(service protoreflect.ServiceDescriptor) error {
 
 ## dto
 
-形ごとに持つ値が違う結果は、ここで型 switch を書いて応答へ移す。`query.Availability` は、本が借りられるかを表すリードモデルで、`Available` か `LentOut` である。
+具象型ごとにフィールドが異なる結果は、`dto` の型 switch で応答に変換する。`query.Availability` は、本が借りられるかを表すリードモデルで、`Available` か `LentOut` である。
 
 ```go
 package dto

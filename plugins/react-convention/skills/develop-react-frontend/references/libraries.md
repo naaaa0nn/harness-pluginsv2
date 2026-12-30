@@ -12,7 +12,7 @@
 
 | 領域 | 勧めるもの | 防ぐ間違いの例 | 入れる条件 | 既存の機能で足りる場合 |
 |---|---|---|---|---|
-| 外部 HTML | [DOMPurify](https://github.com/cure53/DOMPurify) を通す専用部品 | 外部 HTML がページの一部として解釈される。 | HTML 表示が仕様上必要なときだけ、表示直前にサニタイズする専用部品へ限定する。SSR で使う場合は、DOM 実装を含め公開元が案内する条件に従う。 | テキスト表示なら JSX の文字列で足りる。リンクは `URL` で解析し、許可した scheme と、遷移先に制約があれば origin を照合する。 |
+| 外部 HTML | [DOMPurify](https://github.com/cure53/DOMPurify) を通す専用部品 | サニタイズしていない外部 HTML の挿入で、ページで XSS が起きうる。 | HTML 表示が仕様上必要なときだけ、表示直前にサニタイズする専用部品へ限定する。SSR で使う場合は、DOM 実装を含め公開元が案内する条件に従う。 | テキスト表示なら JSX の文字列で足りる。リンクは `URL` で解析し、許可した scheme と、遷移先に制約があれば origin を照合する。 |
 | 日付と時刻 | [Temporal](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) | タイムゾーンをまたぐと、同じ瞬間でも暦日が前日にずれることがある。 | 時差をまたぐ暦計算で使う。暦日と瞬間を区別し、対象のブラウザに未対応のものがあれば [@js-temporal/polyfill](https://github.com/js-temporal/temporal-polyfill/releases) を使う。 | 表示だけなら `Intl.DateTimeFormat` で足りる。 |
 | 金額 | 通貨と最小単位の整数、`Intl.NumberFormat` | 表示用の小数を加算して丸め誤差を持ち込む。 | 通貨と最小単位を一組にする。配賦や業務上の丸めはサーバーで確定する。 | 表示だけなら、サーバーの値を `Intl.NumberFormat` で整形する。 |
 

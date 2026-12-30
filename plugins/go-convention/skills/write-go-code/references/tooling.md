@@ -50,7 +50,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | usecase の外でのトランザクションの開始 | `forbidigo` が、pgx と `database/sql` の `Begin` の仲間を止める。`tx` の実装とテストの補助だけを除く。SQL の文字列で送る `BEGIN` と、自分の interface 越しの呼び出しは見つけられない。トランザクションを ctx に入れる `txcontext` は、コンパイラと `layers` が、`tx` と `rdb` 以外からの import を止める |
 | 注入していない logger、値を埋め込んだメッセージ | `sloglint` |
 | struct に持たせた `context.Context` | `containedctx` |
-| 写しへの代入、時間どうしの掛け算 | `revive`、`durationcheck` |
+| 値レシーバへの代入、`time.Duration` 同士の乗算 | `revive`、`durationcheck` |
 | 必ず通るアサーション、別の goroutine の `require` | `testifylint` |
 | `{pkg}_test` でないテストの package | `testpackage` |
 
@@ -58,7 +58,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 
 新規 module の JSON 境界では `encoding/json/v2` を使う設定を勧める。既存 API は nil の slice の出力などが変わりうるため、互換性を確認できた箇所に import 禁止を適用する。
 
-`nilerr` を `repository`、`query`、`usecase` に限るのは、入口では「数として読めない」のように、失敗そのものが答えになるからである。生成したコードは、先頭の印を見て `golangci-lint` が外すので、path では外さない。
+`nilerr` を `repository`、`query`、`usecase` に限るのは、handler などの入口では、数値への変換エラーなどを応答や判定結果に変換し、error の戻り値に `nil` を返す場合があるからである。生成したコードは、先頭の印を見て `golangci-lint` が外すので、path では外さない。
 
 ```yaml
 version: "2"
@@ -193,22 +193,22 @@ formatters:
 | `gochecksumtype` に見えない分岐 | `switch any(l).(type)` |
 | 元の値まで変わる書き換え | 状態の型のポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
 | 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
-| 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、対応表に無いキーの一つの値での読み取り |
+| 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、`map` に存在しないキーを comma-ok なしで読む式 |
 | 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |
 | sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`var l Loan = &Lost{}` |
 | 復元の漏れ | `repository`、`query`、`config`、`cmd`、`app` で、`New*`、`Parse*`、`Restore*` の error を、受けた直後の `if` で `errors.Stored` に通さない |
 | 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、任意の文字列や回数やポインタを書かない `log.Operation{Name: n}` である。`error` を土台にする封じた interface は、場合を数えないので対象にしない。
+正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
 
 usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、永続化ポートが返す型）を分ける所と、そのメソッドかポートが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 
-復元の検査は、値を作る関数の結果をそのまま返すだけの非公開の関数を通し、代わりにその関数を呼ぶ所を見る。
+復元の検査では、値を生成する関数の結果をそのまま返すだけの非公開関数を許可する。代わりに、その非公開関数の呼び出し側を検査する。
 
 次は見つけられないので、レビューで見る。
 
 - usecase での `if l.IsReturned()` と、bool を組み合わせた条件。業務の判断かを、型の形で見分けられない。
-- 書かなかった回数や文字列。空のままで意味を持つかは、型の形で見分けられない。
+- 回数や文字列のフィールドの省略。ゼロ値が業務上有効かは型から判定できない。
 - 一つだけの `if s == StatusLost`（usecase の外）と、error を返さない関数の `default`。
 - `make([]T, n)` の空の要素。`append` で作れば生じない。
 - 代入だけで中身を共有した map と slice を、別の変数や関数を通して書き換える所。
@@ -216,7 +216,7 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 
 ## 構成に合わせた検査
 
-`layers` は、置き場から import してよい相手を確かめる、同梱の検査である。[勧める構成](package-layout.md)の表を、そのまま `allowed` に持つ。集約や文脈を足しても直さずに済み、置き場を変えたら `allowed` と `locate` を直す。[ソース](../assets/layers/main.go)を `tools/layers/` に写し、`go tool layers ./...` で走らせる。
+`layers` は、パッケージの配置に基づいて import 制約を検査する。[勧める構成](package-layout.md)の表を、そのまま `allowed` に持つ。集約や文脈を足しても直さずに済み、置き場を変えたら `allowed` と `locate` を直す。[ソース](../assets/layers/main.go)を `tools/layers/` に写し、`go tool layers ./...` で走らせる。
 
 **導入したら、実際の業務の package に禁止した import を一つ置き、検出されることを確かめてから戻す。** 置き場の読み取り方が構成と合わなければ、検査は何も守らない。`layers` は、読み取れない package を「木に無い置き場」として落とす。落ちたら除外を足さず、`locate` を構成に合わせる。
 

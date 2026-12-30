@@ -89,7 +89,7 @@ func (u *ViewMyLoans) Execute(ctx context.Context, user vo.UserID) (MyLoans, err
 
 `Claim` は、送信済みの記録が無く、リースが切れた要求を回収する。送信先は同じ冪等キーでの重複を防ぐので、成否不明の要求も、リースが切れたら同じキーで再送して完了させる。
 
-`Claim` は別の中継が同じ要求を先に回収した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否した `ErrNoticeDestinationRejected` でも続行する。次の巡回が拾うので `failure.NextRun` で個別に記録し、巡回の処理 ID を付ける。
+`Claim` は別の中継が同じ要求を先に回収した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否した `ErrNoticeDestinationRejected` でも続行する。次の巡回で再処理するため、`failure.NextRun` に対応するレベルで失敗を個別にログ出力し、巡回の処理 ID を付ける。
 
 ```go
 var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "notice_already_claimed", "別の中継が通知を回収した")
@@ -203,8 +203,8 @@ sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog
 | 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。冪等キーを使う操作なら、処理済みの記録と再送の結果も見る |
 | 時刻と ID | 入力の時刻と、発行した ID が、出力と保存に使われる |
 | 過負荷の制限 | 上限に達していると `Run` が始まらず、具体エラーが返る |
-| 依存から外した相手 | 相手が停止していても、決めた結果が返る |
-| 直すための操作 | 二度呼んでも結果が同じで、限った対象の外を拒む |
+| 依存関係から外したコンポーネント | そのコンポーネントが停止していても、設計で定めた結果が返る |
+| データを修復する操作 | 二度呼んでも結果が同じで、許可した対象範囲の外を拒む |
 | 手順の途中の失敗 | それより前にコミットした変更が残る。一件に閉じた失敗では次へ進み、全体に及ぶ失敗では残りを試さない。失敗後の要求の状態が処理契約どおりになる |
 | 手順の送信 | 送信ポートの mock が呼ばれた時点で、その件の回収がコミットされていて、冪等キーが渡る |
 

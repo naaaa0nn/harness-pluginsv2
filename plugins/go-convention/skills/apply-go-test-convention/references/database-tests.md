@@ -32,7 +32,7 @@ mock、別の製品の DB、手で書いたスキーマは、どれも速い。�
 
 **消すのは、自分が起こしたものだけにする。** 「前の実行の残り」を決まった名前で消すと、同じ場所で動いている別の実行の DB も消す。消された側は、原因の分からない接続の失敗で落ちる。片付けは、自分が受け取った id で行う。前の実行の container を再利用することもしない。古いテーブルと行が、別の失敗を生む。
 
-container の入口を、標準入力が閉じたら終わる形に替え、起動した直後に標準入力へ attach する。
+container の entrypoint を、標準入力が閉じると終了するコマンドに替える。起動直後に標準入力へ attach する。
 
 ```go
 resource, err := pool.Run(ctx, "postgres", dockertest.WithTag("18-alpine"), dockertest.WithoutReuse(),
@@ -78,7 +78,7 @@ err = dockertest.Retry(ctx, 2*time.Minute, 100*time.Millisecond, func() error {
 
 - 一回の試行には短い期限を付ける。無いと、応答しない一回が全体の時間を使い切る。全体の期限は、歯止めとして長めにする。
 - container が止まったら、待つのをやめてログを出す。設定の誤りを、時間切れとして報告しないためである。
-- テストと同じ TCP の経路で尋ねる。PostgreSQL の image は、初期化の間だけ、container の中の socket でしか応答しない一時のサーバーを動かす。そこに尋ねると、まだつながらない時に「準備ができた」と答える。
+- 準備完了は、テストと同じ TCP 経路で確認する。PostgreSQL の image は、初期化中に container 内の Unix ドメインソケットだけで応答する一時サーバーを起動する。そのソケットで確認すると、TCP 接続が可能になる前に準備完了と判定してしまう。
 
 ## 本物でも見つからないもの
 

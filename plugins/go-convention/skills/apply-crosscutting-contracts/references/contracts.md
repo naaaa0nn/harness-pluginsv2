@@ -70,7 +70,7 @@ var ErrNoTransaction = errors.Define(errors.ErrInternal, "tx_missing", "コン�
 func ExecutorFromContext(ctx context.Context) (Executor, error)
 ```
 
-ctx に入れる関数は `internal/crosscutting/internal/txcontext` に置き、三つの操作と、始めたレベルを答えるメソッドを持つ型だけを受け取る。Go の `internal` の決まりで、横断的関心事の外からは呼べない。`*pgxpool.Pool` はレベルを答えないので、トランザクションとして登録できない。マネージャーは、接続を外から見えないフィールドに持つ型で包んで渡し、`Rows` の `Conn` も `nil` にする。`pgx.Tx` のまま渡すと、型アサーションで `Commit` と接続を取り出せる。
+ctx に入れる関数は `internal/crosscutting/internal/txcontext` に置き、三つの操作と、始めたレベルを答えるメソッドを持つ型だけを受け取る。Go の `internal` の決まりで、横断的関心事の外からは呼べない。`*pgxpool.Pool` はレベルを答えないので、トランザクションとして登録できない。マネージャーは、接続を非公開フィールドに持つ型で包んで渡す。`Rows` も、`Conn()` が `nil` を返す型で包む。`pgx.Tx` のまま渡すと、型アサーションで `Commit` と接続を取り出せる。
 
 ## rdb.Translate
 

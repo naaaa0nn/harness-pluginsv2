@@ -13,11 +13,11 @@ flowchart TD
     class app,features,shared normal
 ```
 
-機能間の依存が必要なら、依存元だけに適用する override を最後に置き、依存先の公開モジュールを許可する。許可する alias は公開モジュールの名前に限り、内部への import 制約は維持する。
+機能間の依存が必要なら、lint 設定の `overrides` の末尾に依存元だけに適用する設定を置き、依存先の公開モジュールの import を許可する。許可する alias は公開モジュールの名前に限り、内部への import 制約は維持する。
 
 `src/shared/external-sync/` は外部との同期を担う Hook のディレクトリとする。Effect を許す箇所を一か所に集めるため、利用する機能が一つでもここに置く。[副作用と React Compiler](side-effects-and-compiler.md)の lint 設定を組み合わせる。
 
-設定例は、依存先を alias で見分けられるよう、親への相対 import を禁止する。同じ import 制約を検査できるなら、パスの書き方は替えてよい。同じディレクトリ以下は相対 import を使う。同じ機能の別フォルダへは `@features/<自分の機能>/…`、同じブラウザ側の組み立て内では `@app/client/…` を使う。`app` から機能を使うときは `@features/<機能名>` の `index.ts` に限る。`server` は `shared` を使え、`app` と `features` への依存を禁止する。
+後述の Vite+ の設定例では、依存先を alias で見分けられるよう、親ディレクトリへの相対 import を禁止する。同じ import 制約を検査できるなら、パスの書き方は替えてよい。同じディレクトリ以下は相対 import を使う。同じ機能内の別ディレクトリへは `@features/<自分の機能>/…`、同じブラウザ側の組み立て内では `@app/client/…` を使う。`app` から機能を使うときは `@features/<機能名>` の `index.ts` に限る。`server` から `shared` は参照できる。`app` と `features` への依存は禁止する。
 
 TypeScript の `compilerOptions.paths` とビルドの両方に対応する alias を設定する。プロジェクトのルートから、`"@features/*": ["./src/features/*"]`、`"@app/*": ["./src/app/*"]`、`"@shared/*": ["./src/shared/*"]`、`"@server/*": ["./src/server/*"]` のようにワイルドカードで記述する。ディレクトリへの指定が `index.ts` に解決されることを確認する。
 
@@ -29,7 +29,7 @@ TypeScript の `compilerOptions.paths` とビルドの両方に対応する alia
 
 Server Components では `'use client'` が推移的な依存をクライアント側に含める。パスだけでサーバー専用コードを分離できない場合は、導入先が提供するサーバー専用のマーカーを使う。Client Component からそのコードを import するとビルドが失敗することを確かめる。Next.js では、サーバー専用モジュールに `import 'server-only'` を置く。
 
-SSR した HTML はブラウザの初回レンダーと一致させる。API やサーバー連携は、導入先で解決された `react`、`react-dom` とサーバー連携の version で利用できるか確認する。
+SSR した HTML はブラウザの初回レンダーと一致させる。React の API やサーバー連携機能は、導入先で解決された `react`、`react-dom` とサーバー連携パッケージの version で利用できるか確認する。
 
 ## 更新の受付と冪等キー
 
@@ -225,7 +225,9 @@ export default defineConfig({
 
 後の override は同じ規則の設定を置き換える。機能名に英小文字・数字・ハイフンを使い、`group` の `!` は後に置く。依存のインストール先は Git 管理外でも走査から除外する。
 
-別名で import した React から Effect を呼べると、lint を回避して画面コードで Effect を使える。自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。外部 HTML の例外は専用部品一つに絞る。
+別名で import した React から Effect を呼べると、lint を回避して画面コードで Effect を使える。自動 JSX 変換では JSX のための React import は要らない。`src` では使う API と型を `react` から名前付きで import する。型は `import type { ReactNode } from "react"` のように書き、default import と名前空間 import は型専用でも制限する。Effect の名前付き import・re-export は外部同期のディレクトリに限る。動的 import、`require`、別経路の alias やラッパーはレビューで確認する。
+
+外部 HTML の挿入を許す lint の例外は、[専用部品](libraries.md#防ぐ誤りで道具を選ぶ)一つに絞る。
 
 ### 手元と CI で同じ検査を呼ぶ
 
