@@ -226,6 +226,10 @@ client := loanv1connect.NewLoanServiceClient(server.Client(), server.URL)
 
 HTTP 本文と展開後のメッセージに別の上限を設ける。
 
+Connect v1 の unary では、`WithReadMaxBytes` と mux を包む `http.MaxBytesHandler` のどちらの上限を超えても、interceptor の前に `ResourceExhausted` が返る。この応答は失敗の対応表を通らない。
+
+未登録の手続きへの HTTP `404` は、Connect クライアントで `Unimplemented` になる。生成された `Unimplemented` ハンドラーも、呼び出されたメソッドから `Unimplemented` を返す。
+
 ```go
 path, handler := loanv1connect.NewLoanServiceHandler(service,
 	connect.WithReadMaxBytes(maxMessageBytes), connect.WithInterceptors(interceptors...))
