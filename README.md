@@ -26,8 +26,10 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
-| 本番で、いま被害が出ている | [`development-core`](plugins/product-development/development-core/README.md) | 「本番で被害が出ている」 |
-| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
+| 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
+| 攻撃されたら、どこまで被害が広がるか言えない | [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
+| [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
@@ -43,7 +45,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | [`business-core`](plugins/product-development/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
 | [`user-experience`](plugins/product-development/user-experience/README.md) | 使う人が何をやり遂げれば終わりかを決め、画面を使わない案も比べて、動線と、要る所だけの画面を決める |
 | [`technical-design`](plugins/product-development/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める。Terraform を使うなら、決めた構成をコードにし、適用すると何が消えるかを示す |
-| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様をコードにし、間違いに気づけるようにし、不具合の修正と本番の復旧、次の形への移行までを扱う |
+| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形へ移す |
 
 ### 作るプロダクトについて決める：守り方と、言語での書き方
 
@@ -120,7 +122,7 @@ flowchart TB
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
-bash "$repo/install-plugins.sh" --local --plugin explore-essence
+bash "$repo/install-plugins.sh" --local --plugin operations
 bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 

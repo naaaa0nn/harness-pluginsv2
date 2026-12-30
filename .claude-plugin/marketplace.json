@@ -26,7 +26,7 @@
     {
       "name": "development-core",
       "source": "./plugins/product-development/development-core",
-      "description": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装箇所の設計、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧を、言語を問わず扱う",
+      "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
       "version": "10.1.0"
     },
     {
@@ -46,6 +46,12 @@
       "source": "./plugins/product-development/security-design",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
       "version": "7.1.0"
+    },
+    {
+      "name": "operations",
+      "source": "./plugins/product-development/operations",
+      "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。",
+      "version": "1.0.0"
     },
     {
       "name": "technical-design",

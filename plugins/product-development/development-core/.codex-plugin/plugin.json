@@ -1,7 +1,7 @@
 {
   "name": "development-core",
   "version": "10.1.0",
-  "description": "業務ルールを実装で守り、違反を検出して復旧し、単純さと正しさを保って次の形へ移す。実装、検証、変更の戦略に加え、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
+  "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -12,8 +12,8 @@
   ],
   "interface": {
     "displayName": "開発コア",
-    "shortDescription": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる",
-    "longDescription": "業務ルールを実装で守り、違反を検出して復旧し、単純さと正しさを保って次の形へ移す。実装、検証、変更の戦略に加え、整合性とテストの設計、スキーマ、修正と引き渡しを扱う。",
+    "shortDescription": "決まった仕様を実装し、検証し、要求が変わっても直し続ける",
+    "longDescription": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
