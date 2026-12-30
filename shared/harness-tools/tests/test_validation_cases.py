@@ -11,7 +11,7 @@ from pathlib import Path
 from validation_cases import CASES
 
 ROOT = Path(__file__).resolve().parents[3]
-PLUGINS = {"product-core", "business-core", "user-experience", "technical-design"}
+PLUGINS = {"product-core", "business-core", "technical-design"}
 sys.path.insert(0, str(ROOT / "shared/harness-tools/tools"))
 SPEC = importlib.util.spec_from_file_location("repository_check", ROOT / "shared/harness-tools/tools/validate-plugin-repository.py")
 CHECK = importlib.util.module_from_spec(SPEC)
@@ -33,7 +33,7 @@ def mentions(root, words):
 
 
 class ValidationCasesTest(unittest.TestCase):
-    def test_every_case_has_the_four_sets_and_is_listed(self):
+    def test_every_case_has_the_three_sets_and_is_listed(self):
         self.assertEqual({path.name for path in CASES.iterdir()} - case_names(), {"README.md"})
         for case in case_names():
             self.assertEqual({path.name for path in (CASES / case).iterdir()}, PLUGINS, case)
