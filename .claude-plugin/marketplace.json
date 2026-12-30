@@ -14,20 +14,20 @@
     {
       "name": "business-core",
       "source": "./plugins/product-development/business-core",
-      "version": "14.3.0",
+      "version": "14.4.0",
       "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す"
     },
     {
       "name": "user-experience",
       "source": "./plugins/product-development/user-experience",
       "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
-      "version": "2.2.0"
+      "version": "2.2.1"
     },
     {
       "name": "development-core",
       "source": "./plugins/product-development/development-core",
       "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
-      "version": "11.0.0"
+      "version": "11.1.0"
     },
     {
       "name": "go-convention",
@@ -45,13 +45,13 @@
       "name": "security-design",
       "source": "./plugins/product-development/security-design",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
-      "version": "7.2.0"
+      "version": "7.2.1"
     },
     {
       "name": "operations",
       "source": "./plugins/product-development/operations",
       "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "technical-design",

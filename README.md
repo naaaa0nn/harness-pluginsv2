@@ -2,7 +2,7 @@
 
 > **AI の速さを、多く出すことに使わない。一つを深く捉え、少なく残すことに使う。**
 
-Claude Code と Codex に入れて、何を作るかを決める所から、業務、体験、設計、コードまでを AI と一緒に詰める plugin 集である。要望や不具合が来たとき、機能や例外を足す前に、足したくなった理由を掘る。
+Claude Code と Codex に入れて、何を作るかを決める所から、業務、体験、設計、コード、公開した後の本番までを AI と一緒に詰める plugin 集である。要望や不具合が来たとき、機能や例外を足す前に、足したくなった理由を掘る。
 
 効果を示す数字は、まだ無い。なぜこう考えるのか、どんな仕事には向かないかは、[コンセプト](コンセプト.md)にある。
 
@@ -23,13 +23,13 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 何を作ればよいか、決められない | [`product-core`](plugins/product-development/product-core/README.md) | 「何を作るか一緒に考えて」 |
 | 好評なのに、何かが違う | [`product-core`](plugins/product-development/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
 | 仕様に「ただし」が増え続ける | [`business-core`](plugins/product-development/business-core/README.md) | 「業務コアを詰めて」 |
+| 新しい一件を、いまの原理原則で説明できるか確かめたい | [`examine-feedback`](plugins/product-development/business-core/skills/examine-feedback/SKILL.md) | 「この具体例を原理原則に照らして考えて」 |
 | 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
 | 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
 | 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
-| 攻撃されたら、どこまで被害が広がるか言えない | [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
-| [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
@@ -47,11 +47,19 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | [`technical-design`](plugins/product-development/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める。Terraform を使うなら、決めた構成をコードにし、適用すると何が消えるかを示す |
 | [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形へ移す |
 
-### 作るプロダクトについて決める：守り方と、言語での書き方
+### 作るプロダクトについて決める：どの段にも横断して問う
+
+どちらも、作り終えてから足す工程ではない。業務の決まりを決める時から、設計、コード、公開した後まで、同じ問いを掛ける。
 
 | plugin | 受け持つ仕事 |
 |---|---|
 | [`security-design`](plugins/product-development/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
+| [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
+
+### 作るプロダクトについて決める：言語での書き方
+
+| plugin | 受け持つ仕事 |
+|---|---|
 | [`go-convention`](plugins/product-development/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
 | [`react-convention`](plugins/product-development/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
 
@@ -91,7 +99,7 @@ flowchart TB
     linkStyle 5,6,7,8 stroke:#ff1f2a,stroke-width:2px
 ```
 
-青い線は、決めた理由が渡る道である。赤い点線は、反例が返る道である。図は業務へ返る場合を中心に描いた。待てる長さのように体験で決めたことは体験へ、作り方で決めたことは技術設計へ返す。
+青い線は、決めた理由が渡る道である。赤い点線は、反例が返る道である。`security-design` と `operations` は、どの箱にも横断して問うので、この図には置いていない。[全体のコンセプト](コンセプト.md#セキュリティと運用どの段にも同じ問いを掛ける)が、段ごとの問いを示す。図は業務へ返る場合を中心に描いた。待てる長さのように体験で決めたことは体験へ、作り方で決めたことは技術設計へ返す。
 
 一つだけで使うと、ほかの所で決めたことは、依頼と人の答えから集めることになる。反例も、その plugin が見る範囲でしか見つからない。
 
