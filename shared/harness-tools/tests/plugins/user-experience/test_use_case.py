@@ -90,6 +90,9 @@ class UseCaseTest(unittest.TestCase):
             "渡された資料の名前で参照": (original.replace("参加案内の説明", "題材の説明"), None),
             "リンク先の表の目的": ("[目的3　持ち物が分かる](案内.md#目的)", None),
             "同じ資料の中の目的": ("[目的4　帰る時刻が分かる](#目的4帰る時刻が分かる)\n\n| 目的4　帰る時刻が分かる |", None),
+            "番号の無い見出しを参照": ("[集合場所が分かる](案内.md#集合場所が分かる)", None),
+            "番号の無い見出しが存在しない": ("[集合場所が分かる](案内.md#存在しない)", "見出しが無い"),
+            "番号の無い参照に見出しが指定されていない": ("[集合場所が分かる](案内.md)", "番号と名前"),
             "リンク先に番号が無い": ("[目的9　日時が分かる](案内.md#目的)", "参照先に無い"),
             "リンク先と名前が違う": ("[目的2　場所が分かる](案内.md#目的)", "参照先に無い"),
             "同じ資料の中に無い": ("[目的4　帰る時刻が分かる](#目的4帰る時刻が分かる)", "参照先に無い"),
@@ -106,7 +109,7 @@ class UseCaseTest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "use-case.md"
-            path.with_name("案内.md").write_text("## 目的2　日時が分かる\n\n| 目的3　持ち物が分かる |\n", encoding="utf-8")
+            path.with_name("案内.md").write_text("## 集合場所が分かる\n\n## 目的2　日時が分かる\n\n| 目的3　持ち物が分かる |\n", encoding="utf-8")
             for name, (value, diagnostic) in cases.items():
                 with self.subTest(name=name):
                     path.write_text(CASE.replace(original, value), encoding="utf-8")

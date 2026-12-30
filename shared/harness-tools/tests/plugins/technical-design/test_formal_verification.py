@@ -81,7 +81,11 @@ class FormalVerificationTest(unittest.TestCase):
 
     def test_record_form_is_checked(self):
         self.expect(1, "「前提に置いたこと」の欄が無い", self.record("- **前提に置いたこと**：無い。\n", ""))
-        self.expect(1, "モデルに無い: lost", self.record("`lostTest`", "`lost`"))
+        self.expect(1, "モデルに無い: lost", self.record("届いた例**：`lostTest`", "届いた例**：`lost`"))
+
+    def test_run_record_needs_example_agreement(self):
+        self.expect(1, "「資料の例と同じ答えか」の欄が無い",
+                    self.record("- **資料の例と同じ答えか**：応答喪失の例は `lostTest` で一致した。\n", ""))
 
     def test_omission_needs_who_accepted_what(self):
         accepted, loss = "省いた：遠野が2026年11月2日に引き受けた。自分だけが使う。", "一日分のメモが消える"

@@ -13,6 +13,7 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 sys.dont_write_bytecode = True
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
@@ -29,7 +30,7 @@ from bdd_format import (
     scenarios,
 )
 from bdd_ids import check_names
-from markdown_text import local_reference, split_fences
+from markdown_text import anchor, local_reference, split_fences
 from sections import name_of, not_applicable, parse, section_problems
 from sequence_diagram import heading_titles, sequence_diagrams, sequence_problems
 
@@ -45,10 +46,21 @@ PURPOSE_REFERENCE = re.compile(r"目的[1-9][0-9]*[ \u3000]+[^\s」\]<]")
 PURPOSE_LINK = re.compile(r"(?<!!)\[(目的[1-9][0-9]*)[ \u3000]+([^\]]+)\]\(([^)\s]+)\)")
 # 目的を書いた所。見出しか、表の最初の欄である。
 PURPOSE_ENTRY = re.compile(r"^(?:#{1,6}|\|)\s+(目的[1-9][0-9]*)[ \u3000]+([^|]*[^|\s])", re.MULTILINE)
+HEADING_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]*#[^)\s]+)\)")
 OPEN_PURPOSE = re.compile(r"(?:未決|資料なし)(?:\*\*)?。\s*[^\s<]")
 
 
-def purpose_problems(text):
+def purpose_heading_links(path, value):
+    for match in HEADING_LINK.finditer(value):
+        name, link = match.groups()
+        if PURPOSE_REFERENCE.match(name):
+            continue
+        target = path if link.startswith("#") else local_reference(path, link)
+        if target is not None:
+            yield target, unquote(urlsplit(link).fragment)
+
+
+def purpose_problems(path, text):
     document = parse(text, {"関わる目的"})
     for title in document.children:
         for section in title.children:
@@ -58,9 +70,18 @@ def purpose_problems(text):
                 yield section.line, "関わる目的が無い場合は「関わる目的」に未決の一件を書く"
             for field in section.labels:
                 value = " ".join(line for _, line in field.body)
-                if PURPOSE_REFERENCE.search(value) or OPEN_PURPOSE.search(value):
-                    continue
-                yield field.line, "関わる目的には業務の目的の番号と名前を示す。目的を書いた資料が無ければ「資料なし。」に続けて目的と根拠を、目的が見つからないときは「未決。」に続けて一件を書く"
+                headings = list(purpose_heading_links(path, value))
+                if not (headings or PURPOSE_REFERENCE.search(value) or OPEN_PURPOSE.search(value)):
+                    yield field.line, "関わる目的には業務の目的の番号と名前か、目的の見出しへのリンクを示す。目的を書いた資料が無ければ「資料なし。」に続けて目的と根拠を、目的が見つからないときは「未決。」に続けて一件を書く"
+                for target, fragment in headings:
+                    try:
+                        source = text if target == path else HTML_COMMENT.sub("", target.read_text(encoding="utf-8"))
+                    except (OSError, UnicodeError):
+                        yield field.line, f"目的の参照先を読めない: {target}"
+                        continue
+                    prose, _ = split_fences(source.splitlines())
+                    if fragment not in {anchor(title) for title in heading_titles(prose)}:
+                        yield field.line, f"目的の参照先に見出しが無い: {target}#{fragment}"
 
 
 def purpose_link_problems(path, text, prose):
@@ -145,7 +166,7 @@ def main():
     prose, fences = split_fences(text.splitlines())
     problems = [
         *section_problems(TEMPLATES, text),
-        *purpose_problems(text),
+        *purpose_problems(path, text),
         *purpose_link_problems(path, text, prose),
         *own_name_problems(path, text, "ユースケース"),
         *scenario_problems(prose, fences, own_names(text, "ユースケース")),

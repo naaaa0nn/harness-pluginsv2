@@ -20,7 +20,10 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "verification-principles": "./internal/verification-principles"
+        "verification-principles": "./internal/verification-principles",
+        "formal-model": "./internal/formal-model",
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "actual-permissions": "./internal/actual-permissions"
       }
     }
   }

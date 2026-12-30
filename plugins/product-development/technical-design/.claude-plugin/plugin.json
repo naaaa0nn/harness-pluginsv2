@@ -23,7 +23,8 @@
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
         "using-recommendations": "./internal/using-recommendations",
-        "actual-permissions": "./internal/actual-permissions"
+        "actual-permissions": "./internal/actual-permissions",
+        "reach-from-compromise": "./internal/reach-from-compromise"
       }
     }
   }
