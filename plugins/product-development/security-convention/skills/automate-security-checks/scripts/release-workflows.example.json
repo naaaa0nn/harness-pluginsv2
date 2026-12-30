@@ -1,0 +1,27 @@
+{
+  "workflows": {
+    "release.yml": {
+      "permissions": {},
+      "jobs": {
+        "package": {
+          "role": "build", "required": false, "permissions": {"contents": "read"}
+        },
+        "publish": {
+          "role": "publish", "required": true, "permissions": {"id-token": "write"},
+          "actions": ["actions/checkout", "actions/download-artifact", "pypa/gh-action-pypi-publish"]
+        }
+      }
+    },
+    "verify.yml": {
+      "permissions": {"contents": "read"},
+      "jobs": {
+        "policy": {
+          "role": "verify", "required": false, "permissions": {"contents": "read"}
+        },
+        "build": {
+          "role": "verify", "required": true, "permissions": {"contents": "read"}
+        }
+      }
+    }
+  }
+}

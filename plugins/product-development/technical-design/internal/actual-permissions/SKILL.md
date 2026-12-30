@@ -5,7 +5,7 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 
 # 実際の設定が許す範囲の確認
 
-最小権限の違反、DB のロールの誤り、外への公開を、どの段で何を使って見つけるかを選ぶ。ツールの名前は例であり、導入先に同じ問いへ答える検査があれば、それを使う。設計の段で届く範囲を試すことは、[`formulate-formal-verification`](../../skills/formulate-formal-verification/SKILL.md#守りはつなげた時にどこまで届くかで確かめる)が扱う。
+最小権限の違反、DB のロールの誤り、外への公開を、どの段で何を使って見つけるかを選ぶ。ツールの名前は例であり、導入先に同じ問いへ答える検査があれば、それを使う。設計の段で届く範囲を試すことは、[奪われた時に届く範囲の検証](../reach-from-compromise/SKILL.md)に従う。
 
 設計から、許す組と許さない組を主体、操作、対象で書き出し、許可が変わる状態と期間（移行の間だけ、緊急対応の間だけなど）を添える。どの段でも、今の状態の一覧と照合し、期間が終われば、その許可が残っていないことも確かめる。
 
@@ -15,7 +15,7 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 
 - **迷う場面**：適用前の設定を規則で検査し、違反が無ければ権限も公開も正しいとするか、問いごとに別の手段でも確かめるか。
 - **決め手**：規則が検出するのは、あらかじめ定義した違反だけである。次の表の問いは、それぞれ別の手段でしか答えられない。前の段で同じ問いに同じ強さの証拠を得られるなら、後の段を省く。
-- **引き受けること、捨てるもの**：検証環境と分析の費用、結果を待つ時間が増える。適用前の設定だけで「権限は正しい」と言い切ることは諦める。
+- **引き受けること、捨てるもの**：検証環境と分析の費用、結果を待つ時間が増える。適用前の設定だけで「権限は正しい」と断定することは諦める。
 
 | 問い | 手段 | 言えること |
 |---|---|---|
@@ -32,7 +32,7 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 
 ## 適用の前と後に、関係を機械で取り出す
 
-**ポリシーと関係は、手で写さず、スクリプトで取り出す。** 写し間違いに気づけず、設定が変わるたびにずれるからである。
+**ポリシーと関係は、手で転記せず、スクリプトで取り出す。** 転記の間違いに気づけず、設定が変わるたびにずれるからである。
 
 - **取り出しは二回行う。** 適用前は IaC の plan（Terraform なら `terraform show -json` の出力）から取り出し、違反があれば適用を止める。適用後は実際の設定から取り出し、手で足した許可を見つける。片方だけなら、残りを「未照合」と書く。
 - **読めないものは「許可あり」とみなし、件数を示す。** 未確定の値、解析できない条件、外部のポリシーが当たる。そのせいで違反が出たら、値を確かめる。黙って消さない。
@@ -69,7 +69,7 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 | 許さない操作が入っていないか | [`CheckAccessNotGranted`](https://docs.aws.amazon.com/access-analyzer/latest/APIReference/API_CheckAccessNotGranted.html) | `PASS` は許していないこと、`FAIL` は許す可能性があることを示す |
 | リソースのポリシーが公開を許さないか | [`CheckNoPublicAccess`](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html) | 対応するリソースの種類に限る |
 
-判定するのは渡したポリシーだけである。適用後は、[内部アクセスの分析](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html#access-analyzer-concepts-internal)で SCP、RCP、permissions boundary と合成した結果を、外部アクセスの分析で信頼する範囲の外への共有を調べる。
+判定するのは渡したポリシーだけである。適用後は、[内部アクセスの分析](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-concepts.html#access-analyzer-concepts-internal)で SCP、RCP、permissions boundary と合成した結果を（SCP と RCP は、評価に適用されたかを結果の項目で確かめる）、外部アクセスの分析で信頼する範囲の外への共有を調べる。
 
 経路は [Network Access Analyzer](https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/how-network-access-analyzer-works.html) で、許さない経路の条件を書いて探す。見つかった経路は代表例であり、全件ではない。IPv6 と、別のアカウントや Region を通る経路は対象外なので、該当する構成では「検出なし」を証拠にしない。
 
@@ -88,8 +88,9 @@ description: 実際の設定とデータベースが許す権限と経路を、�
 
 PostgreSQL では、次の経路を照合に含める。`GRANT` 文を読むだけでは見落とす。
 
-- **ロールの継承と切り替え**：[`pg_has_role`](https://www.postgresql.org/docs/current/functions-info.html) の `USAGE` と `SET` を分けて調べる。`SET ROLE` で切り替えた先の権限も、もとのロールが届く範囲に入れる。
-- **RLS をバイパスする主体**：[superuser、`BYPASSRLS` を持つロール、`FORCE ROW LEVEL SECURITY` の無い表の所有者](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)を調べる。`SECURITY DEFINER` の関数は、所有者の権限で動く。
+- **ロールの継承と切り替え。** 直接・間接に所属するロールについて、そのまま使える権限と、`SET ROLE` で切り替えて使える権限を分ける。PostgreSQL 16 以降では [`pg_has_role`](https://www.postgresql.org/docs/current/functions-info.html) の `USAGE` と `SET` で調べられる。`SUPERUSER` と `BYPASSRLS` は所属だけでは継承しない。
+- **RLS を通らない主体。** superuser と `BYPASSRLS` を持つロールはポリシーを通らない。表の所有者と、所有者の権限を継承して使えるロールも通常は通らない。`FORCE ROW LEVEL SECURITY` は所有者にも通常の行操作でポリシーを適用する。所有者が設定自体を変えられることも含める。
+- **関数とビューを通る操作。** `SECURITY DEFINER` の関数は関数の所有者の権限で動く。ビューが参照する表の権限と RLS は、既定ではビューの所有者、`security_invoker = true` なら呼び出した利用者のものを使う。それぞれの主体で許される操作と、呼び出した人に返る行を確かめる。
 - **`PUBLIC`、列単位の権限、定義済みロール**：表への権限だけを数えると漏れる。
 - **これから作る対象**：[デフォルト権限は、対象を作るロールごとに決まる](https://www.postgresql.org/docs/current/sql-alterdefaultprivileges.html)。migration を実行するロールで新しい表を一つ作り、その権限も照合する。
 
@@ -99,6 +100,6 @@ PostgreSQL では、次の経路を照合に含める。`GRANT` 文を読むだ�
 
 分析の対象外の設定があると、設定の分析は誤った結果を返す。取り返せない損失につながる操作は、実際の主体の権限で試し、拒否された記録を残す。
 
-- **許した操作の成功と対にする。** 同じ主体と接続で許した操作が成功しなければ、拒否の原因が認証や接続の失敗でないと言えない。エラーが権限の不足を示すことも確かめる。
+- **許した操作の成功と対にする。** 同じ主体と接続で許した操作が成功しなければ、拒否の原因が認証や接続の失敗でないと言えない。拒否の結果は、権限エラー、対象の行が見えないこと、変更されないことのうち、その操作で期待するものと照合する。
 - **失ってよい対象で試す。** 権限の設定が誤っていれば、その操作は実行される。検証環境に専用の対象を置き、本番では試さない。
-- **権限を外した直後の結果で判定しない。** [権限の変更は結果整合である](https://docs.cloud.google.com/iam/docs/access-change-propagation)ため、反映を待って再試行する。
+- **権限の変更が反映されてから判定する。** クラウドの IAM の変更は遅れて伝わる（[Google Cloud の例](https://docs.cloud.google.com/iam/docs/access-change-propagation)）ので、反映を待って再試行する。

@@ -93,7 +93,7 @@ class SharedKnowledgeTests(unittest.TestCase):
     def test_copy_left_in_undeclared_plugin_is_reported(self):
         self.run_tool()
         self.distribute({"topic": ["two"]})
-        self.run_tool(expected="写しがある")
+        self.run_tool(expected="コピーがある")
 
 
 if __name__ == "__main__":

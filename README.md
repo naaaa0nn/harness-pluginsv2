@@ -23,13 +23,15 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 何を作ればよいか、決められない | [`product-core`](plugins/product-development/product-core/README.md) | 「何を作るか一緒に考えて」 |
 | 好評なのに、何かが違う | [`product-core`](plugins/product-development/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
 | 仕様に「ただし」が増え続ける | [`business-core`](plugins/product-development/business-core/README.md) | 「業務コアを詰めて」 |
+| 例外だらけの業務の、判断を分ける違いと理由を見つけたい | [`discover-principles`](plugins/product-development/business-core/skills/discover-principles/SKILL.md) | 「この業務の原理原則を見つけて」 |
 | 新しい一件を、いまの原理原則で説明できるか確かめたい | [`examine-feedback`](plugins/product-development/business-core/skills/examine-feedback/SKILL.md) | 「この具体例を原理原則に照らして考えて」 |
 | 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
 | 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
 | 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
-| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| 許さない損失に至る経路や、一つ奪われた時の被害の範囲が分からない | [`security-design`](plugins/product-development/security-design/README.md) | 「この機能を脅威モデリングして」「この変更で守りが破れないか見て」 |
+| セキュリティの困りごとから設定や道具を選び、導入したい | [`security-convention`](plugins/product-development/security-convention/README.md) | 「private でコード解析する選択肢を比べて」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
@@ -43,9 +45,9 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 |---|---|
 | [`product-core`](plugins/product-development/product-core/README.md) | だれのどんな変化を起こすかを選び、起きたかを人の行動で確かめて、作るか、続けるか、やめるかを決める |
 | [`business-core`](plugins/product-development/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
-| [`user-experience`](plugins/product-development/user-experience/README.md) | 使う人が何をやり遂げれば終わりかを決め、画面を使わない案も比べて、動線と、要る所だけの画面を決める |
+| [`user-experience`](plugins/product-development/user-experience/README.md) | 使う人の用事が終わるまでの一日を描き、画面を使わない案も比べて方法を選び、届くものを決めて、本人の行動で確かめる |
 | [`technical-design`](plugins/product-development/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める。Terraform を使うなら、決めた構成をコードにし、適用すると何が消えるかを示す |
-| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形へ移す |
+| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形に変更する |
 
 ### 作るプロダクトについて決める：どの段にも横断して問う
 
@@ -53,14 +55,15 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`security-design`](plugins/product-development/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
+| [`security-design`](plugins/product-development/security-design/README.md) | アプリと本番へ届ける道で、許さない損失と侵害時の被害の上限を決めて測り、本番で前提が崩れたら守りを見直す |
+| [`security-convention`](plugins/product-development/security-convention/README.md) | セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。 |
 | [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
 
 ### 作るプロダクトについて決める：言語での書き方
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`go-convention`](plugins/product-development/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
+| [`go-convention`](plugins/product-development/go-convention/README.md) | 業務の理解を Go で実装し、正しいかを検証し、理解が変わったらコードを変える。決まり一つを型から DB、入口、検証、変更まで通すか、層を一つだけ頼む |
 | [`react-convention`](plugins/product-development/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
 
 ### 考え方と仕事の進め方を支える
@@ -99,7 +102,7 @@ flowchart TB
     linkStyle 5,6,7,8 stroke:#ff1f2a,stroke-width:2px
 ```
 
-青い線は、決めた理由が渡る道である。赤い点線は、反例が返る道である。`security-design` と `operations` は、どの箱にも横断して問うので、この図には置いていない。[全体のコンセプト](コンセプト.md#セキュリティと運用どの段にも同じ問いを掛ける)が、段ごとの問いを示す。図は業務へ返る場合を中心に描いた。待てる長さのように体験で決めたことは体験へ、作り方で決めたことは技術設計へ返す。
+青い線は、決めた理由が渡る道である。赤い点線は、反例が返る道である。`security-design`、`security-convention`、`operations` は、どの箱にも横断して問うので、この図には置いていない。[全体のコンセプト](コンセプト.md#セキュリティと運用どの段にも同じ問いを掛ける)が、段ごとの問いを示す。図は業務へ返る場合を中心に描いた。待てる長さのように体験で決めたことは体験へ、作り方で決めたことは技術設計へ返す。
 
 一つだけで使うと、ほかの所で決めたことは、依頼と人の答えから集めることになる。反例も、その plugin が見る範囲でしか見つからない。
 
@@ -153,7 +156,7 @@ done
 
 ## 開発
 
-plugin の配布物は、[判断の対象](.agents/rules/plugin-package-contract.md#配布ディレクトリは何について判断するかで二つに分けて置く)に合わせて `plugins/product-development/<plugin名>/` か `plugins/foundations/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[写す道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+plugin の配布物は、[判断の対象](.agents/rules/plugin-package-contract.md#配布ディレクトリは何について判断するかで二つに分けて置く)に合わせて `plugins/product-development/<plugin名>/` か `plugins/foundations/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[コピーする道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
 検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存がそろったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 

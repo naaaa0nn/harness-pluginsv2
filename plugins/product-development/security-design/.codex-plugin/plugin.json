@@ -1,11 +1,12 @@
 {
   "name": "security-design",
-  "version": "7.2.1",
+  "version": "7.3.0",
   "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
+    "./skills/playbook",
     "./skills/security-strategy"
   ],
   "interface": {
@@ -16,7 +17,15 @@
   },
   "metadata": {
     "harness": {
-      "marketplace": "harness-plugins"
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles",
+        "formal-model": "./internal/formal-model",
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "actual-permissions": "./internal/actual-permissions",
+        "product-responsibility": "./internal/product-responsibility"
+      }
     }
   }
 }

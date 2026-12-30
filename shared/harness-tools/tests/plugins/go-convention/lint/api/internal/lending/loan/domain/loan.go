@@ -16,7 +16,7 @@ func Days(n int) Period { return Period{time.Duration(n) * 24 * time.Hour} }
 // Twice は、時間どうしを掛けている。
 func (p Period) Twice(n time.Duration) time.Duration { return p.d * n * time.Hour } // lint: Multiplication of durations
 
-// Extend は、写しだけを書き換えている。
+// Extend は、コピーだけを書き換えている。
 func (p Period) Extend(d time.Duration) {
 	p.d += d // lint: suspicious assignment to a by-value method receiver
 }

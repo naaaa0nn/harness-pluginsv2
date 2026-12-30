@@ -20,7 +20,7 @@ name: 見本
 
 ## 同じ名前
 
-## `develop-usecase` を使う（任意）
+## `implement-in-go` を使う（任意）
 
 下線の見出し
 ---
@@ -70,7 +70,7 @@ class LinkTests(unittest.TestCase):
         for link in (
             "先.md", "先.md#資料", "../docs/", "/docs/先.md#資料", "#元", "<図 1.svg>", "図%201.svg",
             "先.md#目的1成立した-version-では最後まで進める", "先.md#時計と-id-ジェネレーター",
-            "先.md#同じ名前", "先.md#同じ名前-1", "先.md#develop-usecase-を使う任意", "先.md#下線の見出し", "先.md#引用の中の見出し",
+            "先.md#同じ名前", "先.md#同じ名前-1", "先.md#implement-in-go-を使う任意", "先.md#下線の見出し", "先.md#引用の中の見出し",
             "先.md#明示した位置", "先.md#%E8%B3%87%E6%96%99", '先.md#資料 "題"',
             "https://example.com/無い.md#無い", "https://github.com/naaaa0nn/harness-pluginsv2#導入と更新",
             "https://github.com/naaaa0nn/harness-pluginsv2/blob/main/docs/先.md#資料",

@@ -1,11 +1,12 @@
 {
   "name": "development-core",
-  "version": "11.1.0",
-  "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
+  "version": "11.2.0",
+  "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
+    "./skills/playbook",
     "./skills/implementation-strategy",
     "./skills/verification-strategy",
     "./skills/change-strategy"
@@ -13,13 +14,14 @@
   "interface": {
     "displayName": "開発コア",
     "shortDescription": "決まった仕様を実装し、検証し、要求が変わっても直し続ける",
-    "longDescription": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
+    "longDescription": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
     "developerName": "NaoyaNakamori",
     "category": "Developer Tools",
     "capabilities": [
       "Skills"
     ],
     "defaultPrompt": [
+      "この機能の開発を、実装から引き渡しの確認まで一通り進めて。",
       "この機能を、動くところまで作って。",
       "この決まりをどこに書いて何で確かめるか、設計だけ見せて。",
       "この不具合の根本原因を直して。",
@@ -36,7 +38,10 @@
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
         "using-recommendations": "./internal/using-recommendations",
-        "failures-and-logs": "./internal/failures-and-logs"
+        "failure-kinds": "./internal/failure-kinds",
+        "operation-logs": "./internal/operation-logs",
+        "formal-model": "./internal/formal-model",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

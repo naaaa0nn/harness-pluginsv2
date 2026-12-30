@@ -91,7 +91,7 @@ type Returned struct{}
 
 func (l OnLoan) Return() (ReturnResult, error) { return ReturnResult{Next: Returned{}}, nil }
 
-// Extend は、写しの項目だけを変える。元の値は変わらない。
+// Extend は、コピーの項目だけを変える。元の値は変わらない。
 func (l OnLoan) Extend() (ReturnResult, bool) {
 	next := l
 	next.version++

@@ -1,0 +1,28 @@
+{
+  "name": "security-convention",
+  "version": "0.1.0",
+  "description": "セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/select-security-controls",
+    "./skills/configure-security-controls",
+    "./skills/assess-security-controls",
+    "./skills/automate-security-checks"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "formal-model": "./internal/formal-model",
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "actual-permissions": "./internal/actual-permissions",
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations",
+        "product-responsibility": "./internal/product-responsibility"
+      }
+    }
+  }
+}

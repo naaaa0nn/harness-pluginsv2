@@ -13,7 +13,7 @@ import (
 func RowDigestsExcept(t *testing.T, pool *pgxpool.Pool, except ...string) map[string]string {
 	t.Helper()
 	ctx := t.Context()
-	rows, err := pool.Query(ctx, "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' ORDER BY 1")
+	rows, err := pool.Query(ctx, "SELECT tablename::text FROM pg_tables WHERE schemaname = current_schema() ORDER BY 1")
 	require.NoError(t, err)
 	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	require.NoError(t, err)

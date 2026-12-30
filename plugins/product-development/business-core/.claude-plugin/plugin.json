@@ -1,20 +1,19 @@
 {
   "name": "business-core",
-  "version": "14.4.0",
-  "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す",
+  "version": "14.4.1",
+  "description": "業務の原理原則を見つけ、業務領域ごとの約束と決まり、領域間の取り決めをそこから導き、一件ずつの探索と形式検証で反例を探す",
   "author": {
     "name": "NaoyaNakamori"
   },
   "skills": [
     "./skills/playbook",
-    "./skills/discover-purpose",
-    "./skills/discover-business",
+    "./skills/discover-principles",
     "./skills/formulate-business-promise",
     "./skills/formulate-business-knowledge",
     "./skills/formulate-business-collaboration",
     "./skills/formulate-persistence",
     "./skills/formulate-formal-verification",
-    "./skills/run-formal-verification",
+    "./skills/find-counterexamples-by-model",
     "./skills/examine-feedback"
   ],
   "metadata": {
@@ -23,12 +22,15 @@
       "internalPlugins": {
         "formal-model": "./internal/formal-model",
         "business-documents": "./internal/business-documents",
+        "business-modeling": "./internal/business-modeling",
+        "business-scope": "./internal/business-scope",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "bdd": "./internal/bdd",
         "document-boundaries": "./internal/document-boundaries",
         "diagrams": "./internal/diagrams",
         "verification-principles": "./internal/verification-principles",
-        "document-consistency": "./internal/document-consistency"
+        "document-consistency": "./internal/document-consistency",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

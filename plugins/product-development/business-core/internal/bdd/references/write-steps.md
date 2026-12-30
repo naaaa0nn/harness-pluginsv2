@@ -1,6 +1,6 @@
 # Given、When、Then の書き方
 
-BDD では、業務の具体例を Gherkin の Given（前提）、When（要求や出来事）、Then（結果）で書く。
+BDD では、業務の具体例を Gherkin の Given（前提）、When（要求や出来事）、Then（結果）に倣って書く。`Given:` のようにコロンを付けるのは資料用の書式で、Cucumber では動かない。
 
 ## 一つのステップに一つの事実を書く
 

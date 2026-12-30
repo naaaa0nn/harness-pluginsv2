@@ -9,7 +9,7 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parents[4]
-SKILL = ROOT / "plugins/product-development/go-convention/skills/write-go-code"
+SKILL = ROOT / "plugins/product-development/go-convention/skills/implement-in-go"
 FINDING = re.compile(r"^(\S+\.go):(\d+):\d+: (.*)$", re.M)
 
 
@@ -52,7 +52,7 @@ class ClosedTypes(unittest.TestCase):
         self.assert_findings(self.run_tool("go", "run", "./tools/closedtypes", "./..."), "// 指摘: ")
 
     def test_default_does_not_hide_missing_type(self) -> None:
-        text = (SKILL / "references/tooling.md").read_text()
+        text = (SKILL / "references/code/tooling.md").read_text()
         config = re.search(r"```yaml\n(.*?)```", text, re.S)
         self.assertIsNotNone(config)
         (self.module / ".golangci.yml").write_text(config.group(1))

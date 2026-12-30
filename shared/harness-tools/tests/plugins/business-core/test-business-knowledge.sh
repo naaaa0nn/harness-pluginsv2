@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # business_knowledge.py（formulate-business-knowledge が保存した業務知識に一回かける検査）を、正例・反例・境界例で確かめる。
-# fixture は fixtures/business-knowledge/ にあり、反例は一時ディレクトリへ写した fixture を一か所だけ変えて作る。
+# fixture は fixtures/business-knowledge/ にあり、反例は一時ディレクトリへコピーした fixture を一か所だけ変えて作る。
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。
 set -uo pipefail
 

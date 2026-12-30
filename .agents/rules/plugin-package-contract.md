@@ -50,25 +50,33 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 |---|---|
 | `skills/<名前>/SKILL.md` | 利用者が単独で頼めて、そのまま使える成果を返す仕事 |
 | `skills/<名前>/references/` | 一つの skill が、必要な場面で読む資料 |
-| `internal/<名前>/` | 単独では頼まれず、同じ plugin の二つ以上の公開 skill が直接呼ぶ部品。別の内部部品が使う部品や、複数の plugin が使う知識の写しもここに置く |
-| `plugins/shared-knowledge/` | 二つ以上の plugin が使う知識。写した先で使う公開 skill が一つでも `internal/` に置く |
+| `internal/<名前>/` | 単独では頼まれず、同じ plugin の二つ以上の公開 skill が直接呼ぶ部品。別の内部部品が使う部品や、複数の plugin が使う知識のコピーもここに置く |
+| `plugins/shared-knowledge/` | 二つ以上の plugin が使う知識。コピーした先で使う公開 skill が一つでも `internal/` に置く |
+
+**`internal/` の資料は、一つのテーマにつき一つにする。** テーマとは、答える問いである。答えが別々に変わるものや、名前から分からない判断が混ざっていれば分ける。混ざると、要る skill から参照されなくなる。
+
+**`SKILL.md` は80行を目安にする。** 公開 skill にも `internal/` にも当てはめる。超えたら、テーマが混ざっていないか、特定の場面だけで使う説明が本文に無いかを確かめて分ける。目安なので、超えただけでは不合格にしない。条件や理由を削って収めない。
+
+**人に背景や良さを説明する文章は、plugin 直下の `README.md` と `コンセプト.md` に置く。** `SKILL.md` と `internal/` には、エージェントの判断を変えることだけを書く。二つの文書も配布物に同梱する。導入した人が読めるようにするためで、skill の本文から指さないので、エージェントが読む量は増えない。
+
+見直しは [`review-internal-knowledge`](../skills/review-internal-knowledge/SKILL.md) の手順で行う。
 
 **単独で頼まれる判断は、その公開 skill の本文と `references/` が持つ。** 別の skill でその判断が必要になったら、使う段で判断を持つ公開 skill の `SKILL.md` を指す。その `references/` は、判断を持つ skill から読む。判断のすべてを `internal/` に置くと、依頼を受ける入口から判断の内容まで一段遠くなる。
 
-直接の使い手が公開 skill 一つだけになった部品は、その skill の `references/` へ移す。二つ目の skill が同じ資料を直接使い始めたら `internal/` へ移す。使い手がなくなった資料は削除する。複数の plugin が使う知識は、使う plugin の数で置き場を決める。
+直接の使い手が公開 skill 一つだけになった部品は、その skill の `references/` へ移動する。二つ目の skill が同じ資料を直接使い始めたら `internal/` へ移動する。使い手がなくなった資料は削除する。複数の plugin が使う知識は、使う plugin の数で置き場を決める。
 
 - **守る例**　請求額を確定する skill と請求書を訂正する skill が、税額の端数を処理する段で同じ `internal/` の資料を指す。訂正理由の記入例は、訂正する skill の `references/` に置く。
 - **破る例**　訂正する skill だけが使う記入例を `internal/` に置き、plugin の README だけから指す。訂正を頼まれた作業者は、skill の本文から記入例を見つけられない。
 
 公開 skill の本文から同じ plugin 内のリンクをたどり、読む資料（Markdown）に届くかを検査する。コマンドで実行するコードや `import` で使うコードは、実行や読み込みで使われるため、配置検査の対象から外す。部品内の Markdown を本文から直接指すか、本文から自分の `references/` だけをたどって指す公開 skill を数える。資料を読む場面と、その資料で決めることは[指示内容のレビュー](deterministic-validation.md)で確かめる。
 
-内部部品 A が内部部品 B を直接指し、A に B を通らずに公開 skill から届くなら、B は `internal/` に残す。公開 skill の `references/` に移すと A から指せなくなるためである。A を使う公開 skill は、B の使い手に数えない。
+内部部品 A が内部部品 B を直接指し、A に B を通らずに公開 skill から届くなら、B は `internal/` に残す。公開 skill の `references/` に移動すると A から指せなくなるためである。A を使う公開 skill は、B の使い手に数えない。
 
-## 複数の plugin が使う知識は、一か所に置いて写す
+## 複数の plugin が使う知識は、一か所に置いてコピーする
 
 **同じ答えを出すべき知識は、`plugins/shared-knowledge/<話題>/` に一つだけ置く。** 二か所に書くと、片方だけが直って食い違う。同じ知識とは、片方を変えたら、もう片方も必ず変えるものをいう。言葉が似ていても、別々に変わるなら共通にしない。
 
-どの plugin がどの話題を使うかは、`plugins/shared-knowledge/distribution.json` に書く。[写す道具](../../shared/harness-tools/tools/sync-shared-knowledge.py)が、使う plugin の `internal/<話題>/` へ写し、両 manifest の `internalPlugins` に名前を足す。
+どの plugin がどの話題を使うかは、`plugins/shared-knowledge/distribution.json` に書く。[コピーする道具](../../shared/harness-tools/tools/sync-shared-knowledge.py)が、使う plugin の `internal/<話題>/` へコピーし、両 manifest の `internalPlugins` に名前を足す。
 
 ```bash
 repo=$(git rev-parse --show-toplevel)
@@ -76,9 +84,9 @@ python3 "$repo/shared/harness-tools/tools/sync-shared-knowledge.py" "$repo"
 ```
 
 - **一つのファイルは、一つの問いに答える。** 別々の理由で変わるものは、別のファイルにする。使う plugin が一つだけの知識は、共通に置かず、その plugin が持つ。
-- **話題 A から話題 B を指せるのは、A を使う plugin がすべて B も使うときだけである。** plugin が持つ資料は指さない。破ると、写した先でリンクが切れ、リンクの検査が落ちる。
-- **人が直すのは `plugins/shared-knowledge/` だけである。** 写しだけを直すと、[検査入口](../../scripts/validate.sh)が不一致で落ちる。
-- **写しも commit する。** plugin は一つだけでも導入され、runtime は配布元の commit から、その plugin のディレクトリだけを取る。共通の置き場を指す symlink は、Codex が導入のときに落とす。
+- **話題 A から話題 B を指せるのは、A を使う plugin がすべて B も使うときだけである。** plugin が持つ資料は指さない。破ると、コピーした先でリンクが切れ、リンクの検査が落ちる。
+- **人が直すのは `plugins/shared-knowledge/` だけである。** コピーだけを直すと、[検査入口](../../scripts/validate.sh)が不一致で落ちる。
+- **コピーも commit する。** plugin は一つだけでも導入され、runtime は配布元の commit から、その plugin のディレクトリだけを取る。共通の置き場を指す symlink は、Codex が導入のときに落とす。
 - **知識を直したら、それを使うすべての plugin の version を上げる。**
 - **特定の plugin の事情、その入口の名前、見本の題材を書かない。** どの plugin に入っても、そのまま読めるようにする。
 
@@ -98,7 +106,7 @@ python3 "$repo/shared/harness-tools/tools/sync-shared-knowledge.py" "$repo"
 
 **配布物の本文、テンプレート、検査の文言は、ほかの plugin とその入口を、名前でも指さない。** 一つだけを導入した人が、最後まで仕事を終えられるようにするためである。名前で指すと、その plugin が無い人は手順の途中で止まり、相手が入口の名前や成果の形を変えると、指した側の手順が誤りになる。
 
-- 確かめ方が要るなら、その場で要る条件を書く。相手の中身を写さない。
+- 確かめ方が要るなら、その場で要る条件を書く。相手の中身を転記しない。
 - 判断を渡すか戻すなら、「業務の決まりを決める人」のように、相手の役割と渡すものを書く。
 
 組み合わせると何が良くなるかは、配布物の直下の `README.md` の「ほかの plugin と組み合わせる」に、受け取るもの、渡すもの、無いときの進め方として書く。両側の README を一緒に直し、同じ受け渡しを書く。入口は導入する人が選ぶので、README は名前で指してよい。

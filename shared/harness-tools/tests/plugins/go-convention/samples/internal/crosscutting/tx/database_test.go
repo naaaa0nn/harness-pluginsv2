@@ -30,8 +30,11 @@ func execute(ctx context.Context, sql string) error {
 
 func connect(t *testing.T, connections int32) *pgxpool.Pool {
 	t.Helper()
-	config, err := pgxpool.ParseConfig(os.Getenv("DSN") + "?sslmode=disable")
+	dsn := os.Getenv("DSN")
+	require.NotEmpty(t, dsn)
+	config, err := pgxpool.ParseConfig(dsn + "?sslmode=disable")
 	require.NoError(t, err)
+	require.Equal(t, "127.0.0.1", config.ConnConfig.Host, "使い捨てのローカル DB を使う")
 	config.MaxConns = connections
 	pool, err := pgxpool.NewWithConfig(t.Context(), config)
 	require.NoError(t, err)
@@ -40,7 +43,6 @@ func connect(t *testing.T, connections int32) *pgxpool.Pool {
 
 // TestManagerRunDatabase は、DSN の指す PostgreSQL（手元の一時の DB）で、処理の終わり方ごとに、残る行と接続を確かめる。
 func TestManagerRunDatabase(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -112,7 +114,6 @@ Then: 内部エラー
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			table := "finish_" + tt.id
 			pool := connect(t, 1)
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int UNIQUE DEFERRABLE INITIALLY DEFERRED)")
@@ -165,7 +166,6 @@ Then: 内部エラー
 
 // TestReadManagerReadDatabase は、Read の中が一つの時点を読み、書けないことを確かめる。
 func TestReadManagerReadDatabase(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id           string
@@ -186,7 +186,6 @@ Then: 二度とも同じ件数である
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			pool := connect(t, 2)
 			defer pool.Close()
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS snapshot; CREATE TABLE snapshot (n int)")
@@ -218,9 +217,59 @@ Then: 二度とも同じ件数である
 	}
 }
 
+// runConcurrent は、一手目を両方が完了した後にだけ二手目を始める。
+func runConcurrent(t *testing.T, run func(ctx context.Context, actor int, pause func() error) error) [2]error {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	var workers sync.WaitGroup
+	defer func() {
+		cancel()
+		workers.Wait()
+	}()
+	ready := make(chan int, 2)
+	proceed := make(chan struct{})
+	results := [2]chan error{make(chan error, 1), make(chan error, 1)}
+	for actor := range results {
+		workers.Go(func() {
+			first := true
+			results[actor] <- run(ctx, actor, func() error {
+				if first {
+					first = false
+					ready <- actor
+					select {
+					case <-proceed:
+					case <-ctx.Done():
+					}
+				}
+				return ctx.Err()
+			})
+		})
+	}
+	for range results {
+		select {
+		case <-ready:
+		case err := <-results[0]:
+			t.Fatalf("A の一手目に着く前の応答: %v", err)
+		case err := <-results[1]:
+			t.Fatalf("B の一手目に着く前の応答: %v", err)
+		case <-ctx.Done():
+			t.Fatalf("両方の一手目: %v", ctx.Err())
+		}
+	}
+	close(proceed)
+	var failures [2]error
+	for actor, result := range results {
+		select {
+		case failures[actor] = <-result:
+		case <-ctx.Done():
+			t.Fatalf("操作 %d の応答: %v", actor, ctx.Err())
+		}
+	}
+	return failures
+}
+
 // TestManagerRunDeadlock は、逆の順に二つの行を更新する二つの Run が、両方とも成立することを確かめる。
 func TestManagerRunDeadlock(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -239,34 +288,24 @@ Then: どちらも成立する`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			pool := connect(t, 2)
 			defer pool.Close()
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS deadlock; CREATE TABLE deadlock (id int, n int); INSERT INTO deadlock VALUES (1, 0), (2, 0)")
 			require.NoError(t, err)
 			sut := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler))
 			update := map[int]string{1: "UPDATE deadlock SET n = n + 1 WHERE id = 1", 2: "UPDATE deadlock SET n = n + 1 WHERE id = 2"}
-			var locked, wait sync.WaitGroup
-			locked.Add(2)
-			failures := make([]error, 2)
-
-			for i := range 2 {
-				wait.Go(func() {
-					first := true
-					_, failures[i] = sut.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
-						if err := execute(ctx, update[i+1]); err != nil {
-							return 0, err
-						}
-						if first {
-							first = false
-							locked.Done()
-							locked.Wait()
-						}
-						return 0, execute(ctx, update[2-i])
-					})
+			failures := runConcurrent(t, func(ctx context.Context, actor int, pause func() error) error {
+				_, err := sut.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+					if err := execute(ctx, update[actor+1]); err != nil {
+						return 0, err
+					}
+					if err := pause(); err != nil {
+						return 0, err
+					}
+					return 0, execute(ctx, update[2-actor])
 				})
-			}
-			wait.Wait()
+				return err
+			})
 
 			require.NoError(t, failures[0])
 			require.NoError(t, failures[1])

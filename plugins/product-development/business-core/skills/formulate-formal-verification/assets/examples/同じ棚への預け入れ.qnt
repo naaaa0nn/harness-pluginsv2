@@ -5,7 +5,8 @@ module shelf {
   // 外す決まり。Set() が、今の決まりである。
   type Guard = RecheckShelf | FreeOnReturn | CheckRequest | RecheckKept
   // 預け入れは、見る、確定する、の二歩で行う。見た時の答え sawFree を、確定するまで持つ。
-  type Keeping = New | Looked({ shelf: str, sawFree: bool }) | Kept(str) | Returned({ shelf: str, day: int }) | Refused | Earlier
+  // Rechecked は、確かめ直すことと残すことを分けた変異（stepSplit）だけが使う。
+  type Keeping = New | Looked({ shelf: str, sawFree: bool }) | Rechecked({ shelf: str, sawFree: bool }) | Kept(str) | Returned({ shelf: str, day: int }) | Refused | Earlier
   type Handover = Idle | Opened({ id: int, day: int, sawKept: bool }) | Recorded | Rejected
   pure val guards = Set(RecheckShelf, FreeOnReturn, CheckRequest, RecheckKept)
   pure val ids = Set(1, 2, 3)          // 届いた預け入れ。3 は、1 の再送である
@@ -48,18 +49,33 @@ module shelf {
     keeping.get(id) == New, keeping' = keeping.set(id, Looked({ shelf: shelf, sawFree: free(shelf) })),
     off' = off, handover' = handover, firstDay' = firstDay, wrongReply' = wrongReply,
   }
+  // 渡された棚の空き isFree で、預かりを残すか断るかを決める。
+  action settle(id: int, x: { shelf: str, sawFree: bool }, isFree: bool): bool = {
+    // 荷物の預かりの業務知識「荷物の預け入れ」：選んだ棚に、預かり中の荷物が無い
+    val answer = if (isFree) Kept(x.shelf) else Refused
+    // 荷物の預かりの永続化「保存の保証」：引渡しの後でも、一度目の預かりを返す。棚が違えば断る。
+    val result = if (earlier(id) == Set() or CheckRequest.in(off)) answer
+      else if (earlier(id).exists(o => shelfOf(o) == x.shelf)) Earlier else Refused
+    all {
+      keeping' = keeping.set(id, result), wrongReply' = (wrongReply or result != keepReply(id, x.shelf)),
+      off' = off, handover' = handover, firstDay' = firstDay,
+    }
+  }
   // 確かめ直すことと残すことを、一つの遷移で行う。
   action keep(id: int): bool = match keeping.get(id) {
-    | Looked(x) =>
-        // 荷物の預かりの業務知識「荷物の預け入れ」：選んだ棚に、預かり中の荷物が無い
-        val answer = if (if (RecheckShelf.in(off)) x.sawFree else free(x.shelf)) Kept(x.shelf) else Refused
-        // 荷物の預かりの永続化「保存の保証」：引渡しの後でも、一度目の預かりを返す。棚が違えば断る。
-        val result = if (earlier(id) == Set() or CheckRequest.in(off)) answer
-          else if (earlier(id).exists(o => shelfOf(o) == x.shelf)) Earlier else Refused
-        all {
-          keeping' = keeping.set(id, result), wrongReply' = (wrongReply or result != keepReply(id, x.shelf)),
-          off' = off, handover' = handover, firstDay' = firstDay,
-        }
+    | Looked(x) => settle(id, x, if (RecheckShelf.in(off)) x.sawFree else free(x.shelf))
+    | _ => all { false, stutter }
+  }
+  // 変異：確かめ直すことと残すことを、二つの遷移に分ける。間に、別の係の記録が入る。
+  action recheck(id: int): bool = match keeping.get(id) {
+    | Looked(x) => all {
+        keeping' = keeping.set(id, Rechecked({ shelf: x.shelf, sawFree: free(x.shelf) })),
+        off' = off, handover' = handover, firstDay' = firstDay, wrongReply' = wrongReply,
+      }
+    | _ => all { false, stutter }
+  }
+  action keepAfterRecheck(id: int): bool = match keeping.get(id) {
+    | Rechecked(x) => settle(id, x, x.sawFree)
     | _ => all { false, stutter }
   }
   action open(clerk: int, id: int, day: int): bool = all {
@@ -88,6 +104,14 @@ module shelf {
     nondet day = Set(3, 4).oneOf()
     any { look(id, shelf), keep(id), open(clerk, id, day), giveBack(clerk), stutter }
   }
+  // 変異の step。keep の代わりに、二つに分けた遷移を使う。
+  action stepSplit = {
+    nondet id = ids.oneOf()
+    nondet shelf = Set("棚A", "棚B").oneOf()
+    nondet clerk = clerks.oneOf()
+    nondet day = Set(3, 4).oneOf()
+    any { look(id, shelf), recheck(id), keepAfterRecheck(id), open(clerk, id, day), giveBack(clerk), stutter }
+  }
 
   // ---- 確かめる性質 ----
   // 荷物の預かりの業務知識「常に成り立つ条件」：一つの棚にある預かり中の荷物は、一つまでである。
@@ -106,6 +130,8 @@ module shelf {
   val offFreeOnReturn = off == Set(FreeOnReturn) implies replyAsDecided
   val offCheckRequest = off == Set(CheckRequest) implies oneForRequest
   val offRecheckKept = off == Set(RecheckKept) implies firstDayKept
+  // 決まりは外さず、確かめ直すことと残すことを分けたもの。--step stepSplit で動かす。
+  val splitKeep = off == Set() implies oneOnShelf
 
   // ---- 場面があることを確かめる。無ければ、上の「違反が無い」は何も調べていない ----
   // 引き渡して空いた棚に、別の荷物を預かる。

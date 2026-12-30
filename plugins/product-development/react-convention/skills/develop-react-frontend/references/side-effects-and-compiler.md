@@ -24,7 +24,7 @@
 
 ## 画面コードでの Effect の利用制限
 
-画面での `useEffect`、`useLayoutEffect`、`useInsertionEffect` の直接利用を止め、次の方法を選ぶ。ref、タイマー、別の Hook に移しても、同じ値の複製や二重確定が残れば直っていない。
+画面での `useEffect`、`useLayoutEffect`、`useInsertionEffect` の直接利用を止め、次の方法を選ぶ。ref、タイマー、別の Hook に移動しても、同じ値の複製や二重確定が残れば直っていない。
 
 | やりたいこと | 代わりに使うもの | React・実行環境の条件 |
 |---|---|---|
@@ -43,7 +43,7 @@ Effect が必要な外部同期は、利用箇所を一覧できるよう `src/s
 
 ## Oxlint での検査
 
-[Oxlint の設定](structure-and-lint.md#vite-で静的検査をそろえる)で画面コードからの Effect の直接利用を制限する。外部同期の例外でも、依存の向きと Hooks の規則は維持する。動的 import、`require`、ラッパー、ref やタイマーへの処理の移し替えはレビューで見る。
+[Oxlint の設定](structure-and-lint.md#vite-で静的検査をそろえる)で画面コードからの Effect の直接利用を制限する。外部同期の例外でも、依存の向きと Hooks の規則は維持する。動的 import、`require`、ラッパー、ref やタイマーへの処理の移動はレビューで見る。
 
 既存の Effect が多い場合は、新規・変更ファイルから直接利用を止める。上の Oxlint の設定の `overrides` の末尾に設定を一つ足し、その `files` に未変更のファイルだけを列挙する。対象ファイルの階層に適用する import 制約は、`restrictImports` の第2引数を `true` にして再指定する。修正したファイルはリストから外す。
 

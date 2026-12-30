@@ -408,7 +408,7 @@ def check_foreign_keys(label: str, model: Model, entities, relations: list[tuple
 
 
 def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
-    """ER 図が、列の一覧と参照の一覧を省かずに写し、関係が FK の列と合っているかを見る。"""
+    """ER 図が、列の一覧と参照の一覧を省かずに転記し、関係が FK の列と合っているかを見る。"""
     entities, relations, styled = er
     pending = {n for n, (read, _) in model.references.items() if read == [PENDING]}
     named = {n for pair in relations for n in pair} | set(entities) | styled
@@ -672,7 +672,7 @@ def find_copies(model: Model) -> list[dict]:
             names = {a["name"] for a in model.columns.get(resource, []) if not a["key"]}
             for detail in details:
                 for column in sorted(names & {a["name"] for a in model.columns.get(detail, []) if not a["key"]}):
-                    warnings.append({"warning": f"{resource}.{column}", "detail": f"同じ名前の列がリソースと詳細イベント {detail} の両方にある", "howto": "今の業務知識の行いに要る写しかを読み直す。先回りした写しなら片方だけにする"})
+                    warnings.append({"warning": f"{resource}.{column}", "detail": f"同じ名前の列がリソースと詳細イベント {detail} の両方にある", "howto": "今の業務知識の行いに要る複製かを読み直す。先回りした複製なら片方だけにする"})
     return warnings
 
 
@@ -742,7 +742,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
         other = read_model(str(path), texts[path], [])
         models[path] = other
         for name in sorted(set(model.classification) & set(other.classification)):
-            problems.append(Problem(f"{label}.classification.{name}", f"同じテーブルをほかの資料も分類している: {path}", "テーブルは、そこへ書く業務の資料一本だけが分類する。分け方の一覧で自分が持ち主なら相手への変更案として返し、そうでなければ参照の一覧に移す"))
+            problems.append(Problem(f"{label}.classification.{name}", f"同じテーブルをほかの資料も分類している: {path}", "テーブルは、そこへ書く業務の資料一本だけが分類する。分け方の一覧で自分が持ち主なら相手への変更案として返し、そうでなければ参照の一覧に移動する"))
     check_references(subject, model, models, er[0] if er else {}, problems, unverified)
     return problems, unverified, find_copies(model) if base_events else []
 

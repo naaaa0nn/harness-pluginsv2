@@ -7,7 +7,7 @@ import (
 	"strconv"
 )
 
-// Name は、外の列挙を、知らない値を拒んで写す。
+// Name は、外の列挙を、知らない値を拒んで変換する。
 func Name(k reflect.Kind) (string, bool) {
 	switch k {
 	case reflect.String:

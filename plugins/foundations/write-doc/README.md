@@ -21,6 +21,8 @@
 |---|---|---|---|
 | `product-core`、`business-core`、`user-experience`、`technical-design`、`security-design` | 受け取る：資料の下書き。渡す：読み手に伝わる文章 | 何を決めて書くかは相手が、伝わる文章にすることはここが受け持ち、読み手が取り違えにくくなる | 渡された素材から書く |
 
+外部 skill の `nihongo`（[AnIT012/nihongo](https://github.com/AnIT012/nihongo)、MIT License）を導入している場合、`review-doc` は語と文の長さを見直す候補と、修正前後で意味が変わった候補を受け取る。候補を先に点検すると、読み手には文から何を理解し、どう判断するかを見てもらえる。使えない環境では、読み手による二つの確認と素材・修正前の文章との照合で添削を進め、「nihongo の検査は未実施」と報告する。
+
 ## 導入
 
 `write-doc` を指定し、[リポジトリの導入と更新](https://github.com/naaaa0nn/harness-pluginsv2#導入と更新)に従う。

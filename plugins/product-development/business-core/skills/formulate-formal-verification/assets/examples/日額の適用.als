@@ -17,6 +17,8 @@ one sig Reply { var given: lone Answer }               // 日額の登録への�
 // 外す決まり。一つも外さないのが、今の決まりである。
 abstract sig Guard {}
 one sig OpeningRate, FromTomorrow, ReplaceSameDay, PickLatest extends Guard {}
+// 境目をずらす変異。外すと「翌日以降」が「当日以降」になる。
+one sig ExcludeToday extends Guard {}
 one sig Removed { off: set Guard }
 pred applies[g: Guard] { g not in Removed.off }
 
@@ -30,7 +32,7 @@ fun rateOf[d: Day]: set Rate {
 pred register[r: Rate] {
   r not in Registered
   // 荷物の預かりの業務知識「日額の適用」：開始日が、登録する日の翌日以降である
-  (applies[FromTomorrow] implies gt[r.from, Today]) implies {
+  (applies[FromTomorrow] implies gt[r.from, Today] or (r.from = Today and not applies[ExcludeToday])) implies {
     // 荷物の預かりの業務知識「日額の適用」：開始日が同じ日額がもうあれば、新しい金額に置き換わる。
     Registered' = r + (applies[ReplaceSameDay] implies Registered - from.(r.from) else Registered)
     Reply.given' = Accepted
@@ -83,6 +85,8 @@ check offOpeningRate    { Removed.off = OpeningRate implies oneRate } for 4 but 
 check offFromTomorrow   { Removed.off = FromTomorrow implies rateKept } for 4 but 6 steps expect 1
 check offReplaceSameDay { Removed.off = ReplaceSameDay implies oneRate } for 4 but 6 steps expect 1
 check offPickLatest     { Removed.off = PickLatest implies oneRate } for 4 but 6 steps expect 1
+// 境目を一日ずらすと、狙った性質が破れる。
+check shiftToToday      { Removed.off = ExcludeToday implies rateKept } for 4 but 6 steps expect 1
 
 // ---- 場面があることを確かめる。無ければ、上の「違反が無い」は何も調べていない ----
 // 日額が変わった後も、前に預けた荷物は前の日額、後に預けた荷物は新しい日額になる。

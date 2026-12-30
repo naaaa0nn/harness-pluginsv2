@@ -15,7 +15,8 @@
   「検証範囲」は、記録の検証の見出しへリンクし、記録のどの検証も、どこかからリンクされている。
   記録へのリンクがあり、モデルのファイル名と、検証の番号が、読む文に無い。
   「確かめない根拠」が「省いた」で始まる行に、引き受けた人と日と理由、残る損がある。検証の節が無くてもよいのは、表のどの行も、省いた行か「順序でも組み合わせでも変わらない：<理由>」のときである。
-どの決まりや失敗を漏れなく挙げるかは、main に unlisted を渡す側が決める。
+使い方: python3 -I verification_record.py check <資料のディレクトリ>
+検証すべき決まりや失敗を漏れなく挙げたかは、記録と照合する。
 使う側が、判断する人が読む部分を記録の初めに置くと定めるときは、資料を探さず、その部分を使う側の検査で判定する。
 根拠が妥当か、範囲が十分か、モデルが正しいかは判定しない。
 違反があれば終了コード 1、ディレクトリか資料を読めなければ 2。
@@ -32,7 +33,7 @@ TOOLS = {"Alloy": ".als", "Quint": ".qnt"}
 RULE, VIOLATION, TOOL, MODELS = "確かめる決まり", "違反とみなすこと", "道具と、選んだ理由", "モデル"
 NORMAL, REACHED = "正常に終わった例", "違反が起こりうる場面に届いた例"
 PLANNED_FIELDS = (RULE, "検証する根拠", VIOLATION, TOOL, "試す範囲", MODELS)
-RUN_FIELDS = (NORMAL, REACHED, "前提に置いたこと", "省いたこと")
+RUN_FIELDS = (NORMAL, REACHED, "資料の例と同じ答えか", "前提に置いたこと", "省いたこと")
 PENDING = "まだ検証していない。"
 CONDITIONS = ["条件", "外したモデル", "落ちた性質", "外すと起きたこと", "結果"]
 FOUND, PREVENTED, UNKNOWN = "見つかった", "ほかの条件か前提が防ぐ", "未確認"
@@ -307,8 +308,9 @@ def record_problems(path, unlisted, front):
     else:
         yield from table_problems(path, section[0], UNCHECKED, section[1], UNCHECKED_COLUMNS)
         subjects += [row[1] for table in tables(section[1]) for _, row in table[1:] if len(row) > 1]
-    for source, name in unlisted(path, subjects):
-        yield f"{path}:1: 検証するとも、しないとも書かれていないものがある: {source.name} の「{name}」"
+    if unlisted is not None:
+        for source, name in unlisted(path, subjects):
+            yield f"{path}:1: 検証するとも、しないとも書かれていないものがある: {source.name} の「{name}」"
 
 
 def items_problems(path, number, name, inner):
@@ -387,7 +389,7 @@ def problems(root, unlisted, front, check_front):
             yield from document_problems(path, path.parent / RECORD)
 
 
-def main(description, unlisted, front=(), check_front=None):
+def main(description, unlisted=None, front=(), check_front=None):
     """unlisted(記録, 確かめる決まりと対象の決まりの欄の一覧) は、どちらの欄にも挙がっていない (資料, 名前) を返す。
 
     判断する人が読む部分を記録の初めに置くときは、その節の見出しを front に、その検査を check_front(記録) に渡す。
@@ -408,3 +410,7 @@ def main(description, unlisted, front=(), check_front=None):
     for problem in found:
         print(problem, file=sys.stderr)
     return 1 if found else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(__doc__))

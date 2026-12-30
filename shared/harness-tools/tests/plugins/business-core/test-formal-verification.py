@@ -85,6 +85,7 @@ Quint 0.35.0 を、このディレクトリで動かす。
 - **モデル**：`定員.qnt`、条件を外したものは `定員_直す前.qnt`
 - **正常に終わった例**：`bookedTest`。一人が予約を確定する。
 - **違反が起こりうる場面に届いた例**：`bothReadLastTest`。二人とも残り1を読む。
+- **資料の例と同じ答えか**：残り1を読む例は `bothReadLastTest` と一致した。
 - **前提に置いたこと**：無い。
 - **省いたこと**：支払い。残りの数え方に使わない。
 
@@ -467,7 +468,7 @@ class SmallExampleTest(unittest.TestCase):
 
         # 返す答えか残る日額を誤らせると、asDecided に違反が出る。
         for rule, wrong in [
-            ("implies gt[r.from, Today])", "implies gt[r.from, Today] and r.from != Today.next)"),
+            ("implies gt[r.from, Today] or", "implies gt[r.from, Today] and r.from != Today.next or"),
             ("Registered - from.(r.from)", "{ s: Registered | lte[s.from, Today] }"),
         ]:
             with self.subTest(wrong=wrong):
@@ -487,12 +488,12 @@ class SmallExampleTest(unittest.TestCase):
         model = (self.place / name).read_text(encoding="utf-8")
 
         def verify(check):
-            invariant, violated, rule, wrong = check
+            invariant, violated, rule, wrong, *options = check
             # 並べて動かしても、ほかの quint と同じ port を取り合わないようにする。
             with socket.socket() as free:
                 free.bind(("127.0.0.1", 0))
                 port = free.getsockname()[1]
-            command = ["quint", "verify", name, "--backend=tlc", f"--server-endpoint=localhost:{port}", "--invariant", invariant]
+            command = ["quint", "verify", name, "--backend=tlc", f"--server-endpoint=localhost:{port}", "--invariant", invariant, *options]
             with tempfile.TemporaryDirectory() as work:
                 self.assertIn(rule, model)
                 (Path(work) / name).write_text(model.replace(rule, wrong), encoding="utf-8")
@@ -503,6 +504,8 @@ class SmallExampleTest(unittest.TestCase):
 
         checks = [("asDecided", False, "", "")]
         checks += [(off, True, "", "") for off in ("offRecheckShelf", "offFreeOnReturn", "offCheckRequest", "offRecheckKept")]
+        # 確かめ直すことと残すことを分けると、違反が出る。分けなければ出ないことは、asDecided が確かめる。
+        checks += [("splitKeep", True, "", "", "--step", "stepSplit")]
         # 係に返す答えを誤らせると、asDecided に違反が出る。
         checks += [
             ("asDecided", True, "== x.shelf)) Earlier else Refused", "== x.shelf)) Earlier else Earlier"),

@@ -9,67 +9,73 @@
       "name": "product-core",
       "source": "./plugins/product-development/product-core",
       "description": "だれの世界にどんな変化を起こしたいかを本人と一緒に見つけ、いちばん切実に待っている人に深く刺さるかを確かめ、コンセプトと世界観を定め、それに賭けるかを決める",
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     {
       "name": "business-core",
       "source": "./plugins/product-development/business-core",
-      "version": "14.4.0",
-      "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す"
+      "version": "14.4.1",
+      "description": "業務の原理原則を見つけ、業務領域ごとの約束と決まり、領域間の取り決めをそこから導き、一件ずつの探索と形式検証で反例を探す"
     },
     {
       "name": "user-experience",
       "source": "./plugins/product-development/user-experience",
-      "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
-      "version": "2.2.1"
+      "description": "使う人の用事が終わるまでの一日を描き、画面を使わない案も含めて方法を比べ、画面や知らせなどの届くものを決めて、選んだ方法の賭けを本人の行動で確かめる",
+      "version": "2.3.0"
     },
     {
       "name": "development-core",
       "source": "./plugins/product-development/development-core",
-      "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。",
-      "version": "11.1.0"
+      "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
+      "version": "11.2.0"
     },
     {
       "name": "go-convention",
       "source": "./plugins/product-development/go-convention",
-      "description": "Go で勧める書き方と、層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点を扱う",
-      "version": "9.1.0"
+      "description": "業務の理解を Go で実装し、正しいかを検証し、理解が変わったらコードを変える。集約、永続化、取得、usecase、入口、エラー、ログ、トランザクションの書き方と、実物の DB で壊して確かめるテスト、記録と呼び手を残した変え方を、勧める形として配布する",
+      "version": "9.1.1"
     },
     {
       "name": "react-convention",
       "source": "./plugins/product-development/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
-      "version": "5.1.0"
+      "version": "5.1.1"
     },
     {
       "name": "security-design",
       "source": "./plugins/product-development/security-design",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
-      "version": "7.2.1"
+      "version": "7.3.0"
+    },
+    {
+      "name": "security-convention",
+      "source": "./plugins/product-development/security-convention",
+      "description": "セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。",
+      "version": "0.1.0"
     },
     {
       "name": "operations",
       "source": "./plugins/product-development/operations",
       "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "technical-design",
       "source": "./plugins/product-development/technical-design",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "description": "業務の決まりと、待てる時間などの目標を受け取り、案を比べ、形式検証で反例を探しながら、機能ごとの約束と作り方と戻し方、機能をまたぐ約束、クラウドの構成と費用を決め、満たせない要件と残る損失を、その要件を決めた人へ返す。Terraform を使うなら、決めた構成をコードにし、適用で失われるものを示す"
     },
     {
       "name": "explore-essence",
       "source": "./plugins/foundations/explore-essence",
       "description": "例外や個別の決まりが積み重なった対象から、それらを同じ理由で説明できる捉え方を見つけ、何が要らなくなり、何が選択として残るかを返す",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
       "name": "grill",
       "source": "./plugins/foundations/grill",
       "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
-      "version": "6.1.0"
+      "version": "6.1.1"
     },
     {
       "name": "work-while-away",

@@ -130,7 +130,6 @@ func checkAnomalies(t *testing.T, tests []anomaly, levels map[string]tx.Isolatio
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, fmt.Sprintf("isolation_%s_%d", tt.id, len(levels)))
 			var got []string
 			for name, level := range levels {
@@ -145,7 +144,6 @@ func checkAnomalies(t *testing.T, tests []anomaly, levels map[string]tx.Isolatio
 }
 
 func TestManagerRunIsolation(t *testing.T) {
-	t.Parallel()
 	checkAnomalies(t, snapshotAnomalies(), map[string]tx.Isolation{"READ COMMITTED": tx.ReadCommitted, "REPEATABLE READ": tx.RepeatableRead})
 }
 
@@ -237,7 +235,6 @@ func readThrough(ctx context.Context, sql string) error {
 
 // TestManagerRunHiddenConflict は、処理が 40001 をどう返しても、同じレベルで初めからやり直すことを確かめる。
 func TestManagerRunHiddenConflict(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -336,7 +333,6 @@ Then: 同じレベルでやり直し、成立する`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 			interrupt := sync.OnceFunc(func() { b.deposit(t, tx.RepeatableRead) })
 			var levels []string
@@ -363,7 +359,6 @@ Then: 同じレベルでやり直し、成立する`,
 
 // TestManagerFixesGuarantee は、処理の中の SQL が、始めたレベルも READ ONLY も変えられないことを確かめる。
 func TestManagerFixesGuarantee(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	run := func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error) {
 		return b.manager.Run(ctx, tx.Options{Isolation: tx.RepeatableRead}, fn)
@@ -400,7 +395,6 @@ Then: PostgreSQL が拒み、行は残らない`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 
 			_, err := tt.begin(b, t.Context(), func(ctx context.Context) (int, error) {
@@ -460,7 +454,6 @@ func checkStarted(t *testing.T, tests []started) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			for _, params := range defaults {
 				pool, err := pgxpool.New(t.Context(), os.Getenv("DSN")+"?sslmode=disable&"+params)
 				require.NoError(t, err)
@@ -476,7 +469,6 @@ func checkStarted(t *testing.T, tests []started) {
 }
 
 func TestManagerIgnoresSessionDefaults(t *testing.T) {
-	t.Parallel()
 	checkStarted(t, []started{
 		{
 			id: "d74f25", name: "Run の READ COMMITTED", start: startRun(tx.ReadCommitted), want: "read committed off off",
@@ -499,7 +491,6 @@ func TestManagerIgnoresSessionDefaults(t *testing.T) {
 
 // TestExecutorHidesTransaction は、ctx から取り出した値を、型アサーションでトランザクションにも接続にも戻せないことを確かめる。
 func TestExecutorHidesTransaction(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -518,7 +509,6 @@ Then: どれも失敗する`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 			b.run(t, tx.RepeatableRead, func(ctx context.Context) error {
 				executor, err := tt.take(ctx)

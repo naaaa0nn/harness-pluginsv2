@@ -1,7 +1,7 @@
 {
   "name": "user-experience",
-  "version": "2.2.1",
-  "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
+  "version": "2.3.0",
+  "description": "使う人の用事が終わるまでを描き、画面や知らせなどの届くものと、方法を選んだ賭けを、本人の行動で確かめる",
   "author": {
     "name": "NaoyaNakamori"
   },
@@ -9,9 +9,8 @@
     "./skills/playbook",
     "./skills/discover-user-behavior",
     "./skills/explore-user-experience",
-    "./skills/formulate-use-case",
-    "./skills/formulate-user-flow",
-    "./skills/formulate-wireframe"
+    "./skills/formulate-experience",
+    "./skills/formulate-touchpoint"
   ],
   "interface": {
     "displayName": "ユーザー体験",
@@ -25,9 +24,8 @@
       "internalPlugins": {
         "wireframe-figure": "./internal/wireframe-figure",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "bdd": "./internal/bdd",
-        "document-consistency": "./internal/document-consistency",
-        "diagrams": "./internal/diagrams"
+        "experience-documents": "./internal/experience-documents",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

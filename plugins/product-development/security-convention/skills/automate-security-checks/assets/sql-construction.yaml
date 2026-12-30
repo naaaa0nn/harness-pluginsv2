@@ -1,0 +1,77 @@
+rules:
+  - id: go-postgresql-dynamic-sql
+    message: SQL 本文を固定し、値はドライバの引数で渡す。識別子や整列順は許可リストから選ぶ。
+    severity: WARNING
+    languages: [go]
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $L + $R
+          - pattern: fmt.Sprintf(...)
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern: $DB.$METHOD($SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $METHOD
+                      regex: '^(Query|QueryRow|Exec|Prepare)$'
+                  - metavariable-type:
+                      metavariable: $DB
+                      types: ['*sql.DB', '*sql.Tx', '*sql.Conn']
+              - patterns:
+                  - pattern: $DB.$METHOD($CTX, $SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $METHOD
+                      regex: '^(QueryContext|QueryRowContext|ExecContext|PrepareContext)$'
+                  - metavariable-type:
+                      metavariable: $DB
+                      types: ['*sql.DB', '*sql.Tx', '*sql.Conn']
+              - patterns:
+                  - pattern: $DB.$METHOD($CTX, $SQL, ...)
+                  - metavariable-regex:
+                      metavariable: $METHOD
+                      regex: '^(Query|QueryRow|Exec|Prepare)$'
+                  - metavariable-type:
+                      metavariable: $DB
+                      types: ['*pgx.Conn', 'pgx.Tx', '*pgxpool.Pool', '*pgxpool.Conn']
+              - pattern: '($B : *pgx.Batch).Queue($SQL, ...)'
+          - focus-metavariable: $SQL
+        exact: true
+
+  - id: typescript-postgresql-dynamic-sql
+    message: SQL 本文を固定し、値は query の values で渡す。識別子や整列順は許可リストから選ぶ。
+    severity: WARNING
+    languages: [typescript]
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $L + $R
+          - pattern-regex: '\x60[^\x60]*\$\{[^\x60]+\x60'
+          - pattern: format(...)
+          - pattern: sprintf(...)
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern-inside: |
+              import { ..., $PG, ... } from "pg";
+              ...
+          - pattern-either:
+              - pattern: '$DB.query({..., text: $SQL, ...})'
+              - pattern: $DB.query($SQL, ...)
+          - metavariable-type:
+              metavariable: $DB
+              types: [Pool, Client, PoolClient]
+          - focus-metavariable: $SQL
+        exact: true
+
+  - id: plpgsql-dynamic-sql
+    message: EXECUTE の値は USING で渡す。識別子は許可リストで選び、必要なら format の %I を使う。
+    severity: WARNING
+    languages: [generic]
+    paths:
+      include: ['*.sql']
+    pattern-either:
+      - pattern-regex: '(?im)^\h*EXECUTE\h+(?:pg_catalog\.)?format\h*\(\h*\x27(?:[^\x27%]|\x27\x27|%%|%[^%s])*%(?:\d+\$)?s'
+      - pattern-regex: '(?im)^\h*EXECUTE\h+[^;\n]*\|\|'
