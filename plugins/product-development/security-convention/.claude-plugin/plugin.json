@@ -1,0 +1,26 @@
+{
+  "name": "security-convention",
+  "version": "0.1.0",
+  "description": "許したことだけができる形に作り、外れたら分かるようにする。 層ごとの構成を組み込み、現状との差を調べ、逸脱を継続して検出する。",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/configure-security-controls",
+    "./skills/assess-security-controls",
+    "./skills/automate-security-checks"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "formal-model": "./internal/formal-model",
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "actual-permissions": "./internal/actual-permissions",
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations"
+      }
+    }
+  }
+}

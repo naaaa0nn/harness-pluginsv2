@@ -1,12 +1,12 @@
 {
-  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core", "product-core", "security-design"],
+  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core", "product-core", "security-design", "security-convention"],
   "bdd": ["business-core", "user-experience"],
   "document-consistency": ["business-core", "user-experience"],
   "diagrams": ["business-core", "user-experience"],
-  "formal-model": ["business-core", "technical-design", "security-design"],
-  "reach-from-compromise": ["technical-design", "security-design"],
-  "actual-permissions": ["technical-design", "security-design"],
-  "verification-principles": ["business-core", "technical-design", "development-core", "product-core", "user-experience", "security-design"],
-  "using-recommendations": ["development-core", "go-convention", "react-convention", "technical-design"],
+  "formal-model": ["business-core", "technical-design", "security-design", "security-convention"],
+  "reach-from-compromise": ["technical-design", "security-design", "security-convention"],
+  "actual-permissions": ["technical-design", "security-design", "security-convention"],
+  "verification-principles": ["business-core", "technical-design", "development-core", "product-core", "user-experience", "security-design", "security-convention"],
+  "using-recommendations": ["development-core", "go-convention", "react-convention", "technical-design", "security-convention"],
   "failures-and-logs": ["development-core", "go-convention"]
 }

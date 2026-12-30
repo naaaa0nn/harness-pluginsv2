@@ -1,0 +1,1 @@
+CREATE ROLE stray_superuser LOGIN SUPERUSER;

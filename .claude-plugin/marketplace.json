@@ -48,6 +48,12 @@
       "version": "7.2.1"
     },
     {
+      "name": "security-convention",
+      "source": "./plugins/product-development/security-convention",
+      "description": "許したことだけができる形に作り、外れたら分かるようにする。 層ごとの構成を組み込み、現状との差を調べ、逸脱を継続して検出する。",
+      "version": "0.1.0"
+    },
+    {
       "name": "operations",
       "source": "./plugins/product-development/operations",
       "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。",

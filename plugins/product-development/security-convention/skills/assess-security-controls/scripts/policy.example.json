@@ -1,0 +1,98 @@
+{
+  "roles": {
+    "app": "sample_app",
+    "migration": "sample_migration",
+    "reader": "sample_reader",
+    "operations": "sample_operations"
+  },
+  "login_roles": {
+    "postgres": {
+      "purpose": "使い捨てクラスタの初期化と fixture の管理",
+      "allow_power": ["SUPERUSER", "CREATEROLE", "CREATEDB", "REPLICATION", "BYPASSRLS"]
+    },
+    "sample_checker": {
+      "purpose": "カタログ検査専用の接続",
+      "allow_power": []
+    }
+  },
+  "schemas": [
+    "sample_data"
+  ],
+  "trusted_schema": null,
+  "audit": [
+    "sample_data.events"
+  ],
+  "rls": {
+    "sample_data.documents": {
+      "mode": "required",
+      "reason": "テナント単位で参照・更新を制限する"
+    },
+    "sample_data.events": {
+      "mode": "exempt",
+      "reason": "実行時ロールには追記だけを許し、参照・編集を許さない"
+    }
+  },
+  "rls_subject_setting": "sample.tenant",
+  "rls_policy_reviews": {
+    "sample_data.documents": {
+      "tenant_documents": {
+        "fingerprint": "79b8a36f251b71765fc7282a57241c9383eb270237529edd16a80501e3600b95",
+        "reason": "アプリと読み取りロールに、接続で渡されたテナントの行だけを許す"
+      }
+    }
+  },
+  "views": [
+    "sample_data.visible_documents"
+  ],
+  "definers": {},
+  "extensions": [
+    "plpgsql"
+  ],
+  "access": {
+    "sample_data.documents": {
+      "app": [
+        "SELECT",
+        "UPDATE"
+      ],
+      "reader": [
+        "SELECT"
+      ]
+    },
+    "sample_data.visible_documents": {
+      "app": [
+        "SELECT"
+      ]
+    },
+    "sample_data.ticket_ids": {
+      "app": [
+        "USAGE"
+      ]
+    }
+  },
+  "public_creators": [
+    "pg_database_owner"
+  ],
+  "extra_power_roles": [],
+  "password_roles": [
+    "app"
+  ],
+  "max_password_days": 30,
+  "connection_limits": {
+    "app": 10,
+    "reader": 5
+  },
+  "timeouts_ms": {
+    "statement_timeout": 5000,
+    "lock_timeout": 1000,
+    "idle_in_transaction_session_timeout": 5000
+  },
+  "hba_cidrs": [
+    "127.0.0.1/32"
+  ],
+  "hba_methods": [
+    "peer",
+    "scram-sha-256",
+    "cert"
+  ],
+  "trusted_writers": []
+}

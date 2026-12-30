@@ -1,0 +1,41 @@
+{
+  "name": "security-convention",
+  "version": "0.1.0",
+  "description": "許したことだけができる形に作り、外れたら分かるようにする。 層ごとの構成を組み込み、現状との差を調べ、逸脱を継続して検出する。",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/configure-security-controls",
+    "./skills/assess-security-controls",
+    "./skills/automate-security-checks"
+  ],
+  "interface": {
+    "displayName": "Security Convention",
+    "shortDescription": "各層に守りを組み込み、逸脱を検出する",
+    "longDescription": "許したことだけができる形に作り、外れたら分かるようにする。 層ごとの構成を組み込み、現状との差を調べ、逸脱を継続して検出する。",
+    "developerName": "NaoyaNakamori",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": [
+      "外の PR から公開の鍵を守って。",
+      "この DB を点検して。",
+      "秘密の混入を PR で止めて。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "formal-model": "./internal/formal-model",
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "actual-permissions": "./internal/actual-permissions",
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations"
+      }
+    }
+  }
+}

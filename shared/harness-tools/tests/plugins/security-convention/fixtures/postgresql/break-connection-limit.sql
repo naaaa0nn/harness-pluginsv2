@@ -1,0 +1,1 @@
+ALTER ROLE sample_app CONNECTION LIMIT -1;

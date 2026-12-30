@@ -1,0 +1,1 @@
+ALTER TABLE sample_data.documents NO FORCE ROW LEVEL SECURITY;
