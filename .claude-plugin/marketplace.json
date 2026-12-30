@@ -9,25 +9,25 @@
       "name": "product-core",
       "source": "./plugins/product-development/product-core",
       "description": "だれの世界にどんな変化を起こしたいかを本人と一緒に見つけ、いちばん切実に待っている人に深く刺さるかを確かめ、コンセプトと世界観を定め、それに賭けるかを決める",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     {
       "name": "business-core",
       "source": "./plugins/product-development/business-core",
-      "version": "14.0.0",
+      "version": "14.0.1",
       "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す"
     },
     {
       "name": "user-experience",
       "source": "./plugins/product-development/user-experience",
       "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
-      "version": "2.0.1"
+      "version": "2.0.2"
     },
     {
       "name": "development-core",
       "source": "./plugins/product-development/development-core",
       "description": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装箇所の設計、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧を、言語を問わず扱う",
-      "version": "10.0.1"
+      "version": "10.0.2"
     },
     {
       "name": "go-convention",
@@ -45,12 +45,12 @@
       "name": "security-design",
       "source": "./plugins/product-development/security-design",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
-      "version": "7.0.1"
+      "version": "7.0.2"
     },
     {
       "name": "technical-design",
       "source": "./plugins/product-development/technical-design",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "description": "業務の決まりと、待てる時間などの目標を受け取り、案を比べ、形式検証で反例を探しながら、機能ごとの約束と作り方と戻し方、機能をまたぐ約束、クラウドの構成と費用を決め、満たせない要件と残る損失を、その要件を決めた人へ返す。Terraform を使うなら、決めた構成をコードにし、適用で失われるものを示す"
     },
     {
