@@ -4,7 +4,7 @@
 module filing_and_cancel {
   type Claim = { st: str, okYear: int }              // okYear は、承認した年。承認したことが無ければ 0
   type Filing = { items: Set[int], total: int }
-  // 事業主に見せる、申告との差。出さない年は、given が偽である。
+  // 申告との差。出さない年は、given が偽である。
   type Gap = { given: bool, amount: int, added: Set[int], removed: Set[int] }
   type Entry = { year: int, sawNone: bool }          // year が 0 なら、記録を送っていない
   pure val CLAIMS: Set[int] = Set(1, 2, 3)
@@ -40,7 +40,7 @@ module filing_and_cancel {
   })
   def everCounted(y: int): Set[int] = CLAIMS.filter(c => claims.get(c).st != "申請中か否認" and PAID.get(c) == y)
   def filed(y: int): bool = filings.get(y) != NONE
-  // off は、見せ方の決まりを変える。
+  // off は、申告との差の求め方の決まりを変える。
   def gap(off: str, y: int): Gap = {
     val now_ = counted("", y)
     val then_ = if (filed(y)) filings.get(y) else { items: Set(), total: 0 }
@@ -164,7 +164,7 @@ module filing_and_cancel {
   def explained(off: str): bool = YEARS.forall(y => filed(y) implies gap(off, y).amount == sum(gap(off, y).added) - sum(gap(off, y).removed))
   val gapExplained = explained("")
   // 立替一件ごとに、申告の内訳と、立替の今の状態から、どちらに出るべきかを決めて比べる。
-  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いが、すべて見える。
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いを、すべて申告との差に含める。
   // 年ごとの経費の業務知識「申告との差」：差額が0円でも、増えた立替と減った立替があれば見せる。
   def changeShown(off: str): bool = YEARS.forall(y => filings.get(y).total != -1 implies CLAIMS.forall(c => {
     val before = filings.get(y).items.contains(c)
@@ -205,7 +205,7 @@ module filing_and_cancel {
   // 申告した後、記録する前に取り消す。申告の内訳のまま残る。
   run cancelBeforeRecordTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(cancel(1)).then(fileOk(1, Set(1)))
     .expect(filings.get(1).total == 2 and gap("", 1).amount == -2)
-  // 取り消した立替の支払額と、遅れて承認した立替の支払額が同じである。申告との差が0円でも、二件を見せる。
+  // 取り消した立替の支払額と、遅れて承認した立替の支払額が同じである。差額が0円でも、二件を申告との差に含める。
   run sameTotalTest = start(2).then(approve(1)).then(newYear).then(begin(1, 1)).then(fileOk(1, Set(1))).then(cancel(1)).then(approve(2))
     .expect(gap("", 1).amount == 0 and gap("", 1).removed == Set(1) and gap("", 1).added == Set(2))
   // 二つの画面が、どちらも記録は無いと読み、同じ申告を送る。一つだけ残り、後には、もう記録してあると答える。
