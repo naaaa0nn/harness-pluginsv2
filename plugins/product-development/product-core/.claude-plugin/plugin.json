@@ -16,7 +16,9 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "product-judgments": "./internal/product-judgments"
+        "product-judgments": "./internal/product-judgments",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles"
       }
     }
   }

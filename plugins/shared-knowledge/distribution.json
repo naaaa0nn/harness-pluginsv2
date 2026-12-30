@@ -1,10 +1,10 @@
 {
-  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core"],
+  "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core", "product-core", "security-design"],
   "bdd": ["business-core", "user-experience"],
   "document-consistency": ["business-core", "user-experience"],
   "diagrams": ["business-core", "user-experience"],
   "formal-model": ["business-core", "technical-design"],
-  "verification-principles": ["business-core", "technical-design", "development-core"],
+  "verification-principles": ["business-core", "technical-design", "development-core", "product-core", "user-experience", "security-design"],
   "using-recommendations": ["development-core", "go-convention", "react-convention", "technical-design"],
   "failures-and-logs": ["development-core", "go-convention"]
 }

@@ -27,7 +27,8 @@
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "bdd": "./internal/bdd",
         "document-consistency": "./internal/document-consistency",
-        "diagrams": "./internal/diagrams"
+        "diagrams": "./internal/diagrams",
+        "verification-principles": "./internal/verification-principles"
       }
     }
   }

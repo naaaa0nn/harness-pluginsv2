@@ -119,12 +119,12 @@ module rotation {
     | WaitAll    // 使う側が全員切り替わるまで、旧い鍵を止めない
     | StopOld    // 旧い鍵を止めるまで、交換を終えたことにしない
     | Resume     // 途中で止まっても、続きから再開する
-  type State = { accepted: Set[str], using: int -> str, running: bool, done: bool }
+  type State = { accepted: Set[str], using: int -> str, running: bool, done: bool, crashParity: bool }
   pure val guards = Set(AddFirst, WaitAll, StopOld, Resume)
   pure val users = Set(1, 2)
   var off: Set[Guard]
   var s: State
-  pure val fresh = { accepted: Set("old"), using: users.mapBy(_ => "old"), running: true, done: false }
+  pure val fresh = { accepted: Set("old"), using: users.mapBy(_ => "old"), running: true, done: false, crashParity: false }
 
   action init = { nondet removed = guards.powerset().oneOf() all { off' = removed, s' = fresh } }
   action designed = all { off' = Set(), s' = fresh }
@@ -138,7 +138,7 @@ module rotation {
     become(s.with("accepted", s.accepted.exclude(Set("old")))) }
   action finish = all { s.running, not(s.done), "new".in(s.accepted), allSwitched,
     StopOld.in(off) or not("old".in(s.accepted)), become(s.with("done", true).with("running", false)) }
-  action crash = all { s.running, become(s.with("running", false)) }
+  action crash = all { s.running, become(s.with("running", false).with("crashParity", not(s.crashParity))) }
   action resume = all { not(s.running), not(s.done), not(Resume.in(off)), become(s.with("running", true)) }
   action stutter = become(s)
   action step = any { addNew, switch(1), switch(2), stopOld, finish, crash, resume, stutter }
@@ -153,13 +153,18 @@ module rotation {
   val offStopOld = off == Set(StopOld) implies ok
   // 再開しないことは、途中の状態だけを見る性質では見つからない
   val offResume = off == Set(Resume) implies ok
-  // 何度も止まらない限り、交換はいつか終わる
-  temporal finishes = (off == Set() and eventually(always(s.running or s.done)) and fair) implies eventually(s.done)
-  temporal finishesWithoutResume = (off == Set(Resume) and fair) implies eventually(s.done)
+  // 障害が有限回なら、交換はいつか終わる。停止したままの実行も検査に含める。
+  // 停止のたびに反転した値が、いずれ変化しなくなる。
+  temporal finiteCrashes = eventually(always(s.crashParity)) or eventually(always(not(s.crashParity)))
+  temporal finishes = (off == Set() and finiteCrashes and fair) implies eventually(s.done)
+  temporal finishesWithoutResume = (off == Set(Resume) and finiteCrashes and fair) implies eventually(s.done)
   temporal fair = and { weakFair(addNew, s), weakFair(switch(1), s), weakFair(switch(2), s),
     weakFair(stopOld, s), weakFair(finish, s), weakFair(resume, s) }
 
   // 空虚な合格でない：途中で止まっても再開し、最後まで進む
   run finishedTest = designed.then(addNew).then(switch(1)).then(crash).then(resume).then(switch(2)).then(stopOld).then(finish)
     .expect(s.done and s.accepted == Set("new"))
+  action withoutResume = all { off' = Set(Resume), s' = fresh }
+  run stoppedTest = withoutResume.then(addNew).then(crash).then(stutter)
+    .expect(not(s.running) and not(s.done) and s.crashParity)
 }
