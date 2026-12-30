@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.0.2"
+      "version": "1.0.3"
     },
     {
       "name": "business-core",
@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "14.0.1"
+      "version": "14.1.0"
     },
     {
       "name": "user-experience",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.0.2"
+      "version": "2.0.3"
     },
     {
       "name": "development-core",
@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "10.0.2",
+      "version": "10.0.3",
       "description": "業務の決まりを、破れない形でコードにする。だれも決めていない場面で何を答え、どこに書き、どこで止め、何で確かめるかを、言語を問わず四つの原理から決める"
     },
     {
@@ -108,7 +108,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.1.1"
+      "version": "1.2.0"
     },
     {
       "name": "explore-essence",
