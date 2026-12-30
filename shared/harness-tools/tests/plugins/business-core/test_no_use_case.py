@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
-PACKAGE = Path(__file__).resolve().parents[5] / "plugins/business-core"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/product-development/business-core"
 MENTION = re.compile(r"ユース[・ ]?ケース|(?<![a-z])use[-_ ]?cases?(?![a-z])|user[-_ ]?journey|(?<![A-Za-z])(?-i:UJ)(?![A-Za-z])|体験の資料", re.IGNORECASE)
 
 
@@ -33,6 +33,7 @@ def mentions(package):
 
 class NoUseCaseTest(unittest.TestCase):
     def test_package_has_no_mention(self):
+        self.assertTrue((PACKAGE / "skills").is_dir(), PACKAGE)
         self.assertEqual(list(mentions(PACKAGE)), [], "業務コアの言葉で言い切るか、消す。共通の知識なら plugins/shared-knowledge/ を直す")
 
     def test_validation_cases_have_no_mention(self):

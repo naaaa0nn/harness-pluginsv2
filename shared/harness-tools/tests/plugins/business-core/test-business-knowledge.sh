@@ -6,7 +6,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-checker="$ROOT/plugins/business-core/skills/formulate-business-knowledge/scripts/business_knowledge.py"
+checker="$ROOT/plugins/product-development/business-core/skills/formulate-business-knowledge/scripts/business_knowledge.py"
 fixtures="$TEST_DIR/fixtures/business-knowledge"
 passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }

@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
-SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-formal-verification"
+SKILL = Path(__file__).resolve().parents[5] / "plugins/product-development/business-core/skills/formulate-formal-verification"
 CHECK = SKILL / "scripts/formal_verification.py"
 EXAMPLES = staged("business-core")
 SMALL = SKILL / "assets/examples"

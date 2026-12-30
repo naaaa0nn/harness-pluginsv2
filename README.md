@@ -8,7 +8,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 
 ## どこから始めるか
 
-まず一つだけ試すなら、[`explore-essence`](plugins/explore-essence/README.md) を[導入](#導入と更新)し、山かっこの中を書き換えて頼む。業務の資料もコードも要らない。
+まず一つだけ試すなら、[`explore-essence`](plugins/foundations/explore-essence/README.md) を[導入](#導入と更新)し、山かっこの中を書き換えて頼む。業務の資料もコードも要らない。
 
 ```text
 本質を探究して。最近、〈要望〉、〈要望〉、〈要望〉が続けて来た。別々に見えるが、同じことではないか。
@@ -20,47 +20,48 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 
 | いま困っていること | 使う plugin | 頼み方 |
 |---|---|---|
-| 何を作ればよいか、決められない | [`product-core`](plugins/product-core/README.md) | 「何を作るか一緒に考えて」 |
-| 好評なのに、何かが違う | [`product-core`](plugins/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
-| 仕様に「ただし」が増え続ける | [`business-core`](plugins/business-core/README.md) | 「業務コアを詰めて」 |
-| 使う人が、途中で止まる | [`user-experience`](plugins/user-experience/README.md) | 「この体験を詰めて」 |
-| 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/technical-design/README.md) | 「この設計の案を出して詰めて」 |
-| テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/development-core/README.md) | 「この変更を引き渡せるか見て」 |
-| 本番で、いま被害が出ている | [`development-core`](plugins/development-core/README.md) | 「本番で被害が出ている」 |
-| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| 何を作ればよいか、決められない | [`product-core`](plugins/product-development/product-core/README.md) | 「何を作るか一緒に考えて」 |
+| 好評なのに、何かが違う | [`product-core`](plugins/product-development/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
+| 仕様に「ただし」が増え続ける | [`business-core`](plugins/product-development/business-core/README.md) | 「業務コアを詰めて」 |
+| 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
+| 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
+| テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
+| 本番で、いま被害が出ている | [`development-core`](plugins/product-development/development-core/README.md) | 「本番で被害が出ている」 |
+| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
 
 ## plugin の一覧
 
-### 何が正しく、どう作るかを決める五つ
+何について判断するかで、二つに分けて置く。作るプロダクトについて決めるものは `plugins/product-development/`、考え方と仕事の進め方を支えるものは `plugins/foundations/` にある。
+
+### 作るプロダクトについて決める：何が正しく、どう作るか
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`product-core`](plugins/product-core/README.md) | だれのどんな変化を起こすかを選び、起きたかを人の行動で確かめて、作るか、続けるか、やめるかを決める |
-| [`business-core`](plugins/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
-| [`user-experience`](plugins/user-experience/README.md) | 使う人が何をやり遂げれば終わりかを決め、画面を使わない案も比べて、動線と、要る所だけの画面を決める |
-| [`technical-design`](plugins/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める |
-| [`development-core`](plugins/development-core/README.md) | 決まった仕様をコードにし、間違いに気づけるようにし、不具合の修正と本番の復旧、次の形への移行までを扱う |
+| [`product-core`](plugins/product-development/product-core/README.md) | だれのどんな変化を起こすかを選び、起きたかを人の行動で確かめて、作るか、続けるか、やめるかを決める |
+| [`business-core`](plugins/product-development/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
+| [`user-experience`](plugins/product-development/user-experience/README.md) | 使う人が何をやり遂げれば終わりかを決め、画面を使わない案も比べて、動線と、要る所だけの画面を決める |
+| [`technical-design`](plugins/product-development/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める。Terraform を使うなら、決めた構成をコードにし、適用すると何が消えるかを示す |
+| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様をコードにし、間違いに気づけるようにし、不具合の修正と本番の復旧、次の形への移行までを扱う |
 
-### 守り方と、言語やツールでの書き方
-
-| plugin | 受け持つ仕事 |
-|---|---|
-| [`security-design`](plugins/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
-| [`go-convention`](plugins/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
-| [`react-convention`](plugins/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
-| [`terraform-convention`](plugins/terraform-convention/README.md) | 決まったクラウド構成を Terraform のコードにし、どの設定が保証を満たすかと、適用すると何が消えるかを示す |
-
-### どの仕事にも添えられる五つ
+### 作るプロダクトについて決める：守り方と、言語での書き方
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`explore-essence`](plugins/explore-essence/README.md) | 例外や個別の決まりを、同じ理由で説明できる捉え方を探す。業務、コード、規約、組織など、対象を問わない |
-| [`grill`](plugins/grill/README.md) | 人が決めることだけを対話で確かめ、決定、根拠、残る未決を記録にする |
-| [`work-while-away`](plugins/work-while-away/README.md) | 寝ている間など質問できない時間の仕事を、合意した範囲で進め、戻った人が短い時間で決められる報告を返す |
-| [`write-doc`](plugins/write-doc/README.md) | 読み手に伝わる文章を書き、書いた経緯を知らない読み手に読ませて直す |
-| [`skill-authoring`](plugins/skill-authoring/README.md) | 繰り返し頼む仕事を skill にし、エージェントの記憶を棚卸しする |
+| [`security-design`](plugins/product-development/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
+| [`go-convention`](plugins/product-development/go-convention/README.md) | Go の業務処理、保存と取得、外から呼ぶ入口を、層ごとに実装してテストする |
+| [`react-convention`](plugins/product-development/react-convention/README.md) | React の画面と操作を実装、修正し、操作の対象と結果を利用者が確かめられるようにする |
+
+### 考え方と仕事の進め方を支える
+
+| plugin | 受け持つ仕事 |
+|---|---|
+| [`explore-essence`](plugins/foundations/explore-essence/README.md) | 例外や個別の決まりを、同じ理由で説明できる捉え方を探す。業務、コード、規約、組織など、対象を問わない |
+| [`grill`](plugins/foundations/grill/README.md) | 人が決めることだけを対話で確かめ、決定、根拠、残る未決を記録にする |
+| [`work-while-away`](plugins/foundations/work-while-away/README.md) | 寝ている間など質問できない時間の仕事を、合意した範囲で進め、戻った人が短い時間で決められる報告を返す |
+| [`write-doc`](plugins/foundations/write-doc/README.md) | 読み手に伝わる文章を書き、書いた経緯を知らない読み手に読ませて直す |
+| [`skill-authoring`](plugins/foundations/skill-authoring/README.md) | 繰り返し頼む仕事を skill にし、エージェントの記憶を棚卸しする |
 
 ## 組み合わせると、何が強くなるか
 
@@ -103,7 +104,7 @@ flowchart TB
 
 ### 推奨と、導入先の決まり
 
-コードの書き方は、三つの層に分かれる。`development-core` は、言語を問わず何を満たすかを示す。`go-convention`、`react-convention`、`terraform-convention` は、その言語やツールでどう書くかを勧める。**何を採用するかは導入先のリポジトリが決め、決まっていることがあれば、そちらに従う。**
+コードの書き方は、二つの層に分かれる。`development-core` は、言語を問わず何を満たすかを示す。`go-convention` と `react-convention` は、その言語でどう書くかを勧める。Terraform の書き方は、`technical-design` が勧める。**何を採用するかは導入先のリポジトリが決め、決まっていることがあれば、そちらに従う。**
 
 推奨には、それが無いと何がなぜ起きるかを添えてある。長く残るのはその理由で、道具や書き方は替えてよい。たとえば lint の理由は、規約違反を、レビューの前に毎回同じ基準で見つけることである。ESLint から Oxlint に替えても、この理由は変わらない。同じ違反をより速く見つけられるなら替え、見つけられなくなる違反があれば、別の検査で補うか、移行を見送る。
 
@@ -133,7 +134,8 @@ marketplace から消えた plugin は、更新しても導入先に残り、そ
 
 ```bash
 for plugin in bdd-discovery-and-formulation development-convention domain-modeling formal-verification \
-  product-planning rdb-design screen-design system-design test-design verification verification-strategy; do
+  product-planning rdb-design screen-design system-design terraform-convention test-design verification \
+  verification-strategy; do
   claude plugin uninstall "$plugin@harness-plugins" --scope user
   codex plugin remove "$plugin@harness-plugins"
 done
@@ -141,7 +143,7 @@ done
 
 ## 開発
 
-plugin の配布物は `plugins/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[写す道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
+plugin の配布物は、[判断の対象](.agents/rules/plugin-package-contract.md#配布ディレクトリは何について判断するかで二つに分けて置く)に合わせて `plugins/product-development/<plugin名>/` か `plugins/foundations/<plugin名>/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/` で直し、[写す道具](shared/harness-tools/tools/sync-shared-knowledge.py)で各 plugin に入れる。plugin を加えるときは、[配布契約](.agents/rules/plugin-package-contract.md) に従って両 manifest と公開入口を置き、[Claude Code](.claude-plugin/marketplace.json) と [Codex](.agents/plugins/marketplace.json) の marketplace に登録する。
 
 検査には Python 3.10 以上、Bash、Git、`jq`、`rg`、mikefarah の `yq` v4、Go 1.27 と `golangci-lint` v2.15.0 が必要である。Go の見本が使う依存を取得できる環境か、依存がそろったキャッシュを用意する。ローカルと CI は同じ検査入口を使う。
 
@@ -171,7 +173,7 @@ main に入れる前に、version の上げ忘れと、Claude Code の manifest 
 repo=$(git rev-parse --show-toplevel)
 git -C "$repo" fetch origin main
 python3 "$repo/shared/harness-tools/tools/check-version-bump.py" "$repo" --base origin/main
-for manifest in "$repo"/plugins/*/.claude-plugin/plugin.json; do
+for manifest in "$repo"/plugins/*/*/.claude-plugin/plugin.json; do
   claude plugin validate --strict "${manifest%/.claude-plugin/plugin.json}" || echo "不合格: $manifest"
 done
 ```

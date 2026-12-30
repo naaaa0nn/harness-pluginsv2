@@ -1,6 +1,6 @@
 # harness-pluginsv2
 
-このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は `plugins/<plugin名>/` にある個々の plugin である。複数の plugin が使う知識は `plugins/shared-knowledge/`、共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
+このリポジトリは、Claude Code と Codex に導入する plugin のソースを一つにまとめる。配布と version の単位は、個々の plugin である。作るプロダクトについて、何を作るかからコードまでのどこかを決める plugin は `plugins/product-development/`、対象がプロダクトに限らず、考え方と仕事の進め方を支える plugin は `plugins/foundations/` に置く。複数の plugin が使う知識は `plugins/shared-knowledge/`、共通の保守ツールは `shared/harness-tools/`、開発資料は `shared/docs/` に置く。
 
 ## 作業の前に読む資料
 
@@ -8,7 +8,7 @@
 - [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置、公開入口と参照の範囲を定める。
 - [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
 
-skill 固有の設計判断は [`author-skill`](plugins/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
+skill 固有の設計判断は [`author-skill`](plugins/foundations/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
 
 図の標準は Markdown 本文の Mermaid とする。位置を固定することが意味を保つために必要な図には draw.io を使う。
 

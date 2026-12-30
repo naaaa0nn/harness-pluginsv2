@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
 from short_examples import ShortExampleChecks  # noqa: E402
 
-JUDGMENTS = ROOT / "plugins/product-core/internal/product-judgments"
+JUDGMENTS = ROOT / "plugins/product-development/product-core/internal/product-judgments"
 TEMPLATES = {"のコンセプト.md": "concept.md", "の何を作るか.md": "what-to-build.md"}
 
 

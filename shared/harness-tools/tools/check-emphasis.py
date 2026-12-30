@@ -7,6 +7,7 @@
   約物の直後の ** は、後ろが空白か約物でなければ閉じない。「**終わる。**次」は太字にならず、** がそのまま表示される。
 見ないもの: front matter、コードブロック、インラインコード、HTML コメント、\\ で打ち消した *、* が一つか三つ以上の強調、
   太字にする範囲の意味の妥当性。
+資料が一つも無ければ、何も確かめていないので不合格にする。
 失敗時の診断: 資料の位置と、組にならない ** の前後を一行ずつ示して終了コード 1。
 """
 
@@ -94,6 +95,9 @@ def main() -> int:
                 print(f"FAIL: {source}:{line}: 太字の ** が組にならない: {near}", file=sys.stderr)
     except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"FAIL: 読めない: {error}", file=sys.stderr)
+        return 1
+    if not documents:
+        print(f"FAIL: 検査する資料が無い: {root}", file=sys.stderr)
         return 1
     if failures:
         print(f"太字: {failures} 件が不合格", file=sys.stderr)

@@ -34,7 +34,7 @@ class AuditRegressions(unittest.TestCase):
     def check(self, kind, *paths, status=0, diagnostic=None, detail=None, mode="check"):
         package, skill, script = SCRIPTS[kind]
         result = subprocess.run(
-            [sys.executable, ROOT / "plugins" / package / "skills" / skill / "scripts" / script,
+            [sys.executable, ROOT / "plugins/product-development" / package / "skills" / skill / "scripts" / script,
              mode, *paths],
             capture_output=True, text=True,
         )

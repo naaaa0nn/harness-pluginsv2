@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-SKILL = TESTS.parents[4] / "plugins/go-convention/skills/write-go-code"
+SKILL = TESTS.parents[4] / "plugins/product-development/go-convention/skills/write-go-code"
 MARK = re.compile(r"// lint(-next)?: (.*)")  # -next は次の行への指摘。//nolint の行には、理由と読まれるので印を書けない
 
 

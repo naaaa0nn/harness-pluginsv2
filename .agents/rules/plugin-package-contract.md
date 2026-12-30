@@ -1,10 +1,17 @@
 # plugin の配布契約
 
-Claude Code と Codex は、ルートの marketplace に登録された `plugins/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧、[検証用の題材](../../shared/validation-cases/README.md)は `shared/` に置き、配布物から参照しない。
+Claude Code と Codex は、ルートの marketplace に登録された `plugins/<分類>/<plugin名>/` を plugin ごとに導入する。配布ディレクトリには両 runtime manifest、公開入口、必要な内部 skill、参照資料、テンプレート、利用者の作業中に動くコード、ライセンスを置く。共通の保守ツール、開発資料、評価の一覧、[検証用の題材](../../shared/validation-cases/README.md)は `shared/` に置き、配布物から参照しない。
 
-## `plugins/` の直下に配布ディレクトリを置く
+## 配布ディレクトリは、何について判断するかで二つに分けて置く
 
-配布ディレクトリの置き場は plugin 名だけで決まる。`plugins/` 直下のディレクトリは、共通の知識を置く `plugins/shared-knowledge/` を除いて、すべて配布ディレクトリである。`plugins/` と `plugins/shared-knowledge/` には manifest を置かない。
+| 置き場 | 判断の対象 | 見分ける例 |
+|---|---|---|
+| `plugins/product-development/<plugin名>/` | 作るプロダクト。何を作るかからコードまでの、どこかを決める | 業務の決まり、設計、Go の書き方 |
+| `plugins/foundations/<plugin名>/` | プロダクトに限らない。考え方と、仕事の進め方を支える | 例外を説明する捉え方、人に問うこと、文章の書き方 |
+
+使う順番、使う頻度、ほかの plugin と組み合わせるかどうかでは分けない。どれも使い方で変わり、判断の対象は変わらないからである。
+
+`plugins/` の直下に置けるのは、この二つと、配布しない共通の知識の `plugins/shared-knowledge/` だけである。分類の直下のディレクトリは、すべて配布ディレクトリである。plugin 名は、分類をまたいでも重ねない。`plugins/`、二つの分類、`plugins/shared-knowledge/` の直下には manifest を置かない。
 
 ## 配布物は、一つの判断が閉じる範囲で切る
 
@@ -25,7 +32,7 @@ Claude Code と Codex は、ルートの marketplace に登録された `plugins
 
 ## marketplace と manifest の宣言をそろえる
 
-[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
+[Claude Code の marketplace](../../.claude-plugin/marketplace.json) は `plugins[].source` に `./plugins/<分類>/<plugin名>` を置く。[Codex の marketplace](../plugins/marketplace.json) は同じパスを `{source: local, path: "./plugins/<分類>/<plugin名>"}` で宣言する。両 marketplace と実際の配布ディレクトリの集合を一致させ、名前と配布元を一度ずつ登録する。
 
 配布ディレクトリ直下の `.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` は、同じ名前・version・公開入口・`metadata.harness` を持つ。名前と version は marketplace の項目に合わせる。`metadata.harness.marketplace` は marketplace の名前に合わせる。画面での表示名や capability を書く `interface` は Codex だけが読むので、Codex の manifest にだけ置く。
 

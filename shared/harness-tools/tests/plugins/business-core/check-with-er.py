@@ -8,7 +8,7 @@ import re
 import sys
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-persistence/scripts"
+SCRIPTS = Path(__file__).resolve().parents[5] / "plugins/product-development/business-core/skills/formulate-persistence/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import immutable_model as checker  # noqa: E402
 

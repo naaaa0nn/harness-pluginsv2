@@ -1,0 +1,43 @@
+{
+  "name": "technical-design",
+  "version": "1.0.0",
+  "description": "業務の決まりと、待てる時間などの目標を受け取り、案を比べ、形式検証で反例を探しながら、機能ごとの約束と作り方と戻し方、機能をまたぐ約束、クラウドの構成と費用を決め、満たせない要件と残る損失を、その要件を決めた人へ返す。Terraform を使うなら、決めた構成をコードにし、適用で失われるものを示す",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/playbook",
+    "./skills/explore-technical-design",
+    "./skills/formulate-system-design",
+    "./skills/formulate-feature-design",
+    "./skills/formulate-formal-verification",
+    "./skills/run-formal-verification",
+    "./skills/develop-terraform"
+  ],
+  "interface": {
+    "displayName": "技術設計",
+    "capabilities": [
+      "Skills",
+      "Interactive",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "業務の目的から、機能ごとの作り方と戻し方、全体の構成と費用まで詰めて。",
+      "この設計が障害や再送で壊れないか、形式検証で確かめて。",
+      "決めた構成を Terraform にして、適用で失われるものを示して。"
+    ]
+  },
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "design-decisions": "./internal/design-decisions",
+        "formal-model": "./internal/formal-model",
+        "decisions-and-mismatches": "./internal/decisions-and-mismatches",
+        "verification-principles": "./internal/verification-principles",
+        "using-recommendations": "./internal/using-recommendations",
+        "actual-permissions": "./internal/actual-permissions"
+      }
+    }
+  }
+}

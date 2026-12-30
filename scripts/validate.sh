@@ -13,7 +13,12 @@ python3 "$TOOLS/check-workflow-actions.py" "$ROOT"
 python3 "$TOOLS/sync-shared-knowledge.py" "$ROOT" --check
 
 shopt -s nullglob
-for test in "$TESTS"/test* "$TESTS"/plugins/*/test*; do
+tests=("$TESTS"/test*.{py,sh} "$TESTS"/plugins/*/test*.{py,sh})
+if ((${#tests[@]} == 0)); then
+  echo "FAIL: 流すテストが無い: $TESTS" >&2
+  exit 1
+fi
+for test in "${tests[@]}"; do
   case "$test" in
     *.py) python3 "$test" ;;
     *.sh) bash "$test" ;;

@@ -7,85 +7,79 @@
   "plugins": [
     {
       "name": "product-core",
-      "source": "./plugins/product-core",
+      "source": "./plugins/product-development/product-core",
       "description": "だれの世界にどんな変化を起こしたいかを本人と一緒に見つけ、いちばん切実に待っている人に深く刺さるかを確かめ、コンセプトと世界観を定め、それに賭けるかを決める",
       "version": "1.0.0"
     },
     {
       "name": "business-core",
-      "source": "./plugins/business-core",
+      "source": "./plugins/product-development/business-core",
       "version": "13.0.0",
       "description": "業務領域ごとの決まりと領域間の取り決めを、業務の約束から導き、形式検証で反例を探す"
     },
     {
       "name": "user-experience",
-      "source": "./plugins/user-experience",
+      "source": "./plugins/product-development/user-experience",
       "description": "利用者がどこで何に迷うかを調べ、画面を使わない案も含めて目的を果たす方法を選び、達成を確かめる観測、動線、画面を使うならワイヤーフレームを資料にして、ユーザビリティテストの結果から見直す",
       "version": "2.0.0"
     },
     {
       "name": "development-core",
-      "source": "./plugins/development-core",
+      "source": "./plugins/product-development/development-core",
       "description": "決まった仕様を、正しく動くものにし、本番で正しく動き続けさせる。業務ルールの実装箇所の設計、API と DB のスキーマ、不具合の修正、検証戦略、受け入れの判定、本番の不具合からの復旧を、言語を問わず扱う",
       "version": "10.0.0"
     },
     {
       "name": "go-convention",
-      "source": "./plugins/go-convention",
+      "source": "./plugins/product-development/go-convention",
       "description": "Go で勧める書き方と、層ごとの実装とテスト、横断の契約、実装パターンの選び方、ディレクトリ構成と lint の出発点を扱う",
       "version": "9.0.0"
     },
     {
       "name": "react-convention",
-      "source": "./plugins/react-convention",
+      "source": "./plugins/product-development/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
       "version": "5.0.0"
     },
     {
-      "name": "terraform-convention",
-      "source": "./plugins/terraform-convention",
-      "description": "決まったクラウド構成を Terraform のコードにし、要求した保証をどの設定が満たすかと、適用すると何が消えるかを示す",
-      "version": "1.0.0"
-    },
-    {
       "name": "security-design",
-      "source": "./plugins/security-design",
+      "source": "./plugins/product-development/security-design",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
       "version": "7.0.0"
     },
     {
       "name": "technical-design",
-      "source": "./plugins/technical-design",
+      "source": "./plugins/product-development/technical-design",
       "version": "1.0.0",
-      "description": "業務の決まりと、待てる時間などの目標を受け取り、案を比べ、形式検証で反例を探しながら、機能ごとの約束と作り方と戻し方、機能をまたぐ約束、クラウドの構成と費用を決め、満たせない要件と残る損失を、その要件を決めた人へ返す"
+      "description": "業務の決まりと、待てる時間などの目標を受け取り、案を比べ、形式検証で反例を探しながら、機能ごとの約束と作り方と戻し方、機能をまたぐ約束、クラウドの構成と費用を決め、満たせない要件と残る損失を、その要件を決めた人へ返す。Terraform を使うなら、決めた構成をコードにし、適用で失われるものを示す"
     },
     {
       "name": "explore-essence",
-      "source": "./plugins/explore-essence",
+      "source": "./plugins/foundations/explore-essence",
       "description": "例外や個別の決まりが積み重なった対象から、それらを同じ理由で説明できる捉え方を見つけ、何が要らなくなり、何が選択として残るかを返す",
       "version": "1.0.0"
     },
     {
       "name": "grill",
-      "source": "./plugins/grill",
+      "source": "./plugins/foundations/grill",
       "description": "案や方針を詰めたいとき、資料と回答から必要な問いを絞り、誰が何を決めたかと残る未決を返す",
       "version": "6.0.0"
     },
     {
       "name": "work-while-away",
-      "source": "./plugins/work-while-away",
+      "source": "./plugins/foundations/work-while-away",
       "description": "寝ている間など、利用者に質問できない時間の仕事を、合意したゴールと範囲の中で進め、戻ったときに何が進み何を決めればよいかを短い時間で判断できる報告を返す",
       "version": "1.0.0"
     },
     {
       "name": "skill-authoring",
-      "source": "./plugins/skill-authoring",
+      "source": "./plugins/foundations/skill-authoring",
       "description": "一つの再利用可能な仕事を完了する自己完結skillを作成・更新する",
       "version": "4.0.0"
     },
     {
       "name": "write-doc",
-      "source": "./plugins/write-doc",
+      "source": "./plugins/foundations/write-doc",
       "description": "読み手の分野で通る用語と一度でたどれる構成で文章を書き、定義した読み手に読ませて、伝わらない所を直す",
       "category": "Productivity",
       "version": "17.0.0"

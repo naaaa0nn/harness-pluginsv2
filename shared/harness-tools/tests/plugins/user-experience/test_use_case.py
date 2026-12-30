@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
-PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/product-development/user-experience"
 SKILL = PACKAGE / "skills/formulate-use-case"
 EXAMPLES = staged("user-experience")
 CHECKER = SKILL / "scripts/use_case.py"

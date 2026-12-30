@@ -60,6 +60,11 @@ class EmphasisTests(unittest.TestCase):
         self.assertIn("資料.md:1: 太字の ** が組にならない: **一。**次", result.stderr)
         self.assertIn("資料.md:6:", result.stderr)
 
+    def test_no_document_is_not_success(self):
+        result = subprocess.run([sys.executable, str(CHECKER), str(self.root)], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("検査する資料が無い", result.stderr)
+
     def test_untracked_documents_are_ignored(self):
         self.check("# 題\n")
         (self.root / "手元.md").write_text("**一。**次\n", encoding="utf-8")

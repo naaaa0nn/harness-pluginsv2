@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
-PACKAGE = Path(__file__).resolve().parents[5] / "plugins/business-core"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/product-development/business-core"
 EXAMPLES = staged("business-core")
 CHECKS = {
     "業務の約束": PACKAGE / "skills/formulate-business-promise/scripts/business_promise.py",

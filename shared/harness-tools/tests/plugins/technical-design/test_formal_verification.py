@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from design_set import FEATURE, FORMAL_CHECK, NOTICE, RECORD, SYSTEM, WHOLE, changed, run, write  # noqa: E402
 
-EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/technical-design/skills/formulate-formal-verification/assets/examples"
+EXAMPLES = Path(__file__).resolve().parents[5] / "plugins/product-development/technical-design/skills/formulate-formal-verification/assets/examples"
 # 権限の期限と失効の見本で、守りを外すと違反が出る性質。asDesigned は、どの守りも外さない設計である。
 TIMED = {
     "emergency": ["offExpiry", "offCheckAtCommit", "offApprovedExtend"],

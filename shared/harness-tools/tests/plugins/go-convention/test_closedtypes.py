@@ -9,7 +9,7 @@ from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parents[4]
-SKILL = ROOT / "plugins/go-convention/skills/write-go-code"
+SKILL = ROOT / "plugins/product-development/go-convention/skills/write-go-code"
 FINDING = re.compile(r"^(\S+\.go):(\d+):\d+: (.*)$", re.M)
 
 

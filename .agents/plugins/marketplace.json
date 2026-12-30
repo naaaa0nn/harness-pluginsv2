@@ -8,7 +8,7 @@
       "name": "product-core",
       "source": {
         "source": "local",
-        "path": "./plugins/product-core"
+        "path": "./plugins/product-development/product-core"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -21,7 +21,7 @@
       "name": "business-core",
       "source": {
         "source": "local",
-        "path": "./plugins/business-core"
+        "path": "./plugins/product-development/business-core"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -34,7 +34,7 @@
       "name": "user-experience",
       "source": {
         "source": "local",
-        "path": "./plugins/user-experience"
+        "path": "./plugins/product-development/user-experience"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -47,7 +47,7 @@
       "name": "development-core",
       "source": {
         "source": "local",
-        "path": "./plugins/development-core"
+        "path": "./plugins/product-development/development-core"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -61,7 +61,7 @@
       "name": "go-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/go-convention"
+        "path": "./plugins/product-development/go-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -74,7 +74,7 @@
       "name": "react-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/react-convention"
+        "path": "./plugins/product-development/react-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -84,23 +84,10 @@
       "version": "5.0.0"
     },
     {
-      "name": "terraform-convention",
-      "source": {
-        "source": "local",
-        "path": "./plugins/terraform-convention"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools",
-      "version": "1.0.0"
-    },
-    {
       "name": "security-design",
       "source": {
         "source": "local",
-        "path": "./plugins/security-design"
+        "path": "./plugins/product-development/security-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -114,7 +101,7 @@
       "name": "technical-design",
       "source": {
         "source": "local",
-        "path": "./plugins/technical-design"
+        "path": "./plugins/product-development/technical-design"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -127,7 +114,7 @@
       "name": "explore-essence",
       "source": {
         "source": "local",
-        "path": "./plugins/explore-essence"
+        "path": "./plugins/foundations/explore-essence"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -140,7 +127,7 @@
       "name": "grill",
       "source": {
         "source": "local",
-        "path": "./plugins/grill"
+        "path": "./plugins/foundations/grill"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -153,7 +140,7 @@
       "name": "work-while-away",
       "source": {
         "source": "local",
-        "path": "./plugins/work-while-away"
+        "path": "./plugins/foundations/work-while-away"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -166,7 +153,7 @@
       "name": "skill-authoring",
       "source": {
         "source": "local",
-        "path": "./plugins/skill-authoring"
+        "path": "./plugins/foundations/skill-authoring"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -179,7 +166,7 @@
       "name": "write-doc",
       "source": {
         "source": "local",
-        "path": "./plugins/write-doc"
+        "path": "./plugins/foundations/write-doc"
       },
       "policy": {
         "installation": "AVAILABLE",

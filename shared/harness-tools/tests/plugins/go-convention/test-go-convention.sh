@@ -4,7 +4,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PLUGIN="$ROOT/plugins/go-convention"
+PLUGIN="$ROOT/plugins/product-development/go-convention"
 SKILL="$PLUGIN/skills/apply-go-test-convention"
 EXAMPLES="$TEST_DIR/examples"
 TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/go-convention-validation.XXXXXX") || exit 2

@@ -39,7 +39,7 @@ class InstallerTests(unittest.TestCase):
             runtime = "codex" if path.startswith(".agents") else "claude"
             entries = []
             for name in ("one", "two"):
-                source = f"./plugins/{name}"
+                source = f"./plugins/foundations/{name}"
                 manifest = root / source / f".{runtime}-plugin/plugin.json"
                 manifest.parent.mkdir(parents=True, exist_ok=True)
                 manifest.write_text(json.dumps({"name": name, "version": version}))
@@ -87,7 +87,7 @@ class InstallerTests(unittest.TestCase):
                 self.assertNotIn("を確認", result.stdout)
 
     def test_stale_content_with_the_same_version_is_failure(self):
-        skills = {name: self.repo / "plugins" / name / "skills/work/SKILL.md" for name in ("one", "two")}
+        skills = {name: self.repo / "plugins/foundations" / name / "skills/work/SKILL.md" for name in ("one", "two")}
         for skill in skills.values():
             skill.parent.mkdir(parents=True)
             skill.write_text("前の中身")
@@ -114,7 +114,7 @@ class InstallerTests(unittest.TestCase):
 
     def test_files_made_while_using_the_plugin_are_not_stale(self):
         self.assertEqual(self.install("--plugin", "one").returncode, 0)
-        for base in (self.repo / "plugins/one", self.root / "claude/plugins/cache/fixture/one/1.2.3"):
+        for base in (self.repo / "plugins/foundations/one", self.root / "claude/plugins/cache/fixture/one/1.2.3"):
             compiled = base / f"scripts/__pycache__/{base.name}.pyc"
             compiled.parent.mkdir(parents=True)
             compiled.write_bytes(b"compiled")

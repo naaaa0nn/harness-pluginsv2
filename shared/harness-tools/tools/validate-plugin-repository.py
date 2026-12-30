@@ -3,7 +3,8 @@
 
 基準資料: plugin-package-contract.md、両 marketplace と両 runtime manifest、明示されたローカル参照。
 入力: repository の絶対パス。frontmatter は mikefarah/yq v4 で解析する。
-合格述語: marketplace の名前、配布元、version、登録集合が一致する。公開・内部入口、hook
+合格述語: marketplace の名前、配布元、version、登録集合が一致する。plugins/ の直下は、決めた二つの分類と
+  shared-knowledge/ だけで、plugin は分類の直下にある。公開・内部入口、hook
   と配布ファイルの配置が宣言に合い、SKILL.md に名前と説明がある。Markdown の実リンクと
   宣言された実行ファイルは導入先の配布範囲に収まり、配布実行コードの構文が成立する。
   README を除く配布物の本文は、ほかの plugin とその公開入口を名前で指さない。
@@ -14,7 +15,7 @@
   runtime が呼ぶ hook の部品は知識の配置検査から外す。
 失敗時の診断: 宣言、ファイル、または参照位置を示して終了コード 1。
 正例: 両 marketplace に登録され、配布物の中だけで参照が解決する plugin。
-反例: 片方の version のずれ、両 marketplace からの登録漏れ、リンク・実行先の欠落、
+反例: 片方の version のずれ、両 marketplace からの登録漏れ、三つ目の分類、plugins/ の直下に置いた plugin、リンク・実行先の欠落、
   本文の「`two` plugin を使う」。
 意味評価として残す範囲: 説明の質、例や判断の正しさ、参照先の内容が仕事に適するか。
 """
@@ -30,7 +31,7 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from plugin_catalog import RUNTIMES, matching_catalogs, fail, load_object, relative
+from plugin_catalog import CATEGORIES, RUNTIMES, matching_catalogs, fail, load_object, relative
 
 SHARED_KNOWLEDGE = "shared-knowledge"
 
@@ -536,14 +537,21 @@ def package_sources(repository: Path) -> set[str]:
         fail(f"plugins/ が実ディレクトリではない: {plugins}")
     reject_manifests(plugins)
     sources = set()
-    for package in sorted(plugins.iterdir()):
-        if package.name == SHARED_KNOWLEDGE:
-            reject_manifests(package)
+    for directory in sorted(plugins.iterdir()):
+        if directory.is_symlink():
+            fail(f"plugins/ の直下に symlink を使わない: {directory}")
+        if not directory.is_dir():
             continue
-        if package.is_symlink():
-            fail(f"配布ディレクトリに symlink を使わない: {package}")
-        if package.is_dir():
-            sources.add(f"./{package.relative_to(repository).as_posix()}")
+        if directory.name not in {SHARED_KNOWLEDGE, *CATEGORIES}:
+            fail(f"plugins/ の直下に置けるのは {'、'.join([*CATEGORIES, SHARED_KNOWLEDGE])} だけ: {directory}")
+        reject_manifests(directory)
+        if directory.name == SHARED_KNOWLEDGE:
+            continue
+        for package in sorted(directory.iterdir()):
+            if package.is_symlink():
+                fail(f"配布ディレクトリに symlink を使わない: {package}")
+            if package.is_dir():
+                sources.add(f"./{package.relative_to(repository).as_posix()}")
     return sources
 
 
@@ -559,7 +567,7 @@ def foreign_references(roots: list[Path], foreign: set[str]) -> list[str]:
     before, after = r"(?<![A-Za-z0-9_-])", r"(?![A-Za-z0-9_-])"
     anyone = "|".join(sorted(map(re.escape, foreign), key=len, reverse=True))
     forms = [rf"`(?:{anyone})`", rf"{before}(?:{anyone})[ \t]*(?:plugin{after}|プラグイン)",
-             rf"""{before}plugins["'/ ]+(?:{anyone}){after}"""]
+             rf"""{before}plugins["'/ ]+(?:(?:{'|'.join(CATEGORIES)})["'/ ]+)?(?:{anyone}){after}"""]
     hyphenated = "|".join(sorted((re.escape(name) for name in foreign if "-" in name), key=len, reverse=True))
     if hyphenated:
         forms.append(rf"{before}(?:{hyphenated}){after}")

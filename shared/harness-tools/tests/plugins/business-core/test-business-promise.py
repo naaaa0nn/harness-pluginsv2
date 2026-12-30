@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[5] / "plugins/business-core/skills/formulate-business-promise"
+SKILL = Path(__file__).resolve().parents[5] / "plugins/product-development/business-core/skills/formulate-business-promise"
 CHECK = SKILL / "scripts/business_promise.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures/section-checks/packing"
 GIVEN_UP = "\n## 約束のために手放したもの\n"
