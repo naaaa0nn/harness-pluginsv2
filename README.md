@@ -29,7 +29,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
 | 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
 | 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
-| 攻撃されたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
+| アプリや CI が奪われたら、どこまで被害が広がるか言えない | [`security-design`](plugins/product-development/security-design/README.md) | 「この変更で守りが破れないか見て」 |
 | セキュリティの困りごとから設定や道具を選び、導入したい | [`security-convention`](plugins/product-development/security-convention/README.md) | 「private でコード解析する選択肢を比べて」 |
 
 頼むときは、対象と、最近あった場面を一つ添える。渡すものと返ってくるものは、各 plugin の README にある。
@@ -54,7 +54,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 
 | plugin | 受け持つ仕事 |
 |---|---|
-| [`security-design`](plugins/product-development/security-design/README.md) | 攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ |
+| [`security-design`](plugins/product-development/security-design/README.md) | アプリと本番へ届ける道で、どこで止め、守りをだれが変えられ、奪われたらどこまで届くかを決める |
 | [`security-convention`](plugins/product-development/security-convention/README.md) | セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。 |
 | [`operations`](plugins/product-development/operations/README.md) | 本番で約束が破れたことに気づき、被害を止め、損を戻し、間違えた判断を決めた段へ返す |
 

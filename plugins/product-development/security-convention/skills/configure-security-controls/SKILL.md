@@ -24,7 +24,7 @@ description: 採用する守りを、許した操作だけが通る構成にし�
 | 通信 | 送信元・宛先・ポートを限定し、接続ごとに相手を認証する。 | [通信](references/network.md) |
 | 実行環境 | ワークロードごとに実行・書き込み・資格情報の利用範囲を制限する。 | [実行環境](references/runtime.md) |
 | ID と権限の基盤 | 人と処理を別の主体にし、操作と対象を限定した失効可能な権限を渡す。 | [ID と権限の基盤](references/identity.md) |
-| ビルドと配布 | 外部 PR、ビルド、公開を分け、承認済みの内容だけを公開する。 | [ビルドと配布](references/build-and-release.md) |
+| ビルドと配布 | PR とビルド、公開とクラウド配備、IaC の plan と apply の権限を分ける。緊急時と開発端末の権限もここで絞る。 | [ビルドと配布](references/build-and-release.md) |
 
 ## 新しく作る最初の一日に決める順
 

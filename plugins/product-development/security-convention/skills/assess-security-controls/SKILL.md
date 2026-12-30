@@ -20,6 +20,8 @@ description: 実際の構成と動作を期待値と照合し、守りが効い�
 | 動かして本当に守れているか試して | [脆弱性診断とペネトレーションテスト](references/running-system.md) |
 | 同じ穴がほかにないか | [同種の弱点の横断検索](references/variant-analysis.md) |
 | 鍵が漏れたら何分で止められるか | [鍵とセッションの失効](references/identity.md#鍵とセッションの失効)と[検知・停止・復旧](references/incident-drill.md) |
+| レビューから本番まで誰が守りを外せるか確かめたい | [ビルドと配布](references/build-and-release.md) |
+| CI・署名・配備の鍵を失った時に備えたい | [配布経路の復旧演習](references/incident-drill.md#配布経路の復旧演習) |
 | 想定外の入力や順番でも守れるか | [入力の解釈と操作順の検査](references/application.md#入力の解釈と操作順の検査) |
 | AI が外部の指示に従ったら何が起きるか | [製品の AI の敵対的テスト](references/ai-execution.md) |
 
@@ -44,7 +46,7 @@ description: 実際の構成と動作を期待値と照合し、守りが効い�
 | [通信](references/network.md) | DB への到達と TLS、外向き通信 |
 | [実行環境](references/runtime.md) | ワークロードの隔離、ファイル、秘密の受け渡し |
 | [ID と権限の基盤](references/identity.md) | 実効 IAM、資格情報の発行、バックアップのアクセス |
-| [ビルドと配布](references/build-and-release.md) | CI と公開、依存コード、秘密の混入、配布済みの依存 |
+| [ビルドと配布](references/build-and-release.md) | コード管理、依存、CI、配備と IaC、開発端末と AI、緊急時の権限 |
 
 項目は独立して破れる条件ごとに、その強制点に一度だけ置く。実際の入口、実行主体、保存先、接続先、配布経路を列挙し、該当する項目ごとに検査対象の総数を出す。DB の依頼では、データストア資料から接続、SQL の組み立て、バックアップなど該当する他層も引く。AI の実行は、製品のツール実行、通信、実行環境、IAM、開発 CI の実際に使う層を横断して追う。
 

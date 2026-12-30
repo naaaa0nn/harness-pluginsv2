@@ -89,7 +89,7 @@
 **最小の設定**
 
 - Dependabot は `Dependency graph`、`Dependabot alerts`、修正 PR も必要なら `Dependabot security updates` を有効にする。
-- Dependency Review Action は `fail-on-severity: high` から始め、ジョブを必須チェックにする。
+- Dependency Review Action を必須チェックにする。たとえば high 以上の新規脆弱性を止める条件を採用したなら、`fail-on-severity: high` で実現する。採用した停止条件に応じて設定値を選ぶ。[Dependency Review Action の設定](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/configure-dependency-review-action)
 - OSV-Scanner の lockfile・SBOM とローカル DB の設定は [検査の自動化の「対象から検査を選ぶ」](../../automate-security-checks/SKILL.md#対象から検査を選ぶ) の「配布済みの依存」を使う。PR 用の再利用 workflow で GitHub の code scanning が使えないなら `upload-sarif: false` にし、CI の結果を使う。
 - govulncheck は Go モジュールで `govulncheck ./...`、出荷バイナリなら `govulncheck -mode binary "$binary"`。
 - 出荷 digest を指定した `"$image"` に `trivy image "$image"`、または `syft "$image" -o cyclonedx-json > "$sbom"` と `grype "sbom:$sbom"` を使う。

@@ -1,6 +1,6 @@
 ---
 name: automate-security-checks
-description: 選んだ守りを必須チェックや定期検査にし、違反と検査不能を区別して報告する。「秘密の混入を PR で止めて」「配布済みの依存を毎日検査して」と頼まれたときに使う。
+description: 選んだ守りを必須チェックや定期検査にし、違反と検査不能を区別して報告する。「秘密の混入を PR で止めて」「配布済みの依存を毎日検査して」「ruleset の変更や bypass を通知して」と頼まれたときに使う。
 ---
 
 # automate-security-checks
@@ -18,11 +18,12 @@ description: 選んだ守りを必須チェックや定期検査にし、違反�
 - [秘密の混入](references/secret-scanning.md) は、PR の履歴、作業ツリー、配布物それぞれの対象と停止条件を決める。
 - [配布済みの依存](references/dependency-scanning.md) は、新しい情報で調べ直す対象、DB の鮮度、報告先を決める。
 - [同種の弱点](references/semgrep.md) は、見つけた一件から、構造で一意に判定できる違反を変更ごとの検査にする。
+- [変更と配備の監視](#変更と配備の監視) は、保護設定・例外の使用・鍵・runner の変化を記録し通知する。
 - 守る条件や違反例が足りなければ [層ごとの点検](../assess-security-controls/SKILL.md#守りを強制する場所から引く) に対象と強制点を渡す。強制設定自体の変更が必要なら [守りの組み込み](../configure-security-controls/SKILL.md) へ条件を渡す。
 
 ## 検査結果で変更を止める
 
-変更ごとの必須検査は、信頼済みのポリシーと期待対象を起点に実行結果を照合する。変更側には検査対象を渡す。終了コード、必要な出力の構文と内容、実際に処理した対象を合わせて判断する。実行結果を必要とする判定は検査入口の外で必須化する。日々の検査には、期限までに結果が届かない場合を含め、通知先と対応期限を持たせる。
+変更ごとの必須検査は、信頼済みのポリシーと期待対象を起点に実行結果を照合する。検査の起動元と判定設定も審査済みの側で固定し、変更側には検査対象だけを渡す。終了コード、必要な出力の構文と内容、実際に処理した対象を合わせて判断する。実行結果を必要とする判定は検査入口の外で必須化する。日々の検査には、期限までに結果が届かない場合を含め、通知先と対応期限を持たせる。
 
 | 入口の終了コード | 意味 |
 |---|---|
@@ -55,3 +56,15 @@ zizmor を使う場合は、base の設定か `--no-config` を使い、`--stric
 ### SQL 本文の組み立て
 
 アプリや DB の中で組み立てる SQL を調べるときは [Semgrep の SQL 組み立ての規則と検出範囲](references/semgrep.md#sql-本文の組み立て) を使う。
+
+## 変更と配備の監視
+
+収集と通知は変更者が設定を変えたり記録を消したりできない場所で動かす。本番につながる repository とクラウドの対象一覧を固定し、観測すべき操作と、許可済みの設定・鍵・runner の一覧を受け取る。
+
+| 収集方法 | 選ぶ対象 |
+|---|---|
+| GitHub の監査ログ | `repository_ruleset` の作成・更新・削除、ブランチ保護の `protected_branch.policy_override`、組織と repository の runner 登録 `org.register_self_hosted_runner`、`repo.register_self_hosted_runner` を収集する。ruleset の bypass は利用できる場合 Rule Suites API の `rule_suite_result=bypass` も取る。例外を実行する仕組みから、commit にひも付く使用記録を別途取る。`exempt` では bypass の監査記録が作られない。[監査イベント](https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/audit-log-events-for-your-organization)・[Rule Suites API](https://docs.github.com/en/rest/repos/rule-suites)・[bypass モード](https://docs.github.com/en/rest/repos/rules) |
+| GitHub webhook | `repository_ruleset` と `deploy_key` を購読し、署名を検証する。配送 ID で重複を除き、失敗や欠落は監査ログか定期照合で補う。[Webhook イベント](https://docs.github.com/en/webhooks/webhook-events-and-payloads)・[署名検証](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries) |
+| 設定の定期照合 | 適用中の ruleset・Environment・OIDC 信頼条件・鍵・runner を読み取り、別に保存した承認済みの一覧と比較する。GitHub の例では `GET /repos/{owner}/{repo}/rulesets`、`GET /repos/{owner}/{repo}/environments`、`GET /repos/{owner}/{repo}/keys`、`GET /repos/{owner}/{repo}/actions/runners` を使う。組織で使う runner は組織の一覧も取る。[Rules API](https://docs.github.com/en/rest/repos/rules)・[Environment API](https://docs.github.com/en/rest/deployments/environments)・[Deploy key API](https://docs.github.com/en/rest/deploy-keys/deploy-keys)・[Runner API](https://docs.github.com/en/rest/actions/self-hosted-runners) |
+
+設定差分と例外の使用は、主体・対象・時刻と、該当する承認の識別子を添えて当番に通知する。採れた範囲も記録し、予定時刻までに収集結果が届かない、取得権限が足りない、ページの途中で失敗した場合は検査不能を通知する。合成イベントで設定変更と例外の使用を一件ずつ届け、収集を止めた場合にも別経路から通知が届くことを試す。

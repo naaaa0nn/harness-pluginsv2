@@ -46,7 +46,7 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 
 **最小の設定**
 
-- 組み込み機能は `CodeQL analysis → Default setup`、Dependency Review の `fail-on-severity: high`（閾値の例）、`Secret scanning` と repository の `Push protection` を有効にする。[CodeQL の設定](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configure-code-scanning)・[Dependency Review の設定](https://github.com/actions/dependency-review-action)・[Push protection の設定](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection)
+- 組み込み機能は `CodeQL analysis → Default setup`、Dependency Review（停止条件は「脆弱な依存を入れたくない、出荷済みの影響も知りたい」を参照）、`Secret scanning` と repository の `Push protection` を有効にする。[CodeQL の設定](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configure-code-scanning)・[Dependency Review の設定](https://github.com/actions/dependency-review-action)・[Push protection の設定](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection)
 - 追加契約なしのコード・依存検査は [コード解析の設定](code-and-dependencies.md#危険なコードや自社で禁止した実装を-pr-で見つけたい)と [自動化の「対象から検査を選ぶ」](../../automate-security-checks/SKILL.md#対象から検査を選ぶ)を使う。OSV の GitHub Action で code scanning を使えない場合は `upload-sarif: false` とし、CI 結果を使う。[OSV-Scanner の Action](https://google.github.io/osv-scanner/github-action/)
 - Betterleaks は [自動化の「対象から検査を選ぶ」](../../automate-security-checks/SKILL.md#対象から検査を選ぶ)を使う。
 
@@ -68,6 +68,7 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 **選び方**
 
 - 新設や複数の規則を重ねるなら branch ruleset。既存の branch protection が同じ ref、チェックの発行元、管理者も拘束するなら維持できる。両方で同じ規則を設定すると管理が重なる。
+- 必須検査の定義は、別管理の repository を使う組織 ruleset か、審査済みの定義で結果を発行する外部 CI で固定する。
 - 変更できる人と独立した確認が必要なパスには CODEOWNERS を加える。ファイルの所有者によるレビューと機械の必須チェックは補い合う。
 - マージが集中し、PR 単体の成功では足りないなら merge queue を加える。個人 private は Pro、組織 private は Team 以上がブランチの強制保護の前提。
 
@@ -157,9 +158,9 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 
 **効いていない時**　監査のみ、ポリシー未読込、許可先が広すぎる場合は送信が通る。NetworkPolicy は許可が加算されるため、同じ Pod に当たる他の egress ルールも確認する。[GitHub プレビューの制約](https://github.com/github-early-access/actions-native-egress-firewall#file-based-enforcement)・[NetworkPolicy の合成](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 
-## 長命の公開用資格情報を CI に置きたくない
+## パッケージや Release の公開に固定鍵を使いたくない
 
-パッケージ公開や配備に使う固定の資格情報が、漏えい後も使われ続けることを防ぐ。
+パッケージレジストリや GitHub Release への公開に、失効まで使い続けられる固定鍵を置かずに済むようにする。
 
 | 選択肢 | 見つける・止めるもの | 見つけられないもの | 引き受けるもの |
 |---|---|---|---|
@@ -181,6 +182,24 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 - GitHub App は対象 repository だけにインストールする。Release 作成の例では発行時に `repositories` を対象名の配列、`permissions` を `{"contents":"write"}` に絞る。[Installation token](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
 
 **効いていない時**　短命でも、信頼する repository・ref・Environment の範囲が広いと不要なジョブに発行される。切替後に旧鍵が有効なら、発行元で失効するまで露出が残る。[OIDC の主体条件](https://docs.github.com/en/actions/reference/security/oidc)・[旧鍵の削除](https://docs.pypi.org/trusted-publishers/using-a-publisher/)
+
+## クラウドへの配備権限を CI の一部に絞りたい
+
+配備対象に結び付いたジョブだけがクラウドの資格情報を得られるようにする。
+
+| 選択肢 | 強制すること | 限界 | 引き受けるもの |
+|---|---|---|---|
+| AWS IAM の OIDC 信頼ポリシー | repository、ref、Environment を条件に、指定ロールを借りられるジョブを絞る | 同じ条件で動く未承認の workflow は、workflow の信頼条件や承認で別途止める | IAM ロール、信頼条件の管理。[AWS の OIDC 条件キー](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html) |
+| Google Cloud Workload Identity Federation | provider の条件とサービスアカウントの割当で同じ絞り込みを行う | provider の条件と IAM の割当を広げると、同じ pool の意図しない主体にも届きうる | pool、provider、サービスアカウントの管理。[Google Cloud の設定](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines) |
+| 配備基盤の実行 ID | CI には成果物を渡す権限を与え、配置の権限は配備基盤に置く | 基盤の承認と設定を変更できる権限は別に絞る | 配備側での承認と来歴照合。[CodePipeline の承認](https://docs.aws.amazon.com/codepipeline/latest/userguide/approvals.html) |
+
+**選び方**　AWS は IAM ロール、Google Cloud は Workload Identity Federation を選ぶ。private の契約などで GitHub に必要な承認を強制できないときは、配備基盤に配置権限を置く。同じ構成でも、アプリの配置と IaC の適用で実行主体を分ける。
+
+**迷ったら**　本番のアプリ一つを対象に、固定鍵を短命の配備権限へ移す。
+
+**最小の設定**　[組み込みの構成表](../../configure-security-controls/SKILL.md#強制する場所から構成を選ぶ)の「ビルドと配布」から「AWS と Google Cloud の配備用 OIDC」を読む。
+
+**効いていない時**　別の repository、ref、Environment からも発行されるか、配備用 ID で IAM やパイプライン設定を変えられるなら、ジョブを分けても権限は分かれていない。
 
 ## 人が承認した成果物だけを配備したい
 
@@ -205,13 +224,31 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 
 **効いていない時**　承認を通らない経路にも配備ロールが渡る場合、または承認対象の run・commit・digest と配備物が結び付いていない場合は空振りする。[GitHub の配備保護](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)・[SLSA の成果物検証](https://slsa.dev/spec/v1.2/verifying-artifacts)
 
+## 緊急の変更を期限付きで通したい
+
+緊急時は通常の配備経路で、承認した変更の必要な例外だけを開く。
+
+| 選択肢 | どこで止めるか | 限界 | 引き受けるもの |
+|---|---|---|---|
+| Branch ruleset の PR 限定 bypass | 指定した主体だけが PR で対象 ruleset の例外を使う | 設定だけでは commit 単位の承認や期限を強制できない | 別管理の App と例外を制御する仕組み。public は Free、private は Pro・Team・Enterprise Cloud。[ruleset の提供条件](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)・[bypass の設定](https://docs.github.com/en/rest/repos/rules) |
+| Environment の必須レビュー | 対象の配備ジョブを承認まで待たせる | マージの例外や期限は別に管理する | 承認者と当番。private の必須レビューは Enterprise Cloud。[配備保護ルール](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#required-reviewers) |
+| 配備基盤の承認と期限付き昇格 | 配備基盤で例外の対象と終了を制御し、必要な作業だけに権限を渡す | 通常経路と同じ来歴照合や通知を配備基盤に用意する | 別基盤の保守と承認。例として Cloud PAM は期限付きの管理権限を付与できる。[Google Cloud PAM](https://docs.cloud.google.com/iam/docs/pam-overview) |
+
+**選び方**　例外がマージに必要なときだけ PR 限定 bypass を使う。配備の承認は Environment で強制できるならそこで行い、契約上使えないか、変更側から承認を変更できるときは配備基盤に置く。期限付き昇格だけでは配備の対象コミットを制限できないため、配備側で対象を照合する。
+
+**迷ったら**　通常の配備権限を保ち、例外の承認と使用期限の判定をパイプラインの外から渡す。
+
+**最小の設定**　[組み込みの構成表](../../configure-security-controls/SKILL.md#強制する場所から構成を選ぶ)の「ビルドと配布」から「緊急の変更」を読み、[変更と配備の監視](../../automate-security-checks/SKILL.md#変更と配備の監視)で使用通知を設定する。
+
+**効いていない時**　変更者だけで承認できる、期限や使用後も通る、本人以外に通知が届かない、本人が記録を消せる場合は緊急の経路として使わない。
+
 ## 成果物が承認済みのビルドから来たと確かめたい
 
 差し替えられた成果物や、別のビルドが発行した同名の成果物を配備することを防ぐ。
 
 | 選択肢 | 見つける・止めるもの | 見つけられないもの | 引き受けるもの |
 |---|---|---|---|
-| GitHub Artifact attestations（ビルド来歴の証明） | digest と repository・署名 workflow・ref の一致を利用側で検証する。 | 承認した workflow の侵害や成果物の欠陥。 | public は公開透明性ログ、Enterprise Cloud の private は透明性ログなしの GitHub の非公開 Sigstore。[来歴モデル](https://docs.github.com/en/actions/concepts/security/artifact-attestations) |
+| GitHub Artifact attestations（ビルド来歴の証明） | 成果物の digest と repository・署名 workflow・ref・ソースの commit の一致を利用側で検証する。 | 承認した workflow の侵害や成果物の欠陥。 | public は公開透明性ログ、Enterprise Cloud の private は透明性ログなしの GitHub の非公開 Sigstore。[来歴モデル](https://docs.github.com/en/actions/concepts/security/artifact-attestations) |
 | Cosign（OCI 成果物の署名と証明） | イメージ digest と承認済みの署名者を照合する。来歴が必要なら attestation の条件も照合する。 | 署名だけではビルド手順や依存の内容は分からない。 | public/private とも利用可。公開 keyless の署名者情報の公開範囲、または管理鍵の保守。[署名](https://docs.sigstore.dev/cosign/signing/overview/)・[検証](https://docs.sigstore.dev/cosign/verifying/verify/) |
 | Immutable releases（GitHub Release の公開後の固定） | 有効化後に公開した Release の添付資産とタグを差し替えから守る。 | 期待したビルドが資産を作ったか。 | public/private とも公開前に資産を揃え、訂正は新しい Release を出す。[GitHub の設定](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes)・[Release の固定](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) |
 
@@ -224,11 +261,11 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 
 **最小の設定**
 
-- GitHub の証明は固定した `actions/attest` に実際に出荷するファイルを `subject-path` で渡す。証明を発行するジョブに `contents: read`、`attestations: write`、`id-token: write`。利用側は信頼設定から値を取り、`gh attestation verify "$ARTIFACT" --repo "$REPO" --signer-workflow "$WORKFLOW" --source-ref "$REF"` で失敗時に拒否する。`WORKFLOW` は署名する `OWNER/REPO/.github/workflows/WORKFLOW.yml`、`REF` は `refs/heads/main` など承認した ref を指定する。[発行](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)・[検証](https://cli.github.com/manual/gh_attestation_verify)
+- GitHub の証明は固定した `actions/attest` に実際に出荷するファイルを `subject-path` で渡す。証明を発行するジョブに `contents: read`、`attestations: write`、`id-token: write`。利用側は信頼設定から値を取り、`gh attestation verify "$ARTIFACT" --repo "$REPO" --signer-workflow "$WORKFLOW" --source-ref "$REF" --source-digest "$APPROVED_COMMIT"` で配備直前に検証し、失敗時に拒否する。`WORKFLOW` は署名する `OWNER/REPO/.github/workflows/WORKFLOW.yml`、`REF` は承認した ref、`APPROVED_COMMIT` は承認記録から取得した commit の完全 SHA を指定する。ビルドと証明の発行はその commit を起点にし、稼働先には検証した digest を渡す。[発行](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)・[検証](https://cli.github.com/manual/gh_attestation_verify)
 - Cosign の keyless 署名は `cosign verify --certificate-identity "$SIGNER" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$IMAGE_DIGEST_REF"`。管理鍵なら `cosign verify --key "$PUBLIC_KEY" "$IMAGE_DIGEST_REF"`。来歴は `cosign verify-attestation --type slsaprovenance` に同じ信頼条件を付け、証明の内容を照合する。[Cosign の検証](https://docs.sigstore.dev/cosign/verifying/verify/)・[Attestation の検証](https://docs.sigstore.dev/cosign/verifying/attestation/)
 - Immutable releases は `Release immutability` を有効にし、draft に全資産を揃えてから公開する。[設定](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/prevent-release-changes)
 
-**効いていない時**　証明を発行するだけ、同じ digest を利用側で照合しない、または期待する workflow を成果物から受け取る構成では拒否できない。[SLSA の検証](https://slsa.dev/spec/v1.2/verifying-artifacts)
+**効いていない時**　証明を発行するだけ、同じ digest を利用側で照合しない、または期待する workflow や commit を成果物から受け取る構成では拒否できない。[SLSA の検証](https://slsa.dev/spec/v1.2/verifying-artifacts)
 
 ## 複数 repository で防御の設定漏れを見つけたい
 
@@ -256,6 +293,42 @@ GitHub.com で、必要な保護を契約や所有者の違いで取りこぼす
 **効いていない時**　権限不足の応答やページの取りこぼしを「設定済み」に数えると漏れる。新規への既定設定だけでは、既存 repository に設定が付かない。[設定 API](https://docs.github.com/en/rest/code-security/configurations)・[REST のページング](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api)
 
 **乗り換え**　新規 repository 用の旧組織 API フィールド `*_enabled_for_new_repositories` は security configurations に移す。[廃止告知](https://github.blog/changelog/2026-03-24-upcoming-deprecation-of-security-related-organization-api-fields/)
+
+## 保護設定や配備権限の変化に気づきたい
+
+保護設定の変更、bypass の使用、鍵や runner の追加を、変更した主体と別の場所で観測する。
+
+| 選択肢 | 観測できるもの | 限界 | 引き受けるもの |
+|---|---|---|---|
+| GitHub の組織監査ログと Rule Insights | 保護設定の変更、runner 登録、記録される bypass の操作と時刻 | 組織監査ログ API と enterprise のログストリーミングは Enterprise Cloud。Rule Insights の画面は Team と Enterprise Cloud | 対象イベント、保持と通知の管理。[組織監査ログ](https://docs.github.com/en/enterprise-cloud@latest/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization)・[Rule Insights](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/managing-rulesets-for-a-repository) |
+| Webhook | `repository_ruleset` の作成・更新・削除と、`deploy_key` の追加・削除を受け取る | そのイベントに含まれない操作や配送漏れ | 署名検証、欠落検知、再配送。[Webhook のイベント](https://docs.github.com/en/webhooks/webhook-events-and-payloads) |
+| 許可設定との定期照合 | 保護設定、鍵、runner の実状態を許可一覧と比較する | 取得間隔の間に追加と削除が済んだ場合の履歴 | 読み取り専用の収集、基準と対象の保守。[Rules API](https://docs.github.com/en/rest/repos/rules)・[Runner API](https://docs.github.com/en/rest/actions/self-hosted-runners) |
+
+**選び方**　使える契約なら監査ログを外部へ保存する。private で API やストリーミングが使えないときは、購読できる webhook と定期照合を組み合わせる。bypass の記録が取れなければ、例外を承認する側の利用記録を必須にし、検知できない操作は未確認として残す。
+
+**迷ったら**　本番と、そこに配備する repository を一組選び、保護設定・bypass・鍵・runner の四つについて通知の根拠を示す。
+
+**最小の設定**　[変更と配備の監視](../../automate-security-checks/SKILL.md#変更と配備の監視)の収集と照合を使う。
+
+**効いていない時**　設定の差分がゼロでも、監査ログや webhook の欠落中に何が起きたかは分からない。最後に取れた時刻と取得できなかった対象を返す。
+
+## CI・署名・配備の鍵が奪われた後に復旧したい
+
+発行済み資格情報を失効させ、信用できない成果物を配備先から除く。
+
+| 選択肢 | 対応できるもの | 前提 | 引き受けるもの |
+|---|---|---|---|
+| 発行の停止、セッションの失効、利用先の拒否 | CI・レジストリ・署名・配置に使われた資格情報を止める | 利用先までたどり、個別失効できない token も拒否できる | 正常な処理も止まる時間 |
+| 成果物の隔離と配備の拒否 | 最後に信頼を確認できた時点以降の対象 digest・署名を受け入れない | ビルド、レジストリ、配備先の記録がつながる | 使えない版の特定と配布停止 |
+| 別の runner と新しい資格情報による再ビルド | 承認したソースと依存から来歴を再発行し、対象版を入れ替える | ソース、workflow、依存、署名基盤の信頼を取り戻している | 再審査、再ビルド、置換の時間 |
+
+**選び方**　新規発行と既発行の利用を先に止める。侵害期間やビルドの記録を絞れなければ、最後に信頼を確かめた時点から対象を取り直す。以前の版を使う場合も、その版と検証に使う信頼設定の両方を確認する。
+
+**迷ったら**　今本番にある成果物一つを選び、digest から build run と承認 commit、署名者、配置先をたどれるか調べる。
+
+**最小の設定**　[点検の入口](../../assess-security-controls/SKILL.md#確かめたいことから選ぶ)の「CI・署名・配備の鍵を失った時に備えたい」から、失効の確認と再構築の演習を設定する。
+
+**効いていない時**　鍵を交換した後も古いセッションや署名が受け入れられるか、影響した digest が稼働先で照合できない場合は復旧を完了としない。
 
 ## 人の GitHub アカウントを乗っ取りから守りたい
 
