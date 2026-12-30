@@ -23,6 +23,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 何を作ればよいか、決められない | [`product-core`](plugins/product-development/product-core/README.md) | 「何を作るか一緒に考えて」 |
 | 好評なのに、何かが違う | [`product-core`](plugins/product-development/product-core/README.md) | 「聞いたら好評だったが、信じてよいか」 |
 | 仕様に「ただし」が増え続ける | [`business-core`](plugins/product-development/business-core/README.md) | 「業務コアを詰めて」 |
+| 新しい一件を、いまの原理原則で説明できるか確かめたい | [`examine-feedback`](plugins/product-development/business-core/skills/examine-feedback/SKILL.md) | 「この具体例を原理原則に照らして考えて」 |
 | 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
