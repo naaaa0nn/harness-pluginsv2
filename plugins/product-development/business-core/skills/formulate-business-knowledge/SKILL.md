@@ -12,7 +12,7 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 ## 業務知識を書くときの五つの立場
 
 - **例外を足さず、言葉を分ける。** 「ただし」を一行足せば、その場面は片付く。依頼に書かれていても、手順 5 で見つけた抜けでも、足す前に[決まりを作った理由と困った理由を並べる](../../internal/document-consistency/references/resolve-mismatches.md#例外を足す前に捉え方を疑う)。理由が別々の問題を指すなら、言葉を分ける案を業務を決める人に示す。何を正しい結果とするかを一文で言い切れない時や、期待結果が一つに決まらずテストにできない時も、文を直す前に[一つの名前に二つの話が入っていないか](../../internal/business-documents/references/business-knowledge.md#1-概念とその関係)を疑う。例外を残すのは、業務を決めた人が、例外を別の理由で選んだと言える時だけである。
-- **条件を並べる前に、いつも成り立つことを言い切る。** 導けない条件は、[別の理由があるか、条件が不要かを確かめる](../../internal/business-documents/references/business-knowledge.md#2-常に成り立つ条件)。理由を確かめられない決まりは、長く使われていても[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)に当て、不要なら外す案を業務を決める人に示す。必要なら、理由を問う。
+- **決まりを書く前に、[その決まりが必要かを確かめる](../../internal/business-documents/references/problems-and-rules.md#業務の約束定めと決まりの対応)。** 根本原理から[いつも成り立つことを言い切り](../../internal/business-documents/references/business-knowledge.md#2-常に成り立つ条件)、個々の決まりを導く。導けない決まりは、[必要性と根拠を確かめ](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)、答えが出ないまま確定しない。
 - **人が気をつければ守れることを、決まりにしない。** プロダクトが確かめて断るか、結果を決められることだけを決まりにする。人に任せることは、だれが何をするかを前提として短く書き、守られるとは約束しない。申し出た本人が変えられる値も、判定の条件にしない。値を変えるだけで満たせるからである。
 - **画面もクエリも一つも無いとして、なお意味を持つ決まりだけを書く。** 見せ方を頼まれて迷ったら、変えるとだれかの資格、権利、判定、開示の可否が変わるかで決める。理由も、見やすさではなく約束、権利、損失で書く。外した要望は報告で返す。その手間は引き受ける。
 - **決まっていない答えは、未決事項に書く。** もっともらしい答えで埋めれば資料は完成して見えるが、合意した答えと区別できなくなる。[合意と、そこから導ける答え](../../internal/decisions-and-mismatches/references/answer-states.md)だけを書き、残りは業務を決める人に問う。
@@ -27,7 +27,7 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 ## 3. 概念から書く
 
-概念、そのパターン、概念どうしの関係から書く。判断の対象が分からなければ、条件を読んでも結果の理由は分からない。[業務を捉える五つの問い](../../internal/business-documents/references/business-knowledge.md)に答えながら、ひな形の注記の問いを埋める。図と表は[使い分け](references/notation.md)に従い、書く前に、[近いパターンの例を表から一つ選び](references/choose-sections.md#5-近いパターンの例を一枚だけ読む)、その例だけを開く。
+概念、そのパターン、概念どうしの関係から書く。[答えを分ける違い（本質）](../../internal/business-documents/references/principles.md#業務の原則が満たす条件)でパターンを分け、[決まりの理由を根本原理までたどる](../../internal/business-documents/references/principles.md#原理は調べ原則は業務を決める人に問う)。[業務を捉える五つの問い](../../internal/business-documents/references/business-knowledge.md)に答えながら、ひな形の注記の問いを埋める。図と表は[使い分け](references/notation.md)に従い、書く前に、[近いパターンの例を表から一つ選び](references/choose-sections.md#5-近いパターンの例を一枚だけ読む)、その例だけを開く。
 
 だれの何が、どの条件でどうなるかが、その文だけで分かるように書く。「蔵書には複数の予約を登録できる」ではなく「利用者は、貸出中の本を予約できる。同じ本を、何人でも予約できる」と書く。
 

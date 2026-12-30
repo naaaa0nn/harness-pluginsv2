@@ -13,22 +13,26 @@ description: 何を作るかの着想から、コンセプトと世界観を定�
 |---|---|---|
 | [`imagine-what-to-build`](../imagine-what-to-build/SKILL.md) | だれの世界に、どんな変化を起こしたいか | 作り手が続きをやりたくなった場面が、一つある。だれのどんな変化かは、仮でよい |
 | [`shape-concept`](../shape-concept/SKILL.md) | その体験と、何が当たり前の世界か | 変えると魅力が消えるところが言え、そこから判断が一つ出てきた。まだ仮でよい |
-| [`try-with-people`](../try-with-people/SKILL.md) | 現実の人の心と行動が動くか | 確かめたいことが起きたうえで、仮説が当たったか外れたかを言える |
+| [`try-with-people`](../try-with-people/SKILL.md) | 現実の人の心と行動が動くか | 仮説の結果を言えるか、これ以上試すかを作り手が決める条件に達した |
 | [`decide-to-build`](../decide-to-build/SKILL.md) | それに賭けるか | 作り手が、約束、外に置くもの、諦めるもの、やめる条件を決めた |
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["だれの世界に、<br/>どんな変化を起こしたいか"] --> B["それが日常の世界では、<br/>何が当たり前か"]
     B --> C["現実の人が動くか"]
-    C --> D["それに賭けるか"]
-    C -->|"切実に待っている人と、その理由が見つかった"| A
-    C -->|"変化がまだ起きていない。手段を替える"| C
-    C -->|"魅力の元が違った"| B
-    D -->|"まだだれも見ていない"| C
-    D -->|"出した後、別の使われ方をした"| A
+    C -->|"結果が出た、上限に達した、または行き先を選び直す条件を満たした"| D["作るか、続けるか、やめるか"]
+    C -->|"変化が起きず、上限まで余地がある。手段を替える"| C
+    C -->|"上限まで余地があり、魅力の元が違った"| B
+    D -->|"試す余地がある。公開後も手段から替える"| C
+    D -->|"作り手が変化を選び直す"| A
+    D -->|"作り手がやめると決める"| E["終了"]
     classDef normal fill:#162436,stroke:#8ab6ec,color:#f2f2f2,stroke-width:2px
+    classDef done fill:#153126,stroke:#85cfa6,color:#f2f2f2,stroke-width:2px
     class A,B,C,D normal
+    class E done
 ```
+
+試す工程に戻るか、選び直すかを作り手に問うかは、[手段を替える条件と上限](../../internal/product-judgments/SKILL.md#変えるのは手段から行き先を選び直す時を決めておく)で決める。
 
 ## 広げている間は、評価しない
 

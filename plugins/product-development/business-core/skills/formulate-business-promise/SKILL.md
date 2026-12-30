@@ -19,7 +19,7 @@ description: 業務領域に一つ、その業務の約束を書く。いちば�
 
 一つの資料は、[一つの業務領域](../../internal/business-documents/references/domain-boundaries.md)だけを扱う。
 
-1. だれが何に困っているかを集め、応えるものを[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)で選ぶ。繰り返し起きる問題は[本質から](../../internal/business-documents/references/problems-and-rules.md#問題は本質から書く)捉え、[定めと分ける](../../internal/business-documents/references/problems-and-rules.md#定めを問題に言い換えない)。
+1. だれが何に困っているかを集め、応えるものを[判断基準](../../internal/decisions-and-mismatches/SKILL.md#プロダクトで対応する問題の判断基準)で選ぶ。繰り返し起きる問題は[起きる理由から](../../internal/business-documents/references/problems-and-rules.md#問題は繰り返し起きる理由から書く)捉え、[定めと分ける](../../internal/business-documents/references/problems-and-rules.md#定めを問題に言い換えない)。
 2. [約束を一つ選び](references/business-promise.md#約束を一つ選ぶ)、[テンプレート](assets/templates/business-promise.md)に、[書き方](references/business-promise.md)に従って、場面、約束、手放したものの順に書く。書く前に[書き方の例](assets/examples/米の共同購入の業務の約束.md)を読む。合意の扱いは[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従う。
 3. [書き終えた後の確認](references/business-promise.md#書き終えた後の確認)を一つずつ行う。書ける答えが足りなければ資料を直す。答えを確かめられなければ、だれに何を問うかを報告する。
 4. 保存先の絶対パスを[検査](scripts/business_promise.py)の `check` に渡す。[置き場](../../internal/business-documents/references/directory-layout.md)と、場面、約束、理由、手放したものの書式を判定する。内容の正しさは判定しない。

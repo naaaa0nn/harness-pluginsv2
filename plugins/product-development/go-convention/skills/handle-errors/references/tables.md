@@ -4,6 +4,8 @@
 
 一つの失敗を `failure.Of` で一度だけ判定し、応答もログもその結果から作る。`internal/crosscutting/failure` に置く。入口ごとに `errors.KindOf` を見て分けると、応答とログが食い違う。種類を足し忘れた対応表は、`closedtypes` が止める。
 
+拒否が重なったときも、**応答には相手に知らせてよい理由だけを載せる。** `failure.Of` は全理由を見て、`shownAs` があれば応答全体を置き換える。代表の理由だけを見ていると、他の理由や成否の確認方法から隠すべき事実が伝わるためである。置き換えが無ければ、公開できる理由から `Kind` 順で応答の代表を選ぶ。元の理由はログで確認する。引き受けるのは、呼び出し元が一度に受け取れる理由が減ることである。
+
 ```go
 // Package failure は、失敗の種類から、応答とログレベルを決める。
 package failure
@@ -34,7 +36,7 @@ var table = map[errors.Kind]row{
 
 // exception は、対応表のとおりにしない失敗である。種類は変えず、見せ方かレベルだけを変える。
 type exception struct {
-	shownAs *errors.Error // 代わりに見せるエラー。理由コードと文面までそろえないと、違いから事実が漏れる
+	shownAs *errors.Error // 応答全体を置き換えるエラー
 	level   *slog.Level
 	why     string
 }
@@ -68,13 +70,18 @@ type Failure struct {
 
 func Of(err error) Failure {
 	reasons := errors.Reasons(err)
-	f := Failure{err: err, cause: reasons[0], exception: exceptions[reasons[0].Reason()]}
 	reason, text, unknown := errors.Confirmation(err)
+	f := Failure{err: err, cause: reasons[0], unknown: unknown, exception: exceptions[reasons[0].Reason()]}
+	for _, cause := range reasons {
+		if override := exceptions[cause.Reason()]; override.shownAs != nil {
+			f.exception.shownAs, f.exception.why = override.shownAs, override.why
+			f.shown = []*errors.Error{override.shownAs}
+			return f
+		}
+	}
 	switch {
 	case unknown:
-		f.unknown, f.shown = true, []*errors.Error{errors.Define(f.cause.Kind(), reason, text)}
-	case f.exception.shownAs != nil:
-		f.shown = []*errors.Error{f.exception.shownAs}
+		f.shown = []*errors.Error{errors.Define(f.cause.Kind(), reason, text)}
 	case f.cause.Kind() == errors.ErrInternal:
 		f.shown = errors.Reasons(errors.ErrInternal)
 	default: // 重なった理由のうち、内部の事情は載せない
@@ -84,14 +91,14 @@ func Of(err error) Failure {
 }
 
 func (f Failure) Code() connect.Code {
-	if f.unknown {
+	if f.unknown && f.exception.shownAs == nil {
 		return connect.CodeUnknown
 	}
 	return table[f.shown[0].Kind()].code
 }
 
 func (f Failure) Status() int {
-	if f.unknown {
+	if f.unknown && f.exception.shownAs == nil {
 		return http.StatusInternalServerError
 	}
 	return table[f.shown[0].Kind()].status
@@ -134,6 +141,16 @@ func (f Failure) Attrs() []slog.Attr {
 	}
 	if f.exception.why != "" {
 		attrs = append(attrs, slog.Bool("exception", true)) // 件数が増えたら、表か種類を見直す
+	}
+	if f.exception.shownAs != nil {
+		reasons := errors.Reasons(f.err)
+		if len(reasons) > 1 {
+			codes := make([]string, 0, len(reasons))
+			for _, reason := range reasons {
+				codes = append(codes, reason.Reason())
+			}
+			attrs = append(attrs, slog.Any("reasons", codes))
+		}
 	}
 	if state := rdb.SQLState(f.err); state != "" {
 		attrs = append(attrs, slog.String("sqlstate", state))
