@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "business-core",
@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "14.2.0"
+      "version": "14.3.0"
     },
     {
       "name": "user-experience",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.1.0"
+      "version": "2.2.0"
     },
     {
       "name": "development-core",
@@ -54,8 +54,8 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "10.1.0",
-      "description": "業務の決まりを、破れない形でコードにする。だれも決めていない場面で何を答え、どこに書き、どこで止め、何で確かめるかを、言語を問わず四つの原理から決める"
+      "version": "11.0.0",
+      "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形へ移す。本番で気づけて止められ、訂正できるコードを作る。"
     },
     {
       "name": "go-convention",
@@ -94,8 +94,22 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.1.0",
+      "version": "7.2.0",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ"
+    },
+    {
+      "name": "operations",
+      "source": {
+        "source": "local",
+        "path": "./plugins/product-development/operations"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools",
+      "version": "1.0.0",
+      "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。"
     },
     {
       "name": "technical-design",
@@ -108,7 +122,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.3.0"
+      "version": "1.4.0"
     },
     {
       "name": "explore-essence",
