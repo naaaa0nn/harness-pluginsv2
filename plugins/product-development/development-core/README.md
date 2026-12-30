@@ -82,7 +82,7 @@
 
 | スキル | 受け取るもの | 返すもの |
 |---|---|---|
-| [検証の戦略](skills/verification-strategy/SKILL.md)<br/>`verification-strategy` | 対象のコミットか症状と、期待する結果の根拠 | 違反ごとに、どの検査がいつ見つけるか。lint の設定、テスト、不具合の修正、引き渡しの判定、切り戻しの試験、停止と訂正のためのコードの検証 |
+| [検証の戦略](skills/verification-strategy/SKILL.md)<br/>`verification-strategy` | 対象のコミットか症状と、期待する結果の根拠 | 違反ごとに、どの検査がいつ見つけるか。lint の設定、テスト、不具合の修正、引き渡しの判定、本番へ置くまでの段と止める検査、切り戻しの試験、停止と訂正のためのコードの検証 |
 | [実装の戦略](skills/implementation-strategy/SKILL.md)<br/>`implementation-strategy` | 業務の決まりと、作りたい場面、対象のリポジトリ。あれば、性能や復旧の要件と、それを満たす仕組み | 決まりごとに、判定を置く所と、違反を止める型、DB の制約と、違反を見つけるテスト。頼んだ範囲のスキーマ、マイグレーション、コード。設計だけ頼むこともできる |
 | [変え続ける戦略](skills/change-strategy/SKILL.md)<br/>`change-strategy` | 変えたいことと、今のコード、保存済みのデータ、外の利用者 | 変える必要があるかと、完成形。継ぎ足す案との比較、切り替える順、どこまで戻せるか、古い処理を外す条件 |
 
@@ -102,6 +102,7 @@
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |
+| [本番へ置く仕組みを決める](skills/verification-strategy/SKILL.md#10-本番へ置く道は一つにし置くことと使わせることを分ける) | 「デプロイのパイプラインを決めて」 | 検証 |
 | [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番の二重請求の原因を直して」 | 検証 |
 | [不要な処理を減らす](skills/change-strategy/references/simplification/reduce-code.md) | 「不要な処理を減らして」 | 変え続ける |
 | 作り直す、移す、やめる | 「作り直して」「廃止して」「列の意味を変えて」 | 変え続ける |
@@ -123,7 +124,7 @@
 |---|---|---|
 | 業務の決まりをどこで判定し、どう確定するか | 何を作るか、何が正しいか | 結果が分かれるケースを、業務を決める人に示す |
 | 求められた保証を、コードとスキーマのどこで満たすか | システムの構成と、性能や復旧の目標値 | 満たせない場面を、構成と目標値を決める人に返す |
-| 出す前にどの検査で見つけ、出した後に止めて訂正できるよう何を実装するか | 本番で何を見て誰を呼び、いつ止めて何が戻れば終わりか | 見逃す違反と影響を、結果に責任を持つ人に示す |
+| 出す前にどの検査で見つけ、どう本番に置き、出した後に止めて訂正できるよう何を実装するか | だれから使わせ、いつ広げるか。本番で何を見て誰を呼び、いつ止めて何が戻れば終わりか | 見逃す違反と影響を、結果に責任を持つ人に示す |
 
 仕様の資料は、この plugin では直さない。直すのは、その仕様を決める人である。
 
