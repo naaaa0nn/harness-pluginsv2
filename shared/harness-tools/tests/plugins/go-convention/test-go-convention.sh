@@ -5,7 +5,7 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 PLUGIN="$ROOT/plugins/product-development/go-convention"
-SKILL="$PLUGIN/skills/apply-go-test-convention"
+SKILL="$PLUGIN/skills/verify-in-go"
 EXAMPLES="$TEST_DIR/examples"
 TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/go-convention-validation.XXXXXX") || exit 2
 TMP_ROOT=$(cd "$TMP_ROOT" && pwd -P) || exit 2
@@ -14,7 +14,7 @@ passed=0 failed=0
 pass() { printf 'PASS: %s\n' "$1"; passed=$((passed + 1)); }
 fail() { printf 'FAIL: %s\n' "$1"; failed=$((failed + 1)); }
 
-if python3 - "$SKILL/references/examples.md" "$EXAMPLES" <<'PY'
+if python3 - "$SKILL/assets/examples/domain-test.md" "$EXAMPLES" <<'PY'
 from pathlib import Path
 import sys
 
@@ -24,13 +24,13 @@ if not tests:
     raise SystemExit(1)
 for path in tests:
     if "```go\n" + path.read_text() + "```" not in doc:
-        print(f"examples.md に一致しない: {path}")
+        print(f"domain-test.md に一致しない: {path}")
         raise SystemExit(1)
 PY
 then
-  pass "examples.mdのテストコードはtests/examplesと一致"
+  pass "domain-test.mdのテストコードはtests/examplesと一致"
 else
-  fail "examples.mdのテストコードがtests/examplesと不一致"
+  fail "domain-test.mdのテストコードがtests/examplesと不一致"
 fi
 
 CHECK_CASES="$SKILL/scripts/check-cases.py"
@@ -271,7 +271,7 @@ elif key == "changed-title":
 elif key == "changed-description":
     edit(domain, "Then: 貸出は生まれない", "Then: 貸出が生まれる")
 elif key in ("reason", "reason-dropped", "reason-changed", "reason-as-note"):
-    # 資料の BDD に単独の Reason: を付け、テストの側の写し方を変える
+    # 資料の BDD に単独の Reason: を付け、テストの側の転記のしかたを変える
     doc = root / "docs/lending/業務知識.md"
     reason = "\n  Reason: 借りられる上限は5冊で、利用者Aの5冊は上限に達している"
     edit(doc, "Then: 貸出は生まれない", "Then: 貸出は生まれない" + reason)
@@ -334,8 +334,8 @@ bdd_mutated "別の書き方の表で変えた結果" other-form-description rej
 bdd_mutated "別の書き方の表と別の package の同じ BDD" other-form-duplicate reject "か所に現れる"
 bdd_mutated "資料から変えたケース名" changed-title reject "name が資料と一致しない"
 bdd_mutated "資料から変えた結果の記述" changed-description reject "description が資料と一致しない"
-bdd_mutated "単独の Reason: を写した BDD" reason accept
-bdd_mutated "Reason: を写していない BDD" reason-dropped reject "description が資料と一致しない"
+bdd_mutated "単独の Reason: を転記した BDD" reason accept
+bdd_mutated "Reason: を転記していない BDD" reason-dropped reject "description が資料と一致しない"
 bdd_mutated "Reason: の文を変えた BDD" reason-changed reject "description が資料と一致しない"
 bdd_mutated "Reason: を NOTE: に変えた BDD" reason-as-note reject "description が資料と一致しない"
 bdd_mutated "資料の宣言の無いファイル" no-declaration reject "宣言が 0 個"
@@ -400,10 +400,10 @@ if (cd "$EXAMPLES" && go test -shuffle=on -count=1 ./... >"$TMP_ROOT/test.out" 2
 else
   cat "$TMP_ROOT/test.out"; fail "tests/examples go test -shuffle=on"
 fi
-# 見本は、同じ plugin の lint の設定でそのまま通らなければならない。設定の基準は write-go-code の tooling.md の一か所で、ここへ写さない
+# 見本は、同じ plugin の lint の設定でそのまま通らなければならない。設定の基準は implement-in-go の tooling.md の一か所で、ここへ転記しない
 LINT_DIR="$TMP_ROOT/lint-examples"
 cp -R "$EXAMPLES" "$LINT_DIR"
-if python3 - "$PLUGIN/skills/write-go-code/references/tooling.md" "$LINT_DIR/.golangci.yml" <<'PY'
+if python3 - "$PLUGIN/skills/implement-in-go/references/code/tooling.md" "$LINT_DIR/.golangci.yml" <<'PY'
 from pathlib import Path
 import re
 import sys

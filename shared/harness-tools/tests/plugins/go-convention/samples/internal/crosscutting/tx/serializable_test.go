@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgproto3"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -74,7 +75,6 @@ func refusing(before, after string) func(t *testing.T, b balances, level tx.Isol
 
 // TestSerializableIsolation は、低いレベルで起きる異常が、どれも SERIALIZABLE では起きないことを確かめる。
 func TestSerializableIsolation(t *testing.T) {
-	t.Parallel()
 	checkAnomalies(t, append(snapshotAnomalies(), []anomaly{
 		{
 			id:   "d74f03",
@@ -158,7 +158,6 @@ Then: SERIALIZABLE だけが、拒否の根拠と手数料が両立すること�
 
 // TestSerializableMixedControl は、行をロックして数える決まりを、READ COMMITTED と SERIALIZABLE の経路が一緒に守れるかを確かめる。
 func TestSerializableMixedControl(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -187,7 +186,6 @@ Then: SERIALIZABLE の Run がやり直し、一つだけ入る`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 
 			b.lockAndReserve(t, tx.Serializable, tt.lock, "3", func() { b.lockAndReserve(t, tt.others, tt.lock, "4", func() {}) })
@@ -199,7 +197,6 @@ Then: SERIALIZABLE の Run がやり直し、一つだけ入る`,
 
 // TestSerializableRead は、書き込みが全部 SERIALIZABLE の時に、読み方ごとに、直列に説明できない答えが返るかを確かめる。
 func TestSerializableRead(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -208,6 +205,29 @@ func TestSerializableRead(t *testing.T) {
 		read        func(b balances, ctx context.Context, fn func(context.Context) ([2]int, error)) ([2]int, error)
 		want        bool
 	}{
+		{
+			id:   "d74f2c",
+			name: "READ UNCOMMITTED の読み取りも、直列に説明できない答えを返しうる",
+			description: `Given: 二つの書き込みを SERIALIZABLE で始めた
+When: 入金の後、引き出しが確定する前に READ UNCOMMITTED で残高を読む
+Then: 読んだ残高と手数料はどの直列順でも両立しない`,
+			read: func(b balances, ctx context.Context, _ func(context.Context) ([2]int, error)) ([2]int, error) {
+				// 管理 API は READ UNCOMMITTED を公開しない。比較のため DB に直接指定する。
+				spec := pgx.TxOptions{IsoLevel: pgx.ReadUncommitted, AccessMode: pgx.ReadOnly}
+				reader, err := b.pool.BeginTx(ctx, spec)
+				if err != nil {
+					return [2]int{}, err
+				}
+				defer rollbackProbe(reader)
+				var seen [2]int
+				err = reader.QueryRow(ctx, "SELECT min(n), max(n) FROM "+b.table).Scan(&seen[0], &seen[1])
+				if err != nil {
+					return [2]int{}, err
+				}
+				return seen, reader.Commit(ctx)
+			},
+			want: true,
+		},
 		{
 			id:   "d74f07",
 			name: "REPEATABLE READ の Read は、直列に説明できない答えを返しうる",
@@ -230,10 +250,20 @@ Then: 引き出しがやり直され、読んだ残高と両立する`,
 			},
 			want: false,
 		},
+		{
+			id:   "d74f2b",
+			name: "READ COMMITTED の Read は、直列に説明できない答えを返しうる",
+			description: `Given: 引き出す Run が、入金の前の残高を読んだ
+When: 入金が確定し、Read で両方の残高を読んだ後に、引き出しが手数料を引く
+Then: 読んだ残高と手数料は、どの順に一つずつ動かしても両立しない`,
+			read: func(b balances, ctx context.Context, fn func(context.Context) ([2]int, error)) ([2]int, error) {
+				return b.reader.Read(ctx, tx.Options{Isolation: tx.ReadCommitted}, fn)
+			},
+			want: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 			var seen [2]int
 
@@ -252,7 +282,6 @@ Then: 引き出しがやり直され、読んだ残高と両立する`,
 
 // TestSerializableUniqueKey は、SERIALIZABLE で一意のキーを足す経路が、先に行の有無を読むかで、答えが変わることを確かめる。
 func TestSerializableUniqueKey(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	duplicated := errors.Define(errors.ErrAlreadyExists, "duplicated", "すでにある")
 	tests := []struct {
@@ -281,7 +310,6 @@ Then: 初めからやり直し、残高が10でないので足さない`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 			_, err := b.pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+b.table+"_key; CREATE TABLE "+b.table+"_key (id int PRIMARY KEY)")
 			require.NoError(t, err)
@@ -323,7 +351,6 @@ Then: 初めからやり直し、残高が10でないので足さない`,
 
 // TestSerializableReadReadOnly は、SERIALIZABLE の Read の中で書けないことを確かめる。
 func TestSerializableReadReadOnly(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	b := newBalances(t, "isolation_read_only")
 
@@ -336,7 +363,6 @@ func TestSerializableReadReadOnly(t *testing.T) {
 }
 
 func TestSerializableIgnoresSessionDefaults(t *testing.T) {
-	t.Parallel()
 	checkStarted(t, []started{
 		{
 			id: "d74f27", name: "Run の SERIALIZABLE", start: startRun(tx.Serializable), want: "serializable off off",
@@ -433,7 +459,6 @@ func TestSerializableKeepsUnknown(t *testing.T) {
 
 // TestSerializableExecutorFromContext は、SERIALIZABLE を要求する口が、違うレベルの中では失敗することを確かめる。
 func TestSerializableExecutorFromContext(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	type call = func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error)
 	run := func(level tx.Isolation) call {
@@ -490,7 +515,6 @@ func TestSerializableExecutorFromContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "isolation_"+tt.id)
 
 			_, err := tt.begin(b, t.Context(), func(ctx context.Context) (int, error) {

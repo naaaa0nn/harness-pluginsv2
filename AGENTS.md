@@ -8,6 +8,8 @@
 - [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置、公開入口と参照の範囲を定める。
 - [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
 
+`internal/` の資料と、長くなった `SKILL.md` の見直しには、このリポジトリだけで使う [`review-internal-knowledge`](.agents/skills/review-internal-knowledge/SKILL.md) を使う。
+
 skill 固有の設計判断は [`author-skill`](plugins/foundations/skill-authoring/skills/author-skill/SKILL.md) が持つ。安全と事前許可は利用者全体の指示に従う。
 
 図の標準は Markdown 本文の Mermaid とする。位置を固定することが意味を保つために必要な図には draw.io を使う。

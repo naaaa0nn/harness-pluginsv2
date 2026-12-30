@@ -5,10 +5,8 @@ import (
 	"log/slog"
 	"math"
 	"os"
-	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgproto3"
@@ -31,7 +29,6 @@ func (rewriter) RewriteQuery(context.Context, *pgx.Conn, string, []any) (string,
 
 // TestManagerOwnsTransaction は、処理がトランザクションを終わらせようとし、その失敗を飲み込んでも、何も確定せず、成立と答えないことを確かめる。
 func TestManagerOwnsTransaction(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -117,7 +114,6 @@ Then: 書いた人の誤りとして、内部エラー
 	require.NoError(t, err)
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "owner_"+tt.id)
 			calls := map[string]func(ctx context.Context, e rdb.Executor, sql string) error{
 				"Exec": func(ctx context.Context, e rdb.Executor, sql string) error {
@@ -162,7 +158,6 @@ Then: 書いた人の誤りとして、内部エラー
 
 // TestExecutorAccepts は、普段の書き方を拒まないことを確かめる。
 func TestExecutorAccepts(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -180,7 +175,6 @@ func TestExecutorAccepts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "owner_"+tt.id)
 
 			got, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
@@ -205,7 +199,6 @@ func TestExecutorAccepts(t *testing.T) {
 
 // TestExecutorExpires は、処理が終わった後に、持ち出した Executor が使えないことを、一つしかない接続で確かめる。
 func TestExecutorExpires(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	refusal := errors.Define(errors.ErrPrecondition, "refused", "断る")
 	tests := []struct {
@@ -242,7 +235,6 @@ func TestExecutorExpires(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			table := "expire_" + tt.id
 			pool := connect(t, 1)
 			defer pool.Close()
@@ -287,7 +279,6 @@ func TestExecutorExpires(t *testing.T) {
 
 // TestManagerRunOpenRows は、結果を閉じずに返ったら、COMMIT を送らず、成否不明とも言わないことを確かめる。
 func TestManagerRunOpenRows(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
@@ -307,7 +298,6 @@ func TestManagerRunOpenRows(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "owner_"+tt.id)
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tt.isolation}, func(ctx context.Context) (int, error) {
@@ -336,23 +326,30 @@ func TestManagerRunOpenRows(t *testing.T) {
 
 // TestManagerRunBeforeCommit は、COMMIT を送る前に決まった失敗を、fn の返し方に左右されずに伝えることを確かめる。
 func TestManagerRunBeforeCommit(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
 		name        string
 		description string
-		fn          func(ctx context.Context) error
+		fn          func(ctx context.Context, b balances) error
 		wantErr     error
 		wantUnknown bool
 	}{
 		{
 			id: "e85a12", name: "処理の中で接続が切れたのを飲み込んでも、成立しなかったと言える",
-			description: "Given: 処理が、短い期限で SQL を実行する\nWhen: 期限が来て接続が閉じ、処理はその失敗を飲み込む\nThen: 書いた人の誤りとして、内部エラー\n  And: 成否が不明ではない",
-			fn: func(ctx context.Context) error {
-				short, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
-				defer cancel()
-				assert.Error(t, execute(short, "SELECT pg_sleep(5)"))
+			description: "Given: 処理が使う接続を特定した\nWhen: 別の接続が処理の接続を切り、処理はその失敗を飲み込む\nThen: 書いた人の誤りとして、内部エラー\n  And: 成否が不明ではない",
+			fn: func(ctx context.Context, b balances) error {
+				pid, err := query(ctx, "SELECT pg_backend_pid()")
+				if err != nil {
+					return err
+				}
+				var stopped bool
+				err = b.pool.QueryRow(ctx, "SELECT pg_terminate_backend($1, 5000)", pid).Scan(&stopped)
+				if err != nil {
+					return err
+				}
+				assert.True(t, stopped)
+				assert.Error(t, execute(ctx, "SELECT 1"))
 				return nil
 			},
 			wantErr: tx.ErrRolledBack, wantUnknown: false,
@@ -360,7 +357,7 @@ func TestManagerRunBeforeCommit(t *testing.T) {
 		{
 			id: "e85a13", name: "取り消された試行でも、成否不明の印を失わず、やり直さない",
 			description: "Given: DB が 40001 で試行を取り消した\nWhen: 処理が、成否不明の印の付いた error を返す\nThen: 印の付いた元の error が返る",
-			fn: func(ctx context.Context) error {
+			fn: func(ctx context.Context, _ balances) error {
 				assert.Error(t, execute(ctx, "DO $$ BEGIN RAISE EXCEPTION 'x' USING ERRCODE = '40001'; END $$"))
 				return errors.OutcomeUnknown(errors.ErrUnavailable)
 			},
@@ -369,13 +366,12 @@ func TestManagerRunBeforeCommit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "owner_"+tt.id)
 			calls := 0
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
 				calls++
-				return 7, tt.fn(ctx)
+				return 7, tt.fn(ctx, b)
 			})
 
 			require.ErrorIs(t, err, tt.wantErr)
@@ -432,7 +428,6 @@ func TestExecutorRecognizesControl(t *testing.T) {
 
 // TestManagerRunSwallowed は、一行を書いた後の SQL の失敗が、DB に届く前のものでも、飲み込めば何も確定しないことを確かめる。
 func TestManagerRunSwallowed(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	refusal := errors.Define(errors.ErrPrecondition, "refused", "断る")
 	missing := func(ctx context.Context, e rdb.Executor, _ string) error {
@@ -521,7 +516,6 @@ func TestManagerRunSwallowed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			b := newBalances(t, "owner_"+tt.id)
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
@@ -548,41 +542,46 @@ func TestManagerRunSwallowed(t *testing.T) {
 	}
 }
 
-// TestManagerRunParseDeadlock は、Query がすぐに返した 40P01 を拒否に付け替えても、やり直すことを確かめる。
-// 文の解析がテーブルのロックを待つので、行を読む前にデッドロックになる。
+// TestManagerRunParseDeadlock は、解析中の 40P01 の伝え方によらず、初めから再試行することを確かめる。
 func TestManagerRunParseDeadlock(t *testing.T) {
-	t.Parallel()
 	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
-	b := newBalances(t, "owner_parse_a")
-	other := newBalances(t, "owner_parse_b")
-	var locked, finished sync.WaitGroup
-	locked.Add(2)
-	var calls atomic.Int64
-	run := func(first, second string) {
-		arrive := sync.OnceFunc(func() { locked.Done(); locked.Wait() })
-		_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
-			calls.Add(1)
-			if err := execute(ctx, "LOCK TABLE "+first+" IN ACCESS EXCLUSIVE MODE"); err != nil {
-				return 0, err
-			}
-			arrive()
-			executor, err := rdb.ExecutorFromContext(ctx)
-			if err != nil {
-				return 0, err
-			}
-			rows, err := executor.Query(ctx, "SELECT n FROM "+second)
-			if err != nil {
-				return 0, errors.ErrPrecondition
-			}
-			rows.Close()
-			return 0, rows.Err()
+	for _, test := range []struct {
+		name     string
+		mapError func(error) error
+	}{
+		{"拒否に付け替える", func(error) error { return errors.ErrPrecondition }},
+		{"飲み込む", func(error) error { return nil }},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			b := newBalances(t, "owner_parse_a")
+			other := newBalances(t, "owner_parse_b")
+			tables := [2]string{b.table, other.table}
+			var calls atomic.Int64
+			failures := runConcurrent(t, func(ctx context.Context, actor int, pause func() error) error {
+				_, err := b.manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+					calls.Add(1)
+					if err := execute(ctx, "LOCK TABLE "+tables[actor]+" IN ACCESS EXCLUSIVE MODE"); err != nil {
+						return 0, err
+					}
+					if err := pause(); err != nil {
+						return 0, err
+					}
+					executor, err := rdb.ExecutorFromContext(ctx)
+					if err != nil {
+						return 0, err
+					}
+					rows, err := executor.Query(ctx, "SELECT n FROM "+tables[1-actor])
+					if err != nil {
+						return 0, test.mapError(err)
+					}
+					rows.Close()
+					return 0, rows.Err()
+				})
+				return err
+			})
+			require.NoError(t, failures[0])
+			require.NoError(t, failures[1])
+			require.GreaterOrEqual(t, calls.Load(), int64(3))
 		})
-		assert.NoError(t, err)
 	}
-
-	finished.Go(func() { run(b.table, other.table) })
-	finished.Go(func() { run(other.table, b.table) })
-	finished.Wait()
-
-	assert.GreaterOrEqual(t, calls.Load(), int64(3))
 }

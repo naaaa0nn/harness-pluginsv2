@@ -18,7 +18,8 @@
       "internalPlugins": {
         "product-judgments": "./internal/product-judgments",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
-        "verification-principles": "./internal/verification-principles"
+        "verification-principles": "./internal/verification-principles",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

@@ -34,4 +34,4 @@ def section_order_problems(template, text):
                 furthest = max(furthest, position)
             elif bounded and furthest != middle - 1:
                 yield (section.line, f"固定の節に無い見出し「{name}」が、真ん中の節の場所の外にある",
-                       f"「{order[middle - 1]}」と「{order[middle]}」の間に移すか、固定の節の中に入れる")
+                       f"「{order[middle - 1]}」と「{order[middle]}」の間に移動するか、固定の節の中に入れる")

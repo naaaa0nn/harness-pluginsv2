@@ -13,7 +13,7 @@ CASES = Path(__file__).resolve().parents[2] / "validation-cases"
 
 
 def staged(plugin):
-    """どの事業にも plugin の資料があるものとして写す。欠けていれば、写すときに落ちる。"""
+    """どの事業にも plugin の資料があるものとしてコピーする。欠けていれば、コピーするときに落ちる。"""
     work = tempfile.mkdtemp()
     atexit.register(shutil.rmtree, work)
     root = Path(work).resolve() / "examples"

@@ -1,10 +1,10 @@
-"""画面のワイヤーフレームの参照、埋め込み形式、draw.io の定義を読む。"""
+"""画面のワイヤーフレームの参照と draw.io の定義を読む。"""
 
 import base64
 from itertools import groupby
 from pathlib import Path
 import re
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -15,7 +15,6 @@ FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*(.*)$")
 HEADING = re.compile(r"^ {0,3}#{1,6}(?:[ \t]|$)")
 LIST_ITEM = re.compile(r"^ {0,3}(?:[-+*]|[0-9]{1,9}[.)])(?= |$)")
 INLINE = re.compile(r"<!--.*?(?:-->|\Z)|(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", re.DOTALL)
-PREFIX = 'data:image/svg+xml,'
 
 
 def links(line):
@@ -92,12 +91,11 @@ def markdown_lines(text):
             yield number, visible, heading
 
 
-def relative_path(document, link):
-    decoded = unquote(link)
-    path = Path(decoded)
-    if not decoded.strip() or path.is_absolute() or re.match(r'^[\w+.-]+:', decoded):
-        raise ValueError(f'相対パスを指定する: {link!r}')
-    return (document.parent / path).resolve()
+def local_target(document, link):
+    url = urlsplit(link)
+    if not url.scheme and not url.netloc and url.path:
+        return (document.parent / unquote(url.path)).resolve()
+    return None
 
 
 def is_svg(root):
@@ -136,27 +134,3 @@ def definition(path):
 def graph_model(model):
     if model is None or model.tag != 'mxGraphModel' or model.find('root/mxCell') is None:
         raise ValueError('ページにグラフの構造が無い')
-
-
-def imports(root):
-    return (node for node in root.iter() if node.tag in ('UserObject', 'object') and 'wireframe' in node.attrib)
-
-
-def source_figure(document, node):
-    source = relative_path(document, node.get('wireframe'))
-    if not source.name.endswith('.drawio.svg') or not source.is_file():
-        raise ValueError(f'object {node.get("id")} の元の図が無い: {source}')
-    if next(imports(definition(source)), None) is not None:
-        raise ValueError(f'object {node.get("id")} は動線図を取り込めない: {source}')
-    return source
-
-
-def vertex(node):
-    cells = [cell for cell in node if cell.tag == 'mxCell' and cell.get('vertex') == '1']
-    if len(cells) != 1:
-        raise ValueError(f'object {node.get("id")} は vertex の mxCell をちょうど一つ持たない')
-    return cells[0]
-
-
-def data_uri(path):
-    return PREFIX + base64.b64encode(path.read_bytes()).decode('ascii')

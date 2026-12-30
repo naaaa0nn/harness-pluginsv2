@@ -50,7 +50,7 @@ SSR した HTML はブラウザの初回レンダーと一致させる。React �
 
 Vite+ は、型検査、lint、整形、テスト、ビルドの検証済みの組み合わせを一つの version で固定する。手元と CI で同じ lockfile と [`vp run check`](#手元と-ci-で同じ検査を呼ぶ)、`vp test`、`vp build` を使う。同梱の道具は `vp toolchain` で確かめる。
 
-Vite を使わない構成や、すでに別の道具で同じ違反を止めている repository では、その構成を保つ。Vite+ へ移すときは、いま止めている違反例が移した後も止まることを確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
+Vite を使わない構成や、すでに別の道具で同じ違反を止めている repository では、その構成を保つ。Vite+ へ移行するときは、いま止めている違反例が移行した後も止まることを確かめる。React Router の Framework Mode では Vite plugin と `react-router dev`・`build`・`typegen` を使い、SSR・prerender・生成型を確認する。
 
 以下は Vite+ の統合設定例である。テスト環境には `jsdom` を追加する。Compiler の選び方は [導入条件](side-effects-and-compiler.md#react-compiler-の導入)を参照する。
 
@@ -251,4 +251,4 @@ TypeScript では `strict`、`noUncheckedIndexedAccess`、`exactOptionalProperty
 
 Fast Refresh で export の制約を検査する場合は `react/only-export-components` を追加する。未使用ファイル・export・依存が増えたら Knip などで検出し、動的なエントリーポイントと生成物を設定する。
 
-整形には `fmt` を使う。import の並べ替えを採るなら lint と重複させず、副作用 import の順は保つ。Tailwind 4 の並べ替えにはエントリーポイントのスタイルシートを指定する。既存の整形設定を移すときは、引き継がれなかった項目と出力差分を見る。
+整形には `fmt` を使う。import の並べ替えを採るなら lint と重複させず、副作用 import の順は保つ。Tailwind 4 の並べ替えにはエントリーポイントのスタイルシートを指定する。既存の整形設定を移行するときは、引き継がれなかった項目と出力差分を見る。

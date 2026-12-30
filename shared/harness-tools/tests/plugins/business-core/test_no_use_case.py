@@ -34,7 +34,7 @@ def mentions(package):
 class NoUseCaseTest(unittest.TestCase):
     def test_package_has_no_mention(self):
         self.assertTrue((PACKAGE / "skills").is_dir(), PACKAGE)
-        self.assertEqual(list(mentions(PACKAGE)), [], "業務コアの言葉で言い切るか、消す。共通の知識なら plugins/shared-knowledge/ を直す")
+        self.assertEqual(list(mentions(PACKAGE)), [], "業務コアの言葉で書くか、消す。共通の知識なら plugins/shared-knowledge/ を直す")
 
     def test_validation_cases_have_no_mention(self):
         self.assertEqual(list(mentions(staged("business-core"))), [])

@@ -8,13 +8,13 @@ import unittest
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-SKILL = TESTS.parents[4] / "plugins/product-development/go-convention/skills/write-go-code"
+SKILL = TESTS.parents[4] / "plugins/product-development/go-convention/skills/implement-in-go"
 MARK = re.compile(r"// lint(-next)?: (.*)")  # -next は次の行への指摘。//nolint の行には、理由と読まれるので印を書けない
 
 
 def lint(module: Path) -> dict[tuple[str, int], str]:
     """設定を置いて走らせ、場所ごとの指摘を返す。"""
-    config = re.search(r"```yaml\n(.*?)```", (SKILL / "references/tooling.md").read_text(), re.S)
+    config = re.search(r"```yaml\n(.*?)```", (SKILL / "references/code/tooling.md").read_text(), re.S)
     assert config is not None
     (module / ".golangci.yml").write_text(config.group(1))
     result = subprocess.run(

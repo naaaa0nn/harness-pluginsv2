@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""plugins/shared-knowledge/<話題>/ を、distribution.json に書いた plugin の internal/<話題>/ へ写す。
+"""plugins/shared-knowledge/<話題>/ を、distribution.json に書いた plugin の internal/<話題>/ へコピーする。
 plugin は、分類（plugins/product-development/ か plugins/foundations/）の直下から名前で探す。
 
-  python3 sync-shared-knowledge.py <repository>          写しと、両 manifest の internalPlugins をそろえる
+  python3 sync-shared-knowledge.py <repository>          コピーと、両 manifest の internalPlugins をそろえる
   python3 sync-shared-knowledge.py <repository> --check  書き換えずに、そろっているかを確かめる
 
 plugin は一つだけでも導入されるので、使う知識を自分の中に持つ必要がある。
-人が直すのは plugins/shared-knowledge/ だけで、写しを直しても、次に写したときに消える。
+人が直すのは plugins/shared-knowledge/ だけで、コピーを直しても、次にコピーしたときに消える。
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def load_distribution(shared: Path, packages: dict[str, Path]) -> dict[str, list
 
 
 def synchronize(repository: Path, check: bool) -> tuple[list[str], int]:
-    """そろっていない所の一覧と、照らした写しの数を返す。check でなければ、そろえる。"""
+    """そろっていない所の一覧と、照らしたコピーの数を返す。check でなければ、そろえる。"""
     plugins = repository / "plugins"
     shared = plugins / "shared-knowledge"
     packages = find_packages(plugins)
@@ -71,7 +71,7 @@ def synchronize(repository: Path, check: bool) -> tuple[list[str], int]:
         for user, package in packages.items():
             copy = package / "internal" / topic
             if user not in users and copy.exists():
-                raise ValueError(f"distribution.json の {topic} に {user} が無いのに、写しがある: {copy}")
+                raise ValueError(f"distribution.json の {topic} に {user} が無いのに、コピーがある: {copy}")
     stale = []
     for topic, users in distribution.items():
         for user in users:
@@ -111,7 +111,7 @@ def main() -> int:
         return 1
     for item in stale:
         print(f"そろえた: {item}")
-    print(f"共通の知識: {copies} 件の写しがそろっている")
+    print(f"共通の知識: {copies} 件のコピーがそろっている")
     return 0
 
 

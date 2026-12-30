@@ -104,3 +104,25 @@ type Shelving struct {
 	Loan Loan
 	Memo string
 }
+
+// Renewals は、項目で分けている。StatusLost が無いことを、値の漏れとして数えられない。
+func (s Status) Renewals() (int, error) {
+	switch s.v { // 指摘: 封じた値 loan.Status を、包んだ項目で分けている
+	case StatusOnLoan.v:
+		return 2, nil
+	default:
+		return 0, errors.New("延長の回数が決まっていない")
+	}
+}
+
+// Overdue は、メソッドの中でも、封じた値の漏れを見つけることを確かめる。
+func (s Status) Overdue() (bool, error) {
+	switch s { // 指摘: StatusLost
+	case StatusOnLoan:
+		return true, nil
+	case StatusReturned:
+		return false, nil
+	default:
+		return false, errors.New("延滞の扱いが決まっていない")
+	}
+}

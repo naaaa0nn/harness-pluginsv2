@@ -11,7 +11,7 @@
     "./skills/formulate-system-design",
     "./skills/formulate-feature-design",
     "./skills/formulate-formal-verification",
-    "./skills/run-formal-verification",
+    "./skills/find-counterexamples-by-model",
     "./skills/develop-terraform"
   ],
   "interface": {
@@ -37,7 +37,8 @@
         "verification-principles": "./internal/verification-principles",
         "using-recommendations": "./internal/using-recommendations",
         "actual-permissions": "./internal/actual-permissions",
-        "reach-from-compromise": "./internal/reach-from-compromise"
+        "reach-from-compromise": "./internal/reach-from-compromise",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

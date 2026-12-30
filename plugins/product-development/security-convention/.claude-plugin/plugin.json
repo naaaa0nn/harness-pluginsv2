@@ -20,7 +20,8 @@
         "reach-from-compromise": "./internal/reach-from-compromise",
         "actual-permissions": "./internal/actual-permissions",
         "verification-principles": "./internal/verification-principles",
-        "using-recommendations": "./internal/using-recommendations"
+        "using-recommendations": "./internal/using-recommendations",
+        "product-responsibility": "./internal/product-responsibility"
       }
     }
   }

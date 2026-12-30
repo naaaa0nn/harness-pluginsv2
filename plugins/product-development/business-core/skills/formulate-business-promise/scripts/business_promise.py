@@ -26,7 +26,7 @@ STATEMENT = re.compile(r"\*\*[^*<]+。\*\*")
 
 
 def statements(section):
-    """行の頭から太字で言い切った文ごとに、行番号、文より前に本文があるか、次の文までに続きがあるかを返す。"""
+    """行の頭から太字で断定した文ごとに、行番号、文より前に本文があるか、次の文までに続きがあるかを返す。"""
     places = [index for index, (_, line) in enumerate(section.body) if STATEMENT.match(line)]
     for index, following in zip(places, [*places[1:], len(section.body)]):
         number, line = section.body[index]
@@ -50,7 +50,7 @@ def promise_problems(text):
         yield title.line, f"表題が `# <業務領域の名前>{TITLE}` の形でない"
     promises = list(statements(title))
     if not promises:
-        yield title.line, "約束の一文が無い（最初の見出しより前に、行の頭から太字の一文で言い切る）"
+        yield title.line, "約束の一文が無い（最初の見出しより前に、行の頭から太字の一文で断定する）"
     elif len(promises) > 1:
         yield promises[1][0], f"約束の一文が {len(promises)} 個ある（一番大切なものを一つ選ぶ）"
     else:
@@ -65,7 +65,7 @@ def promise_problems(text):
         elif section.title == GIVEN_UP and section.body:
             given_up = list(statements(section))
             if not given_up:
-                yield section.line, f"「{GIVEN_UP}」に、手放したものが無い（一つずつ、行の頭から太字の一文で言い切る。該当なしにはしない）"
+                yield section.line, f"「{GIVEN_UP}」に、手放したものが無い（一つずつ、行の頭から太字の一文で断定する。該当なしにはしない）"
             for number, _, reason in given_up:
                 if not reason:
                     yield number, "手放したものに理由が無い（太字の一文に続けて書く）"

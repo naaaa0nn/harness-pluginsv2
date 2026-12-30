@@ -6,6 +6,8 @@ import (
 	"net"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,9 +36,10 @@ type relay struct {
 	fault  fault
 	admin  *pgx.Conn
 	done   chan struct{} // COMMIT の扱いが済み、DB の側の結果が決まった
+	once   *atomic.Bool
 }
 
-func (r relay) serve(client, database net.Conn) {
+func (r relay) serve(ctx context.Context, client, database net.Conn) {
 	defer client.Close()   //nolint:errcheck // 障害で先に閉じる
 	defer database.Close() //nolint:errcheck // 障害で先に閉じる
 	backend := pgproto3.NewBackend(client, client)
@@ -80,16 +83,21 @@ func (r relay) serve(client, database net.Conn) {
 			}
 		}
 	}()
+	defer func() {
+		_ = database.Close() //nolint:errcheck // 読み取り側の待機を解く
+		_ = client.Close()   //nolint:errcheck // 書き込み側の待機を解く
+		<-ended
+	}()
 	for {
 		message, err := backend.Receive()
 		if err != nil {
 			return
 		}
-		if query, ok := message.(*pgproto3.Query); ok && strings.HasSuffix(query.String, "commit") {
+		if query, ok := message.(*pgproto3.Query); ok && strings.HasSuffix(query.String, "commit") && r.once.CompareAndSwap(false, true) {
 			if r.fault.stop == "" {
 				close(drop)
 			}
-			r.commit(message, frontend, ended)
+			r.commit(ctx, message, frontend, ended)
 			if r.fault.silent {
 				client.Read(make([]byte, 1)) //nolint:errcheck // 相手が諦めて閉じるまで待つ
 			}
@@ -102,11 +110,11 @@ func (r relay) serve(client, database net.Conn) {
 	}
 }
 
-func (r relay) commit(message pgproto3.FrontendMessage, frontend *pgproto3.Frontend, ended <-chan struct{}) {
+func (r relay) commit(ctx context.Context, message pgproto3.FrontendMessage, frontend *pgproto3.Frontend, ended <-chan struct{}) {
 	defer close(r.done)
 	if r.fault.stop != "" {
-		r.admin.Exec(context.Background(), r.fault.stop) //nolint:errcheck // 結果は、残った行で確かめる
-		<-ended                                          // 止めた知らせは、呼び出し側へ渡し終えた
+		r.admin.Exec(ctx, r.fault.stop) //nolint:errcheck // 結果は、残った行で確かめる
+		<-ended                         // 止めた知らせは、呼び出し側へ渡し終えた
 	}
 	if r.fault.forward {
 		frontend.Send(message)
@@ -133,20 +141,34 @@ func (r relay) start(t *testing.T, dsn string) *pgxpool.Pool {
 	t.Helper()
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	require.NoError(t, err)
-	go func() {
+	ctx, cancel := context.WithCancel(t.Context())
+	var workers sync.WaitGroup
+	t.Cleanup(func() {
+		cancel()
+		assert.NoError(t, listener.Close())
+		workers.Wait()
+	})
+	workers.Go(func() {
 		for {
 			client, err := listener.Accept()
 			if err != nil {
 				return
 			}
-			database, err := (&net.Dialer{}).DialContext(context.Background(), "tcp", r.target)
+			database, err := (&net.Dialer{}).DialContext(ctx, "tcp", r.target)
 			if err != nil {
 				_ = client.Close() //nolint:errcheck // 渡す先が無い
 				continue
 			}
-			go r.serve(client, database)
+			workers.Go(func() {
+				stop := context.AfterFunc(ctx, func() {
+					_ = client.Close()   //nolint:errcheck // 中継を止める
+					_ = database.Close() //nolint:errcheck // 中継を止める
+				})
+				defer stop()
+				r.serve(ctx, client, database)
+			})
 		}
-	}()
+	})
 	config, err := pgxpool.ParseConfig(dsn)
 	require.NoError(t, err)
 	host, port, err := net.SplitHostPort(listener.Addr().String())
@@ -158,16 +180,12 @@ func (r relay) start(t *testing.T, dsn string) *pgxpool.Pool {
 	config.MaxConns = 1
 	pool, err := pgxpool.NewWithConfig(t.Context(), config)
 	require.NoError(t, err)
-	t.Cleanup(func() {
-		pool.Close()
-		assert.NoError(t, listener.Close())
-	})
+	t.Cleanup(pool.Close)
 	return pool
 }
 
 // TestManagerRunOutcome は、DSN の指す PostgreSQL（手元の一時の DB。? の無い DSN）で、コミットの応答だけを失わせる。
 func TestManagerRunOutcome(t *testing.T) {
-	t.Parallel()
 	dsn := os.Getenv("DSN")
 	require.NotEmpty(t, dsn, "DSN に、手元の一時の DB を指定する")
 	const terminate = `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = '%s'`
@@ -221,7 +239,6 @@ Then: 成否が不明
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			t.Parallel()
 			admin, err := pgx.Connect(t.Context(), dsn)
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, admin.Close(context.Background())) })
@@ -229,7 +246,7 @@ Then: 成否が不明
 			_, err = admin.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int)")
 			require.NoError(t, err)
 			tt.fault.stop = strings.ReplaceAll(tt.fault.stop, "%s", table)
-			between := relay{target: admin.PgConn().Conn().RemoteAddr().String(), fault: tt.fault, admin: admin, done: make(chan struct{})}
+			between := relay{target: admin.PgConn().Conn().RemoteAddr().String(), fault: tt.fault, admin: admin, done: make(chan struct{}), once: &atomic.Bool{}}
 			sut := tx.NewPostgresManager(between.start(t, dsn+"?sslmode=disable&application_name="+table), slog.New(slog.DiscardHandler))
 			ctx, cancel := context.WithTimeout(t.Context(), tt.fault.expires)
 			defer cancel()
@@ -248,10 +265,21 @@ Then: 成否が不明
 			require.ErrorIs(t, err, errors.ErrOutcomeUnknown)
 			assert.Zero(t, got)
 			assert.Equal(t, 1, calls)
-			<-between.done
+			followup, stop := context.WithTimeout(t.Context(), 30*time.Second)
+			defer stop()
+			select {
+			case <-between.done:
+			case <-followup.Done():
+				t.Fatalf("中継によるコミット応答の遮断: %v", followup.Err())
+			}
 			var rows int
-			require.NoError(t, admin.QueryRow(t.Context(), "SELECT count(*) FROM "+table).Scan(&rows))
+			require.NoError(t, admin.QueryRow(followup, "SELECT count(*) FROM "+table).Scan(&rows))
 			assert.Equal(t, tt.wantRow, rows == 1)
+			next, err := sut.Run(followup, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
+				return query(ctx, "SELECT 1")
+			})
+			require.NoError(t, err, "上限 1 の pool で次の Run が進む")
+			require.Equal(t, 1, next)
 		})
 	}
 }

@@ -6,8 +6,9 @@
 |---|---|
 | 両 marketplace と配布物の整合、`plugins/` の直下が二つの分類と共通の知識だけであること、リンクと実行先の実在、構文、本文と plugin 別のテストがほかの plugin を名前で指していないこと | [共通の配布契約検査](tools/validate-plugin-repository.py) |
 | 資料のリンクが指す、同じリポジトリの中のファイルと見出しの実在 | [リンク先の検査](tools/check-links.py) |
-| 共通の知識を、使う plugin へ写すことと、写しがそろっていること | [共通の知識の写し](tools/sync-shared-knowledge.py) |
+| 共通の知識を、使う plugin へコピーすることと、コピーがそろっていること | [共通の知識のコピー](tools/sync-shared-knowledge.py) |
 | 資料の太字の `**` が、表示で組になること | [太字の検査](tools/check-emphasis.py) |
+| `SKILL.md` の行数と、`internal/` の資料ごとの参照元の一覧（合否は付けない） | [行数と参照元の一覧](tools/list-skill-sizes.py) |
 | workflow の外部 Action の固定 | [workflow の検査](tools/check-workflow-actions.py) |
 | plugin の導入・更新と確認 | [導入処理](tools/install-plugins.py) |
 | 中身が変わったのに version が同じ plugin を、リリースの前に挙げること | [version の上げ忘れの検査](tools/check-version-bump.py) |

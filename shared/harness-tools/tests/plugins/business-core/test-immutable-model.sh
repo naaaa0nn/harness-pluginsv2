@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # immutable_model.py（formulate-persistence の保存設計を検査）を、正例・反例・境界例で確かめる。
-# fixture は fixtures/command-data-model/ にあり、反例は一時ディレクトリへ写した fixture を一か所だけ変えて作る。
+# fixture は fixtures/command-data-model/ にあり、反例は一時ディレクトリへコピーした fixture を一か所だけ変えて作る。
 # 反例の合格述語は「検査が違反として exit 1 を返し、診断に決まった文言が出る」だけにする。exit 2（入力を読めない）を拒否と誤認しない。
 set -uo pipefail
 
@@ -20,7 +20,7 @@ export PYTHONDONTWRITEBYTECODE=1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# fresh: fixture を一時ディレクトリへ写し直す。
+# fresh: fixture を一時ディレクトリへコピーし直す。
 fresh() { rm -rf "$work/m"; mkdir -p "$work/m"; cp -R "$fixtures"/. "$work/m/"; }
 cp -R "$TEST_DIR/fixtures/business-knowledge" "$work/"
 # accepts <名前> <資料...>: exit 0 なら合格。
@@ -121,7 +121,7 @@ fresh; perl -0pi -e 's/`reservation_id`、`status`/未定/' "$work/m/reader.md";
 fresh; edit 's/(\| 技術 \| `cancel_notice_succeeded_events`[^\n]*\n)/$1| 技術 | `cancel_notice_batch_completed_events` | イベント列 | 取消を知らせる要求 |\n/; s/(### `reservations`)/### `cancel_notice_batch_completed_events`（単位の完了）\n\n単位を終えた事実。\n\n| 列 | 型 | NULL | キー | 意味 |\n|---|---|---|---|---|\n| `batch_id` | uuid | 不可 | PK | 単位 |\n| `occurred_at` | timestamptz | 不可 |  | 終えた時点 |\n\n$1/'; accepts "単位の集合を別のテーブルに置かない型を許す" "$work/m/valid.md"
 fresh; edit 's/(\| `reason` \| text \| 不可 \|  \| 取消の理由 \|)/$1\n| `room_code` | text | 不可 |  | 会議室 |/'
 output=$(python3 "$checker" check "$work/m/valid.md" 2>&1); status=$?
-[ "$status" -eq 0 ] && rg -F '"warning": "reservations.room_code"' <<< "$output" >/dev/null && pass "リソースと詳細イベントの同じ名前の列は警告にとどめる" || fail "写しの警告（exit ${status}）"
+[ "$status" -eq 0 ] && rg -F '"warning": "reservations.room_code"' <<< "$output" >/dev/null && pass "リソースと詳細イベントの同じ名前の列は警告にとどめる" || fail "複製の警告（exit ${status}）"
 fresh; python3 "$checker" check-set "$work/m/valid.md" "$work/m/reader.md" >/dev/null 2>&1 && pass "複数資料の検査の正例" || fail "複数資料の検査の正例"
 fresh; perl -0pi -e 's/\| `reservations` \| `reservation_id`、`status` \| \[[^\n]*/| 未定 | 未定 | [予約のコマンドデータモデル](missing.md) |/; s/\n    reservations \|\|[^\n]*//' "$work/m/reader.md"
 output=$(python3 "$checker" check "$work/m/reader.md" 2>&1); status=$?
