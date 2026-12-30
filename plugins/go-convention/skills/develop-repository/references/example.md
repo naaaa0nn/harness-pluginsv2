@@ -287,6 +287,6 @@ Then: 貸した事実と返した事実が残り、貸出中ではなくなる`,
 
 `loanA`、`userA`、`bookA` は、固定の UUID を持つファイルスコープの `const` である。`suite.Reader` は時刻の列を UTC で読むように組んであるので、期待の時刻も UTC で書けば行の型のまま比べられる。
 
-同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` を確定させた後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、`loan` と `active_loan` がどちらも一行だけであることを確かめる。
+同じ本を二人が同時に借りる BDD は、二つのトランザクションでそれぞれ `FindBorrower` まで進め、一つ目の `ApplyLent` をコミットした後に二つ目の `ApplyLent` を呼び、`domain.ErrBookOnLoan` と、`loan` と `active_loan` がどちらも一行だけであることを確かめる。
 
 `RowDigestsExcept` は対象外のテーブルを除き、行全体を安定した順序で直列化してテーブルごとのハッシュを返す。同じ行が複数ある場合も件数分を含める。

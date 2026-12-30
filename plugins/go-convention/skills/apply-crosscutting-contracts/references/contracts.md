@@ -17,9 +17,9 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// fn が error を返したら、書いたものを消して、その error を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
-// DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからやり直す。回数と待つ幅はマネージャーが持ち、使い切れば「同時更新で競合した」を返す。
-// COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、やり直さない。
+// fn が error を返したら、書き込みをロールバックして、その error を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
+// DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからリトライする。回数と待ち時間はマネージャーが持ち、上限に達したら「同時更新で競合した」を返す。
+// COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、リトライしない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // ReadManager は、READ ONLY のトランザクションを始める。読み取り専用のロールの pool で組み立てる。
@@ -31,7 +31,7 @@ type ReadManager struct {
 
 func NewPostgresReadManager(pool *pgxpool.Pool, logger *slog.Logger) *ReadManager
 
-// Read は、fn を READ ONLY のトランザクションの中で実行する。指定とやり直しは Run と同じで、成否不明の印は付けない。
+// Read は、fn を READ ONLY のトランザクションの中で実行する。指定とリトライは Run と同じで、成否不明の印は付けない。
 func (m *ReadManager) Read[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
 
 // Options は、呼ぶ側が決まりから選ぶ指定である。
@@ -39,7 +39,7 @@ type Options struct {
 	Isolation Isolation // ReadCommitted か RepeatableRead（封じた型）。ゼロ値は無効
 }
 
-// どれも書いた人の誤りである。何も確定していないので、成否不明の印は付けない。
+// どれも書いた人の誤りである。何もコミットしていないので、成否不明の印は付けない。
 var (
 	ErrNoIsolation = errors.Define(errors.ErrInternal, "tx_no_isolation", "分離レベルが無い")
 	ErrNested      = errors.Define(errors.ErrInternal, "tx_nested", "トランザクションを入れ子にできない")

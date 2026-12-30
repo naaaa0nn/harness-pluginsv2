@@ -152,7 +152,7 @@ func (u *PublishOverdueNotices) Execute(ctx context.Context, operationID log.Ope
 	return result, nil
 }
 
-// publishOne は、回収と記録をそれぞれのトランザクションで確定させ、送るのはその間の外で行う。
+// publishOne は、回収と記録をそれぞれのトランザクションでコミットし、送るのはその間の外で行う。
 func (u *PublishOverdueNotices) publishOne(ctx context.Context, c contract.ClaimCandidate) error {
 	claim, err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) (contract.Claim, error) {
 		return u.requests.Claim(ctx, u.relay, c)
@@ -197,7 +197,7 @@ sut := command.NewBorrowBook(tx.NewPostgresManager(suite.Database.Client(), slog
 | 対象 | 確かめること |
 |---|---|
 | 流れと保存 | 代表の一件で、`Find` とコマンドを通り、結果が保存される |
-| コミットの範囲 | 一緒に確定する書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
+| コミットの範囲 | 一緒にコミットする書き込みがすべて残る。途中の書き込みが失敗したら、先の書き込みも残らない。失敗は、実物の制約違反などで起こす |
 | 複数の集約の事実で決まる可否 | ドメインが断ったら何も保存しないこと。読んだ事実がコミットまでに変わる場合 |
 | query の時点 | 複数の SQL を使うなら、読み取りのポートを包み、SQL の間に別のコミットを挟んでも、同じ時点の答えになる |
 | 拒否 | 代表の一つで、業務の変更が残らず、具体エラーが返る。冪等キーを使う操作なら、処理済みの記録と再送の結果も見る |

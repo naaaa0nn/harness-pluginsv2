@@ -8,7 +8,7 @@
 
 対象の Go version を明示し（例は `go 1.27`）、CI ではパッチ version まで指定する。
 
-`go.mod` の `tool` に開発ツールの package を登録し、`require` にその module の version を記録する。登録した道具は `go tool <名前>` で実行する。本番の module に `replace` を残さない。
+`go.mod` の `tool` に開発ツールの package を登録し、`require` にその module の version を記録する。登録したツールは `go tool <名前>` で実行する。本番の module に `replace` を残さない。
 
 golangci-lint は公式の配布バイナリを Go と互換のある version に固定し、ローカルと CI で同じ `golangci-lint run` を使う。
 
@@ -31,7 +31,7 @@ tool (
 
 package ごとに lint の設定を持つと、コードを移動しただけで、それまで拒否された import が通ることがある。
 
-リポジトリの直下に一つ置く。`enable-all` は道具の更新で検査が増え、意図した違反だけを止める設定か判断できなくなる。必要な検査を明示する。
+リポジトリの直下に一つ置く。`enable-all` はツールの更新で検査が増え、意図した違反だけを止める設定か判断できなくなる。必要な検査を明示する。
 
 | 止めるもの | 検査 |
 |---|---|
