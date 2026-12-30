@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[5]
-SKILL = ROOT / "plugins/business-core/skills/formulate-business-collaboration"
+SKILL = ROOT / "plugins/product-development/business-core/skills/formulate-business-collaboration"
 WORKED = staged("business-core")
 NAME = re.compile(r"^業務連携ID: `([A-Z-]+)`$", re.MULTILINE)
 CHECKER = SKILL / "scripts/business_collaboration.py"

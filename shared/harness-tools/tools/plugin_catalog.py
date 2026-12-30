@@ -8,6 +8,8 @@ MARKETPLACES = {
     "codex": ".agents/plugins/marketplace.json",
     "claude": ".claude-plugin/marketplace.json",
 }
+# plugins/ の直下で plugin を分ける名前。増やすときは、配布契約の分ける基準から直す。
+CATEGORIES = ("product-development", "foundations")
 
 
 class ContractError(ValueError):
@@ -60,12 +62,12 @@ def catalog_entries(repository: Path, runtime: str) -> tuple[dict, list[tuple[tu
                 fail(f"Codex marketplace plugins[{index}] の source が local の object ではない")
             source = source.get("path")
         parts = relative(source, f"{runtime} marketplace source").parts
-        if len(parts) != 2 or parts[0] != "plugins":
-            fail(f"{runtime} marketplace の source は ./plugins/<package> でなければならない: {source}")
+        if len(parts) != 3 or parts[0] != "plugins" or parts[1] not in CATEGORIES:
+            fail(f"{runtime} marketplace の source は ./plugins/<{' か '.join(CATEGORIES)}>/<plugin名> でなければならない: {source}")
         identity = (item.get("name"), item.get("version"), source)
         if not all(isinstance(value, str) and value for value in identity):
             fail(f"{runtime} marketplace plugins[{index}] の名前か version が空")
-        if identity[0] != parts[1]:
+        if identity[0] != parts[2]:
             fail(f"{runtime} marketplace の plugin 名と配布ディレクトリ名が違う: {identity[0]}: {source}")
         entries.append((identity, item))
     for index, label in ((0, "名前"), (2, "配布元")):

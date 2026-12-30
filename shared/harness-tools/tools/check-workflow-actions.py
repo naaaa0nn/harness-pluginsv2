@@ -20,7 +20,7 @@ def workflow_uses(workflow):
 def main():
     root = Path(sys.argv[1])
     files = sorted(path for path in (root / ".github/workflows").iterdir() if path.suffix in {".yaml", ".yml"})
-    problems = []
+    problems = [] if files else [f"検査する workflow が無い: {root / '.github/workflows'}"]
     for path in files:
         data = subprocess.check_output(["yq", "-o=json", ".", str(path)], text=True)
         for reference in workflow_uses(json.loads(data)):

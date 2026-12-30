@@ -119,9 +119,16 @@ class LinkTests(unittest.TestCase):
         self.write("docs/手元.md", "# 手元\n", track=False)
         self.check("[言葉](手元.md)\n", "Git が無視している")
 
+    def test_no_document_is_not_success(self):
+        self.check("# 元\n")
+        subprocess.run(["git", "-C", str(self.root), "rm", "-rqf", "."], check=True)
+        result = subprocess.run([sys.executable, str(CHECKER), str(self.root)], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn("検査する資料が無い", result.stderr)
+
     def test_shared_source_is_checked_where_it_is_distributed(self):
-        shared, copy = "plugins/shared-knowledge/k/SKILL.md", "plugins/p/internal/k/SKILL.md"
-        self.write("plugins/p/internal/other/SKILL.md", "# 別\n")
+        shared, copy = "plugins/shared-knowledge/k/SKILL.md", "plugins/foundations/p/internal/k/SKILL.md"
+        self.write("plugins/foundations/p/internal/other/SKILL.md", "# 別\n")
         text = "[別](../../internal/other/SKILL.md)\n"
         self.check(text, "指す先のファイルが無い", name=shared)
         self.write(copy, text)

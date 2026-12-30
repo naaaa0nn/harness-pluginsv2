@@ -11,8 +11,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
-SKILLS = ROOT / "plugins/business-core/skills"
-BDD_IDS = ROOT / "plugins/business-core/internal/bdd/scripts/bdd_ids.py"
+SKILLS = ROOT / "plugins/product-development/business-core/skills"
+BDD_IDS = ROOT / "plugins/product-development/business-core/internal/bdd/scripts/bdd_ids.py"
 # スキル: (検査, 例の名前の終わり)
 KINDS = {
     "formulate-business-knowledge": ("business_knowledge.py", "の業務知識"),

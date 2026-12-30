@@ -1,0 +1,30 @@
+{
+  "name": "go-convention",
+  "version": "9.0.1",
+  "description": "Go のドメイン、永続化、取得、usecase、入口の層ごとの実装とテスト（TDD の一単位）と、言語、エラー、ログ、テストの共通の形、横断的関心事の契約の、勧める書き方を配布する",
+  "author": {
+    "name": "NaoyaNakamori"
+  },
+  "skills": [
+    "./skills/write-go-code",
+    "./skills/apply-crosscutting-contracts",
+    "./skills/handle-errors",
+    "./skills/write-logs",
+    "./skills/apply-go-test-convention",
+    "./skills/develop-domain-model",
+    "./skills/develop-repository",
+    "./skills/develop-query-service",
+    "./skills/develop-usecase",
+    "./skills/develop-handler"
+  ],
+  "metadata": {
+    "harness": {
+      "marketplace": "harness-plugins",
+      "internalPlugins": {
+        "implementation-patterns": "./internal/implementation-patterns",
+        "using-recommendations": "./internal/using-recommendations",
+        "failures-and-logs": "./internal/failures-and-logs"
+      }
+    }
+  }
+}

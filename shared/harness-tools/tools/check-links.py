@@ -11,6 +11,7 @@
   コメントの中の ./ や ../ で始まらないパス、ひな形の埋める欄（山括弧の中が説明の言葉か、山括弧の入れ子）、
   リンクの言葉と指す先の意味の一致。
   plugins/shared-knowledge/ の資料は配布先の位置でリンクが成り立つので、plugins/ の複製を代わりに見る。複製が無ければその場で見る。
+  資料が一つも無ければ、何も確かめていないので不合格にする。
 失敗時の診断: 資料の位置とリンクを一行ずつ示して終了コード 1。
 """
 
@@ -149,7 +150,7 @@ def main() -> int:
             if source.suffix != ".md" or not source.is_file():
                 continue
             parts = Path(name).parts
-            if parts[:2] == ("plugins", "shared-knowledge") and any(root.glob(f"plugins/*/internal/{'/'.join(parts[2:])}")):
+            if parts[:2] == ("plugins", "shared-knowledge") and any(root.glob(f"plugins/*/*/internal/{'/'.join(parts[2:])}")):
                 continue
             documents += 1
             for line, raw in destinations(source.read_text(encoding="utf-8")):
@@ -159,6 +160,9 @@ def main() -> int:
                     print(f"FAIL: {source}:{line}: {detail}: {raw}", file=sys.stderr)
     except (OSError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"FAIL: 読めない: {error}", file=sys.stderr)
+        return 1
+    if not documents:
+        print(f"FAIL: 検査する資料が無い: {root}", file=sys.stderr)
         return 1
     if failures:
         print(f"リンク: {failures} 件が不合格", file=sys.stderr)

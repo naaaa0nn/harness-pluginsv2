@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from validation_cases import staged  # noqa: E402
 
-PACKAGE = Path(__file__).resolve().parents[5] / "plugins/user-experience"
+PACKAGE = Path(__file__).resolve().parents[5] / "plugins/product-development/user-experience"
 EXAMPLES = staged("user-experience")
 FIGURE = PACKAGE / "internal/wireframe-figure/scripts/check-wireframe-doc.py"
 INTRODUCTION = "題材の説明.md"

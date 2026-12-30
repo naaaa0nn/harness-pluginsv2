@@ -5,7 +5,7 @@ import sys
 from html import escape
 from pathlib import Path
 
-PLUGIN = Path(__file__).resolve().parents[5] / "plugins/technical-design"
+PLUGIN = Path(__file__).resolve().parents[5] / "plugins/product-development/technical-design"
 FEATURE_CHECK = PLUGIN / "skills/formulate-feature-design/scripts/feature_design.py"
 SYSTEM_CHECK = PLUGIN / "skills/formulate-system-design/scripts/system_design.py"
 FORMAL_CHECK = PLUGIN / "skills/formulate-formal-verification/scripts/formal_verification.py"

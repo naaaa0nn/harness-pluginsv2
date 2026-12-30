@@ -6,7 +6,7 @@ set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-real="$ROOT/plugins/business-core/skills/formulate-persistence/scripts/immutable_model.py"
+real="$ROOT/plugins/product-development/business-core/skills/formulate-persistence/scripts/immutable_model.py"
 # 表を変えるテストは、変えた表から ER 図を描き直してから検査する。er.md と ER 図の有無のテストは描き直さない。
 checker="$TEST_DIR/check-with-er.py"
 fixtures="$TEST_DIR/fixtures/command-data-model"

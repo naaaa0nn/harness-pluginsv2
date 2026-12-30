@@ -16,7 +16,7 @@ from typing import NamedTuple
 from test_lint_config import lint
 
 TESTS = Path(__file__).resolve().parent
-SKILLS = TESTS.parents[4] / "plugins/go-convention/skills"
+SKILLS = TESTS.parents[4] / "plugins/product-development/go-convention/skills"
 MODULE = "example.com/library"
 CROSS, SHARED = f"{MODULE}/internal/crosscutting", f"{MODULE}/internal"
 API, LOAN = f"{MODULE}/api/internal", f"{MODULE}/api/internal/lending/loan"

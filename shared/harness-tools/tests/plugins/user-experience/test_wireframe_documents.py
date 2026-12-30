@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zlib
 
 ROOT = Path(__file__).resolve().parents[5]
-SCRIPTS = ROOT / 'plugins/user-experience/internal/wireframe-figure/scripts'
+SCRIPTS = ROOT / 'plugins/product-development/user-experience/internal/wireframe-figure/scripts'
 sys.path.insert(0, str(SCRIPTS))
 
 

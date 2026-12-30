@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
 from section_checks import SectionChecks, SharedRowChecks, section_problems, templates, without  # noqa: E402
 from validation_cases import staged  # noqa: E402
 
-CORE = ROOT / "plugins/business-core/skills"
+CORE = ROOT / "plugins/product-development/business-core/skills"
 WORKED = staged("business-core")
 DOMAINS = WORKED / "電子チケット/業務領域"
 FIXTURES = Path(__file__).resolve().parent / "fixtures/section-checks"

@@ -8,152 +8,139 @@
       "name": "product-core",
       "source": {
         "source": "local",
-        "path": "./plugins/product-core"
+        "path": "./plugins/product-development/product-core"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "business-core",
       "source": {
         "source": "local",
-        "path": "./plugins/business-core"
+        "path": "./plugins/product-development/business-core"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "13.0.0"
+      "version": "14.0.0"
     },
     {
       "name": "user-experience",
       "source": {
         "source": "local",
-        "path": "./plugins/user-experience"
+        "path": "./plugins/product-development/user-experience"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.0.0"
+      "version": "2.0.1"
     },
     {
       "name": "development-core",
       "source": {
         "source": "local",
-        "path": "./plugins/development-core"
+        "path": "./plugins/product-development/development-core"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "10.0.0",
+      "version": "10.0.1",
       "description": "業務の決まりを、破れない形でコードにする。だれも決めていない場面で何を答え、どこに書き、どこで止め、何で確かめるかを、言語を問わず四つの原理から決める"
     },
     {
       "name": "go-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/go-convention"
+        "path": "./plugins/product-development/go-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "9.0.0"
+      "version": "9.0.1"
     },
     {
       "name": "react-convention",
       "source": {
         "source": "local",
-        "path": "./plugins/react-convention"
+        "path": "./plugins/product-development/react-convention"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.0.0"
-    },
-    {
-      "name": "terraform-convention",
-      "source": {
-        "source": "local",
-        "path": "./plugins/terraform-convention"
-      },
-      "policy": {
-        "installation": "AVAILABLE",
-        "authentication": "ON_INSTALL"
-      },
-      "category": "Developer Tools",
-      "version": "1.0.0"
+      "version": "5.0.1"
     },
     {
       "name": "security-design",
       "source": {
         "source": "local",
-        "path": "./plugins/security-design"
+        "path": "./plugins/product-development/security-design"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.0.0",
+      "version": "7.0.1",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ"
     },
     {
       "name": "technical-design",
       "source": {
         "source": "local",
-        "path": "./plugins/technical-design"
+        "path": "./plugins/product-development/technical-design"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "explore-essence",
       "source": {
         "source": "local",
-        "path": "./plugins/explore-essence"
+        "path": "./plugins/foundations/explore-essence"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "grill",
       "source": {
         "source": "local",
-        "path": "./plugins/grill"
+        "path": "./plugins/foundations/grill"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "6.0.0"
+      "version": "6.0.1"
     },
     {
       "name": "work-while-away",
       "source": {
         "source": "local",
-        "path": "./plugins/work-while-away"
+        "path": "./plugins/foundations/work-while-away"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -166,7 +153,7 @@
       "name": "skill-authoring",
       "source": {
         "source": "local",
-        "path": "./plugins/skill-authoring"
+        "path": "./plugins/foundations/skill-authoring"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -179,14 +166,14 @@
       "name": "write-doc",
       "source": {
         "source": "local",
-        "path": "./plugins/write-doc"
+        "path": "./plugins/foundations/write-doc"
       },
       "policy": {
         "installation": "AVAILABLE",
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "17.0.0"
+      "version": "17.1.0"
     }
   ]
 }

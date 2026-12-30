@@ -16,7 +16,7 @@ class VersionBumpTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name).resolve()
         self.git("init", "-q", "-b", "main")
-        self.publish({"one": "1.0.0", "two": "1.0.0"}, folder="work/")
+        self.publish({"one": "1.0.0", "two": "1.0.0"}, folder="foundations/")
         self.git("add", ".")
         self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base")
         self.git("rm", "-rq", "plugins")
@@ -24,7 +24,7 @@ class VersionBumpTests(unittest.TestCase):
     def git(self, *arguments):
         subprocess.run(["git", "-C", str(self.repo), *arguments], check=True, capture_output=True)
 
-    def publish(self, versions, folder="", body="中身"):
+    def publish(self, versions, folder="product-development/", body="中身"):
         for runtime, path in (("claude", ".claude-plugin"), ("codex", ".agents/plugins")):
             entries = []
             for name, version in versions.items():
@@ -61,7 +61,7 @@ class VersionBumpTests(unittest.TestCase):
         for change in ("added", "removed"):
             with self.subTest(change=change):
                 self.publish({"one": "1.0.0", "two": "1.0.0"})
-                target = self.repo / "plugins/one/skills/work"
+                target = self.repo / "plugins/product-development/one/skills/work"
                 if change == "added":
                     (target / "added.md").write_text("足した資料")
                 else:

@@ -43,7 +43,7 @@ module filing_and_cancel_before {
   // 破れる性質：filedAsSent
   action stepRecordNow = plan("recordNow")
 
-  // 操作は、今の決まりのままにする。次の六つは、数え方と見せ方の決まりだけを変える。
+  // 操作は、今の決まりのままにする。次の六つは、数え方と、申告との差の求め方の決まりだけを変える。
   // 破れる性質：countedAfterClosing、countedByApproval、changeShownUnlessZero、gapReversed、gapZeroWhenBoth、gapWithoutFiling
   action stepAsAgreed = plan("")
 
@@ -59,9 +59,9 @@ module filing_and_cancel_before {
   // 破れる性質：countedByApproval
   val countedByApproval = countedOnce("byApproval")
 
-  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いが、すべて見える。
-  // 年ごとの経費の業務知識「申告との差」：差額が0円でも、増えた立替と減った立替があれば見せる。
-  // 差額が0円なら、増えた立替と減った立替を見せない。
+  // 年ごとの経費の業務知識「常に成り立つ条件」：申告の記録がある年は、申告の内訳と今の年の経費の内訳の違いを、すべて申告との差に含める。
+  // 年ごとの経費の業務知識「申告との差」：差額が0円でも、申告の内訳と年の経費の内訳が違えば、増えた立替と減った立替が申告との差に含まれる。
+  // 差額が0円なら、増えた立替と減った立替を申告との差に含めない。
   // 破れる性質：changeShownUnlessZero
   val changeShownUnlessZero = changeShown("hideZero")
 

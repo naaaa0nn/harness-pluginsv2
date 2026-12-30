@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
 from short_examples import ShortExampleChecks  # noqa: E402
 
-PACKAGE = ROOT / "plugins/user-experience"
+PACKAGE = ROOT / "plugins/product-development/user-experience"
 SKILLS = PACKAGE / "skills"
 USE_CASE = SKILLS / "formulate-use-case/scripts/use_case.py"
 FIGURE = PACKAGE / "internal/wireframe-figure/scripts/check-wireframe-doc.py"

@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "shared/harness-tools/tests"))
 from section_checks import SectionChecks, SharedRowChecks, section_problems, templates  # noqa: E402
 from validation_cases import staged  # noqa: E402
 
-PACKAGE = ROOT / "plugins/user-experience"
+PACKAGE = ROOT / "plugins/product-development/user-experience"
 USE_CASE = PACKAGE / "skills/formulate-use-case"
 EXPERIENCE = staged("user-experience")
 
