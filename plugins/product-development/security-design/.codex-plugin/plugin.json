@@ -1,6 +1,6 @@
 {
   "name": "security-design",
-  "version": "7.2.0",
+  "version": "7.2.1",
   "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ",
   "author": {
     "name": "NaoyaNakamori"

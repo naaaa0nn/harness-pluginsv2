@@ -1,6 +1,6 @@
 {
   "name": "operations",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "本番で客との約束が破れたことに気づき、被害を止め、損を戻す。約束ごとの監視、アラート、段階的なリリース、復旧と振り返りを扱う。",
   "author": {
     "name": "NaoyaNakamori"
