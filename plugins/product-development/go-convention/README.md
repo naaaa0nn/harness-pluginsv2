@@ -18,9 +18,9 @@
 | 2. 可否はドメインだけが判断し、業務上の区別は型で表す | 値は非公開フィールドの struct、状態は `//sumtype:decl` を付けた interface にする。可否はコマンドが `(Result, error)` で答え、usecase は状態を見て決めない | [可否はドメインだけが判断し、業務上の区別は型で表す](skills/implement-in-go/references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)<br/>[ドメインモデル](skills/implement-in-go/references/model/domain-model.md) |
 | 2 の続き：集約はコマンドに使い、最小の範囲にする | 集約を読むのは command だけにする。一覧は、集約を通さずに sqlc の行から表示用の型へ変換する | [クエリサービス](skills/implement-in-go/references/query/query-service.md) |
 | 3. 集約に収まらない決まりは DB に守らせる | 制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [集約に収まらない決まりは DB に守らせ、拒否を業務の言葉に戻す](internal/concurrency-control/SKILL.md)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
-| 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/crosscutting/contracts-overview.md#1-トランザクションの始まりと終わりは一つの部品だけが書く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
-| 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる) |
-| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/contracts-overview.md#3-分からないことを成功とも失敗とも言わない)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
+| 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#1-トランザクションの始まりと終わりは一つの部品だけが書く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
+| 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) |
+| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
 | 7. 守れない決まりは守れないと言う | 今の上限を超えた記録も復元できるようにし、上限はコマンドで拒む。型でも検査でも止まらない所は、報告に書く | [守れない決まりは、守れないと言う](internal/concurrency-control/SKILL.md#守れない決まりは守れないと言う) |
 | 8. 見せてよいかと、操作を成立させてよいかを分ける | interceptor は入口を開く相手だけを表で決め、方針の無い RPC があれば起動しない。見せてよいかは Query が、成立させてよいかはコマンドが、引数の主体から決める | [見せてよいかと、操作を成立させてよいかを分ける](skills/implement-in-go/SKILL.md#見せてよいかと操作を成立させてよいかを分ける)<br/>[入口](skills/implement-in-go/references/entry/handler.md) |
 
@@ -82,14 +82,15 @@
 | 層と共通の規約 | 実装の根拠 | 成果物 |
 |---|---|---|
 | [型・関数・名前・パッケージ](skills/implement-in-go/SKILL.md) | 対象の Go コード、業務上の語と設計の根拠 | 型・関数・インターフェース・名前・パッケージの規約を適用した Go コード |
-| [横断の契約](skills/implement-in-go/references/crosscutting/contracts-overview.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラーの翻訳などの契約と、その定義や使用箇所 |
+| [反例の修正先と回帰テスト](skills/verify-in-go/references/handle-counterexamples.md) | 探索的テスト、本番、生成した操作列で観測した結果 | 決まり・モデル・実装のどこを直すかと、回帰テストに残す条件 |
+| [トランザクション](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md)、[時刻と ID](skills/implement-in-go/references/crosscutting/operation-time-and-id.md)、[PostgreSQL のエラー翻訳](skills/implement-in-go/references/failures/translate-postgresql-errors.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラーの翻訳などの契約と、その定義や使用箇所 |
 | [エラー](skills/implement-in-go/references/failures/errors.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と種類、外部エラーの翻訳、応答とログレベルの対応表、続行の扱い |
 | [ログ](skills/implement-in-go/references/failures/logs.md) | 対象処理と境界、失敗の種類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
 | [ドメインモデル](skills/implement-in-go/references/model/domain-model.md) | 業務知識、各決まりを担う層やコンポーネント、確定済みの保存契約（保存する値とコミット方法） | 集約または値オブジェクト一つの Go 実装とテスト。必要なリポジトリの interface・復元 |
 | [リポジトリ](skills/implement-in-go/references/persistence/repository.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリか、手順のリポジトリと、PostgreSQL を通すテスト |
 | [クエリサービス](skills/implement-in-go/references/query/query-service.md) | API のスキーマ、画面のワイヤーフレームと利用者の一日の場面、業務知識、永続化と DB のスキーマ、クエリサービスの interface | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
 | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) | 対象の処理・クエリ、業務と永続化の設計、接続先の実装。設計で決まっていれば、非機能要件と業務制約を担う層やコンポーネント、呼び出しを禁じる依存先 | command、集約を使わない手順、query のいずれか一つの実装と、手順・コミット範囲のテスト |
-| [入口](skills/implement-in-go/references/entry/handler.md) | API の仕様、呼び出す処理、依存の組み立てと保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
+| [要求の保護と変換](skills/implement-in-go/references/entry/handler.md)、[プロセスの組み立てと停止](skills/implement-in-go/references/entry/process-lifecycle.md) | API の仕様、呼び出す処理、依存の組み立てと保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 | [テスト](skills/verify-in-go/SKILL.md) | 対象の振る舞い、資料の具体例や不変条件、既存テスト。形式モデルのトレースがあれば使う | 公開 API で観測する Go テスト。必要に応じて実 DB、モデルベーステスト、ステートフル PBT を使う検査 |
 
 実装者は資料、依頼、コード、スキーマから、業務を判断する層、コミット範囲、保存・取得・応答の内容を確認する。結果が変わる未決事項に限って実装を保留する。
@@ -105,8 +106,8 @@ Go はゼロ値の生成と `switch` の漏れを許し、`map` にないキー�
 | [業務の判断は一か所だけがし、呼ぶ側は状態を見て決めない](skills/implement-in-go/references/usecase/usecase.md#1-業務の可否を判断せずコマンドに答えさせる) | 決まりが usecase に漏れ、変えた時に片方だけが直る | handler や SQL で先に拒否できない |
 | [判断は純粋にし、値を書き換えず次の値を返す](skills/implement-in-go/references/model/types-and-judgement.md#判断は純粋にし値を書き換えず次の値を返す) | 判断の前提が途中で変わり、期限の境界も試せない | コピーの費用と、時刻と ID を渡す手間 |
 | [結果を捨てず、分からないことを断定しない](skills/implement-in-go/references/model/types-and-judgement.md#結果を捨てず分からないことを断定しない) | 保存していない操作を成功と返し、成立済みの操作をリトライする | いつも成功か失敗かで答えることを捨てる |
-| [トランザクションの始まりと終わりは、一つの部品だけが書く](skills/implement-in-go/references/crosscutting/contracts-overview.md#1-トランザクションの始まりと終わりは一つの部品だけが書く) | 後始末の漏れと二重の成立が、障害や高負荷の時に初めて現れる | 競合時に処理の関数が再実行されうる |
-| [忘れたら、動くのでなく止まる](skills/implement-in-go/references/crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる) | 選び忘れが、同時実行や障害の時に初めて現れる | 単純な処理でも分離レベルなどを明示する。設定や前提が欠けたまま動くことを許さない |
+| [トランザクションの始まりと終わりは、一つの部品だけが書く](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#1-トランザクションの始まりと終わりは一つの部品だけが書く) | 後始末の漏れと二重の成立が、障害や高負荷の時に初めて現れる | 競合時に処理の関数が再実行されうる |
+| [忘れたら、動くのでなく止まる](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) | 選び忘れが、同時実行や障害の時に初めて現れる | 単純な処理でも分離レベルなどを明示する。設定や前提が欠けたまま動くことを許さない |
 | [失敗の種類を一つ選べば、応答もログも決まる](skills/implement-in-go/references/failures/errors.md) | 同じ失敗が、入口によって違う応答とログになる | エラーの文から呼び出し経路を読めることと、handler で特定のエラーだけ応答を変えることを捨てる |
 | [業務は、技術を知らない](skills/implement-in-go/references/code/package-layout.md) | 画面や保存の都合で、業務の決まりが変わる | package と interface が増える |
 | [本物で確かめ、壊して落ちるのを見る](skills/verify-in-go/SKILL.md) | SQL、制約、ロックが誤っていても緑になる | テストが遅くなる |

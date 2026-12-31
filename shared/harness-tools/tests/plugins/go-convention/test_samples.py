@@ -59,7 +59,8 @@ class Sample(NamedTuple):
     overlay: bool = False  # 見本と違う所があると分かっていて、資料の側を重ねる
 
 
-CONTRACTS = "implement-in-go/references/crosscutting/contracts.md"
+TRANSACTIONS = "implement-in-go/references/crosscutting/start-and-join-transactions.md"
+TIME_AND_ID = "implement-in-go/references/crosscutting/operation-time-and-id.md"
 SERIALIZABLE = "implement-in-go/references/crosscutting/serializable.md"
 NOTICES = "implement-in-go/assets/snippets/overdue-notices.md"
 LIMIT = "playbook/assets/examples/borrow-limit.md"
@@ -67,15 +68,15 @@ LOGS = "implement-in-go/references/failures/log-attributes.md"
 L = "internal/contexts/lending"
 READ_SQLC = {"sqlcgen": f"{LENDING}/query/sqlcgen"}
 SAMPLES = [
-    Sample(CONTRACTS, "type Options struct", "internal/crosscutting/tx/contract.go"),
-    Sample(CONTRACTS, "type Executor interface", "internal/crosscutting/rdb/executor.go"),
+    Sample(TRANSACTIONS, "type Options struct", "internal/crosscutting/tx/contract.go"),
+    Sample(TRANSACTIONS, "type Executor interface", "internal/crosscutting/rdb/executor.go"),
     Sample(SERIALIZABLE, "package rdb", "internal/crosscutting/rdb/serializable_contract.go"),
-    Sample(CONTRACTS, "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
-    Sample(CONTRACTS, "type Clock interface", "internal/crosscutting/clock/clock.go"),
-    Sample(CONTRACTS, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
+    Sample("implement-in-go/references/failures/translate-postgresql-errors.md", "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
+    Sample(TIME_AND_ID, "type Clock interface", "internal/crosscutting/clock/clock.go"),
+    Sample(TIME_AND_ID, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
     Sample("implement-in-go/references/failures/kinds.md", "package errors", "internal/crosscutting/errors/errors.go"),
-    Sample("implement-in-go/references/failures/tables.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
-    Sample("implement-in-go/references/failures/tables.md", "func sendFailure", "internal/contexts/lending/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
+    Sample("implement-in-go/references/failures/failure-responses.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
+    Sample("implement-in-go/references/failures/http-change-outcome.md", "func sendFailure", "internal/contexts/lending/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
     Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
            'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),

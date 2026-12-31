@@ -168,7 +168,7 @@ func statusToError(status int) error {
 }
 ```
 
-`withConnected` と `sendFailure` は、接続を一度も得られなかった失敗だけを「届いていない」とする（[変更を依頼した後の失敗](../../references/failures/tables.md#変更を依頼した後の失敗)）。
+`withConnected` と `sendFailure` は、接続を一度も得られなかった失敗だけを「届いていない」とする（[変更を依頼した後の失敗](../../references/failures/http-change-outcome.md)）。
 
 ## テスト：相手を `httptest.Server` にする
 

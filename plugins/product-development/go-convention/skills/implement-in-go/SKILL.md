@@ -17,8 +17,8 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 | [業務は、技術を知らない](references/code/package-layout.md) | 保存や通信の都合で業務の決まりが変わる | import を外側から内側へだけ向ける。`layers` が止める |
 | [集約に収まらない決まりは、DB に守らせる](../../internal/concurrency-control/SKILL.md) | 同時の操作が、どちらも正しく判定したまま決まりを破る | DB の制約か行ロックと、`repository` の `Constraints`。PostgreSQL が止める |
 | [一緒に成り立つ変更は、一つの `Run` に置く](references/usecase/usecase.md#2-一緒に成り立つ変更は一度に取り消せないことはその外で行う) | クラッシュした時に、片方だけが残る | `usecase` の `tx.Manager.Run`。トランザクションの無い ctx を `rdb.ExecutorFromContext` が拒む |
-| [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](references/crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる) | 選んだのか、忘れたのかを区別できない | `tx.Options` の名前付きの変数。指定が無ければ `tx.Manager` が始めない |
-| [成功、失敗、不明を分けて返す](references/crosscutting/contracts-overview.md#3-分からないことを成功とも失敗とも言わない) | 成否不明を失敗と答え、再送で二重に成立する | 具体エラーの種類と、成否不明の印。`closedtypes` と、`failure.Of` の一つの対応表が止める |
+| [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) | 選んだのか、忘れたのかを区別できない | `tx.Options` の名前付きの変数。指定が無ければ `tx.Manager` が始めない |
+| [成功、失敗、不明を分けて返す](references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する) | 成否不明を失敗と答え、再送で二重に成立する | 具体エラーの種類と、成否不明の印。`closedtypes` と、`failure.Of` の一つの対応表が止める |
 | [守れない決まりは、守れないと言う](../../internal/concurrency-control/SKILL.md#守れない決まりは守れないと言う) | 引き受けるはずの人が知らないまま動く | 止めるものは無く、報告に書く |
 | [見せてよいかと、成立させてよいかを分ける](#見せてよいかと操作を成立させてよいかを分ける) | 閲覧できる人を増やした日に、変更も通る | 見せる条件は Query、許す条件はコマンド、入口は方針の表。方針の無い RPC があれば起動しない |
 
@@ -28,16 +28,19 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 
 | 頼まれ方 | 読む資料 |
 |---|---|
-| 「この集約を Go で実装して」「この値オブジェクトを書いて」「この集約のテストを書いて」 | [型とメソッドの書き方](references/model/types-and-judgement.md)、[ドメインモデル](references/model/domain-model.md) |
-| 「このリポジトリを実装して」「Outbox を回収するリポジトリを書いて」「保存した結果の BDD をテストにして」 | [リポジトリ](references/persistence/repository.md) |
-| 「この一覧の Query を書いて」「クエリサービスを実装して」「この取得を実物の DB で確かめて」 | [クエリサービス](references/query/query-service.md) |
-| 「この usecase を書いて」「Outbox の回収と発行の手順を書いて」「usecase のテストを書いて」 | [usecase](references/usecase/usecase.md) |
-| 「この RPC を実装して」「interceptor を置いて」「main の組み立てを書いて」「API のテストを書いて」、ワーカーの巡回と受信境界 | [入口](references/entry/handler.md) |
-| 「エラーを定義して」「このエラーの種類を決めて」「DB のエラーを翻訳して」「一件の失敗で続けるか決めて」 | [エラー](references/failures/errors.md) |
+| 「この集約を Go で実装して」「この値オブジェクトを書いて」 | [型とメソッドの書き方](references/model/types-and-judgement.md)、[ドメインモデル](references/model/domain-model.md) |
+| 「このリポジトリを実装して」「Outbox を回収するリポジトリを書いて」 | [リポジトリ](references/persistence/repository.md) |
+| 「この一覧の Query を書いて」「クエリサービスを実装して」 | [クエリサービス](references/query/query-service.md) |
+| 「この usecase を書いて」 | [usecase](references/usecase/usecase.md) |
+| 「Outbox の回収と発行の手順を書いて」 | [Outbox の回収・送信・記録](references/usecase/outbox-delivery.md) |
+| 「この RPC を実装して」「interceptor を置いて」、ワーカーの巡回と受信境界 | [要求の保護と変換](references/entry/handler.md) |
+| 「main の組み立てを書いて」 | [プロセスの組み立てと停止](references/entry/process-lifecycle.md) |
+| 「エラーを定義して」「このエラーの種類を決めて」 | [エラーの定義と扱い](references/failures/errors.md) |
+| 「一件の失敗で続けるか決めて」 | [再処理と打ち切り](references/failures/resume-failed-operations.md) |
 | 「ログを出して」「どこでログを出すべきか」「ログレベルを決めて」 | [ログ](references/failures/logs.md) |
-| 「tx の張り方を知りたい」 | [横断の契約](references/crosscutting/contracts-overview.md) |
-| 「横断的関心事の package を作って」 | [横断の契約](references/crosscutting/contracts-overview.md)、[型の契約](references/crosscutting/contracts.md)。`tx` を作るなら[トランザクションマネージャー](references/crosscutting/transaction-manager.md) |
-| 「Translate の契約は」 | [型の契約](references/crosscutting/contracts.md#rdbtranslate)、[PostgreSQL の翻訳表](references/failures/tables.md#postgresql-の翻訳表) |
+| 「tx の張り方を知りたい」 | [トランザクションの開始と参加](references/crosscutting/start-and-join-transactions.md) |
+| 「横断的関心事の package を作って」 | `tx` は[マネージャー](references/crosscutting/transaction-manager.md)と[型の契約](references/crosscutting/start-and-join-transactions.md)、時計と ID は[操作の時刻と ID](references/crosscutting/operation-time-and-id.md)、置き場は[package 構成](references/code/package-layout.md) |
+| 「DB のエラーを翻訳して」「Translate の契約は」 | [PostgreSQL のエラー翻訳](references/failures/translate-postgresql-errors.md) |
 | 「再送で二重にならないようにして」 | [冪等キー](references/crosscutting/idempotency.md) |
 | 「集約にする？」「CQRS は要る？」 | [採用する条件](references/model/patterns.md) |
 | 「どの行をロックする？」「同時に来たら破れない？」 | [守る仕組みを選ぶ順](../../internal/concurrency-control/SKILL.md) |
@@ -48,7 +51,8 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 | 「この Go コードを規約に合わせて」 | [型とメソッドの書き方](references/model/types-and-judgement.md)と、コードがある層の行 |
 | 「lint を整えて」 | [検査ツール](references/code/tooling.md)、[検査を選んだ理由](assets/examples/docs/静的検査.md) |
 | 「このライブラリを入れてよいか」 | [ライブラリ](references/code/libraries.md) |
-| 何を mock にするか、テストデータ、BDD の網羅など、層を問わないテストの書き方 | [Go で検証する](../verify-in-go/SKILL.md) |
+| 集約・値オブジェクト、保存の BDD、実 DB での取得、usecase、API のテスト | [層ごとのテスト](../verify-in-go/SKILL.md#どのディレクトリで何をテストするか) |
+| mock、テストデータ、BDD の網羅など、層を問わないテスト | [Go で検証する](../verify-in-go/SKILL.md) |
 | すでに記録や呼び手がある型、列、API を変える | [Go で変え続ける](../change-in-go/SKILL.md) |
 | 一つの決まりを、型から入口、検証まで通す | [プレイブック](../playbook/SKILL.md) |
 
@@ -73,5 +77,5 @@ Go では、handler が主体を一度取り出し、usecase を通して、Quer
 次に当たれば、その部分の実装を保留する。
 
 - 合意の無いフォールバックか、例に無い外部依存が要る。理由と候補を依頼者に伝える。フォールバックなら、続行した場合に表に出なくなる失敗も伝える。
-- 生成コードを直す必要がある。直さず、生成元の SQL や proto の変更を提案する。
+- 生成コードを直す必要がある。次の生成で手修正が消えるため、生成元の SQL や proto の変更を提案し、変更後は再生成する。生成物の差分は[機械検査](../verify-in-go/SKILL.md#機械検査)で確かめる。
 - 名前しだいで、指す業務の概念か公開名が変わる。内部の綴りだけなら、業務の語から選んで進む。

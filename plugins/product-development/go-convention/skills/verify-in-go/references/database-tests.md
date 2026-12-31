@@ -68,15 +68,7 @@ _, err = held.Conn.Write([]byte("\n")) // attach したことを知らせる
 
 **秒数を決めて待たず、応答を待つ。** 固定の秒数は、速い PC では無駄になり、負荷の高い CI では足りない。
 
-```go
-err = dockertest.Retry(ctx, 2*time.Minute, 100*time.Millisecond, func() error {
-	attemptCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
-	defer cancel()
-	return database.Ping(attemptCtx)
-})
-```
-
-- 一回の試行には短い期限を付ける。無いと、応答しない一回が全体の時間を使い切る。全体の期限は、歯止めとして長めにする。
+- `dockertest.Retry` で応答を待ち、一回の試行には短い期限を付ける。無いと、応答しない一回が全体の時間を使い切る。全体の期限は、歯止めとして長めにする。
 - container が止まったら、待つのをやめてログを出す。設定の誤りを、時間切れとして報告しないためである。
 - 準備完了は、テストと同じ TCP 経路で確認する。PostgreSQL の image は、初期化中に container 内の Unix ドメインソケットだけで応答する一時サーバーを起動する。そのソケットで確認すると、TCP 接続が可能になる前に準備完了と判定してしまう。
 

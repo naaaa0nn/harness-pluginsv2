@@ -10,7 +10,7 @@
 | `on_behalf_of_id` | `string`。代理された主体の内部 ID | 代理関係を確認する認可処理 |
 | `operation`、対象別の ID（`item_id` など） | `string`。操作名には Connect の `req.Spec().Procedure` を使える | 境界が操作名を、入力の変換や対象の解決を行う処理が検証済みの ID を設定する |
 | `outcome` | `string`。`accepted`、`success`、`partial_success`、`rejected`、`failed`、`unknown` | 処理結果を判定した境界。処理契約に従って照合できた場合はその結果を使い、成否が不明のままなら `unknown` を使う |
-| `kind`、`reason`、`outcome_unknown`、`sqlstate`、`exception` | 種類の名前、理由コード、SQLSTATE は `string`、成否不明か、[応答とログレベルの対応表](tables.md#応答とログレベルの対応表)の例外に当たったかは `bool` | ログに付けるこの行の属性は、`failure.Of(err).Attrs()` だけが返す |
+| `kind`、`reason`、`outcome_unknown`、`sqlstate`、`exception` | 種類の名前、理由コード、SQLSTATE は `string`、成否不明か、[応答とログレベルの対応表](failure-responses.md#応答とログレベルの対応表)の例外に当たったかは `bool` | ログに付けるこの行の属性は、`failure.Of(err).Attrs()` だけが返す |
 | `request_id`、`operation_id` | `string`。呼び出し単位の ID と、受付以降をたどる処理 ID | 呼び出しの境界、処理の受付を確定する箇所 |
 | `failed_step` | `string`。失敗箇所を指す定型値 | `errors.Stored`。ほかの失敗では、箇所を知る層が `errors.With` で付ける |
 | `duration_ms` | `int64` の経過ミリ秒 | 記録する境界 |

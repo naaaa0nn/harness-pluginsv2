@@ -244,9 +244,3 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。SQL で別のコンテキストの表を読むことと、同じ package の二つのファイルに分けて二つの集約を使うことは、import に現れないので見つけられない。
 
 一つ一つの検査を選んだ理由、違反した時に起きること、例外の足し方は、見本の[静的検査](../../assets/examples/docs/静的検査.md)にある。
-
-## 生成コードと CI
-
-生成した型を手で直すと次の生成で修正が消える。SQL や proto だけを更新して生成物を残すと、実装は古い型を使い続ける。
-
-`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。生成物をコミットし、CI では再生成して差分を検査する。[CI のコマンド](../../../verify-in-go/SKILL.md#機械検査)を参照する。

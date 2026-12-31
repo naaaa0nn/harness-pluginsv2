@@ -51,7 +51,7 @@ flowchart TB
 - **操作の順、同時の操作、関係の組み合わせで結果が変わる決まりは、実装前に形式検証する。** テストは決まりに忠実なコードを通すので、決まり自体の穴を見つけられない。形式検証は Go の検証作業の範囲外で、Go のテストでは形式モデルが書き出したトレースを使う。
 - **形式モデルがある決まりは、モデルが書き出した期待結果と比べる。** 判定を Go のテストにも書くと、決まりを変えたときに食い違う。引き受けるのは、トレースを再生成し、全件を実行する手間である。書き方は[モデルベーステスト](references/model-based-testing.md)に従う。
 - **モデルの範囲外の振る舞いは PBT で探す。** 先の操作で結果が変わるなら、操作の列を生成する[ステートフル PBT](references/stateful-pbt.md)を使う。値の組み合わせだけで破れる性質なら、`rapid.Check` の中で値を生成し、操作を一度だけ呼んで確かめる。形式モデルがない決まりで操作列の結果を比べるときは、テストに実装と独立した小さなモデルを置く。
-- **失敗したら、縮めた操作列を JSON などに書き出し、モデルで再生する。** 操作列をモデルで再生した結果に応じて何を直すかは、[反例が見つかったとき](references/stateful-pbt.md#反例が見つかったとき)で決める。
+- **失敗したら、縮めた操作列を JSON などに書き出し、モデルで再生する。** 操作列をモデルで再生した結果に応じて何を直すかは、[反例が見つかったとき](references/handle-counterexamples.md)で決める。
 
 モデルと Go の結果の一致が示すのは、検査した範囲と、実行したトレースの範囲に限られる。
 
@@ -68,14 +68,25 @@ flowchart TB
 | 比較後 | 例で尽くせないか、形式モデルの範囲外にも結果が変わる値や操作の列があれば、rapid でそれを生成する | 受理と拒否の件数か、例で覆う境界を示せる。形式モデルの範囲外を調べたなら、そこに届いた件数も示せる。失敗をシードで再現できる | [ステートフル PBT](references/stateful-pbt.md) |
 | PBT か例の確認後 | 本番と同じ製品の DB で、SQL、制約、同時実行を試す | 守りを外して違反を見て、戻して保存された行を確かめた。競合が対象外なら根拠がある | [テスト用の DB](references/database-tests.md)、[同時実行テスト](references/concurrency-tests.md) |
 | DB の確認後 | 本番と同じ組み立てのサーバーを `httptest` で起動し、応答、認可、エラーの変換を確かめる。利用者の目的は、配布する構成の E2E で試す | 目的を果たせることか、省いた根拠を示せる | [検証の構成](references/verification-commands.md) |
-| 受入前 | 赤の記録が足りない守りに、欠陥を一つ入れる | 守りごとに赤と緑を示せる。赤にならなければ、理由と対応か未確認の範囲が分かる | [ミューテーションテストの結果の確認](references/verification-commands.md#ミューテーションテストの結果の確認)、[同時実行の赤](references/concurrency-tests.md#赤を確かめる) |
+| 受入前 | 赤の記録が足りない守りに、欠陥を一つ入れる | 守りごとに赤と緑を示せる。赤にならなければ、理由と対応か未確認の範囲が分かる | [ミューテーションテストの結果の確認](references/mutation-results.md#ミューテーションテストの結果の確認)、[同時実行の赤](references/concurrency-tests.md#赤を確かめる) |
 | 検出力の確認後 | CI の変更も頼まれていれば、同じコマンドを CI に置き、PBT の試行を増やす検査と `govulncheck` を定期に走らせる。頼まれていなければ、CI は変えず、足す検査の候補と根拠を返す | 日々の検査の範囲、頻度、担当、期限が決まった | [いつ、何を実行するか](references/verification-commands.md#いつ何を実行するか) |
 
 形式検証が必要な決まりで形式検証を省けるのは、業務の決まりを決める人が、実装前に決まりの穴を見つける機会を失うと承知した場合に限る。手間は理由にならない。単純な計算や一つの境界で結果が決まる決まりは、具体例と必要な PBT で確かめる。
 
 ## どのディレクトリで、何をテストするか
 
-**一つの誤りは、それを直接観測できる最も内側のディレクトリでテストし、外側では、組み合わせた時に初めて起きる誤りだけを確かめる。** 同じ組み合わせを全部の層で試すと、決まりを一つ変えるたびに全部のテストを直すことになる。各層が確かめることと、ほかの層に任せることは[ディレクトリごとのテスト](references/where-to-test.md)にある。
+**一つの誤りは、それを直接観測できる最も内側のディレクトリでテストし、外側では、組み合わせた時に初めて起きる誤りだけを確かめる。** 同じ組み合わせを全部の層で試すと、決まりを一つ変えるたびに全部のテストを直すことになる。迷う時は[テストする層を選ぶ](references/where-to-test.md#置き場を決める)。
+
+| 対象 | テストの書き方 |
+|---|---|
+| 集約・値オブジェクト | [可否、状態、イベント](references/test-domain.md) |
+| リポジトリ | [保存した行と復元](references/test-repository.md) |
+| usecase・Outbox | [手順とコミットの範囲](references/test-usecase.md) |
+| query・usecase/query | [取得結果と読み取り時点](references/test-query.md) |
+| RPC・受信・巡回 | [入口の保護と応答](references/test-handler.md) |
+| 外部サービスの呼び出し | [変換と失敗の扱い](references/test-external.md) |
+| 競合 | [同時実行の再現と観測](references/concurrency-tests.md) |
+| トランザクション管理 | [分離レベル、リトライ、終了](references/test-transaction-manager.md) |
 
 ## 頼まれ方から探す
 
@@ -87,11 +98,11 @@ flowchart TB
 | 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
 | 「モデルのトレースを Go で確かめて」 | [モデルベーステスト](references/model-based-testing.md) |
 | 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
-| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/where-to-test.md#usecasecommand-と-orchestration手順とコミットの範囲を確かめる)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/where-to-test.md#repository書いた行とdb-が守る決まりを確かめる) |
+| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/test-usecase.md)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/test-repository.md) |
 | 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行は守りを選んだ層で順序を固定して確かめる)、[同時実行テスト](references/concurrency-tests.md) |
 | 「このテストが揺れる」 | 競合なら[同期と観測](references/concurrency-tests.md#同期と観測)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[準備と隔離](references/database-tests.md#準備と隔離の費用は使った分だけにする)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
-| 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/verification-commands.md#ミューテーションテストの結果の確認) |
-| 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/stateful-pbt.md#反例が見つかったとき)から始める |
+| 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/mutation-results.md#ミューテーションテストの結果の確認) |
+| 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/handle-counterexamples.md)から始める |
 
 ## どのテストでも守ること
 
