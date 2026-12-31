@@ -17,7 +17,7 @@ sig Db { loans: set Loan, backs: set Back, penalties: set Loan }
 
 // 外す条件。一つも外さないのが、今の制約とコードである。
 abstract sig Guard {}
-one sig UniqueNumber, ReturnedOnce,                        // 表の制約
+one sig UniqueNumber, ReturnedOnce, PrevReturned,          // 表の制約
   LendOnlyFree, NextNumber, LendInOrder, ReturnInOrder, WritePenalty extends Guard {} // コードがすること
 one sig Removed { off: set Guard }
 pred applies[g: Guard] { g not in Removed.off }
@@ -28,6 +28,7 @@ fun ofItem[d: Db, i: Item]: set Loan { d.loans & item.i }
 
 // ---- 表の制約 ----
 pred constraints[d: Db] {
+  applies[PrevReturned] implies all l: d.loans | l.num = order/first or (some b: d.backs | b.of.item = l.item and b.of.num = order/prev[l.num]) // loan の、一つ前の番号の返却への外部キー
   d.backs.of in d.loans                                                                    // loan_return の外部キー
   d.penalties in d.backs.of                                                                // loan_penalty の外部キー
   applies[UniqueNumber] implies all disj x, y: d.loans | x.item != y.item or x.num != y.num // loan の主キー (item_id, loan_no)
@@ -41,9 +42,9 @@ pred oneOpenLoan[d: Db] { all disj x, y: open_[d] | x.item != y.item }
 pred oneReturn[d: Db] { all disj x, y: d.backs | x.of != y.of }
 // 決まり9：罰則があるのは、期限を過ぎて返した貸出だけで、期限を過ぎて返した貸出には必ずある。
 pred penaltyAgrees[d: Db] { d.penalties = { l: d.loans | some b: d.backs | b.of = l and time/gt[b.at, l.due] } }
-// 決まり12：時刻は、直前の出来事より前にならない。
+// 決まり12：時刻は、直前の出来事より前にならない。返した時刻は、貸した時刻と同じにもならない。
 pred inOrder[d: Db] {
-  all b: d.backs | time/lte[b.of.lentAt, b.at]
+  all b: d.backs | time/lt[b.of.lentAt, b.at]
   all x, y: d.loans, b: d.backs | (x.item = y.item and order/lt[x.num, y.num] and b.of = x) implies time/lte[b.at, y.lentAt]
   all x, y: d.loans | (x.item = y.item and order/lt[x.num, y.num]) implies time/lte[x.lentAt, y.lentAt]
 }
@@ -75,19 +76,25 @@ pred lend[seen, b, a: Db, l: Loan] {
 }
 pred return[seen, b, a: Db, r: Back] {
   earlier[seen, b] and r not in b.backs and r.of in open_[seen]
-  applies[ReturnInOrder] implies notBefore[r.at, seen, r.of.item]
+  applies[ReturnInOrder] implies { notBefore[r.at, seen, r.of.item] and time/gt[r.at, r.of.lentAt] }
   a.loans = b.loans and a.backs = b.backs + r
   a.penalties = b.penalties + { l: r.of | applies[WritePenalty] and time/gt[r.at, l.due] }
   constraints[a]
 }
 // 食い違いの無い状態から一回操作しても、食い違わない。
-pred keeps {
-  all seen, b, a: Db | (sound[b] and constraints[b] and ((some l: Loan | lend[seen, b, a, l]) or (some r: Back | return[seen, b, a, r]))) implies sound[a]
+pred oneStep[seen, b, a: Db] { sound[b] and constraints[b] and ((some l: Loan | lend[seen, b, a, l]) or (some r: Back | return[seen, b, a, r])) }
+pred keeps { all seen, b, a: Db | oneStep[seen, b, a] implies sound[a] }
+// 時刻の順のほかは、食い違わない。
+pred keepsButTime {
+  all seen, b, a: Db | oneStep[seen, b, a] implies (oneOpenLoan[a] and oneReturn[a] and penaltyAgrees[a] and numbered[a] and closedBefore[a])
 }
 
-// ---- 一：表の制約だけでは、止まらない食い違い ----
-run openTwice       { only[none] and some d: Db | constraints[d] and not oneOpenLoan[d] } for 5 but 1 Db expect 1
-run numberSkipped   { only[none] and some d: Db | constraints[d] and oneOpenLoan[d] and not numbered[d] } for 5 but 1 Db expect 1
+// ---- 一：表の制約だけで、止まる食い違いと、止まらない食い違い ----
+run openTwice       { only[none] and some d: Db | constraints[d] and not oneOpenLoan[d] } for 5 but 1 Db expect 0
+run numberSkipped   { only[none] and some d: Db | constraints[d] and oneOpenLoan[d] and not numbered[d] } for 5 but 1 Db expect 0
+// 一つ前の返却への外部キーが無いと、上の二つは止まらない。
+run openTwiceWithoutPrev     { only[PrevReturned] and some d: Db | constraints[d] and not oneOpenLoan[d] } for 5 but 1 Db expect 1
+run numberSkippedWithoutPrev { only[PrevReturned] and some d: Db | constraints[d] and oneOpenLoan[d] and not numbered[d] } for 5 but 1 Db expect 1
 run timeReversed    { only[none] and some d: Db | constraints[d] and numbered[d] and closedBefore[d] and not inOrder[d] } for 5 but 1 Db expect 1
 run penaltyMissing  { only[none] and some d: Db, b: d.backs | constraints[d] and time/gt[b.at, b.of.due] and b.of not in d.penalties } for 5 but 1 Db expect 1
 run penaltyUnearned { only[none] and some d: Db, b: d.backs | constraints[d] and time/lte[b.at, b.of.due] and b.of in d.penalties } for 5 but 1 Db expect 1
@@ -96,8 +103,14 @@ run penaltyUnearned { only[none] and some d: Db, b: d.backs | constraints[d] and
 check writesAsDesigned { only[none] implies keeps } for 5 but 3 Db expect 0
 check offUniqueNumber  { only[UniqueNumber] implies keeps } for 5 but 3 Db expect 1
 check offReturnedOnce  { only[ReturnedOnce] implies keeps } for 5 but 3 Db expect 1
+check offPrevReturned  { only[PrevReturned] implies keeps } for 5 but 3 Db expect 0
 check offLendOnlyFree  { only[LendOnlyFree] implies keeps } for 5 but 3 Db expect 1
 check offNextNumber    { only[NextNumber] implies keeps } for 5 but 3 Db expect 1
+// 二重の貸出と番号の抜けは、コードと外部キーが重ねて止める。コードだけを外しても、崩れるのは時刻の順だけで、外部キーも外すと残る。
+check offLendOnlyFreeButTime { only[LendOnlyFree] implies keepsButTime } for 5 but 3 Db expect 0
+check offNextNumberButTime   { only[NextNumber] implies keepsButTime } for 5 but 3 Db expect 0
+check offLendOnlyFreeAndPrev { only[LendOnlyFree + PrevReturned] implies keepsButTime } for 5 but 3 Db expect 1
+check offNextNumberAndPrev   { only[NextNumber + PrevReturned] implies keepsButTime } for 5 but 3 Db expect 1
 check offLendInOrder   { only[LendInOrder] implies keeps } for 5 but 3 Db expect 1
 check offReturnInOrder { only[ReturnInOrder] implies keeps } for 5 but 3 Db expect 1
 check offWritePenalty  { only[WritePenalty] implies keeps } for 5 but 3 Db expect 1

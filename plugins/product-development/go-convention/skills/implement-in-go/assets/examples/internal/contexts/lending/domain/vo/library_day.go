@@ -7,6 +7,11 @@ var libraryTime = time.FixedZone("JST", 9*60*60)
 
 // libraryDay は、図書館の日付に days を足した日を返す。DB の date と同じく、協定世界時の0時で表す。
 func libraryDay(t time.Time, days int) time.Time {
-	y, m, d := t.In(libraryTime).Date()
-	return time.Date(y, m, d+days, 0, 0, 0, 0, time.UTC)
+	return dateOf(t.In(libraryTime).AddDate(0, 0, days))
+}
+
+// dateOf は、t の年月日だけを残す。日付どうしを、時刻の違いに左右されずに比べるためである。
+func dateOf(t time.Time) time.Time {
+	y, m, d := t.Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }

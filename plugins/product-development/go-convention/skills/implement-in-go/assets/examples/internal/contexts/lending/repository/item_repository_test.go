@@ -140,9 +140,9 @@ func TestItemRepositoryFindByID(t *testing.T) {
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	lentAt, returnedAt := vo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)), vo.NewReturnedAt(time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC))
 	first := event.NewLent(itemA, vo.FirstLoanNumber(), memberA, lentAt, lentAt.Due())
-	second := event.NewLent(itemA, vo.FirstLoanNumber().Next(), memberA, lentAt, lentAt.Due())
+	early := vo.NewReturnedAt(lentAt.Value().Add(-time.Hour))
 	returned, _ := item.Restore(itemA, event.NewHistory([]event.Lent{first}, []event.Returned{event.NewReturned(itemA, vo.FirstLoanNumber(), returnedAt)}))
-	lentTwice, _ := item.Restore(itemA, event.NewHistory([]event.Lent{first, second}, nil))
+	reversed, _ := item.Restore(itemA, event.NewHistory([]event.Lent{first}, []event.Returned{event.NewReturned(itemA, vo.FirstLoanNumber(), early)}))
 	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA).WithReturnedAt(returnedAt.Value())
 	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 
@@ -151,7 +151,7 @@ func TestItemRepositoryFindByID(t *testing.T) {
 		given                 func(ctx context.Context, t *testing.T)
 		want                  item.Item
 		wantErr               error
-		wantLog               string // 人が直すために残すログ
+		wantLog               string // 人が確かめるために残すログ
 	}{
 		{
 			id: "6d3a10", name: "返した蔵書は、空きとして復元する",
@@ -169,16 +169,16 @@ Then: 存在しないと返す`,
 		},
 		{
 			id: "6d3a12", name: "おかしい記録からも復元し、おかしい所をログに残す",
-			description: `Given: 蔵書Aに、返していない貸出が二つある
+			description: `Given: 蔵書Aを、貸した時刻より前に返した記録がある
 When: 蔵書Aを読む
-Then: 二回目の貸出の貸出中として復元し、一回目の貸出をログに残す`,
+Then: 空きとして復元し、時刻の逆転をログに残す`,
 			given: func(ctx context.Context, t *testing.T) {
 				lentItem.Build(ctx, t)
 				// 本番の書き込みでは作れない行なので、直接入れる。
-				_, err := suite.Reader.Exec(ctx, "INSERT INTO loan SELECT item_id, 2, member_id, lent_at, due_on FROM loan")
+				_, err := suite.Reader.Exec(ctx, "INSERT INTO loan_return SELECT item_id, loan_no, $1 FROM loan", early.Value())
 				require.NoError(t, err)
 			},
-			want: lentTwice, wantLog: `"loan_no":1,"problem":"open_twice"`,
+			want: reversed, wantLog: `"loan_no":1,"problem":"time_reversed"`,
 		},
 	}
 	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
@@ -201,6 +201,51 @@ Then: 二回目の貸出の貸出中として復元し、一回目の貸出を�
 				return
 			}
 			assert.Contains(t, logs.String(), tt.wantLog)
+		})
+	}
+}
+
+func TestItemRepositoryApplyLentRefusesBrokenNumber(t *testing.T) {
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA)
+	lentAt := vo.NewLentAt(time.Date(2026, 10, 9, 1, 0, 0, 0, time.UTC))
+	second := vo.FirstLoanNumber().Next()
+	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+	sut := repository.NewItemRepository(slog.New(slog.DiscardHandler))
+	tests := []struct {
+		id, name, description string
+		given                 func(ctx context.Context, t *testing.T)
+		number                vo.LoanNumber
+	}{
+		{
+			id: "4b7d11", name: "返していない蔵書を、番号を進めて貸すことは、DB が拒む",
+			description: `Given: 蔵書Aの一回目の貸出は、返されていない
+When: 蔵書が空きかを確かめずに、二回目の貸出を保存する
+Then: 内部の誤りになり、貸出は増えない`,
+			given: lentItem.Build, number: second,
+		},
+		{
+			id: "4b7d12", name: "貸出の番号を飛ばすことは、DB が拒む",
+			description: `Given: 蔵書Aの一回目の貸出は、返されている
+When: 三回目の貸出として保存する
+Then: 内部の誤りになり、貸出は増えない`,
+			given: lentItem.BuildReturned, number: second.Next(),
+		},
+	}
+	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			suite.Run(t)
+			tt.given(t.Context(), t)
+			before := readLendingRows(t.Context(), t)
+
+			_, err := manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
+				return struct{}{}, sut.ApplyLent(ctx, event.NewLent(itemA, tt.number, memberA, lentAt, lentAt.Due()))
+			})
+
+			require.Equal(t, "23503", rdb.SQLState(err))
+			require.Equal(t, errors.ErrInternal, errors.KindOf(err)) // ドメインを通れば起きないので、業務の拒否に見せない
+			assert.Equal(t, before, readLendingRows(t.Context(), t))
 		})
 	}
 }

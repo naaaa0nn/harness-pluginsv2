@@ -6,10 +6,9 @@ import "example.com/library/internal/contexts/lending/domain/vo"
 type Problem struct{ v string }
 
 var (
-	ProblemOpenTwice     = Problem{"open_twice"}     // 返していない貸出が、ほかにもある
+	ProblemOpenTwice     = Problem{"open_twice"}     // 返していないのに、次の番号の貸出がある
 	ProblemNumberSkipped = Problem{"number_skipped"} // 貸出の番号が、1から一つずつ増えていない
 	ProblemTimeReversed  = Problem{"time_reversed"}  // 直前に起きたことより、時刻が前である
-	ProblemReturnAlone   = Problem{"return_alone"}   // 返したことに、対になる貸出が無い
 )
 
 func (p Problem) Value() string { return p.v }

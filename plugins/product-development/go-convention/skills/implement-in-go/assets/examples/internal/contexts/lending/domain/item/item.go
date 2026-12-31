@@ -27,12 +27,8 @@ func Restore(id sharedvo.ItemID, history event.History) (Item, []event.Inconsist
 	report := func(number vo.LoanNumber, problem event.Problem) {
 		found = append(found, event.NewInconsistency(number, problem))
 	}
-	returns := map[vo.LoanNumber]event.Returned{} // 対になる貸出を、まだ見ていない返却
+	returns := map[vo.LoanNumber]event.Returned{}
 	for _, returned := range history.Returns() {
-		if _, twice := returns[returned.Number()]; twice {
-			report(returned.Number(), event.ProblemReturnAlone)
-			continue
-		}
 		returns[returned.Number()] = returned
 	}
 
@@ -48,33 +44,25 @@ func Restore(id sharedvo.ItemID, history event.History) (Item, []event.Inconsist
 		last = at
 	}
 	var open []event.Lent
-	for _, lent := range lents {
+	for i, lent := range lents {
 		if lent.Number() != next {
 			report(lent.Number(), event.ProblemNumberSkipped)
 		}
 		next = lent.Number().Next()
 		happened(lent.Number(), lent.LentAt().Value())
-		returned, ok := returns[lent.Number()]
-		if !ok {
-			open = append(open, lent)
+		if returned, ok := returns[lent.Number()]; ok {
+			happened(lent.Number(), returned.ReturnedAt().Value())
 			continue
 		}
-		delete(returns, lent.Number())
-		happened(lent.Number(), returned.ReturnedAt().Value())
-	}
-	for _, returned := range history.Returns() {
-		if _, alone := returns[returned.Number()]; alone {
-			report(returned.Number(), event.ProblemReturnAlone)
-			delete(returns, returned.Number())
+		open = append(open, lent)
+		if i < len(lents)-1 {
+			report(lent.Number(), event.ProblemOpenTwice)
 		}
 	}
 
 	if len(open) == 0 {
 		return available{id: id, next: next, last: last}, found
 	}
-	current := len(open) - 1 // 番号の最も大きい貸出を、返す対象にする
-	for _, lent := range open[:current] {
-		report(lent.Number(), event.ProblemOpenTwice)
-	}
-	return onLoan{id: id, number: open[current].Number(), due: open[current].Due(), last: last}, found
+	current := open[len(open)-1] // 番号の最も大きい貸出を、返す対象にする
+	return onLoan{id: id, number: current.Number(), due: current.Due(), last: last}, found
 }

@@ -56,6 +56,6 @@ func (u *BorrowItemUsecase) Execute(ctx context.Context, input BorrowItemInput) 
 		}
 		return struct{}{}, u.items.ApplyLent(ctx, lent)
 	})
-	// 一覧に出ていなくても、先の貸出が後から成立することがある。もう一度借りても、先の貸出が成立していれば、蔵書が貸出中で断る。
-	return errors.ConfirmBy(err, "borrow_unconfirmed", "少し待ってから、借りている蔵書の一覧を見てください。出ていなければ、もう一度借りてください。貸出中と表示されたら、一覧をもう一度見てください")
+	// 一覧に出ていなくても、先の貸出が後から成立することがある。先の貸出が成立していれば、もう一度借りても断る。10冊目だったなら、貸出中でなく上限で断るので、理由によらず一覧を見てもらう。
+	return errors.ConfirmBy(err, "borrow_unconfirmed", "少し待ってから、借りている蔵書の一覧を見てください。出ていなければ、もう一度借りてください。断られたら、どの理由でも、一覧をもう一度見てください")
 }

@@ -106,7 +106,7 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 			require.Zero(t, rejectedLoans, "断られた貸出は残らない")
 			var due time.Time
 			require.NoError(t, observer.QueryRow(ctx, "SELECT due_on FROM loan WHERE item_id=$1", items[0].Value().String()).Scan(&due))
-			require.Equal(t, "2026-10-15", due.Format(time.DateOnly), "要求を受けた日から数える")
+			require.Equal(t, "2026-10-15", due.Format(time.DateOnly), "借りる操作を始めた日から数える")
 		})
 	}
 }
@@ -114,8 +114,9 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 func TestBorrowItemRefusesOverdueBorrowerWhenReturnedTogether(t *testing.T) {
 	tests := []struct {
 		id, name, description string
-		waits                 bool  // 借りる操作が、借り手のロックを待っている間に返すか
-		wantErr               error // 借りる操作の答え
+		waits                 bool          // 借りる操作が、借り手のロックを待っている間に返すか
+		later                 time.Duration // 返す操作を、借りる操作よりどれだけ後に始めるか
+		wantErr               error         // 借りる操作の答え
 	}{
 		{
 			id: "BDD-LENDING-026", name: "延滞の返却と貸出が重なっても、延滞した人には貸さない",
@@ -131,6 +132,14 @@ And: 利用者Aが蔵書Bを借りる操作は、同じ利用者の別の操作�
 When: 待つ間に、蔵書Aの返却が確定する
 Then: 蔵書Aは空きになり、利用者Aが蔵書Bを借りることは断る`,
 			waits: true, wantErr: borrower.ErrPenaltyPeriod,
+		},
+		{
+			id: "b6e2c2", name: "借り手を読む前に、後から始めた返却が確定したら、先に変わったと断る",
+			description: `Given: 利用者Aは蔵書Aを延滞していて、蔵書Bは空き
+And: 利用者Aが蔵書Bを借りる操作は、同じ利用者の別の操作が終わるのを待っている
+When: 待つ間に、1分後に始めた蔵書Aの返却が確定する
+Then: 蔵書Aは空きになり、利用者Aが蔵書Bを借りることは断る`,
+			waits: true, later: time.Minute, wantErr: borrower.ErrBorrowerChanged,
 		},
 	}
 	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
@@ -165,7 +174,7 @@ Then: 蔵書Aは空きになり、利用者Aが蔵書Bを借りることは断�
 			}
 
 			// 返却は借り手をロックしないので、借りる操作が止まっていても終わる。
-			require.NoError(t, command.NewReturnItemUsecase(manager, items, now).Execute(ctx, itemA))
+			require.NoError(t, command.NewReturnItemUsecase(manager, items, fixedClock{now.now.Add(tt.later)}).Execute(ctx, itemA))
 			close(held.Proceed)
 
 			require.ErrorIs(t, integrationtest.Receive(t, ctx, "借りる操作の応答", borrowed).Err, tt.wantErr)

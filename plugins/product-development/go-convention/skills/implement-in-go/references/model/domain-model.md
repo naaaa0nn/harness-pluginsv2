@@ -88,8 +88,8 @@ borrowed, err := borrower.Borrow(itemID, lentAt) // event.Borrowed
 lent, err := item.Lend(borrowed) // event.Lent
 ```
 
-- **イベントは、対象を名指しする。** `Borrowed` は、だれが、どの蔵書を、いつ借りたかを持つ。何回目の貸出かは、[蔵書が履歴から決める](../crosscutting/operation-time-and-id.md)。`Lend` は `Borrowed` が無ければ呼べず、ゼロ値と別の蔵書の `Borrowed` を断る。だから、借り手の判断を飛ばせず、一つの答えを別の蔵書にも使い回せない。
-- **つなぐためのイベントは、保存しなくてよい。** この例では `Borrowed` を同じトランザクションの中で渡すだけにし、`Lent` の一件を保存する（[保存する事実の決め方](../persistence/fact-and-state-tables.md#保存する表は残すと決まった事実ごとに決める)）。蔵書が断れば、何も残らない。
+- **イベントは、対象を名指しする。** `Borrowed` は、だれが、どの蔵書を、いつ借りたかを持つ。何回目の貸出かは、[蔵書が履歴から決める](../crosscutting/operation-time-and-id.md)。`Lend` は `Borrowed` が無ければ呼べず、ゼロ値と別の蔵書の `Borrowed` を断る。だから、渡し忘れるとコンパイルが通らず、一つの答えを別の蔵書に使い回せない。生成関数は公開なので、借り手を通さずに作ることは、型では止まらない。
+- **相手の集約が受け入れるまで成立しないイベントは、保存も発行（Outbox）もしない。** 蔵書が断れば、`Borrowed` は起きなかったことになる。同じトランザクションの中で渡すだけにし、成立した`Lent` の一件を保存する（[保存する事実の決め方](../persistence/fact-and-state-tables.md#保存する表は残すと決まった事実ごとに決める)）。
 
 イベントの置き場と、本番で作ってよい所は[`domain/event`](../code/package-layout.md#集約と値オブジェクトを分ける)、コードは[借りる操作](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)にある。
 

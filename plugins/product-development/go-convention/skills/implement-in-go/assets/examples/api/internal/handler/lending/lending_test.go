@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 	"uuid"
@@ -40,9 +41,15 @@ func (v fixedTokenVerifier) Verify(_ context.Context, header http.Header) (authn
 	return authn.Subject{}, errors.ErrUnauthenticated
 }
 
-type fixedClock struct{ now time.Time }
+// tickingClock は、読むたびに一秒進む時計である。貸した時刻と同じ時刻には返せないので、進める。
+type tickingClock struct {
+	start time.Time
+	reads atomic.Int64
+}
 
-func (c fixedClock) Now() time.Time { return c.now }
+func (c *tickingClock) Now() time.Time {
+	return c.start.Add(time.Duration(c.reads.Add(1)) * time.Second)
+}
 
 func TestLendingService(t *testing.T) {
 	const (
@@ -127,7 +134,7 @@ Then: InvalidArgument と、直す項目 item_id が返る`,
 				Pool:          suite.Database.Client(),
 				ReadPool:      suite.Database.Client(),
 				Logger:        slog.New(slog.NewJSONHandler(&out, nil)),
-				Clock:         fixedClock{time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)},
+				Clock:         &tickingClock{start: time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)},
 				IDs:           idgen.NewV7(),
 				TokenVerifier: fixedTokenVerifier{tokenA: authn.UserSubject(memberA), tokenC: authn.UserSubject(memberC)},
 			}))

@@ -6,7 +6,7 @@ import (
 )
 
 // Borrowed は、借り手が一冊借りたことである。蔵書を名指しするので、一つの答えを二冊に使い回せない。
-// 蔵書に渡すだけで、保存しない。蔵書が貸せば、同じことが貸出の番号と返却期限もそろった Lent として残る。
+// 蔵書が貸すまで成立しないので、保存も発行もしない。貸せば、同じことが、貸出の番号と返却期限もそろった Lent として残る。
 type Borrowed struct {
 	member sharedvo.MemberID
 	item   sharedvo.ItemID

@@ -40,6 +40,6 @@ func (u *ReturnItemUsecase) Execute(ctx context.Context, id sharedvo.ItemID) err
 		return struct{}{}, u.items.ApplyReturned(ctx, returned)
 	})
 	// 返すのは借りた本人と限らないので、本人の一覧では確かめられない。
-	// 蔵書が手元にある間は、次の人が借りられない。手放した後に再送すると、次の人の貸出を終わらせうるので、画面も自動で再送しない。
+	// 蔵書が手元にある間は、次の人が借りられない。手放した後に送り直すと、次の人の貸出を終わらせうるので、貸出機は自動で送り直さない。
 	return errors.ConfirmBy(err, "return_unconfirmed", "蔵書を手元に置いたまま、もう一度返してください。貸出中でないと表示されたら、返却は済んでいます")
 }

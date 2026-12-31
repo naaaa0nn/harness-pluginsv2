@@ -51,7 +51,7 @@ domain/borrower/vo/membership.go:39:2: switchに、封じた値が足りない: 
 
 `go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `repository` を飛ばす。
 
-テストで `Restore` に種類を渡すと、同じテストケース `BDD-LENDING-031` が、今度は `LoanLimit` に研究会員の `case` がなくて落ちた。
+テストで `Restore` に種類を渡すと、今度は `LoanLimit` に研究会員の `case` がなくて、研究会員の二件とも落ちた。19冊のほうを示す。
 
 ```text
 --- FAIL: TestBorrowerBorrow/BDD-LENDING-031_19冊借りている研究会員は20冊目を借りられる

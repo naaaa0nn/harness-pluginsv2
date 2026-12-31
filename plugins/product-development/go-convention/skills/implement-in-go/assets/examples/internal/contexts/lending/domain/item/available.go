@@ -25,7 +25,7 @@ func (i available) Lend(borrowed event.Borrowed) (event.Lent, error) {
 		return event.Lent{}, ErrOtherItem
 	case at.Value().IsZero():
 		return event.Lent{}, ErrMissingTime
-	case at.Value().Before(i.last): // 要求を受けた後に、別の貸出か返却が成立している
+	case at.Value().Before(i.last): // 操作を始めた後に、別の貸出か返却が成立している
 		return event.Lent{}, ErrItemChanged
 	}
 	return event.NewLent(i.id, i.next, borrowed.Member(), at, at.Due()), nil

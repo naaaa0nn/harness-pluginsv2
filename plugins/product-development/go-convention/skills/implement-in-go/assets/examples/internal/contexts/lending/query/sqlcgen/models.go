@@ -15,11 +15,12 @@ type Item struct {
 }
 
 type Loan struct {
-	ItemID   pgtype.UUID
-	LoanNo   int32
-	MemberID pgtype.UUID
-	LentAt   time.Time
-	DueOn    time.Time
+	ItemID     pgtype.UUID
+	LoanNo     int32
+	MemberID   pgtype.UUID
+	LentAt     time.Time
+	DueOn      time.Time
+	PrevLoanNo pgtype.Int4
 }
 
 type LoanPenalty struct {

@@ -33,7 +33,7 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
     Error: Expected error with "借りられる冊数の上限に達した" in chain but got nil.
 ```
 
-冊数は、受け取った履歴から復元した「返していない貸出」で数え、DB を読まない。延滞と罰則期間の判断は、ここでは省く。
+冊数は、受け取った履歴から復元した「返していない貸出」で数え、DB を読まない。入力の確認と、「先に変わった」、延滞、罰則期間の判断は、ここでは省く。見本では、どれも上限より先に断る。
 
 ```go
 const loanLimit = 10
@@ -110,7 +110,7 @@ Error: Received unexpected error:
        コンテキストにトランザクションが無い
 ```
 
-この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に出ていなくても、先の貸出が後から成立することはある。それでも、同じ蔵書をもう一度借りた時は、先の貸出が成立していれば「貸出中」で断るので、もう一度借りてもらってよい。再送を受けるなら、キーも同じ `Run` に入れる。
+この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に無ければ、もう一度借りてもらってよい。先の貸出が後から成立していても、同じ蔵書の二度目は断り、二重には貸さない。断る理由は「貸出中」とは限らず、10冊目だったなら「上限」になる。だから、断られたら、理由によらず一覧をもう一度見てもらう。再送を受けるなら、キーも同じ `Run` に入れる。
 
 ## 5. 入口
 
@@ -154,8 +154,8 @@ require.ErrorIs(t, rejected.Err, borrower.ErrLoanLimit)
 | 壊した所 | 落ちたテストと出力 |
 |---|---|
 | `>= loanLimit` を `> loanLimit` にする | `TestBorrowerBorrow` の BDD-LENDING-003 と PBT、usecase の b6e205 と BDD-LENDING-005、操作列のテスト、`TestBorrowItemKeepsLimitWhenConcurrent`。11冊の記録は、壊しても断られる |
-| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` と、延滞の返却と貸出を重ねる `TestBorrowItemRefusesOverdueBorrowerWhenReturnedTogether`。どちらも「ロックを待たずに完了」。ほかのテストは通る |
-| 履歴を読んでからロックする | 同じ二つ。前者は `expected: 10`、`actual: 11`。後者は、返却の前の履歴で判断し、断る理由が変わる |
+| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` と、延滞の返却と貸出を重ねる `TestBorrowItemRefusesOverdueBorrowerWhenReturnedTogether` の b6e2c1、b6e2c2。どれも「ロックを待たずに完了」。ほかのテストは通る |
+| 履歴を読んでからロックする | 同じ三件。冊数は `expected: 10`、`actual: 11`。b6e2c1 は罰則期間、b6e2c2 は「先に変わった」で断るはずが、返却の前の履歴で判断し、どちらも延滞で断る |
 | 上限の判断と保存を、別々の `Run` にする | `TestBorrowItemKeepsLimitWhenConcurrent` だけ。`expected: 10`、`actual: 11` |
 | 分離レベルを `RepeatableRead` に上げる | 履歴を読んでからロックする時と同じ |
 

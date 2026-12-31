@@ -29,7 +29,7 @@ func (i onLoan) Return(at vo.ReturnedAt) (event.Returned, error) {
 	if at.Value().IsZero() {
 		return event.Returned{}, ErrMissingTime
 	}
-	if at.Value().Before(i.last) { // 通すと、要求の後に始まった次の人の貸出を終わらせる
+	if !at.Value().After(i.last) { // 通すと、操作の後に始まった次の人の貸出を終わらせる。同じ時刻は、丸めで先後が消えている
 		return event.Returned{}, ErrItemChanged
 	}
 	if penalty, late := at.Penalty(i.due); late {

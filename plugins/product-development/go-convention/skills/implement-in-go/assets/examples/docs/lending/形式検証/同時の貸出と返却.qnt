@@ -4,27 +4,28 @@
 // 省いたこと：期限と罰則期間の日数、登録の有無（一つの値だけで決まり、順序で変わらない。Go のテストで確かめる）。
 module lending {
   // 外す条件。Set() が、今の決まりである。
-  type Guard = LockBorrower | OneStatement | UniqueNumber | ReturnedOnce | TimeOnLend | TimeOnReturn
+  type Guard = LockBorrower | OneStatement | UniqueNumber | ReturnedOnce | TimeOnLend | TimeOnReturn | TimeOnBorrower
     | RefuseOverdue | RefusePenalty | LimitBoundary | OverdueFirst | LimitFirst
   type Loan = { id: int, item: int, no: int, member: str, day: int }   // no は、その蔵書の何回目の貸出か。UniqueNumber を外すと同じ番号が重なるので、返却は通しの id で指す
   // 借りる操作は、Received → BorrowerRead → ItemRead → 確定。返す操作は、Received → ItemRead → 確定。
   // PenaltyRead は、罰則と貸出を別の文で読む変異だけが使う。
   type Stage = Idle | Received | PenaltyRead | BorrowerRead | ItemRead
   type Work = {
-    stage: Stage, op: str, member: str, item: int, day: int,   // day は、要求を受けた日
+    stage: Stage, op: str, member: str, item: int, day: int,   // day は、操作を始めた日
     late: bool,       // この要求より後に受けた要求の出来事が、同じ蔵書に確定した。時刻を比べることに当たる
     overtaken: bool,  // 検査用。この要求より後に受けた要求の貸出が、同じ蔵書に確定した
+    freed: int,       // この借りる要求より後に受けた要求で、同じ借り手が返した貸出の数。時刻を比べることに当たる
     clean: bool,      // PenaltyRead で読んだ答え。罰則が無い
     target: int,      // ItemRead で読んだ値。借りるなら次の貸出の番号、返すなら終わらせる貸出の id
   }
-  type Reply = Lent | Overdue | InPenalty | LoanLimit | ItemOnLoan | Returned | ItemNotOnLoan | ItemChanged | Advanced | NoReply
+  type Reply = Lent | Overdue | InPenalty | LoanLimit | ItemOnLoan | Returned | ItemNotOnLoan | ItemChanged | BorrowerChanged | Advanced | NoReply
 
-  pure val guards = Set(LockBorrower, OneStatement, UniqueNumber, ReturnedOnce, TimeOnLend, TimeOnReturn,
+  pure val guards = Set(LockBorrower, OneStatement, UniqueNumber, ReturnedOnce, TimeOnLend, TimeOnReturn, TimeOnBorrower,
     RefuseOverdue, RefusePenalty, LimitBoundary, OverdueFirst, LimitFirst)
   pure val items = Set(1, 2)
   pure val members = Set("A", "B")
   pure val maxLoans = 3                         // 貸出がこの数に達したら、借りる要求を新しく受けない。先に受けていた分を含めると、もっと増える
-  pure val idle: Work = { stage: Idle, op: "", member: "", item: 0, day: 0, late: false, overtaken: false, clean: false, target: 0 }
+  pure val idle: Work = { stage: Idle, op: "", member: "", item: 0, day: 0, late: false, overtaken: false, freed: 0, clean: false, target: 0 }
   pure val nothing = { n: 0, op: "", member: "", item: 0, reply: NoReply }
 
   var off: Set[Guard]
@@ -34,11 +35,11 @@ module lending {
   var penalties: Set[int]                       // loan_penalty の行。貸出の id
   var day: int
   var work: int -> Work                         // 貸出機ごとの、進めている操作
-  var queue: List[int]                          // 操作を進めている貸出機を、要求を受けた順に並べる
+  var queue: List[int]                          // 操作を進めている貸出機を、操作を始めた順に並べる
   var recording: bool                           // last を残すか。検証では残さず、状態を増やさない
   var last: { n: int, op: str, member: str, item: int, reply: Reply }   // 最後に答えた操作。n は、答えた数
   // 検査用。一度でも起きたか
-  var broken: { reply: bool, blocked: bool, twice: bool, reversed: bool, closedNext: bool }
+  var broken: { reply: bool, blocked: bool, twice: bool, reversed: bool, closedNext: bool, overAtStart: bool }
 
   // ---- 実装と同じ読み方で、履歴から求める ----
   def isOpen(l: Loan): bool = not(returned.contains(l.id))
@@ -49,10 +50,14 @@ module lending {
   def isOverdue(m: str, d: int): bool = loans.exists(l => l.member == m and isOpen(l) and l.day < d)
 
   // ---- 決まりから決まる答え。実装の式を使わず、起きたことから書く ----
-  def borrowerRefusal(m: str, d: int): Reply = {
+  def borrowerRefusal(w: Work): Reply = {
+    val m = w.member
+    val d = w.day
     val mine = loans.filter(l => l.member == m)
+    // 決まり12：操作を始めた時刻より後に返した蔵書があれば、ほかのどの理由よりも先に断る。
+    if (w.freed > 0) BorrowerChanged
     // 決まり8：延滞している間は、借りられない。決まり11：延滞、罰則期間、上限の順に伝える。
-    if (mine.exists(l => l.day < d and not(l.id.in(returned)))) Overdue
+    else if (mine.exists(l => l.day < d and not(l.id.in(returned)))) Overdue
     // 決まり9：遅れて返すと、罰則期間は借りられない。
     else if (mine.map(l => l.id).intersect(penalties).size() > 0) InPenalty
     // 決まり1：一人が同時に借りられるのは、10冊までである。
@@ -63,7 +68,7 @@ module lending {
   action start(removed: Set[Guard], machines: Set[int], a: int, record: bool): bool = all {
     off' = removed, others' = Map("A" -> a, "B" -> 0), loans' = Set(), returned' = Set(), penalties' = Set(), day' = 0,
     work' = machines.mapBy(_ => idle), queue' = [], recording' = record, last' = nothing,
-    broken' = { reply: false, blocked: false, twice: false, reversed: false, closedNext: false },
+    broken' = { reply: false, blocked: false, twice: false, reversed: false, closedNext: false, overAtStart: false },
   }
   // 今の決まり。条件を外す場合は、このファイルの終わりの module で始める。
   action init = { nondet a = Set(8, 9).oneOf() start(Set(), Set(1, 2), a, false) }
@@ -79,16 +84,20 @@ module lending {
     work' = work.set(t, idle), queue' = queue.select(u => u != t), last' = answered(work.get(t), r),
     broken' = { ...broken, reply: broken.reply or wrong }, keepTables, keepSetting, day' = day,
   }
-  // 同じ蔵書を扱う、ほかの貸出機の要求に、出来事が確定したことを反映する。
-  def afterEvent(t: int, lent: bool): int -> Work = {
+  // ほかの貸出機が進めている要求に、出来事が確定したことを反映する。giver は、返した貸出の借り手である。貸した時は空にする。
+  def afterEvent(t: int, lent: bool, giver: str): int -> Work = {
     val me = work.get(t)
     val earlier = queue.foldl({ found: false, before: Set() }, (acc, u) =>
       if (acc.found or u == t) { ...acc, found: true } else { ...acc, before: acc.before.union(Set(u)) }).before
     work.keys().mapBy(u => {
       val w = work.get(u)
       if (u == t) idle
-      else if (w.stage == Idle or w.item != me.item) w
-      else { ...w, late: w.late or u.in(earlier), overtaken: w.overtaken or (lent and w.op == "return" and u.in(earlier)) }
+      else if (w.stage == Idle or not(u.in(earlier))) w
+      else {
+        val sameItem = w.item == me.item
+        { ...w, late: w.late or sameItem, overtaken: w.overtaken or (sameItem and lent and w.op == "return"),
+          freed: if (w.op == "borrow" and w.member == giver) w.freed + 1 else w.freed }
+      }
     })
   }
 
@@ -114,13 +123,14 @@ module lending {
     val overdue = isOverdue(w.member, w.day) and not(RefuseOverdue.in(off))
     val penalized = not(clean) and not(RefusePenalty.in(off))
     val full = if (LimitBoundary.in(off)) count(w.member) > 10 else count(w.member) >= 10
-    val reply = if (OverdueFirst.in(off) and penalized) InPenalty
+    val reply = if (w.freed > 0 and not(TimeOnBorrower.in(off))) BorrowerChanged
+      else if (OverdueFirst.in(off) and penalized) InPenalty
       else if (overdue) Overdue
       else if (penalized) InPenalty
       else if (full) { if (LimitFirst.in(off) and open(w.item).size() > 0) ItemOnLoan else LoanLimit }
       else NoReply
     if (reply == NoReply) all { reply == NoReply, advanceTo(t, { ...w, stage: BorrowerRead, clean: false }) }
-    else all { reply != NoReply, refuse(t, reply, reply != borrowerRefusal(w.member, w.day)) }
+    else all { reply != NoReply, refuse(t, reply, reply != borrowerRefusal(w)) }
   }
   // 借り手の履歴を、一つの文で読む。
   action readBorrower(t: int): bool = all {
@@ -163,11 +173,13 @@ module lending {
       else all {
         loans' = loans.union(Set({ id: loans.size() + 1, item: w.item, no: w.target, member: w.member, day: w.day })),
         returned' = returned, penalties' = penalties, keepSetting, day' = day,
-        work' = afterEvent(t, true), queue' = queue.select(u => u != t), last' = answered(w, Lent),
+        work' = afterEvent(t, true, ""), queue' = queue.select(u => u != t), last' = answered(w, Lent),
         broken' = { ...broken,
-          // 要求を受けた日に、延滞か罰則期間に当たる人に貸した。
+          // 操作を始めた日に、延滞か罰則期間に当たる人に貸した。
           blocked: broken.blocked or loans.exists(l => l.member == w.member and l.day < w.day and (isOpen(l) or l.id.in(penalties))),
-          reversed: broken.reversed or w.late },
+          reversed: broken.reversed or w.late,
+          // 後で返した分も、操作を始めた時刻には借りていた。それを足すと、10冊を超える。
+          overAtStart: broken.overAtStart or count(w.member) + w.freed + 1 > 10 },
       },
     }
   }
@@ -179,7 +191,7 @@ module lending {
       else all {
         loans' = loans, returned' = returned.union(Set(w.target)), keepSetting, day' = day,
         penalties' = if (loans.exists(l => l.id == w.target and l.day < w.day)) penalties.union(Set(w.target)) else penalties,
-        work' = afterEvent(t, false), queue' = queue.select(u => u != t), last' = answered(w, Returned),
+        work' = afterEvent(t, false, loans.filter(l => l.id == w.target).fold("", (_, l) => l.member)), queue' = queue.select(u => u != t), last' = answered(w, Returned),
         broken' = { ...broken, twice: broken.twice or w.target.in(returned),
           reversed: broken.reversed or w.late, closedNext: broken.closedNext or w.overtaken },
       },
@@ -199,6 +211,8 @@ module lending {
   // ---- 確かめる性質 ----
   // 決まり1：一人が同時に借りられるのは、10冊までである。
   val withinLimit = members.forall(m => count(m) <= 10)
+  // 決まり1、12：借りる操作を始めた時刻で見ても、10冊までである。
+  val withinLimitAtStart = not(broken.overAtStart)
   // 決まり2：一冊の蔵書を、同時に二人へ貸すことはない。
   val oneLoanPerItem = items.forall(i => open(i).size() <= 1)
   // 決まり3：返せるのは、貸出中の蔵書だけである。一つの貸出は、一度だけ返る。
@@ -207,12 +221,12 @@ module lending {
   val neverToBlocked = not(broken.blocked)
   // 決まり11：断る理由が、決まりの順のとおりである。
   val replyAsDecided = not(broken.reply)
-  // 決まり12：出来事の時刻は、直前の出来事より前にならない。
+  // 決まり12：蔵書に起きた出来事の時刻は、直前の出来事より前にならない。
   val timeOrdered = not(broken.reversed)
-  // 決まり12：返却は、その要求より後の時刻に始まった、次の人の貸出を終わらせない。
+  // 決まり12：返却は、その操作より後の時刻に始まった、次の人の貸出を終わらせない。
   val keepsNextLoan = not(broken.closedNext)
 
-  val asDecided = withinLimit and oneLoanPerItem and returnedOnce and neverToBlocked and replyAsDecided and timeOrdered and keepsNextLoan
+  val asDecided = withinLimit and withinLimitAtStart and oneLoanPerItem and returnedOnce and neverToBlocked and replyAsDecided and timeOrdered and keepsNextLoan
   // 条件を一つ外したもの。--main oneOff で動かす。
   val offLockBorrower = off == Set(LockBorrower) implies withinLimit
   val offOneStatement = off == Set(OneStatement) implies neverToBlocked
@@ -220,6 +234,7 @@ module lending {
   val offReturnedOnce = off == Set(ReturnedOnce) implies returnedOnce
   val offTimeOnLend = off == Set(TimeOnLend) implies timeOrdered
   val offTimeOnReturn = off == Set(TimeOnReturn) implies keepsNextLoan
+  val offTimeOnBorrower = off == Set(TimeOnBorrower) implies withinLimitAtStart
   val offRefuseOverdue = off == Set(RefuseOverdue) implies neverToBlocked
   val offRefusePenalty = off == Set(RefusePenalty) implies neverToBlocked
   val offLimitBoundary = off == Set(LimitBoundary) implies withinLimit
@@ -273,10 +288,14 @@ module lending {
     .then(receiveBorrow(1, "A", 2)).then(readBorrower(1)).then(readItemToLend(1)).then(confirmLend(1)).then(nextDay)
     .then(receiveReturn(1, 1)).then(readItemToReturn(1)).then(confirmReturn(1))
     .then(receiveBorrow(1, "A", 1)).then(readBorrower(1)).expect(hasPenalty("A") and last.reply == Overdue)
-  // BDD-LENDING-026：延滞の返却が、借り手をロックしている間に確定する。
+  // BDD-LENDING-026：延滞の返却が、借りる操作の間に確定する。先に始めた返却なら、罰則期間で断る。
   run returnWhileBorrowingTest = start(Set(), Set(1, 2), 8, true).then(receiveBorrow(1, "A", 1)).then(readBorrower(1)).then(readItemToLend(1)).then(confirmLend(1)).then(nextDay)
-    .then(receiveBorrow(1, "A", 2)).then(receiveReturn(2, 1)).then(readItemToReturn(2)).then(confirmReturn(2))
+    .then(receiveReturn(2, 1)).then(receiveBorrow(1, "A", 2)).then(readItemToReturn(2)).then(confirmReturn(2))
     .then(readBorrower(1)).expect(last.reply == InPenalty and loans.size() == 1)
+  // BDD-LENDING-028：10冊借りている人が借りる操作を始めた後に、別の貸出機で一冊が返される。空いた枠では貸さない。
+  run freedAfterStartTest = start(Set(), Set(1, 2), 9, true).then(receiveBorrow(1, "A", 1)).then(readBorrower(1)).then(readItemToLend(1)).then(confirmLend(1))
+    .then(receiveBorrow(1, "A", 2)).then(receiveReturn(2, 1)).then(readItemToReturn(2)).then(confirmReturn(2)).expect(count("A") == 9)
+    .then(readBorrower(1)).expect(last.reply == BorrowerChanged and count("A") == 9)
 }
 // 条件を一つ外して動かす。一つの action を、検査器が初めの状態と遷移の両方に使えないので、module を分ける。
 module oneOff {

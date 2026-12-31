@@ -36,7 +36,7 @@ type step struct {
 	Held     map[string]string `json:"held"`
 }
 
-// movingClock は、操作の間に日を進められる時計である。
+// movingClock は、操作の間に進められる時計である。
 type movingClock struct{ now time.Time }
 
 func (c *movingClock) Now() time.Time { return c.now }
@@ -84,6 +84,7 @@ func (c *counter) item(t *testing.T, name string) sharedvo.ItemID {
 // do は、操作を一つ行い、答えと、別の接続から読んだ貸出中の蔵書を返す。業務の拒否でない失敗では、テストを止める。
 func (c *counter) do(t *testing.T, want step) step {
 	t.Helper()
+	c.clock.now = c.clock.now.Add(time.Second) // 貸した時刻と同じ時刻には返せない
 	var err error
 	switch want.Op {
 	case "borrow":

@@ -34,7 +34,7 @@ func (r *ItemRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) 
 	return sqlcgen.New(executor), nil
 }
 
-// FindByID は、蔵書を復元する。記録におかしい所があれば、操作は続けたまま、人が直せるように記録する。
+// FindByID は、蔵書を復元する。記録におかしい所があれば、操作は続けたまま、人が確かめられるように記録する。
 func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
