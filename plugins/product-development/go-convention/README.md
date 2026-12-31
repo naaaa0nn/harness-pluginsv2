@@ -69,7 +69,7 @@
 
 ### 動く見本
 
-図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。どのファイルが何を示すかは、[実装の読み方](skills/implement-in-go/assets/examples/docs/実装の読み方.md)にある。
+図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。どのファイルが何を示すかは、[実装の読み方](skills/implement-in-go/assets/examples/docs/実装の読み方.md)にある。
 
 ### 層ごとに、渡すものと返るもの
 

@@ -15,7 +15,7 @@ CREATE TABLE loan_return (           -- 返した事実
 );
 CREATE TABLE active_loan (           -- いま貸出中であること。返すと消す
   item_id   uuid CONSTRAINT active_loan_item_id_key PRIMARY KEY, -- 一冊に貸出中は一件
-  loan_id   uuid NOT NULL UNIQUE,
+  loan_id   uuid NOT NULL, -- 一つの貸出に一行であることは、主キーと下の外部キーから導かれる
   member_id uuid NOT NULL,
   FOREIGN KEY (loan_id, item_id, member_id) REFERENCES loan (loan_id, item_id, member_id)
 );
