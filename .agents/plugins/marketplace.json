@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "14.4.1"
+      "version": "15.0.0"
     },
     {
       "name": "user-experience",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.3.0"
+      "version": "3.0.0"
     },
     {
       "name": "development-core",
@@ -68,7 +68,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "9.1.1"
+      "version": "10.0.0"
     },
     {
       "name": "react-convention",
@@ -136,7 +136,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.5.0"
+      "version": "2.0.0"
     },
     {
       "name": "explore-essence",
@@ -175,7 +175,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.0.0"
+      "version": "1.0.1"
     },
     {
       "name": "skill-authoring",
@@ -188,7 +188,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "4.1.0"
+      "version": "4.1.1"
     },
     {
       "name": "write-doc",
@@ -201,7 +201,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "17.1.0"
+      "version": "17.1.1"
     }
   ]
 }
