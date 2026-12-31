@@ -35,6 +35,7 @@ type step struct {
 	Op       string            `json:"op"`
 	Member   string            `json:"member,omitempty"`
 	Item     string            `json:"item,omitempty"`
+	Loan     int               `json:"loan,omitempty"`
 	Days     int               `json:"days,omitempty"`
 	Accepted bool              `json:"accepted"`
 	Reason   string            `json:"reason,omitempty"`
@@ -51,13 +52,14 @@ type state struct {
 		} `json:"#set"`
 	} `json:"loans"`
 	Returned struct {
-		IDs []number `json:"#set"`
+		Rows []returned `json:"#set"`
 	} `json:"returned"`
 	Last struct {
 		N      number `json:"n"` // 答えた操作の数。増えた時に、一つの操作が終わっている
 		Op     string `json:"op"`
 		Member string `json:"member"`
 		Item   number `json:"item"`
+		Loan   number `json:"loan"` // 返す時に指した貸出
 		Reply  struct {
 			Tag string `json:"tag"`
 		} `json:"reply"`
@@ -67,6 +69,11 @@ type state struct {
 	} `json:"others"`
 }
 
+// returned は、返された貸出である。
+type returned struct {
+	ID number `json:"id"`
+}
+
 type number struct {
 	Value string `json:"#bigint"`
 }
@@ -74,7 +81,7 @@ type number struct {
 // replies は、モデルの答えの名前から、Go のエラーの理由コードへの対応である。空なら受理である。
 var replies = map[string]string{
 	"Lent": "", "Returned": "", "Advanced": "",
-	"Overdue": "overdue", "InPenalty": "penalty_period", "LoanLimit": "loan_limit", "ItemOnLoan": "item_on_loan", "ItemNotOnLoan": "item_not_on_loan",
+	"Overdue": "overdue", "Suspended": "member_suspended", "LoanLimit": "loan_limit", "ItemOnLoan": "item_on_loan", "ItemNotOnLoan": "item_not_on_loan", "ItemChanged": "item_changed",
 }
 
 func main() {
@@ -166,11 +173,15 @@ func convert(states []state) (trace, error) {
 		}
 		held := map[string]string{}
 		for _, loan := range s.Loans.Rows {
-			if !slices.Contains(s.Returned.IDs, loan.ID) {
+			if !slices.ContainsFunc(s.Returned.Rows, func(row returned) bool { return row.ID == loan.ID }) {
 				held[loan.Item.Value] = loan.Member
 			}
 		}
-		done := step{Op: s.Last.Op, Member: s.Last.Member, Item: s.Last.Item.Value, Accepted: reason == "", Reason: reason, Held: held}
+		loan, err := strconv.Atoi(s.Last.Loan.Value)
+		if err != nil {
+			return trace{}, err
+		}
+		done := step{Op: s.Last.Op, Member: s.Last.Member, Item: s.Last.Item.Value, Loan: loan, Accepted: reason == "", Reason: reason, Held: held}
 		if done.Op == "advance" {
 			done.Item, done.Days = "", days
 		}

@@ -28,7 +28,7 @@
 | 一件を ID で読む | `FindByID` | `(Item, error)` | 「存在しない」の error か、未生成の集約に対する操作ならコマンドを持つ初期状態の型。[集約の復元](../model/aggregate-shape.md#リポジトリの-interface-と復元) |
 | 一件をほかの条件で読む、判断の材料を読む、件数を読む | `Find<返すもの>`：`FindLatestReturn`、`FindBorrowedCount` | `(値, error)` | 「存在しない」の error か、初期状態の型。件数は0 |
 | 複数を読む | `List<返すもの>`：`ListBorrowedItems` | `([]値, error)` | 空の slice |
-| 集約に起きたことを保存する | `Apply<イベント名>`：`ApplyLent` | `error` | — |
+| 集約に起きたことを保存する | `Apply<起きたこと>`：`ApplyLent`。対象は、引数のイベントの型で分かる | `error` | — |
 | 設定など、今の値だけを保存する集約に必要な操作 | `Create`、`Update`、`Delete` | `error` | 更新と削除は、0件を error にする |
 
 **取得は `Find` か `List` で始め、`Get` を使わない。** 一件か複数かが名前で決まり、対象が無い時の扱いも決まる。`Get` を混ぜると、二つの名前の違いを読み手が探すことになる。sqlc の query の名前もそろえる。proto の RPC の名前は、その API の規約に従う。

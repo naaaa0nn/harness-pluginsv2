@@ -7,47 +7,39 @@ package sqlcgen
 
 import (
 	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const listBorrowerHistory = `-- name: ListBorrowerHistory :many
-SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on, r.returned_at, p.last_day
-FROM loan l LEFT JOIN loan_return r USING (item_id, loan_no) LEFT JOIN loan_penalty p USING (item_id, loan_no)
-WHERE l.member_id = $1
-ORDER BY l.item_id, l.loan_no
+const listOnLoanAndSuspension = `-- name: ListOnLoanAndSuspension :many
+SELECT l.loan_id, e.due_on, s.suspended_until
+FROM member m
+LEFT JOIN loan l ON l.member_id = m.member_id AND l.status = 'on_loan'
+LEFT JOIN item_lent e ON e.loan_id = l.loan_id
+LEFT JOIN member_suspended s ON s.suspension_id = (
+  SELECT latest.suspension_id FROM member_suspended latest WHERE latest.member_id = m.member_id ORDER BY latest.suspended_until DESC LIMIT 1
+)
+WHERE m.member_id = $1
 `
 
-type ListBorrowerHistoryRow struct {
-	ItemID     pgtype.UUID
-	LoanNo     int32
-	MemberID   pgtype.UUID
-	LentAt     time.Time
-	DueOn      time.Time
-	ReturnedAt pgtype.Timestamptz
-	LastDay    pgtype.Date
+type ListOnLoanAndSuspensionRow struct {
+	LoanID         pgtype.UUID
+	DueOn          pgtype.Date
+	SuspendedUntil pgtype.Date
 }
 
-// 罰則と貸出を別の文で読むと、その間に確定した返却で、罰則がまだ無く、延滞がもう無い借り手になり、断るべき人に貸す。
-func (q *Queries) ListBorrowerHistory(ctx context.Context, memberID pgtype.UUID) ([]ListBorrowerHistoryRow, error) {
-	rows, err := q.db.Query(ctx, listBorrowerHistory, memberID)
+// 貸出中の貸出ごとに一行を返す。何も借りていなければ、貸出の列が NULL の一行になる。
+// 返却は LockMember を待たない。期限と貸出停止を別の文で読むと、その間に確定した返却で、どちらも無い借り手に見え、断るべき人に貸す。
+func (q *Queries) ListOnLoanAndSuspension(ctx context.Context, memberID pgtype.UUID) ([]ListOnLoanAndSuspensionRow, error) {
+	rows, err := q.db.Query(ctx, listOnLoanAndSuspension, memberID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListBorrowerHistoryRow
+	var items []ListOnLoanAndSuspensionRow
 	for rows.Next() {
-		var i ListBorrowerHistoryRow
-		if err := rows.Scan(
-			&i.ItemID,
-			&i.LoanNo,
-			&i.MemberID,
-			&i.LentAt,
-			&i.DueOn,
-			&i.ReturnedAt,
-			&i.LastDay,
-		); err != nil {
+		var i ListOnLoanAndSuspensionRow
+		if err := rows.Scan(&i.LoanID, &i.DueOn, &i.SuspendedUntil); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -59,9 +51,10 @@ func (q *Queries) ListBorrowerHistory(ctx context.Context, memberID pgtype.UUID)
 }
 
 const lockMember = `-- name: LockMember :one
-SELECT member_id FROM member WHERE member_id = $1 FOR UPDATE
+SELECT member_id FROM member WHERE member_id = $1 FOR NO KEY UPDATE
 `
 
+// FOR UPDATE にすると、遅れた返却が貸出停止を書く時の外部キーの確認まで待たせる。
 func (q *Queries) LockMember(ctx context.Context, memberID pgtype.UUID) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, lockMember, memberID)
 	var member_id pgtype.UUID

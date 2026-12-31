@@ -7,7 +7,9 @@ module traces {
   action stepTrace = {
     nondet m = members.oneOf()
     nondet i = items.oneOf()
+    val lent = loans.filter(x => x.item == i).map(x => x.id)
+    nondet l = (if (lent == Set()) Set(0) else lent).oneOf()
     // 日は、操作の途中では進めない。先に二件貸し、延滞が起きるようにする。
-    any { receiveBorrow(1, m, i), receiveReturn(1, i), proceed(1), all { work.get(1) == idle, loans.size() >= 2, nextDay } }
+    any { receiveBorrow(1, m, i), receiveReturn(1, i, l), proceed(1), all { work.get(1) == idle, loans.size() >= 2, nextDay } }
   }
 }

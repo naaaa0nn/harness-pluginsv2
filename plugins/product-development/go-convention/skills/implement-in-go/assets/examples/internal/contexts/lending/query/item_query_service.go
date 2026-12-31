@@ -7,12 +7,11 @@ import (
 	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/query/sqlcgen"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
-	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// ItemQueryService は、蔵書の一覧を PostgreSQL から読む。
+// ItemQueryService は、蔵書を PostgreSQL から読む。
 type ItemQueryService struct{}
 
 func NewItemQueryService() *ItemQueryService { return &ItemQueryService{} }
@@ -30,18 +29,19 @@ func (s *ItemQueryService) ListBorrowedItems(ctx context.Context, member sharedv
 	}
 	items := make([]readusecase.BorrowedItem, 0, len(rows))
 	for _, row := range rows {
-		item, err := listBorrowedItemsRowToBorrowedItem(row)
-		if err != nil {
-			return nil, err
-		}
-		items = append(items, item)
+		items = append(items, readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Title: row.Title, Due: vo.NewDue(row.DueOn)})
 	}
 	return items, nil
 }
 
-func listBorrowedItemsRowToBorrowedItem(row sqlcgen.ListBorrowedItemsRow) (readusecase.BorrowedItem, error) {
-	if !row.ItemID.Valid {
-		return readusecase.BorrowedItem{}, errors.Stored(nil, "restore_borrowed_item")
+func (s *ItemQueryService) FindCurrentLoan(ctx context.Context, item sharedvo.ItemID) (readusecase.CurrentLoan, error) {
+	executor, err := rdb.ExecutorFromContext(ctx)
+	if err != nil {
+		return readusecase.CurrentLoan{}, err
 	}
-	return readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Due: vo.NewDue(row.DueOn)}, nil
+	row, err := sqlcgen.New(executor).FindCurrentLoan(ctx, rdb.UUIDColumn(item.Value()))
+	if err != nil {
+		return readusecase.CurrentLoan{}, rdb.Translate(ctx, err, nil)
+	}
+	return readusecase.CurrentLoan{Item: item, Title: row.Title, Loan: vo.NewLoanIDFromUUID(row.LoanID.Bytes)}, nil
 }

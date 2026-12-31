@@ -1,91 +1,87 @@
-// Package repository は、集約に起きたことを PostgreSQL に保存し、そこから復元する。
+// Package repository は、集約を PostgreSQL から読み、集約に起きたことを保存する。
 package repository
 
 import (
 	"context"
-	"log/slog"
 
 	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository/marshaller"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
+	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/rdb"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // itemConstraints は、制約の名前から、その制約が守る業務の拒否への対応である。
-var itemConstraints = rdb.Constraints{
-	"loan_pkey":        item.ErrItemOnLoan,
-	"loan_return_pkey": item.ErrItemChanged,
-}
+var itemConstraints = rdb.Constraints{"loan_item_id_on_loan_key": item.ErrItemOnLoan}
 
-// ItemRepository は、蔵書に起きたことを PostgreSQL に保存し、蔵書を復元する。
-type ItemRepository struct{ logger *slog.Logger }
+// ItemRepository は、蔵書を PostgreSQL に保存する。貸出と貸出停止の ID は、業務の判断が使わないので、保存する時に付ける。
+type ItemRepository struct{ ids idgen.Generator }
 
-func NewItemRepository(logger *slog.Logger) *ItemRepository { return &ItemRepository{logger: logger} }
+func NewItemRepository(ids idgen.Generator) *ItemRepository { return &ItemRepository{ids: ids} }
 
 var _ item.Repository = (*ItemRepository)(nil)
 
-func (r *ItemRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) {
+func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return sqlcgen.New(executor), nil
-}
-
-// FindByID は、蔵書を復元する。記録におかしい所があれば、操作は続けたまま、人が確かめられるように記録する。
-func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
-	q, err := r.queries(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := q.FindItem(ctx, rdb.UUIDColumn(id.Value())); err != nil {
-		return nil, rdb.Translate(ctx, err, nil)
-	}
-	rows, err := q.ListItemHistory(ctx, rdb.UUIDColumn(id.Value()))
+	row, err := sqlcgen.New(executor).FindItem(ctx, rdb.UUIDColumn(id.Value()))
 	if err != nil {
 		return nil, rdb.Translate(ctx, err, nil)
 	}
-	history, err := marshaller.RowsToHistory(rows)
-	if err != nil {
-		return nil, err
-	}
-	restored, inconsistencies := item.Restore(id, history)
-	for _, found := range inconsistencies {
-		r.logger.LogAttrs(ctx, slog.LevelError, "蔵書の貸出の記録に、おかしい所がある",
-			slog.String("item_id", id.Value().String()), slog.Int("loan_no", found.Number().Value()), slog.String("problem", found.Problem().Value()))
-	}
-	return restored, nil
+	return marshaller.RowToItem(row)
 }
 
-// ApplyLent は、貸したことを記録する。同じ番号の貸出が先に入っていれば、制約が断る。
-func (r *ItemRepository) ApplyLent(ctx context.Context, evt event.Lent) error {
-	q, err := r.queries(ctx)
+// ApplyLent は、貸出を始め、貸したことを記録する。貸出中の貸出が先に入っていれば、一意索引が断る。
+func (r *ItemRepository) ApplyLent(ctx context.Context, evt event.ItemLentEvent) error {
+	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return err
 	}
-	if err := q.InsertLoan(ctx, marshaller.LentToInsertLoanParams(evt)); err != nil {
+	q := sqlcgen.New(executor)
+	loan := vo.NewLoanIDFromUUID(r.ids.NewID())
+	if err := q.InsertLoan(ctx, marshaller.EventToInsertLoanParams(loan, evt)); err != nil {
 		return rdb.Translate(ctx, err, itemConstraints)
+	}
+	if err := q.InsertItemLent(ctx, marshaller.EventToInsertItemLentParams(loan, evt)); err != nil {
+		return rdb.Translate(ctx, err, nil)
 	}
 	return nil
 }
 
-// ApplyReturned は、返したことと、遅れた時に決まった罰則を記録する。
-func (r *ItemRepository) ApplyReturned(ctx context.Context, evt event.Returned) error {
-	q, err := r.queries(ctx)
+// ApplyReturned は、貸出を終え、返されたことと、遅れた時の貸出停止を記録する。
+func (r *ItemRepository) ApplyReturned(ctx context.Context, evt event.ItemReturnedEvent) error {
+	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return err
 	}
-	if err := q.InsertLoanReturn(ctx, marshaller.ReturnedToInsertLoanReturnParams(evt)); err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
+	q := sqlcgen.New(executor)
+	ended, err := q.MarkLoanReturned(ctx, rdb.UUIDColumn(evt.Loan().Value()))
+	if err != nil {
+		return rdb.Translate(ctx, err, nil)
 	}
-	penalty, late := evt.Penalty()
+	if ended == 0 { // 読んだ後に、別の返却が終わらせている
+		return item.ErrItemChanged
+	}
+	if err := q.InsertItemReturned(ctx, marshaller.EventToInsertItemReturnedParams(evt)); err != nil {
+		return rdb.Translate(ctx, err, nil)
+	}
+	suspended, late := evt.MemberSuspended()
 	if !late {
 		return nil
 	}
-	if err := q.InsertLoanPenalty(ctx, marshaller.PenaltyToInsertLoanPenaltyParams(evt, penalty)); err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
+	suspension := rdb.UUIDColumn(r.ids.NewID())
+	if err := q.InsertMemberSuspended(ctx, sqlcgen.InsertMemberSuspendedParams{
+		SuspensionID: suspension, MemberID: rdb.UUIDColumn(suspended.Member().Value()), SuspendedAt: suspended.SuspendedAt().Value(), SuspendedUntil: suspended.SuspendedUntil().Value(),
+	}); err != nil {
+		return rdb.Translate(ctx, err, nil)
+	}
+	if err := q.InsertLateReturnSuspension(ctx, sqlcgen.InsertLateReturnSuspensionParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), SuspensionID: suspension}); err != nil {
+		return rdb.Translate(ctx, err, nil)
 	}
 	return nil
 }

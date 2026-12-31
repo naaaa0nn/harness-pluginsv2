@@ -3,6 +3,7 @@
 当番から離脱した後も、一人以上が残る。訓練の参加記録は二人分を同じトランザクションで確定する。当番のユースケースの外部テスト package に置き、[同期の部品](concurrency-tools.md)を使う。この例のテストは `command_test` に置く。[テスト用の DB](../../references/database-tests.md)で起動した PostgreSQL に、次のマイグレーションを適用する。
 
 ```sql
+-- ロングタームイベント：ある当番に、ある人が入っている
 CREATE TABLE duty_roster (
   shift_id uuid NOT NULL,
   member int NOT NULL,

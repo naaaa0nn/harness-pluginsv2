@@ -13,8 +13,8 @@ import (
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// borrowTxOptions は、「一人10冊まで」を守る。borrowers.FindByID が利用者の行をロックしてから履歴を読むので、
-// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の履歴を読むため、READ COMMITTED にする。
+// borrowTxOptions は、「一人10冊まで」を守る。borrowers.FindByID が利用者の行をロックしてから貸出を読むので、
+// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の貸出を読むため、READ COMMITTED にする。
 var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 
 // BorrowItemUsecase は、利用者が蔵書を借りる。
@@ -35,18 +35,17 @@ type BorrowItemInput struct {
 }
 
 func (u *BorrowItemUsecase) Execute(ctx context.Context, input BorrowItemInput) error {
-	// 時刻は、トランザクションの外で一度だけ読む。待ったり再試行したりしても、返却期限が変わらない。
-	lentAt := vo.NewLentAt(u.clock.Now())
 	_, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, error) {
 		borrower, err := u.borrowers.FindByID(ctx, input.Member) // 先にロックする
 		if err != nil {
 			return struct{}{}, err
 		}
-		borrowed, err := borrower.Borrow(input.Item, lentAt)
+		item, err := u.items.FindByID(ctx, input.Item)
 		if err != nil {
 			return struct{}{}, err
 		}
-		item, err := u.items.FindByID(ctx, input.Item)
+		// 時計は、判断に使う記録を読んだ後に読む。先に読むと、待つ間に空いた枠を使った貸出が、空く前の時刻で残る。
+		borrowed, err := borrower.Borrow(input.Item, vo.NewLentAt(u.clock.Now()))
 		if err != nil {
 			return struct{}{}, err
 		}

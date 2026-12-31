@@ -69,7 +69,7 @@
 
 ### 動く見本
 
-図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。集約は、保存した貸出と返却の出来事から復元する。これは既定の形でなく、[選ぶ条件](skills/implement-in-go/references/model/restore-from-events.md#選ぶ条件と引き受けること)に当たる例である。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。業務のコードは境界づけられたコンテキストごとに分け、境界を越える import は静的検査が止める。認証と認可の実装は、参考の一例である。
+図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。一回の貸出はいまの状態を持ち、貸した、返したという出来事は別の行に残す。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。業務のコードは境界づけられたコンテキストごとに分け、境界を越える import は静的検査が止める。認証と認可の実装は、参考の一例である。
 
 - [実装の読み方](skills/implement-in-go/assets/examples/docs/実装の読み方.md)：どこに何を置き、なぜそう分けたか。
 - [静的検査](skills/implement-in-go/assets/examples/docs/静的検査.md)：何を機械に止めさせ、なぜその検査を選び、何は止まらないか。

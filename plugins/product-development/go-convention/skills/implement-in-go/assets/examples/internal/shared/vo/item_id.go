@@ -14,9 +14,10 @@ type ItemID struct{ v uuid.UUID }
 func NewItemIDFromUUID(u uuid.UUID) ItemID { return ItemID{u} }
 func (i ItemID) Value() uuid.UUID          { return i.v }
 
+// ParseItemID は、全部がゼロの UUID も断る。値を入れ忘れた要求だからである。
 func ParseItemID(s string) (ItemID, error) {
 	u, err := uuid.Parse(s)
-	if err != nil {
+	if err != nil || u == (uuid.UUID{}) {
 		return ItemID{}, ErrMalformedItemID
 	}
 	return ItemID{u}, nil

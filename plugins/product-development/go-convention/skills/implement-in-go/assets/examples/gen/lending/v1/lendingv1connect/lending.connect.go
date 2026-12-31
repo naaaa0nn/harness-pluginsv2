@@ -36,6 +36,9 @@ const (
 	// LendingServiceBorrowItemProcedure is the fully-qualified name of the LendingService's BorrowItem
 	// RPC.
 	LendingServiceBorrowItemProcedure = "/lending.v1.LendingService/BorrowItem"
+	// LendingServiceGetCurrentLoanProcedure is the fully-qualified name of the LendingService's
+	// GetCurrentLoan RPC.
+	LendingServiceGetCurrentLoanProcedure = "/lending.v1.LendingService/GetCurrentLoan"
 	// LendingServiceReturnItemProcedure is the fully-qualified name of the LendingService's ReturnItem
 	// RPC.
 	LendingServiceReturnItemProcedure = "/lending.v1.LendingService/ReturnItem"
@@ -47,6 +50,8 @@ const (
 // LendingServiceClient is a client for the lending.v1.LendingService service.
 type LendingServiceClient interface {
 	BorrowItem(context.Context, *connect.Request[v1.BorrowItemRequest]) (*connect.Response[v1.BorrowItemResponse], error)
+	// 貸出機は、返す前に GetCurrentLoan で今の貸出を読み、やり直す時も同じ loan_id を送る。
+	GetCurrentLoan(context.Context, *connect.Request[v1.GetCurrentLoanRequest]) (*connect.Response[v1.GetCurrentLoanResponse], error)
 	ReturnItem(context.Context, *connect.Request[v1.ReturnItemRequest]) (*connect.Response[v1.ReturnItemResponse], error)
 	ListMyItems(context.Context, *connect.Request[v1.ListMyItemsRequest]) (*connect.Response[v1.ListMyItemsResponse], error)
 }
@@ -68,6 +73,12 @@ func NewLendingServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(lendingServiceMethods.ByName("BorrowItem")),
 			connect.WithClientOptions(opts...),
 		),
+		getCurrentLoan: connect.NewClient[v1.GetCurrentLoanRequest, v1.GetCurrentLoanResponse](
+			httpClient,
+			baseURL+LendingServiceGetCurrentLoanProcedure,
+			connect.WithSchema(lendingServiceMethods.ByName("GetCurrentLoan")),
+			connect.WithClientOptions(opts...),
+		),
 		returnItem: connect.NewClient[v1.ReturnItemRequest, v1.ReturnItemResponse](
 			httpClient,
 			baseURL+LendingServiceReturnItemProcedure,
@@ -85,14 +96,20 @@ func NewLendingServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // lendingServiceClient implements LendingServiceClient.
 type lendingServiceClient struct {
-	borrowItem  *connect.Client[v1.BorrowItemRequest, v1.BorrowItemResponse]
-	returnItem  *connect.Client[v1.ReturnItemRequest, v1.ReturnItemResponse]
-	listMyItems *connect.Client[v1.ListMyItemsRequest, v1.ListMyItemsResponse]
+	borrowItem     *connect.Client[v1.BorrowItemRequest, v1.BorrowItemResponse]
+	getCurrentLoan *connect.Client[v1.GetCurrentLoanRequest, v1.GetCurrentLoanResponse]
+	returnItem     *connect.Client[v1.ReturnItemRequest, v1.ReturnItemResponse]
+	listMyItems    *connect.Client[v1.ListMyItemsRequest, v1.ListMyItemsResponse]
 }
 
 // BorrowItem calls lending.v1.LendingService.BorrowItem.
 func (c *lendingServiceClient) BorrowItem(ctx context.Context, req *connect.Request[v1.BorrowItemRequest]) (*connect.Response[v1.BorrowItemResponse], error) {
 	return c.borrowItem.CallUnary(ctx, req)
+}
+
+// GetCurrentLoan calls lending.v1.LendingService.GetCurrentLoan.
+func (c *lendingServiceClient) GetCurrentLoan(ctx context.Context, req *connect.Request[v1.GetCurrentLoanRequest]) (*connect.Response[v1.GetCurrentLoanResponse], error) {
+	return c.getCurrentLoan.CallUnary(ctx, req)
 }
 
 // ReturnItem calls lending.v1.LendingService.ReturnItem.
@@ -108,6 +125,8 @@ func (c *lendingServiceClient) ListMyItems(ctx context.Context, req *connect.Req
 // LendingServiceHandler is an implementation of the lending.v1.LendingService service.
 type LendingServiceHandler interface {
 	BorrowItem(context.Context, *connect.Request[v1.BorrowItemRequest]) (*connect.Response[v1.BorrowItemResponse], error)
+	// 貸出機は、返す前に GetCurrentLoan で今の貸出を読み、やり直す時も同じ loan_id を送る。
+	GetCurrentLoan(context.Context, *connect.Request[v1.GetCurrentLoanRequest]) (*connect.Response[v1.GetCurrentLoanResponse], error)
 	ReturnItem(context.Context, *connect.Request[v1.ReturnItemRequest]) (*connect.Response[v1.ReturnItemResponse], error)
 	ListMyItems(context.Context, *connect.Request[v1.ListMyItemsRequest]) (*connect.Response[v1.ListMyItemsResponse], error)
 }
@@ -123,6 +142,12 @@ func NewLendingServiceHandler(svc LendingServiceHandler, opts ...connect.Handler
 		LendingServiceBorrowItemProcedure,
 		svc.BorrowItem,
 		connect.WithSchema(lendingServiceMethods.ByName("BorrowItem")),
+		connect.WithHandlerOptions(opts...),
+	)
+	lendingServiceGetCurrentLoanHandler := connect.NewUnaryHandler(
+		LendingServiceGetCurrentLoanProcedure,
+		svc.GetCurrentLoan,
+		connect.WithSchema(lendingServiceMethods.ByName("GetCurrentLoan")),
 		connect.WithHandlerOptions(opts...),
 	)
 	lendingServiceReturnItemHandler := connect.NewUnaryHandler(
@@ -141,6 +166,8 @@ func NewLendingServiceHandler(svc LendingServiceHandler, opts ...connect.Handler
 		switch r.URL.Path {
 		case LendingServiceBorrowItemProcedure:
 			lendingServiceBorrowItemHandler.ServeHTTP(w, r)
+		case LendingServiceGetCurrentLoanProcedure:
+			lendingServiceGetCurrentLoanHandler.ServeHTTP(w, r)
 		case LendingServiceReturnItemProcedure:
 			lendingServiceReturnItemHandler.ServeHTTP(w, r)
 		case LendingServiceListMyItemsProcedure:
@@ -156,6 +183,10 @@ type UnimplementedLendingServiceHandler struct{}
 
 func (UnimplementedLendingServiceHandler) BorrowItem(context.Context, *connect.Request[v1.BorrowItemRequest]) (*connect.Response[v1.BorrowItemResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lending.v1.LendingService.BorrowItem is not implemented"))
+}
+
+func (UnimplementedLendingServiceHandler) GetCurrentLoan(context.Context, *connect.Request[v1.GetCurrentLoanRequest]) (*connect.Response[v1.GetCurrentLoanResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("lending.v1.LendingService.GetCurrentLoan is not implemented"))
 }
 
 func (UnimplementedLendingServiceHandler) ReturnItem(context.Context, *connect.Request[v1.ReturnItemRequest]) (*connect.Response[v1.ReturnItemResponse], error) {

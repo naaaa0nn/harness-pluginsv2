@@ -114,7 +114,7 @@ func ignoredError(l domain.Loan) domain.ReturnResult {
 }
 
 // giveBack は、起きたことを受け取って渡す。
-func giveBack(i domain.Item, apply func(event.Returned) error) error {
+func giveBack(i domain.Item, apply func(event.ReturnedEvent) error) error {
 	evt, err := i.GiveBack()
 	if err != nil {
 		return err

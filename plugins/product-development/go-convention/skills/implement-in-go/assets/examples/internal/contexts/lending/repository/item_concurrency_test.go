@@ -16,6 +16,7 @@ import (
 	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
+	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/tx"
 	sharedvo "example.com/library/internal/shared/vo"
@@ -25,7 +26,7 @@ import (
 func changeTogether(t *testing.T, id sharedvo.ItemID, change func(ctx context.Context, i int, item item.Item) error, between func(context.Context, *testing.T)) (first, second error) {
 	t.Helper()
 	ctx, s := integrationtest.NewScenario(t)
-	items := repository.NewItemRepository(slog.New(slog.DiscardHandler))
+	items := repository.NewItemRepository(idgen.NewV7())
 	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 	gates := [2]*integrationtest.Turn{integrationtest.NewTurn(), integrationtest.NewTurn()}
 	var workers [2]<-chan integrationtest.Reply[struct{}]
@@ -59,17 +60,18 @@ func TestItemRepositoryConcurrentChange(t *testing.T) {
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
-	items := repository.NewItemRepository(slog.New(slog.DiscardHandler))
+	items := repository.NewItemRepository(idgen.NewV7())
 	lend := func(ctx context.Context, i int, item item.Item) error {
 		member := [2]sharedvo.MemberID{memberA, memberB}[i]
-		lent, err := item.Lend(event.NewBorrowed(member, itemA, vo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC))))
+		lent, err := item.Lend(event.NewItemBorrowedEvent(itemA, member, vo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC))))
 		if err != nil {
 			return err
 		}
 		return items.ApplyLent(ctx, lent)
 	}
+	var loan vo.LoanID // どちらの操作も終わらせようとする貸出
 	giveBack := func(ctx context.Context, _ int, item item.Item) error {
-		returned, err := item.Return(vo.NewReturnedAt(time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)))
+		returned, err := item.Return(loan, vo.NewReturnedAt(time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)))
 		if err != nil {
 			return err
 		}
@@ -83,7 +85,7 @@ func TestItemRepositoryConcurrentChange(t *testing.T) {
 		between               func(ctx context.Context, t *testing.T) // 先の操作がコミットしてから、後の操作が保存するまでに起きること
 		wantErr               error                                   // 後の操作の答え
 		wantLoans             int                                     // 貸した事実の件数
-		wantReturns           int                                     // 返した事実の件数
+		wantReturns           int                                     // 返した事実の件数。貸出の状態とも一致する
 		wantHolder            *sharedvo.MemberID                      // 蔵書Aを借りている利用者
 	}{
 		{
@@ -122,20 +124,29 @@ Then: 後の返却は成立せず、返した事実は一件である`,
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			suite.Run(t)
 			tt.given(t.Context(), t)
+			if tt.wantReturns > 0 {
+				loan = builders.CurrentLoan(t.Context(), t, itemA)
+			}
 
 			first, second := changeTogether(t, itemA, tt.change, tt.between)
 
 			require.NoError(t, first)
 			require.ErrorIs(t, second, tt.wantErr)
 			rows := readLendingRows(t.Context(), t)
-			require.Len(t, rows.loans, tt.wantLoans, "断られた操作の事実は残らない")
+			require.Len(t, rows.loans, tt.wantLoans, "断られた操作の貸出は残らない")
+			require.Len(t, rows.lents, tt.wantLoans)
 			require.Len(t, rows.returns, tt.wantReturns)
-			if tt.wantHolder == nil {
-				require.Empty(t, rows.open)
-				return
+			var holders []uuid.UUID
+			for _, row := range rows.loans {
+				if row.Status == "on_loan" {
+					holders = append(holders, row.MemberID.Bytes)
+				}
 			}
-			require.Len(t, rows.open, 1)
-			require.Equal(t, tt.wantHolder.Value(), uuid.UUID(rows.open[0].MemberID.Bytes))
+			require.Len(t, holders, tt.wantLoans-tt.wantReturns)
+			builders.RequireConsistent(t.Context(), t)
+			if tt.wantHolder != nil {
+				require.Equal(t, tt.wantHolder.Value(), holders[0])
+			}
 		})
 	}
 }

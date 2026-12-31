@@ -2,7 +2,7 @@
 
 書き方の決まりは[モデルベーステスト](../../references/model-based-testing.md)にある。
 
-この例では、貸出と返却のトレースを `testdata/traces.json` に保存する。各トレースの `source` は出力したモデルの識別子で、`start` と `held` は、それぞれ初期状態と各操作後の状態で貸出中の本の番号を表す。
+この例では、貸出と返却のトレースを `testdata/traces.json` に保存する。各トレースの `source` は出力したモデルの識別子で、`start` と `held` は、それぞれ初期状態と各操作後の状態で貸出中の蔵書の番号を表す。
 
 ```go
 package lending_test
@@ -31,7 +31,7 @@ func TestRestoreBorrower(t *testing.T) {
 			Start  []int  `json:"start"`
 			Steps  []struct {
 				Op       string `json:"op"`
-				Book     int    `json:"book"`
+				Item     int    `json:"item"`
 				Accepted *bool  `json:"accepted"`
 				Reason   string `json:"reason"`
 				Held     []int  `json:"held"`
@@ -51,23 +51,23 @@ func TestRestoreBorrower(t *testing.T) {
 			require.NotEmpty(t, trace.Steps, "トレース %d", i+1)
 			borrower, err := lending.RestoreBorrower(trace.Start)
 			require.NoError(t, err, "トレース %d の初期状態", i+1)
-			require.ElementsMatch(t, trace.Start, borrower.BorrowedBookNumbers())
+			require.ElementsMatch(t, trace.Start, borrower.BorrowedItemNumbers())
 			for j, step := range trace.Steps {
 				where := fmt.Sprintf("%s トレース %d の %d 手目", trace.Source, i+1, j+1)
 				require.NotNil(t, step.Accepted, where)
-				book, err := lending.NewBookID(step.Book)
+				item, err := lending.NewItemID(step.Item)
 				require.NoError(t, err, where)
 
 				var next lending.Borrower
 				switch step.Op {
 				case "Borrow":
-					result, opErr := borrower.Borrow(book)
+					result, opErr := borrower.Borrow(item)
 					next, err = result.Next, opErr
 					if !*step.Accepted {
 						require.Zero(t, result, where)
 					}
 				case "Return":
-					result, opErr := borrower.Return(book)
+					result, opErr := borrower.Return(item)
 					next, err = result.Next, opErr
 					if !*step.Accepted {
 						require.Zero(t, result, where)
@@ -89,7 +89,7 @@ func TestRestoreBorrower(t *testing.T) {
 					require.Equal(t, want.kind, reasons[0].Kind(), where)
 					require.Equal(t, step.Reason, reasons[0].Reason(), where)
 				}
-				require.ElementsMatch(t, step.Held, borrower.BorrowedBookNumbers(), where)
+				require.ElementsMatch(t, step.Held, borrower.BorrowedItemNumbers(), where)
 			}
 		}
 	})

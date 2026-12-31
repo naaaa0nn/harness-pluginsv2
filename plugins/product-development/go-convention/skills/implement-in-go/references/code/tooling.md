@@ -197,6 +197,7 @@ formatters:
 | `gochecksumtype` に見えない分岐 | `switch any(l).(type)` |
 | 元の値まで変わる書き換え | 状態の型のポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
 | 次の状態か業務イベントを捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()`。業務イベントは、`domain/event` に置いた型を見る |
+| 業務イベントの型の名前が `Event` で終わらない | `domain/event` の `type ItemLent struct`。[対象と過去形](../model/aggregate-shape.md#イベント)が正しいかは見ない |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、`map` に存在しないキーを comma-ok なしで読む式 |
 | 業務の型の、固有でない定番のメソッド | `domain` と `vo` の `String`、`Format`、`IsZero`、`Equal`、`Compare`、`Validate`、`LogValue`、`Scan`、`MarshalJSON`、`UnmarshalText` など |
 | 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |

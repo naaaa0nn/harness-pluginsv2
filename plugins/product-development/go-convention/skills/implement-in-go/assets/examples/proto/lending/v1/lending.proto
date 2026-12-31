@@ -4,14 +4,18 @@ option go_package = "example.com/library/gen/lending/v1;lendingv1";
 
 service LendingService {
   rpc BorrowItem(BorrowItemRequest) returns (BorrowItemResponse);
+  // 貸出機は、返す前に GetCurrentLoan で今の貸出を読み、やり直す時も同じ loan_id を送る。
+  rpc GetCurrentLoan(GetCurrentLoanRequest) returns (GetCurrentLoanResponse);
   rpc ReturnItem(ReturnItemRequest) returns (ReturnItemResponse);
   rpc ListMyItems(ListMyItemsRequest) returns (ListMyItemsResponse);
 }
 
 message BorrowItemRequest { string item_id = 1; }
 message BorrowItemResponse {}
-message ReturnItemRequest { string item_id = 1; }
+message GetCurrentLoanRequest { string item_id = 1; }
+message GetCurrentLoanResponse { string item_id = 1; string title = 2; string loan_id = 3; }
+message ReturnItemRequest { string item_id = 1; string loan_id = 2; }
 message ReturnItemResponse {}
 message ListMyItemsRequest {}
 message ListMyItemsResponse { repeated BorrowedItem items = 1; }
-message BorrowedItem { string item_id = 1; string due_on = 2; }
+message BorrowedItem { string item_id = 1; string due_on = 2; string title = 3; }

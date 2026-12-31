@@ -26,28 +26,11 @@ const (
 	mark = "tx_manager_fn"
 )
 
-type Isolation struct {
-	sql    string
-	refuse refuser
-}
-
-// refuser は、fn の失敗を、どう確かめてから返すかである。直列化を足す時は、コミットで確かめてから返す実装を加える。
-//
-//sumtype:decl
-type refuser interface {
-	confirm(ctx context.Context, conn *pgxpool.Conn, logger *slog.Logger, cause error) error
-}
-
-// asIs は、確かめずに返す。
-type asIs struct{}
-
-func (asIs) confirm(_ context.Context, _ *pgxpool.Conn, _ *slog.Logger, cause error) error {
-	return cause
-}
+type Isolation struct{ sql string }
 
 var (
-	ReadCommitted  = Isolation{"read committed", asIs{}}
-	RepeatableRead = Isolation{"repeatable read", asIs{}}
+	ReadCommitted  = Isolation{"read committed"}
+	RepeatableRead = Isolation{"repeatable read"}
 )
 
 type mode struct {
@@ -137,7 +120,7 @@ func once[T any](ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, h
 	case server.IsBusy():
 		return zero, ErrResultOpen
 	case err != nil:
-		return zero, how.level.refuse.confirm(ctx, conn, logger, err)
+		return zero, err
 	case ctx.Err() != nil:
 		return zero, ctx.Err()
 	case g.stop != nil:

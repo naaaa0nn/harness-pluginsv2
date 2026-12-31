@@ -1,18 +1,25 @@
 -- name: FindItem :one
-SELECT item_id FROM item WHERE item_id = $1;
-
--- name: ListItemHistory :many
--- 貸出と返却を別の文で読むと、違う時点の記録が混ざる。
-SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on, r.returned_at, p.last_day
-FROM loan l LEFT JOIN loan_return r USING (item_id, loan_no) LEFT JOIN loan_penalty p USING (item_id, loan_no)
-WHERE l.item_id = $1
-ORDER BY l.loan_no;
+-- 空きなら、貸出の列は NULL になる。
+SELECT i.item_id, l.loan_id, l.member_id, e.due_on
+FROM item i
+LEFT JOIN loan l ON l.item_id = i.item_id AND l.status = 'on_loan'
+LEFT JOIN item_lent e ON e.loan_id = l.loan_id
+WHERE i.item_id = $1;
 
 -- name: InsertLoan :exec
-INSERT INTO loan (item_id, loan_no, member_id, lent_at, due_on) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO loan (loan_id, item_id, member_id, status) VALUES ($1, $2, $3, 'on_loan');
 
--- name: InsertLoanReturn :exec
-INSERT INTO loan_return (item_id, loan_no, returned_at) VALUES ($1, $2, $3);
+-- name: InsertItemLent :exec
+INSERT INTO item_lent (loan_id, lent_at, due_on) VALUES ($1, $2, $3);
 
--- name: InsertLoanPenalty :exec
-INSERT INTO loan_penalty (item_id, loan_no, last_day) VALUES ($1, $2, $3);
+-- name: MarkLoanReturned :execrows
+UPDATE loan SET status = 'returned' WHERE loan_id = $1 AND status = 'on_loan';
+
+-- name: InsertItemReturned :exec
+INSERT INTO item_returned (loan_id, returned_at) VALUES ($1, $2);
+
+-- name: InsertMemberSuspended :exec
+INSERT INTO member_suspended (suspension_id, member_id, suspended_at, suspended_until) VALUES ($1, $2, $3, $4);
+
+-- name: InsertLateReturnSuspension :exec
+INSERT INTO late_return_suspension (loan_id, suspension_id) VALUES ($1, $2);

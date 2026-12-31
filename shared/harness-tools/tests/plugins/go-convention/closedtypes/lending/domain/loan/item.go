@@ -10,7 +10,7 @@ import (
 //
 //sumtype:decl
 type Item interface {
-	GiveBack() (event.Returned, error)
+	GiveBack() (event.ReturnedEvent, error)
 	item()
 }
 
@@ -19,9 +19,12 @@ type (
 	Available struct{}
 )
 
-func (i Lent) GiveBack() (event.Returned, error) { return event.Returned{ID: i.id}, nil }
-func (Available) GiveBack() (event.Returned, error) {
-	return event.Returned{}, errors.New("貸出中でない")
+func (i Lent) GiveBack() (event.ReturnedEvent, error) { return event.ReturnedEvent{ID: i.id}, nil }
+func (Available) GiveBack() (event.ReturnedEvent, error) {
+	return event.ReturnedEvent{}, errors.New("貸出中でない")
 }
-func (Lent) item()      {}
-func (Available) item() {}
+
+// Extend は、名前が Event で終わらないイベントを返す。
+func (i Lent) Extend() (event.Extended, error) { return event.Extended{ID: i.id}, nil } // 指摘: Extend が返す業務イベント Extended の名前が、Event で終わらない。何が起きたかの後に Event を付ける
+func (Lent) item()                             {}
+func (Available) item()                        {}

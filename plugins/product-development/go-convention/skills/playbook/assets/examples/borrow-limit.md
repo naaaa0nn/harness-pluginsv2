@@ -22,7 +22,7 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
 
 | ケース | 借りている冊数 | 期待 |
 |---|---|---|
-| BDD-LENDING-002 | 9 | `Borrowed` が返る |
+| BDD-LENDING-002 | 9 | `ItemBorrowedEvent` が返る |
 | BDD-LENDING-003 | 10 | `ErrLoanLimit` |
 | a81f30 | 11 | `ErrLoanLimit` |
 
@@ -33,7 +33,7 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
     Error: Expected error with "借りられる冊数の上限に達した" in chain but got nil.
 ```
 
-冊数は、受け取った履歴から復元した「返していない貸出」で数え、DB を読まない。入力の確認と、「先に変わった」、延滞、罰則期間の判断は、ここでは省く。見本では、どれも上限より先に断る。
+冊数は、復元の時に受け取った「貸出中の期限」の数で数え、DB を読まない。入力の確認と、延滞、貸出停止の判断は、ここでは省く。見本では、どれも上限より先に断る。
 
 ```go
 const loanLimit = 10
@@ -47,11 +47,11 @@ func (b Borrower) Borrow(item sharedvo.ItemID, at vo.LentAt) (event.Borrowed, er
 }
 ```
 
-蔵書の `Lend` は、この `Borrowed` を引数に取る。`Borrowed` を渡し忘れた貸出は、コンパイルを通らない。ゼロ値と、別の蔵書の `Borrowed` は、`Lend` が断る。`Borrowed` は保存せず、残すのは `Lend` が返す `Lent` だけである。
+蔵書の `Lend` は、この `ItemBorrowedEvent` を引数に取る。渡し忘れた貸出は、コンパイルを通らない。ゼロ値と、別の蔵書のイベントは、`Lend` が断る。`ItemBorrowedEvent` は保存せず、残すのは `Lend` が返す `ItemLentEvent` だけである。
 
 ## 3. DB の守りと保存
 
-冊数は、この貸出が書き換えない、ほかの貸出の行で決まる。だから、利用者の行をロックしてから、別の SQL 文で履歴を読む。
+冊数は、この貸出が書き換えない、ほかの貸出の行で決まる。だから、利用者（リソースの `member`）の行をロックしてから、別の SQL 文で、貸出中の期限と、貸出停止の最後の日を読む。この二つは一つの文で読む。
 
 ```sql
 -- name: LockMember :one
@@ -66,7 +66,7 @@ ORDER BY l.item_id, l.loan_no;
 
 `BorrowerRepository.FindByID` は、この二つを順に呼んで `Borrower` を復元し、断らない。冊数を増やすどの経路も、先に `LockMember` を呼ぶ。
 
-保存のテストは、書いた後の全行を読む。`ApplyLent` から `loan` への書き込みを抜くと、制約には当たらず、行の比較で落ちた。
+保存のテストは、書いた後の全行を読む。`ApplyLent` は、ロングタームイベントの `loan` を貸出中で足し、イベントの `item_lent` に貸した日時と期限を残す。`item_lent` への書き込みを抜くと、制約には当たらず、行の比較で落ちた。
 
 ```text
 --- FAIL: TestItemRepositoryApply/4b7d01_貸すと、貸したことが残る
@@ -128,7 +128,7 @@ handler は、変換して usecase を呼び、エラーをそのまま返す。
 
 ## 6. 二台から同時に借りる
 
-9冊借りている利用者で、先の操作を履歴を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを、別の接続で見てから、先の操作を進める。
+9冊借りている利用者で、先の操作を借り手を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを、別の接続で見てから、先の操作を進める。
 
 ```go
 first := borrow(0, held)
@@ -159,6 +159,6 @@ require.ErrorIs(t, rejected.Err, borrower.ErrLoanLimit)
 | 上限の判断と保存を、別々の `Run` にする | `TestBorrowItemKeepsLimitWhenConcurrent` だけ。`expected: 10`、`actual: 11` |
 | 分離レベルを `RepeatableRead` に上げる | 履歴を読んでからロックする時と同じ |
 
-最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの履歴を読むからである。
+最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの記録を読むからである。
 
 この例が示すのは、二つの貸出が重なった時までである。同じロックを通らずに `loan` へ書く経路があれば、10冊は守れない。
