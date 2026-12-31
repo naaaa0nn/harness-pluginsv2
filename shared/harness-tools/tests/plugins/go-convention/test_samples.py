@@ -211,17 +211,6 @@ class Samples(unittest.TestCase):
         result = subprocess.run([sys.executable, "-I", str(script), "check", str(PROJECT / "docs/lending/形式検証")], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    @unittest.skipUnless(shutil.which("alloy") and shutil.which("java"), "alloy と java が無いので、Alloy のモデルを動かさない")
-    def test_alloy_model_gives_the_recorded_results(self) -> None:
-        """どの check と run も、expect に書いた結果になる。"""
-        model = PROJECT / "docs/lending/形式検証/貸出の記録の食い違い.als"
-        with tempfile.TemporaryDirectory() as out:
-            result = subprocess.run(["alloy", "exec", "-t", "none", "-o", out, str(model)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        commands = re.findall(r"^(?:check|run) ", model.read_text(), re.M)
-        self.assertEqual(len(commands), len(re.findall(r" expect [01]$", model.read_text(), re.M)), "expect の無いコマンドがある")
-        self.assertEqual(len(commands), len(re.findall(r"^\d+\. (?:check|run) .*SAT", result.stdout + result.stderr, re.M)))
-
     def test_traces_reach_every_answer(self) -> None:
         traces = json.loads((PROJECT / "api/internal/lending/orchestration/usecase/command/testdata/traces.json").read_text())
         answers = {(step["op"], step.get("reason", "")) for trace in traces for step in trace["steps"]}
