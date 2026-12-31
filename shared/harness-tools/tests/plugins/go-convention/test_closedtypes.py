@@ -30,7 +30,7 @@ class ClosedTypes(unittest.TestCase):
         cls.addClassCleanup(temporary.cleanup)
         cls.module = Path(temporary.name).resolve() / "library"
         shutil.copytree(TESTS / "closedtypes", cls.module)
-        shutil.copytree(SKILL / "assets/closedtypes", cls.module / "tools/closedtypes")
+        shutil.copytree(SKILL / "assets/examples/tools/closedtypes", cls.module / "tools/closedtypes")
 
     def run_tool(self, *command: str) -> dict[tuple[str, int], str]:
         result = subprocess.run(command, cwd=self.module, capture_output=True, text=True)

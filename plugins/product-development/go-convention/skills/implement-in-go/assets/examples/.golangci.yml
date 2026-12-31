@@ -1,0 +1,113 @@
+version: "2"
+linters:
+  default: none
+  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sqlclosecheck, sloglint, testifylint, testpackage, containedctx, durationcheck, revive]
+  # OpenTelemetry を使う場合は spancheck を enable に追加する。
+  settings:
+    govet:
+      enable: [nilness, unusedwrite]
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    gochecksumtype:
+      default-signifies-exhaustive: false
+    exhaustive:
+      check: [switch]
+      default-signifies-exhaustive: true
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+      exclude-functions: ["(io.ReadCloser).Close"] # 読むだけの本文は、閉じる時の失敗で結果が変わらない
+    rowserrcheck:
+      packages: [github.com/jackc/pgx/v5]
+    sloglint:
+      no-global: all
+      static-msg: true
+      key-naming-case: snake
+    testifylint:
+      disable-all: true
+      enable: [useless-assert, go-require]
+    testpackage:
+      skip-regexp: ^$
+    revive:
+      rules:
+        - name: modifies-value-receiver
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^fmt\.Print.*$
+          msg: 記録は注入された logger で行う
+        - pattern: ^log\.(Print|Fatal|Panic).*$
+          msg: 記録は注入された logger で行う
+        - pattern: ^slog\.(Default|SetDefault)$
+          msg: logger は組み立てで作って注入する
+        - pattern: ^panic$
+          msg: panic を書かない。error を返す
+        - pattern: ^time\.(Now|Since|Until)$
+          msg: 時刻は clock.Clock から得る
+        - pattern: ^time\.Sleep$
+          msg: テストの順序は同期点で決める
+        - pattern: ^uuid\.New
+          msg: ID は idgen.Generator から得る
+        - pattern: ^(pgx|pgxpool|sql)\.(\w+\.)?Begin(Tx|Func|TxFunc)?$
+          msg: トランザクションは usecase が tx の Run か Read で始める
+        - pattern: ^testing\.(T|B|TB|F|common)\.Skip(f|Now)?$
+          msg: テストを飛ばさない
+    depguard:
+      rules:
+        all:
+          deny:
+            - {pkg: math/rand$, desc: math/rand/v2 を使う}
+            - {pkg: encoding/json$, desc: 新規の JSON 境界では encoding/json/v2 を使う}
+        errors:
+          files: ["$all", "!$test", "!**/internal/crosscutting/errors/**"]
+          deny:
+            - {pkg: errors$, desc: 失敗の種類を持つ errors package を使う}
+        domain:
+          files: ["**/domain/**", "**/internal/shared/vo/**", "!$test"]
+          deny:
+            - {pkg: log, desc: ドメインは記録しない}
+            - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}
+            - {pkg: crypto/rand, desc: ドメインは乱数を引かない。値で受け取る}
+            - {pkg: encoding/json, desc: ドメインの型に JSON を持ち込まない}
+            - {pkg: os, desc: ドメインは環境を読まない。値で受け取る}
+            - {pkg: net/http, desc: ドメインは外部と通信しない}
+            - {pkg: database/sql, desc: ドメインは永続化を知らない}
+            - {pkg: github.com/jackc/pgx, desc: ドメインは永続化を知らない}
+            - {pkg: connectrpc.com/connect, desc: ドメインは入口のプロトコルを知らない}
+        usecase:
+          files: ["**/usecase/**", "!$test"]
+          deny:
+            - {pkg: database/sql, desc: usecase は DB をリポジトリかクエリサービスの interface 越しに使う}
+            - {pkg: github.com/jackc/pgx, desc: usecase は DB をリポジトリかクエリサービスの interface 越しに使う}
+            - {pkg: connectrpc.com/connect, desc: usecase は入口のプロトコルを知らない}
+            - {pkg: google.golang.org/protobuf, desc: usecase は入口のプロトコルを知らない}
+        command:
+          files: ["**/usecase/command/**", "!$test"]
+          deny:
+            - {pkg: log/slog, desc: command は記録せずに返す}
+        entrance:
+          files: ["**/handler/**", "!$test"]
+          deny:
+            - {pkg: database/sql, desc: 入口は usecase を呼ぶ}
+            - {pkg: github.com/jackc/pgx, desc: 入口は usecase を呼ぶ}
+        persistence:
+          files: ["**/repository/**", "!$test"]
+          deny:
+            - {pkg: connectrpc.com/connect, desc: 永続化は入口のプロトコルを知らない}
+  exclusions:
+    rules:
+      - {path-except: '(_test\.go$|/builders/|internal/crosscutting/(dockertest|integrationtest)/)', linters: [forbidigo], text: 'テストの順序は同期点で決める'}
+      # テストと、テストだけが使う package
+      - {path: '(_test\.go$|/builders/|internal/crosscutting/(dockertest|integrationtest)/)', linters: [forbidigo], text: '^use of `(fmt|log|slog|panic|time\.(Now|Since|Until)|uuid)'}
+      - {path: '(_test\.go$|/builders/|internal/crosscutting/(dockertest|integrationtest)/)', linters: [bodyclose, noctx]}
+      - {path: _test\.go$, linters: [errcheck], text: ^Error return value is not checked, source: '^([^,]|,[^ ]|, [^_])*\.\('} # 一つの値で受ける型アサーション
+      - {path: 'internal/crosscutting/(tx|dockertest|integrationtest)/', linters: [forbidigo], text: 'tx の Run か Read で始める'}
+      - {path: internal/crosscutting/clock/, linters: [forbidigo], text: '^use of `time'}
+      - {path: internal/crosscutting/idgen/, linters: [forbidigo], text: '^use of `uuid'}
+      - {path-except: '/(repository|query|usecase)/', linters: [nilerr]}
+formatters:
+  enable: [gofmt, goimports]
+  settings:
+    goimports:
+      local-prefixes: [example.com/library]

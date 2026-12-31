@@ -2,7 +2,7 @@
 
 `internal/crosscutting/integrationtest` に置き、リポジトリとユースケースから使う。テストは並行する操作ごとに同期点 `Turn` を作り、テスト本体で `Proceed` を閉じて待機中の操作を再開する。失敗で抜けた時は ctx をキャンセルして全員の終了を待つ。
 
-このコードが示すことは、指定した PID が指定した相手のロックを待ったかを、接続の遅さと区別して観測できることである。ポートの業務結果は、呼び出すテストが判定する。
+このコードが示すことは、指定した PID が指定した相手のロックを待ったかを、接続の遅さと区別して観測できることである。呼んだメソッドの業務結果は、呼び出すテストが判定する。
 
 ```go
 package integrationtest
@@ -29,7 +29,7 @@ func NewTurn() *Turn {
 	return &Turn{Arrived: make(chan struct{}), Proceed: make(chan struct{})}
 }
 
-// Pause は一回目だけ止め、リトライでは通す。同じポートを呼ぶ操作ごとに作る。
+// Pause は一回目だけ止め、リトライでは通す。同じメソッドを呼ぶ操作ごとに作る。
 func (s *Turn) Pause(ctx context.Context) error {
 	first := false
 	s.once.Do(func() {

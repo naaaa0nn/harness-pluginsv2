@@ -6,7 +6,7 @@ import (
 	"log/slog" // lint: 記録せずに返す
 	"time"
 
-	"github.com/jackc/pgx/v5" // lint: ポート越しに使う
+	"github.com/jackc/pgx/v5" // lint: usecase は DB をリポジトリかクエリサービスの interface 越しに使う
 )
 
 // Borrow は、本を貸す。

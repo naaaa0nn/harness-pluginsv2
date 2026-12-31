@@ -27,6 +27,7 @@ func NewBatchSize(n int) BatchSize { return BatchSize{n} }
 type Notice struct{ body string }
 
 func NewNotice(body string) Notice { return Notice{body} }
+func (n Notice) Body() string      { return n.body }
 
 type ClaimCandidate struct{ id RequestID }
 

@@ -142,8 +142,8 @@ linters:
         usecase:
           files: ["**/usecase/**", "!$test"]
           deny:
-            - {pkg: database/sql, desc: usecase は永続化をポート越しに使う}
-            - {pkg: github.com/jackc/pgx, desc: usecase は永続化をポート越しに使う}
+            - {pkg: database/sql, desc: usecase は DB をリポジトリかクエリサービスの interface 越しに使う}
+            - {pkg: github.com/jackc/pgx, desc: usecase は DB をリポジトリかクエリサービスの interface 越しに使う}
             - {pkg: connectrpc.com/connect, desc: usecase は入口のプロトコルを知らない}
             - {pkg: google.golang.org/protobuf, desc: usecase は入口のプロトコルを知らない}
         command:
@@ -187,7 +187,7 @@ formatters:
 
 型 switch で具象型をすべて列挙しても、インターフェース自体が `nil` なら具象型の `case` に一致しない。封じた値の `switch` で列挙の値をすべて並べても、ゼロ値は残る。どちらの `switch` にも `default` を書いて error を返す。
 
-`closedtypes` は、既存の lint が扱わない漏れを検査する。[ソース](../../assets/closedtypes/main.go)のある directory の `.go` をすべて、対象の module の `tools/closedtypes/` にコピーし、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
+`closedtypes` は、既存の lint が扱わない漏れを検査する。[ソース](../../assets/examples/tools/closedtypes/main.go)のある directory の `.go` をすべて、対象の module の `tools/closedtypes/` にコピーし、`go get golang.org/x/tools` で依存を足して、`go tool closedtypes ./...` で走らせる。
 
 | 止めるもの | 例 |
 |---|---|
@@ -205,7 +205,7 @@ formatters:
 
 正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
 
-usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、永続化ポートが返す型）を分ける所と、そのメソッドかポートが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
+usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、リポジトリが返す型）を分ける所と、そのメソッドかリポジトリが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 
 保存値や設定値の復元を検査するときは、値を生成する関数の結果をそのまま返すだけの非公開関数を許可する。代わりに、その非公開関数の呼び出し側を検査する。
 
@@ -220,7 +220,7 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 
 ## 構成に合わせた検査
 
-`layers` は、パッケージの配置に基づいて import 制約を検査する。[勧める構成](package-layout.md)でパッケージごとに許可する import の表は、同梱ソースの変数 `allowed` に記述済みである。勧める構成のまま集約や業務文脈を追加する場合は検査コードの修正は不要で、パッケージの配置規則を変える場合は `allowed` と、パッケージパスを分類する関数 `locate` を修正する。[ソース](../../assets/layers/main.go)を `tools/layers/` にコピーし、`go tool layers ./...` で走らせる。
+`layers` は、パッケージの配置に基づいて import 制約を検査する。[勧める構成](package-layout.md)でパッケージごとに許可する import の表は、同梱ソースの変数 `allowed` に記述済みである。勧める構成のまま集約や業務文脈を追加する場合は検査コードの修正は不要で、パッケージの配置規則を変える場合は `allowed` と、パッケージパスを分類する関数 `locate` を修正する。[ソース](../../assets/examples/tools/layers/main.go)を `tools/layers/` にコピーし、`go tool layers ./...` で走らせる。
 
 **導入したら、実際の業務の package に禁止した import を一つ置き、検出されることを確かめてから戻す。** `locate` の分類が実際のパッケージ配置と合わなければ、禁止した import を見逃すことがある。`layers` は、分類できない package に「木に無い置き場」と診断を出す。この診断が出たら除外を足さず、パッケージの配置と `locate` の分類を、導入先が採用した配置規則に合わせる。
 
