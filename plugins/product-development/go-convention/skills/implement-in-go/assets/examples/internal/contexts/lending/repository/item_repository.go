@@ -5,12 +5,12 @@ import (
 	"context"
 
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/repository/marshaller"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
 	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // ErrItemChanged は、読んだ後に、別の操作が蔵書の状態を変えたことを表す。
@@ -37,7 +37,7 @@ func (r *ItemRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) 
 }
 
 // FindByID は、蔵書を、いまの状態の型で返す。
-func (r *ItemRepository) FindByID(ctx context.Context, id itemvo.ItemID) (item.Item, error) {
+func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return nil, err

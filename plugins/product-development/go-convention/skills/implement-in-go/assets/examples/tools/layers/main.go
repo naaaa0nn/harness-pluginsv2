@@ -38,21 +38,22 @@ type place struct {
 // allowed は、置き場ごとに import してよい相手である。
 // コンテキストの中の置き場は、同じコンテキストの相手に限る。"自分の " は、さらに同じ集約に限る。
 var allowed = map[string][]string{
-	"domain/vo":             {"errors"},
-	"domain/集約/vo":          {"domain/vo", "errors"},
-	"domain/集約":             {"自分の domain/集約/vo", "domain/vo", "errors"},
-	"usecase/command":       {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "errors", "idgen"},
-	"usecase/orchestration": {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "errors", "idgen"},
-	"usecase/procedure":     {"domain/集約/vo", "domain/vo", "tx", "errors", "failure", "idgen", "log", "contracts"},
-	"usecase/query":         {"domain/集約/vo", "domain/vo", "tx", "errors"},
-	"repository":            {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/marshaller", "repository/sqlcgen", "rdb", "clock", "idgen", "errors", "contracts"},
-	"repository/marshaller": {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/sqlcgen", "rdb", "errors", "contracts"},
-	"query":                 {"usecase/query", "domain/集約/vo", "domain/vo", "query/sqlcgen", "rdb", "errors", "failure", "log"},
-	"external":              {"usecase/command", "usecase/orchestration", "usecase/procedure", "domain/集約/vo", "domain/vo", "errors", "log", "contracts"},
-	"handler":               {"handler/dto", "usecase/command", "usecase/orchestration", "usecase/procedure", "usecase/query", "domain/集約/vo", "domain/vo", "目的", "clock", "errors", "failure", "log", "contracts", "gen"},
-	"handler/dto":           {"usecase/command", "usecase/orchestration", "usecase/procedure", "usecase/query", "domain/集約/vo", "domain/vo", "errors", "contracts", "gen"},
-	"目的":                    {"目的", "errors", "failure", "log", "clock", "idgen", "rdb", "config", "gen"},
-	"contracts":             {"errors"},
+	"domain/vo":             {"shared/vo", "errors"},
+	"domain/集約/vo":          {"domain/vo", "shared/vo", "errors"},
+	"domain/集約":             {"自分の domain/集約/vo", "domain/vo", "shared/vo", "errors"},
+	"usecase/command":       {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "idgen"},
+	"usecase/orchestration": {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "idgen"},
+	"usecase/procedure":     {"domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "failure", "idgen", "log", "contracts"},
+	"usecase/query":         {"domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors"},
+	"repository":            {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/marshaller", "repository/sqlcgen", "rdb", "clock", "idgen", "shared/vo", "errors", "contracts"},
+	"repository/marshaller": {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/sqlcgen", "rdb", "shared/vo", "errors", "contracts"},
+	"query":                 {"usecase/query", "domain/集約/vo", "domain/vo", "query/sqlcgen", "rdb", "shared/vo", "errors", "failure", "log"},
+	"external":              {"usecase/command", "usecase/orchestration", "usecase/procedure", "domain/集約/vo", "domain/vo", "shared/vo", "errors", "log", "contracts"},
+	"handler":               {"handler/dto", "usecase/command", "usecase/orchestration", "usecase/procedure", "usecase/query", "domain/集約/vo", "domain/vo", "目的", "clock", "shared/vo", "errors", "failure", "log", "contracts", "gen"},
+	"handler/dto":           {"usecase/command", "usecase/orchestration", "usecase/procedure", "usecase/query", "domain/集約/vo", "domain/vo", "shared/vo", "errors", "contracts", "gen"},
+	"目的":                    {"目的", "shared/vo", "errors", "failure", "log", "clock", "idgen", "rdb", "config", "gen"},
+	"contracts":             {"shared/vo", "errors"},
+	"shared/vo":             {"errors"},
 }
 
 // oneAggregate は、一つのファイルが一つの集約だけを使う置き場である。
@@ -107,7 +108,7 @@ func check(pass *analysis.Pass, file *ast.File, from place) error {
 		case !ok:
 			pass.Reportf(spec.Pos(), "%s は、tools の下を import しない。検査の外を通って、境界を越えられる", from.layer)
 		case crosses(from, to):
-			pass.Reportf(spec.Pos(), "コンテキスト %s は、別のコンテキスト %s のコードを使わない。contracts のメッセージか、相手の API を通す", from.context, to.context)
+			pass.Reportf(spec.Pos(), "コンテキスト %s は、別のコンテキスト %s のコードを使わない。contracts のメッセージか、相手の API を通す。意味も条件も同じ値なら shared/vo に置く", from.context, to.context)
 		case !permitted(from, to):
 			pass.Reportf(spec.Pos(), "%s は、この %s を import しない", from.layer, to.layer)
 		case to.layer != "domain/集約" || !slices.Contains(oneAggregate, from.layer):
@@ -134,7 +135,7 @@ func permitted(from, to place) bool {
 	}
 	switch from.layer {
 	case testOnly: // 横断のテストの部品は、業務を知らない
-		return from.context != "" || to.context == ""
+		return from.context != "" || to.context == "" && to.layer != "shared/vo"
 	case "app":
 		return to.layer != testOnly
 	}
@@ -179,7 +180,7 @@ func read(segments []string) place {
 	return at
 }
 
-// shared は、root の internal の下を読み取る。コンテキスト、横断的関心事、コンテキストの間のメッセージだけを置ける。
+// shared は、root の internal の下を読み取る。コンテキスト、共有する値、横断的関心事、コンテキストの間のメッセージだけを置ける。
 func shared(rest []string) place {
 	at := place{layer: "", context: "", aggregate: ""}
 	switch {
@@ -187,6 +188,8 @@ func shared(rest []string) place {
 		return business(rest[1], rest[2:])
 	case len(rest) == 2 && rest[0] == "crosscutting" && slices.Contains(crosscutting, rest[1]):
 		at.layer = rest[1]
+	case slices.Equal(rest, []string{"shared", "vo"}):
+		at.layer = "shared/vo"
 	case slices.Equal(rest, []string{"crosscutting", "internal", "txcontext"}):
 		at.layer = "txcontext"
 	case len(rest) >= 2 && rest[0] == "crosscutting" && slices.Contains([]string{"dockertest", "integrationtest"}, rest[1]):

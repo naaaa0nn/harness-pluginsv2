@@ -13,12 +13,12 @@ import (
 
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/member"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // observedMembers は、接続の PID を知らせてから利用者を読み、held があれば読んだ直後に止まる。
@@ -28,7 +28,7 @@ type observedMembers struct {
 	held *integrationtest.Turn
 }
 
-func (r observedMembers) FindByID(ctx context.Context, id vo.MemberID) (member.Member, error) {
+func (r observedMembers) FindByID(ctx context.Context, id sharedvo.MemberID) (member.Member, error) {
 	pid, err := integrationtest.BackendPID(ctx)
 	if err != nil {
 		return member.Member{}, err
@@ -69,11 +69,11 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 			require.NoError(t, err)
 			t.Cleanup(observer.Release)
 
-			memberA := vo.NewMemberIDFromUUID(uuid.New())
+			memberA := sharedvo.NewMemberIDFromUUID(uuid.New())
 			for range 9 {
 				builders.NewLentItemBuilder(memberA).Build(ctx, t)
 			}
-			items := [2]itemvo.ItemID{itemvo.NewItemIDFromUUID(uuid.New()), itemvo.NewItemIDFromUUID(uuid.New())}
+			items := [2]sharedvo.ItemID{sharedvo.NewItemIDFromUUID(uuid.New()), sharedvo.NewItemIDFromUUID(uuid.New())}
 			pids := [2]chan int32{make(chan int32, 1), make(chan int32, 1)}
 			held := integrationtest.NewTurn()
 			borrow := func(i int, held *integrationtest.Turn) <-chan integrationtest.Reply[struct{}] {
@@ -98,8 +98,8 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 			require.NoError(t, integrationtest.Receive(t, ctx, "先の操作の応答", first).Err)
 			rejected := integrationtest.Receive(t, ctx, "後の操作の応答", second)
 			var count, rejectedLoans int
-			require.NoError(t, observer.QueryRow(ctx, "SELECT count(*) FROM active_loan WHERE member_id=$1", memberA.String()).Scan(&count))
-			require.NoError(t, observer.QueryRow(ctx, "SELECT count(*) FROM loan WHERE item_id=$1", items[1].String()).Scan(&rejectedLoans))
+			require.NoError(t, observer.QueryRow(ctx, "SELECT count(*) FROM active_loan WHERE member_id=$1", memberA.Value().String()).Scan(&count))
+			require.NoError(t, observer.QueryRow(ctx, "SELECT count(*) FROM loan WHERE item_id=$1", items[1].Value().String()).Scan(&rejectedLoans))
 			require.Equal(t, 10, count, "確定した冊数")
 			require.ErrorIs(t, rejected.Err, tt.wantErr)
 			require.Zero(t, rejectedLoans, "断られた貸出の事実も残らない")

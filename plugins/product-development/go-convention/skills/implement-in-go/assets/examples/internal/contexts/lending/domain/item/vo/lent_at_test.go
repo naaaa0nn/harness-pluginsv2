@@ -36,7 +36,7 @@ Then: 10月14日である`,
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tt.want, vo.NewLentAt(tt.lentAt).Due().String())
+			assert.Equal(t, tt.want, vo.NewLentAt(tt.lentAt).Due().Value().Format(time.DateOnly))
 		})
 	}
 
@@ -48,7 +48,7 @@ Then: 10月14日である`,
 		rapid.Check(t, func(t *rapid.T) {
 			second := rapid.Int64Range(time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC).Unix(), time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC).Unix()).Draw(t, "second")
 			lentAt := time.Unix(second, 0)
-			require.Equal(t, lentAt.In(tokyo).AddDate(0, 0, 14).Format(time.DateOnly), vo.NewLentAt(lentAt).Due().String())
+			require.Equal(t, lentAt.In(tokyo).AddDate(0, 0, 14).Format(time.DateOnly), vo.NewLentAt(lentAt).Due().Value().Format(time.DateOnly))
 		})
 	})
 }

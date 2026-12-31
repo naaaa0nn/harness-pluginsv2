@@ -44,8 +44,8 @@ func (m Membership) LoanLimit() (int, error) {
 研究会員をわざと書き忘れたまま、`go vet ./...` と `go tool closedtypes ./...` を走らせた。path は途中から示す。
 
 ```text
-repository/member_repository.go:41:28: not enough arguments in call to member.Restore
-domain/member/member_test.go:61:44: not enough arguments in call to member.Restore
+repository/member_repository.go:40:38: not enough arguments in call to member.Restore
+domain/member/member_test.go:54:48: not enough arguments in call to member.Restore
 domain/member/vo/membership.go:54:2: switchに、封じた値が足りない: MembershipResearcher
 ```
 

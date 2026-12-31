@@ -27,7 +27,7 @@
 ```go
 lent, err := membervo.NewLentCount(int(count))
 if err != nil {
-	return member.Member{}, errors.With(errors.Stored(err, "restore_lent_count"), "member_id", id.String())
+	return member.Member{}, errors.With(errors.Stored(err, "restore_lent_count"), "member_id", id.Value().String())
 }
 ```
 

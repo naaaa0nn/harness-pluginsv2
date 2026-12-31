@@ -1,4 +1,4 @@
-// Package vo は、貸出のコンテキストの中で、二つ以上の集約が使う値オブジェクトである。ほかのコンテキストからは使わない。
+// Package vo は、どのコンテキストでも意味と条件が同じ値オブジェクトである。値ごとにファイルを分ける。
 package vo
 
 import "uuid"
@@ -8,4 +8,3 @@ type MemberID struct{ v uuid.UUID }
 
 func NewMemberIDFromUUID(u uuid.UUID) MemberID { return MemberID{u} }
 func (m MemberID) Value() uuid.UUID            { return m.v }
-func (m MemberID) String() string              { return m.v.String() }

@@ -3,24 +3,25 @@ package item
 import (
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/vo"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // onLoan は、貸出中の蔵書である。
 type onLoan struct {
-	id   itemvo.ItemID
-	loan itemvo.LoanID
+	id   sharedvo.ItemID
+	loan sharedvo.LoanID
 }
 
 // RestoreOnLoan は、保存した貸出中の蔵書を復元する。
-func RestoreOnLoan(id itemvo.ItemID, loan itemvo.LoanID) (Item, error) {
-	if id.IsZero() || loan.IsZero() {
+func RestoreOnLoan(id sharedvo.ItemID, loan sharedvo.LoanID) (Item, error) {
+	if id == (sharedvo.ItemID{}) || loan == (sharedvo.LoanID{}) {
 		return nil, ErrMissingID
 	}
 	return onLoan{id: id, loan: loan}, nil
 }
 
 // 貸出中の蔵書は、貸せない。
-func (onLoan) Lend(itemvo.LoanID, vo.BorrowPermit, itemvo.LentAt) (LendResult, error) {
+func (onLoan) Lend(sharedvo.LoanID, vo.BorrowPermit, itemvo.LentAt) (LendResult, error) {
 	return LendResult{}, ErrItemOnLoan
 }
 

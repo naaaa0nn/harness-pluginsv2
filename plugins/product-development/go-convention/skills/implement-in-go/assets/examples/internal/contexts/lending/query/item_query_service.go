@@ -5,11 +5,11 @@ import (
 	"context"
 
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/query/sqlcgen"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // ItemQueryService は、蔵書の一覧を PostgreSQL から読む。
@@ -19,7 +19,7 @@ func NewItemQueryService() *ItemQueryService { return &ItemQueryService{} }
 
 var _ readusecase.ItemQueryService = (*ItemQueryService)(nil)
 
-func (s *ItemQueryService) ListBorrowedItems(ctx context.Context, member vo.MemberID) ([]readusecase.BorrowedItem, error) {
+func (s *ItemQueryService) ListBorrowedItems(ctx context.Context, member sharedvo.MemberID) ([]readusecase.BorrowedItem, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return nil, err
@@ -43,5 +43,5 @@ func listBorrowedItemsRowToBorrowedItem(row sqlcgen.ListBorrowedItemsRow) (readu
 	if !row.ItemID.Valid {
 		return readusecase.BorrowedItem{}, errors.Stored(nil, "restore_borrowed_item")
 	}
-	return readusecase.BorrowedItem{Item: itemvo.NewItemIDFromUUID(row.ItemID.Bytes), Due: itemvo.NewDue(row.DueOn)}, nil
+	return readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Due: itemvo.NewDue(row.DueOn)}, nil
 }

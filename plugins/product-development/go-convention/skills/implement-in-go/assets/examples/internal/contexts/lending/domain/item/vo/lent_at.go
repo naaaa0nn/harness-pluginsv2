@@ -1,3 +1,4 @@
+// Package vo は、蔵書の値オブジェクトである。値ごとにファイルを分ける。
 package vo
 
 import "time"
@@ -12,7 +13,6 @@ type LentAt struct{ v time.Time }
 
 func NewLentAt(t time.Time) LentAt { return LentAt{t.UTC()} }
 func (l LentAt) Value() time.Time  { return l.v }
-func (l LentAt) IsZero() bool      { return l.v.IsZero() }
 
 // Due は、貸した日の14日後を返す。
 func (l LentAt) Due() Due {

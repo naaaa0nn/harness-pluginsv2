@@ -7,10 +7,10 @@ import (
 	"example.com/library/internal/contexts/lending/domain/item"
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/member"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // borrowTxOptions は、「一人10冊まで」を守る。members.FindByID が利用者の行をロックしてから数えるので、
@@ -30,13 +30,13 @@ func NewBorrowItemUsecase(m *tx.Manager, members member.Repository, items item.R
 }
 
 type BorrowItemInput struct {
-	Member vo.MemberID
-	Item   itemvo.ItemID
+	Member sharedvo.MemberID
+	Item   sharedvo.ItemID
 	LentAt itemvo.LentAt
 }
 
 func (u *BorrowItemUsecase) Execute(ctx context.Context, input BorrowItemInput) error {
-	loanID := itemvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
+	loanID := sharedvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
 	_, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, error) {
 		member, err := u.members.FindByID(ctx, input.Member) // 先にロックする
 		if err != nil {

@@ -77,7 +77,7 @@ func (u *PublishOverdueNoticesUsecase) Execute(ctx context.Context, operationID 
 			slog.String("actor_type", "scheduled_job"),
 			slog.String("actor_id", "overdue_notices"),
 			slog.String("operation", "notice.publish"),
-			slog.String("operation_id", operationID.String()),
+			slog.String("operation_id", operationID.Value().String()),
 			slog.String("notice_request_id", c.RequestID().Value()),
 			slog.String("outcome", f.Outcome()),
 		)

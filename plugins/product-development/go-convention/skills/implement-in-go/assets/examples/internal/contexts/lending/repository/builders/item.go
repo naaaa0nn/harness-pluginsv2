@@ -17,46 +17,47 @@ import (
 	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // DB は、TestMain が一度だけ設定する。
 var DB integrationtest.Suite
 
 // Member は、登録した利用者を作る。登録は貸出と別の業務で、この見本に書き込み経路が無い。
-func Member(ctx context.Context, t *testing.T, id vo.MemberID) {
+func Member(ctx context.Context, t *testing.T, id sharedvo.MemberID) {
 	t.Helper()
-	_, err := DB.Reader.Exec(ctx, "INSERT INTO member VALUES ($1) ON CONFLICT DO NOTHING", id.String())
+	_, err := DB.Reader.Exec(ctx, "INSERT INTO member VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
 	require.NoError(t, err)
 }
 
 // Item は、空きの蔵書を作る。受け入れは貸出と別の業務で、この見本に書き込み経路が無い。
-func Item(ctx context.Context, t *testing.T, id itemvo.ItemID) {
+func Item(ctx context.Context, t *testing.T, id sharedvo.ItemID) {
 	t.Helper()
-	_, err := DB.Reader.Exec(ctx, "INSERT INTO item VALUES ($1) ON CONFLICT DO NOTHING", id.String())
+	_, err := DB.Reader.Exec(ctx, "INSERT INTO item VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
 	require.NoError(t, err)
 }
 
 // LentItemBuilder は、利用者が借りた蔵書を作る。
 type LentItemBuilder struct {
-	item   itemvo.ItemID
-	loan   itemvo.LoanID
-	member vo.MemberID
+	item   sharedvo.ItemID
+	loan   sharedvo.LoanID
+	member sharedvo.MemberID
 	at     time.Time
 }
 
-func NewLentItemBuilder(member vo.MemberID) LentItemBuilder {
+func NewLentItemBuilder(member sharedvo.MemberID) LentItemBuilder {
 	return LentItemBuilder{
-		item: itemvo.NewItemIDFromUUID(uuid.New()), loan: itemvo.NewLoanIDFromUUID(uuid.New()),
+		item: sharedvo.NewItemIDFromUUID(uuid.New()), loan: sharedvo.NewLoanIDFromUUID(uuid.New()),
 		member: member, at: time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC),
 	}
 }
 
-func (b LentItemBuilder) WithItem(id itemvo.ItemID) LentItemBuilder {
+func (b LentItemBuilder) WithItem(id sharedvo.ItemID) LentItemBuilder {
 	b.item = id
 	return b
 }
 
-func (b LentItemBuilder) WithLoan(id itemvo.LoanID) LentItemBuilder {
+func (b LentItemBuilder) WithLoan(id sharedvo.LoanID) LentItemBuilder {
 	b.loan = id
 	return b
 }

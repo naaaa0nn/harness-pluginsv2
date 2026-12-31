@@ -3,15 +3,15 @@ package lending
 import (
 	"context"
 
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/crosscutting/errors"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // Actor は、操作を行う利用者カードの持ち主である。
-type Actor struct{ member vo.MemberID }
+type Actor struct{ member sharedvo.MemberID }
 
-func NewActor(member vo.MemberID) Actor { return Actor{member} }
-func (a Actor) MemberID() vo.MemberID   { return a.member }
+func NewActor(member sharedvo.MemberID) Actor { return Actor{member} }
+func (a Actor) MemberID() sharedvo.MemberID   { return a.member }
 
 type actorKey struct{}
 

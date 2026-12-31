@@ -14,22 +14,23 @@ import (
 	"example.com/library/internal/contexts/lending/domain/item"
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/vo"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 func TestItem(t *testing.T) {
 	t.Parallel()
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := itemvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	available, err := item.RestoreAvailable(itemA)
 	require.NoError(t, err)
 	onLoan, err := item.RestoreOnLoan(itemA, loan1)
 	require.NoError(t, err)
 	morning := itemvo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)) // 日本時間の10月1日 10:00
-	lend := func(loan itemvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) func(item.Item) (item.Item, any, error) {
+	lend := func(loan sharedvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) func(item.Item) (item.Item, any, error) {
 		return func(i item.Item) (item.Item, any, error) {
 			res, err := i.Lend(loan, permit, at)
-			return res.Next, [4]any{res.Event.Item(), res.Event.Loan(), res.Event.Member(), res.Event.Due().String()}, err
+			return res.Next, [4]any{res.Event.Item(), res.Event.Loan(), res.Event.Member(), res.Event.Due().Value().Format(time.DateOnly)}, err
 		}
 	}
 	giveBack := func(i item.Item) (item.Item, any, error) {
@@ -79,7 +80,7 @@ Then: 貸出中でないので断る`,
 			description: `Given: 蔵書Aは空き
 When: 貸出の ID を渡さずに借りる
 Then: 内部の誤りとして断る`,
-			item: available, when: lend(itemvo.LoanID{}, vo.NewBorrowPermit(memberA), morning), wantErr: item.ErrMissingID,
+			item: available, when: lend(sharedvo.LoanID{}, vo.NewBorrowPermit(memberA), morning), wantErr: item.ErrMissingID,
 		},
 		{
 			id: "20c7e3", name: "貸出の許可が無ければ貸さない",
@@ -117,12 +118,12 @@ Then: 内部の誤りとして断る`,
 		var lent, lendRefused, returned, returnRefused int
 		rapid.Check(t, func(t *rapid.T) {
 			state := available
-			var current itemvo.LoanID // モデルの状態: いまの貸出。ゼロ値なら空き
+			var current sharedvo.LoanID // モデルの状態: いまの貸出。ゼロ値なら空き
 			t.Repeat(map[string]func(*rapid.T){
 				"貸す": func(t *rapid.T) {
-					loan := itemvo.NewLoanIDFromUUID(uuid.UUID(rapid.SliceOfN(rapid.ByteRange(1, 255), 16, 16).Draw(t, "loan")))
+					loan := sharedvo.NewLoanIDFromUUID(uuid.UUID(rapid.SliceOfN(rapid.ByteRange(1, 255), 16, 16).Draw(t, "loan")))
 					res, err := state.Lend(loan, vo.NewBorrowPermit(memberA), morning)
-					if !current.IsZero() {
+					if current != (sharedvo.LoanID{}) {
 						require.ErrorIs(t, err, item.ErrItemOnLoan)
 						lendRefused++
 						return
@@ -134,14 +135,14 @@ Then: 内部の誤りとして断る`,
 				},
 				"返す": func(t *rapid.T) {
 					res, err := state.Return()
-					if current.IsZero() {
+					if current == (sharedvo.LoanID{}) {
 						require.ErrorIs(t, err, item.ErrItemNotOnLoan)
 						returnRefused++
 						return
 					}
 					require.NoError(t, err)
 					require.Equal(t, current, res.Event.Loan())
-					state, current = res.Next, itemvo.LoanID{}
+					state, current = res.Next, sharedvo.LoanID{}
 					returned++
 				},
 			})
@@ -154,12 +155,12 @@ Then: 内部の誤りとして断る`,
 
 func TestRestoreOnLoan(t *testing.T) {
 	t.Parallel()
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := itemvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
 	tests := []struct {
 		id, name, description string
-		item                  itemvo.ItemID
-		loan                  itemvo.LoanID
+		item                  sharedvo.ItemID
+		loan                  sharedvo.LoanID
 	}{
 		{
 			id: "9c41d1", name: "蔵書の ID が無ければ、復元しない",

@@ -64,7 +64,7 @@ linters:
           deny:
             - {pkg: errors$, desc: 失敗の種類を持つ errors package を使う}
         domain:
-          files: ["**/domain/**", "!$test"]
+          files: ["**/domain/**", "**/internal/shared/vo/**", "!$test"]
           deny:
             - {pkg: log, desc: ドメインは記録しない}
             - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}

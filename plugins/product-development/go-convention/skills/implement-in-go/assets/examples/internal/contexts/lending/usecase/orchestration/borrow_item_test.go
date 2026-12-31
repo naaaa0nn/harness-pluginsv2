@@ -19,7 +19,6 @@ import (
 	"example.com/library/internal/contexts/lending/domain/item"
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/member"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/contexts/lending/testsqlcgen"
@@ -27,6 +26,7 @@ import (
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 type fixedClock struct{ now time.Time }
@@ -40,13 +40,13 @@ func (f fixedID) NewID() uuid.UUID { return f.id }
 func TestBorrowItemUsecaseExecute(t *testing.T) {
 	now := time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)
 	loan1 := uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01")
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
-	memberB := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 
 	tests := []struct {
 		id, name, description string
-		member                vo.MemberID
+		member                sharedvo.MemberID
 		lent                  int  // Given: 利用者Aが借りている冊数
 		returned              bool // Given: 利用者Aは、そのうち一冊を返した
 		lentToOther           bool // Given: 蔵書Aは利用者Bに貸出中
@@ -89,7 +89,7 @@ Then: 上限で断る`,
 And: 蔵書Aは空き
 When: 利用者Cが蔵書Aを借りる
 Then: 登録が無いので断り、蔵書Aは空きのままである`,
-			member: vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f22")), wantErr: errors.ErrNotFound,
+			member: sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f22")), wantErr: errors.ErrNotFound,
 		},
 		{
 			id: "BDD-LENDING-009", name: "一冊返せば、続けて一冊借りられる",

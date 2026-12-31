@@ -28,7 +28,7 @@ ITEM, MEMBER = f"{LENDING}/domain/item", f"{LENDING}/domain/member"
 
 # 差し込む時に足す import。資料の中で使う名前から選ぶ。
 IMPORTS = {
-    "itemvo": f"{ITEM}/vo", "membervo": f"{MEMBER}/vo", "item": ITEM, "member": MEMBER, "vo": f"{LENDING}/domain/vo",
+    "itemvo": f"{ITEM}/vo", "membervo": f"{MEMBER}/vo", "item": ITEM, "member": MEMBER, "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
     "orchestration": f"{LENDING}/usecase/orchestration", "command": f"{LENDING}/usecase/command", "readusecase": f"{LENDING}/usecase/query",
     "repository": f"{LENDING}/repository", "builders": f"{LENDING}/repository/builders", "marshaller": f"{LENDING}/repository/marshaller",
     "lending": f"{API}/handler/lending", "dto": f"{API}/handler/lending/dto", "testsqlcgen": f"{LENDING}/testsqlcgen", "contract": f"{SHARED}/contracts/notice",
@@ -77,7 +77,7 @@ SAMPLES = [
     Sample("implement-in-go/references/failures/tables.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
     Sample("implement-in-go/references/failures/tables.md", "func sendFailure", "internal/contexts/lending/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
-    Sample("implement-in-go/SKILL.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
+    Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
            'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),
     Sample("implement-in-go/references/model/domain-model.md", "type Item interface", "", reason="下の貸出の例から、返却の可否だけを抜き出している"),
     Sample(LOGS, "type Operation struct", "internal/crosscutting/log/operation.go", "package log\n\n"),
@@ -260,7 +260,7 @@ class Samples(unittest.TestCase):
         self.run_go("vet", "./...")
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", f"./{L}/domain/...", f"./{L}/external/...", "./api/internal/app", "./api/internal/process", "./api/internal/rpcerr",
+        self.run_go("test", f"./{L}/domain/...", f"./{L}/external/...", "./internal/shared/...", "./api/internal/app", "./api/internal/process", "./api/internal/rpcerr",
                     "./internal/crosscutting/errors", "./internal/crosscutting/failure")
 
     @unittest.skipUnless(os.environ.get("SAMPLE_DB"), "SAMPLE_DB=1 で、Docker の PostgreSQL を使うテストも走らせる")

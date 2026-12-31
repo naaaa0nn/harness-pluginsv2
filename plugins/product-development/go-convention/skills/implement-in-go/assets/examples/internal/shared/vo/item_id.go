@@ -1,4 +1,3 @@
-// Package vo は、蔵書の値オブジェクトである。値ごとにファイルを分ける。
 package vo
 
 import (
@@ -14,8 +13,6 @@ type ItemID struct{ v uuid.UUID }
 
 func NewItemIDFromUUID(u uuid.UUID) ItemID { return ItemID{u} }
 func (i ItemID) Value() uuid.UUID          { return i.v }
-func (i ItemID) String() string            { return i.v.String() }
-func (i ItemID) IsZero() bool              { return i.v == uuid.UUID{} }
 
 func ParseItemID(s string) (ItemID, error) {
 	u, err := uuid.Parse(s)

@@ -10,25 +10,24 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/query"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 func TestItemQueryServiceListBorrowedItems(t *testing.T) {
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
-	memberB := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
 	const (
 		item1 = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f21"
 		item2 = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f22"
 		item3 = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f23"
 	)
 	lent := func(id string, day int) builders.LentItemBuilder { // 期限は、借りた日の14日後になる
-		return builders.NewLentItemBuilder(memberA).WithItem(itemvo.NewItemIDFromUUID(uuid.MustParse(id))).WithLentAt(time.Date(2026, 10, day, 1, 0, 0, 0, time.UTC))
+		return builders.NewLentItemBuilder(memberA).WithItem(sharedvo.NewItemIDFromUUID(uuid.MustParse(id))).WithLentAt(time.Date(2026, 10, day, 1, 0, 0, 0, time.UTC))
 	}
 	type row struct{ item, due string }
 
@@ -72,7 +71,7 @@ Then: 一覧は空である`,
 			require.NoError(t, err)
 			got := make([]row, 0, len(items))
 			for _, item := range items {
-				got = append(got, row{item.Item.String(), item.Due.String()})
+				got = append(got, row{item.Item.Value().String(), item.Due.Value().Format(time.DateOnly)})
 			}
 			assert.Equal(t, tt.want, got)
 		})
@@ -80,7 +79,7 @@ Then: 一覧は空である`,
 }
 
 func TestItemQueryServiceRequiresTransaction(t *testing.T) {
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	tests := []struct {
 		id, name, description string
 		wantErr               error

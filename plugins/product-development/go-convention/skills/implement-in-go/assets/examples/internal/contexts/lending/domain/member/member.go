@@ -5,20 +5,29 @@ import (
 	membervo "example.com/library/internal/contexts/lending/domain/member/vo"
 	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/crosscutting/errors"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
-var ErrLoanLimit = errors.Define(errors.ErrPrecondition, "loan_limit", "借りられる冊数の上限に達した")
+var (
+	ErrLoanLimit = errors.Define(errors.ErrPrecondition, "loan_limit", "借りられる冊数の上限に達した")
+	ErrMissingID = errors.Define(errors.ErrInternal, "member_id_missing", "利用者の ID が無い")
+)
 
 const loanLimit = 10
 
 // Member は、図書館に登録した利用者である。
 type Member struct {
-	id   vo.MemberID
+	id   sharedvo.MemberID
 	lent membervo.LentCount
 }
 
 // Restore は、登録と、貸出中の蔵書を数えた冊数から、利用者を復元する。
-func Restore(id vo.MemberID, lent membervo.LentCount) Member { return Member{id: id, lent: lent} }
+func Restore(id sharedvo.MemberID, lent membervo.LentCount) (Member, error) {
+	if id == (sharedvo.MemberID{}) {
+		return Member{}, ErrMissingID
+	}
+	return Member{id: id, lent: lent}, nil
+}
 
 type BorrowResult struct {
 	Next   Member

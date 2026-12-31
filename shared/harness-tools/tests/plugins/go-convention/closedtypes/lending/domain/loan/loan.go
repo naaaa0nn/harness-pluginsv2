@@ -62,7 +62,7 @@ func NewLoanID(s string) (LoanID, error) {
 	return LoanID{s}, nil
 }
 
-func (id *LoanID) UnmarshalText(b []byte) error {
+func (id *LoanID) UnmarshalText(b []byte) error { // 指摘: 業務の型の UnmarshalText は、その値に固有のメソッドでない
 	parsed, err := NewLoanID(string(b))
 	if err != nil {
 		return err

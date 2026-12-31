@@ -5,9 +5,9 @@ import (
 	"context"
 
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // returnTxOptions は、READ COMMITTED にする。二重の返却は、読んだ貸出の ID を条件に消すことで防ぐ。
@@ -23,7 +23,7 @@ func NewReturnItemUsecase(m *tx.Manager, items item.Repository) *ReturnItemUseca
 	return &ReturnItemUsecase{tx: m, items: items}
 }
 
-func (u *ReturnItemUsecase) Execute(ctx context.Context, id itemvo.ItemID) error {
+func (u *ReturnItemUsecase) Execute(ctx context.Context, id sharedvo.ItemID) error {
 	_, err := u.tx.Run(ctx, returnTxOptions, func(ctx context.Context) (struct{}, error) {
 		item, err := u.items.FindByID(ctx, id)
 		if err != nil {

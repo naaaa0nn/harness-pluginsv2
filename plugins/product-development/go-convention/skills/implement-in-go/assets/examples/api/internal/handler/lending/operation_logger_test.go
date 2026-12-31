@@ -20,9 +20,9 @@ import (
 	"example.com/library/api/internal/authn"
 	"example.com/library/api/internal/interceptor"
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/log"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 func TestOperationLogger(t *testing.T) {
@@ -58,7 +58,7 @@ Then: 主体と対象と結果をログに一行記録し、秘密値は含め�
 When: 破損した保存値を読む
 Then: failed を ERROR で記録する`,
 			token: "Bearer " + secret, actorType: "user", actorID: memberA, itemID: itemA,
-			wantErr: errors.Stored(itemvo.ErrMalformedItemID, "restore_item"),
+			wantErr: errors.Stored(sharedvo.ErrMalformedItemID, "restore_item"),
 			outcome: "failed", reason: "stored_value_invalid", kind: "internal", level: "ERROR", code: connect.CodeInternal},
 		{id: "e106cd", name: "コミット結果が不明",
 			description: `Given: 認証済みのリクエスト
@@ -136,7 +136,7 @@ Then: 受付を、処理 ID を付けて一行記録する`,
 				}
 				want := map[string]any{"outcome": "success", "operation_id": nil}
 				if tt.accepted {
-					want = map[string]any{"outcome": "accepted", "operation_id": operationID.String()}
+					want = map[string]any{"outcome": "accepted", "operation_id": operationID.Value().String()}
 				}
 				if entry["operation_id"] != want["operation_id"] || entry["outcome"] != want["outcome"] || entry["actor_id"] != memberA || entry["item_id"] != itemA {
 					t.Fatalf("結果、処理 ID、主体、対象のどれかが期待と異なる: %v", entry)

@@ -11,14 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/contexts/lending/testsqlcgen"
 	"example.com/library/internal/contexts/lending/usecase/command"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 type fixedClock struct{ now time.Time }
@@ -26,8 +25,8 @@ type fixedClock struct{ now time.Time }
 func (c fixedClock) Now() time.Time { return c.now }
 
 func TestReturnItemUsecaseExecute(t *testing.T) {
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 	tests := []struct {
 		id, name, description string
 		given                 func(ctx context.Context, t *testing.T)

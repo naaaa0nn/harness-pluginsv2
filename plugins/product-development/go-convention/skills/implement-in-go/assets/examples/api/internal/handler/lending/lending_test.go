@@ -24,11 +24,10 @@ import (
 	commonv1 "example.com/library/gen/common/v1"
 	lendingv1 "example.com/library/gen/lending/v1"
 	"example.com/library/gen/lending/v1/lendingv1connect"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/idgen"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // fixedTokenVerifier は、トークンから主体への対応である。
@@ -119,9 +118,9 @@ Then: InvalidArgument と、直す項目 item_id が返る`,
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			suite.Run(t)
 			ctx := t.Context()
-			builders.Member(ctx, t, vo.NewMemberIDFromUUID(uuid.MustParse(memberA)))
+			builders.Member(ctx, t, sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberA)))
 			for _, id := range []string{itemA, itemB} {
-				builders.Item(ctx, t, itemvo.NewItemIDFromUUID(uuid.MustParse(id)))
+				builders.Item(ctx, t, sharedvo.NewItemIDFromUUID(uuid.MustParse(id)))
 			}
 			var out bytes.Buffer // server.Close で書き終えてから読む
 			server := httptest.NewServer(app.NewMux(app.Deps{

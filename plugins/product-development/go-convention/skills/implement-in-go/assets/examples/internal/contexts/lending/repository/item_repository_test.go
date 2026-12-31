@@ -20,6 +20,7 @@ import (
 	"example.com/library/internal/crosscutting/integrationtest/dbassert"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 type fixedClock struct{ now time.Time }
@@ -46,9 +47,9 @@ func readLendingRows(ctx context.Context, t *testing.T) lendingRows {
 }
 
 func TestItemRepositoryApply(t *testing.T) {
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := itemvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	lentAt := time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)
 	returnedAt := time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)
 	rowItem, rowLoan, rowMember := rdb.UUIDColumn(itemA.Value()), rdb.UUIDColumn(loan1.Value()), rdb.UUIDColumn(memberA.Value())
@@ -119,9 +120,9 @@ Then: 貸した事実と返した事実が残り、蔵書Aは貸出中でない`
 }
 
 func TestItemRepositoryFindByID(t *testing.T) {
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := itemvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	available, err := item.RestoreAvailable(itemA)
 	require.NoError(t, err)
 	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA).WithLoan(loan1)
@@ -156,7 +157,7 @@ Then: 保存値の破損として返す`,
 			given: func(ctx context.Context, t *testing.T) {
 				lentItem.Build(ctx, t)
 				// 本番の書き込みでは作れない行なので、直接入れる。
-				_, err := suite.Reader.Exec(ctx, "INSERT INTO loan_return (loan_id, returned_at) VALUES ($1, now())", loan1.String())
+				_, err := suite.Reader.Exec(ctx, "INSERT INTO loan_return (loan_id, returned_at) VALUES ($1, now())", loan1.Value().String())
 				require.NoError(t, err)
 			},
 			wantErr: errors.ErrStoredValue,
@@ -180,7 +181,7 @@ Then: 保存値の破損として返す`,
 }
 
 func TestLendingFactsStay(t *testing.T) {
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	tests := []struct {
 		id, name, description string
 		sql                   string

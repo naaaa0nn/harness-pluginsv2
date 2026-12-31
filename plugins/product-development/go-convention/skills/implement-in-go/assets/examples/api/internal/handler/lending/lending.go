@@ -15,6 +15,7 @@ import (
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/log"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // LendingServer は、貸出の RPC の入口である。
@@ -70,8 +71,8 @@ func (s *LendingServer) ListMyItems(ctx context.Context, _ *connect.Request[lend
 	return connect.NewResponse(dto.BorrowedItemsToResponse(items)), nil
 }
 
-func recordTarget(ctx context.Context, item itemvo.ItemID) {
+func recordTarget(ctx context.Context, item sharedvo.ItemID) {
 	if op := log.OperationFromContext(ctx); op != nil {
-		op.Target = slog.String("item_id", item.String())
+		op.Target = slog.String("item_id", item.Value().String())
 	}
 }

@@ -10,8 +10,8 @@ import (
 
 	"example.com/library/api/internal/authn"
 	"example.com/library/gen/lending/v1/lendingv1connect"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/crosscutting/errors"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // ErrPolicyMissing は、手続きを足した時に、方針を書き忘れたことを表す。
@@ -58,7 +58,7 @@ func Authorize() connect.UnaryInterceptorFunc {
 			if err != nil {
 				return nil, errors.ErrUnauthenticated
 			}
-			return next(WithActor(ctx, NewActor(vo.NewMemberIDFromUUID(id))), req)
+			return next(WithActor(ctx, NewActor(sharedvo.NewMemberIDFromUUID(id))), req)
 		}
 	}
 }

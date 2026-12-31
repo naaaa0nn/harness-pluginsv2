@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/contexts/lending/testsqlcgen"
@@ -18,6 +17,7 @@ import (
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // trace は、利用者ごとの開始時の冊数と、操作の列である。
@@ -41,8 +41,8 @@ type step struct {
 type counter struct {
 	borrow   *orchestration.BorrowItemUsecase
 	giveBack *itemcommand.ReturnItemUsecase
-	members  map[string]vo.MemberID
-	items    map[string]itemvo.ItemID
+	members  map[string]sharedvo.MemberID
+	items    map[string]sharedvo.ItemID
 	now      time.Time
 }
 
@@ -55,10 +55,10 @@ func newCounter(t *testing.T, start map[string]int) *counter {
 	c := &counter{
 		borrow:   orchestration.NewBorrowItemUsecase(manager, repository.NewMemberRepository(), items, idgen.NewV7()),
 		giveBack: itemcommand.NewReturnItemUsecase(manager, items),
-		members:  map[string]vo.MemberID{}, items: map[string]itemvo.ItemID{}, now: now,
+		members:  map[string]sharedvo.MemberID{}, items: map[string]sharedvo.ItemID{}, now: now,
 	}
 	for name, lent := range start {
-		c.members[name] = vo.NewMemberIDFromUUID(uuid.New())
+		c.members[name] = sharedvo.NewMemberIDFromUUID(uuid.New())
 		builders.Member(t.Context(), t, c.members[name])
 		for range lent {
 			builders.NewLentItemBuilder(c.members[name]).Build(t.Context(), t)
@@ -67,10 +67,10 @@ func newCounter(t *testing.T, start map[string]int) *counter {
 	return c
 }
 
-func (c *counter) item(t *testing.T, name string) itemvo.ItemID {
+func (c *counter) item(t *testing.T, name string) sharedvo.ItemID {
 	t.Helper()
 	if _, ok := c.items[name]; !ok {
-		c.items[name] = itemvo.NewItemIDFromUUID(uuid.New())
+		c.items[name] = sharedvo.NewItemIDFromUUID(uuid.New())
 		builders.Item(t.Context(), t, c.items[name])
 	}
 	return c.items[name]
@@ -110,7 +110,7 @@ func (c *counter) held(t *testing.T) map[string]string {
 	held := map[string]string{}
 	for item, id := range c.items {
 		for member, memberID := range c.members {
-			if active[id.String()] == memberID.String() {
+			if active[id.Value().String()] == memberID.Value().String() {
 				held[item] = member
 			}
 		}
@@ -124,7 +124,7 @@ func (c *counter) counts(t *testing.T, members []string) map[string]int {
 	counts := map[string]int{}
 	for _, member := range members {
 		var n int
-		err := suite.Reader.QueryRow(t.Context(), "SELECT count(*) FROM loan l WHERE member_id = $1 AND NOT EXISTS (SELECT 1 FROM loan_return r WHERE r.loan_id = l.loan_id)", c.members[member].String()).Scan(&n)
+		err := suite.Reader.QueryRow(t.Context(), "SELECT count(*) FROM loan l WHERE member_id = $1 AND NOT EXISTS (SELECT 1 FROM loan_return r WHERE r.loan_id = l.loan_id)", c.members[member].Value().String()).Scan(&n)
 		require.NoError(t, err)
 		counts[member] = n
 	}

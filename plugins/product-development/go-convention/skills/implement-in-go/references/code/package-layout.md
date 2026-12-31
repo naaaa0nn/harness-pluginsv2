@@ -23,6 +23,7 @@ internal/
 │   ├── repository/                リポジトリの実装。marshaller/（行との変換）と sqlcgen/ を持つ
 │   ├── query/                     クエリサービスの実装。sqlcgen/ を持つ
 │   └── external/{相手}/           外部サービスを呼ぶ実装
+├── shared/vo/                     どのコンテキストでも意味と条件が同じ値オブジェクト。ID など
 ├── crosscutting/{目的}/           横断的関心事。errors、failure、log、clock、idgen、tx、rdb、config、
 │                                  dockertest、integrationtest。
 │                                  トランザクションを ctx に入れる internal/txcontext も置く
@@ -49,22 +50,36 @@ tools/                             この repository の検査
 
 `{deploy}/` に残るのは、入口、組み立て、プロトコルに依存する認証や記録である。引き受けるのは、一つの機能を直す時に、`internal/contexts/` と `{deploy}/` の二か所を開くことである。
 
-### 別のコンテキストと、ロジックも型も共有しない
+### 別のコンテキストと、業務のロジックを共有しない
 
 二つのコンテキストは、次のどちらかで連携する。
 
-- **`internal/contracts/` のメッセージを渡す。** 受け取った側が、自分の値オブジェクトに変換する。
+- **`internal/contracts/` のメッセージを渡す。** `shared/vo` の値はそのまま受け取り、ほかの値は、受け取った側が自分の型に変換する。
 - **相手の API を呼ぶ。** 呼ぶ側の `external/{相手}` が、応答を自分の言葉に翻訳する。
 
-**同じ形の値が二つのコンテキストにあっても、一つにまとめない。** `MemberID` が両方に要れば、両方に書く。引き受けるのは、数行の重複である。まとめると、片方だけに要る条件を足した時に、もう片方まで壊れる。
+**集約、状態、可否の判断、計算は共有しない。** 同じ名前でも、コンテキストごとに変わる理由が違うからである。
 
-このため、コンテキストをまたぐ値オブジェクトの置き場（`internal/shared/vo` など）は作らない。置き場があると、共有してよいという合図になる。
+### どのコンテキストでも同じ値は `internal/shared/vo` に置く
 
-**横断的関心事は、どのコンテキストからも使ってよい。** どの層が使えるかは、下の表が決める。 エラーの種類、ログ、時計、ID、トランザクションは業務の意味を持たず、どのコンテキストの決まりが変わっても変わらないからである。逆に `crosscutting` は、業務のコードを import できない。業務の判断が横断の名前で共有されるのを防ぐためである。
+**共有してよいのは、意味も、受け入れる条件も、どのコンテキストでも同じ値オブジェクトだけである。** 片方の都合で条件が変わりうるなら、形が同じでも、それぞれのコンテキストに書く。
+
+| 値 | 置き場 | 理由 |
+|---|---|---|
+| `MemberID`、`ItemID`、`LoanID` などの ID | `shared/vo` | 相手を指すだけで、業務の条件を持たない。メッセージにも、ほかのコンテキストの記録にも現れる |
+| メールアドレス、通貨付きの金額など | 条件がどこでも同じなら `shared/vo` | 形式と計算が、業務でなく外の規格で決まる |
+| 返却期限、貸出の冊数 | 使うコンテキストの中 | 日数や上限は、そのコンテキストの決まりで変わる |
+
+- ID は、使うコンテキストがまだ一つでも `shared/vo` に置く。ほかの値は、二つ目のコンテキストが要るまで、使うコンテキストの中に置く。
+- `crosscutting` には置かない。時計やログは業務の言葉を知らないが、`MemberID` は業務の言葉だからである。ID を発行する仕組みは `crosscutting/idgen` に置く。
+- `shared/` の下に作るのは `vo/` だけである。サービスやリポジトリを共有すると、コンテキストを分けた意味が無くなる。
+
+引き受けるのは、`shared/vo` の値を変えると、すべてのコンテキストを確かめることになる点である。
+
+**横断的関心事は、どのコンテキストからも使ってよい。** どの層が使えるかは、下の表が決める。エラーの種類、ログ、時計、ID の発行、トランザクションは業務の意味を持たず、どのコンテキストの決まりが変わっても変わらないからである。逆に `crosscutting` は、業務のコードを import できない。業務の判断が横断の名前で共有されるのを防ぐためである。
 
 ### 一つのトランザクションは、一つのコンテキストに収める
 
-**一緒に成り立つべき変更が二つのコンテキストにまたがるなら、先にコンテキストの分け方を疑う。** いつも一緒に確定しなければならない決まりは、一つの業務の決まりだからである。
+**一緒に成り立つべき変更が二つのコンテキストにまたがるなら、先にコンテキストの分け方を疑う。** いつも一緒に確定しなければならない決まりは、一つの業務の決まりだからである。同じ DB に置けば技術的にはできるが、二つのコンテキストを別々に変えられなくなる。
 
 分け方が正しければ、変更と同じトランザクションでメッセージを Outbox に残し、相手はそれを受け取って自分のトランザクションで反映する。反映されるまでの間、二つの記録は食い違う。その間に何が起きてよいかは、業務の責任者が決める。
 
@@ -73,6 +88,8 @@ tools/                             この repository の検査
 **`orchestration` は、コンテキストの中で、二つ以上の集約を一つのトランザクションで使う唯一の置き場である。** 特定の集約の下に置くと、その集約が相手を従えているように読める。どちらの集約の都合で直すべきかも分からなくなる。
 
 `usecase/command` は、一つのファイルで一つの集約だけを使う。二つ目が要ると分かったら `orchestration` に移す。置き場を見るだけで、どの操作で集約どうしの整合とロックの順序を調べるべきかが分かる。
+
+DDD では、一つのトランザクションで変える集約を一つにする指針がよく知られている。この規約は、同じコンテキストの中に限り、それを緩める。途中の状態を業務に見せず、取り消しの手順を作らずに済むからである。引き受けるのは、ロックする行が増え、同時の操作が待つことである。遅れて反映してよい変更なら、一つにまとめない。
 
 `orchestration` も判断しない。一方の集約の答えを、もう一方に値で渡すだけである。集約どうしは互いを import しない。
 
@@ -84,13 +101,13 @@ tools/                             この repository の検査
 
 ## パッケージごとに許可する import
 
-「自分の」は同じ集約を指す。業務のコードの相手は、**すべて同じコンテキストの中に限る。** `_test.go` は、この表の対象にしない。
+「自分の」は同じ集約を指す。「値オブジェクト」は、`domain/{aggregate}/vo`、`domain/vo`、`shared/vo` を指す。業務のコードの相手は、`shared/vo` を除いて、**すべて同じコンテキストの中に限る。** `_test.go` は、この表の対象にしない。
 
 | 置き場 | 業務のコード | 横断、契約、生成コード |
 |---|---|---|
-| `domain/vo` | — | `errors` |
-| `domain/{aggregate}/vo` | `domain/vo` | `errors` |
-| `domain/{aggregate}` | 自分の `vo`、`domain/vo` | `errors` |
+| `domain/vo` | `shared/vo` | `errors` |
+| `domain/{aggregate}/vo` | `domain/vo`、`shared/vo` | `errors` |
+| `domain/{aggregate}` | 自分の `vo`、`domain/vo`、`shared/vo` | `errors` |
 | `usecase/command` | `domain/{aggregate}`（一つのファイルが import するのは一つだけ）、値オブジェクト | `tx`、`errors`、`idgen` |
 | `usecase/orchestration` | `domain/{aggregate}`（いくつでも）、値オブジェクト | `tx`、`errors`、`idgen` |
 | `usecase/procedure/{procedure}` | 値オブジェクト | `tx`、`errors`、`failure`、`idgen`、`log`、`contracts` |
@@ -101,11 +118,12 @@ tools/                             この repository の検査
 | `external/{相手}` | interface を定義する `usecase/command`、`orchestration`、`procedure`、値オブジェクト | `errors`、`log`、`contracts` |
 | `handler/{context}` | `handler/{context}/dto`、すべての `usecase`、値オブジェクト | `{deploy}/internal/{目的}`、`clock`、`errors`、`failure`、`log`、`contracts`、`gen` |
 | `handler/{context}/dto` | すべての `usecase`、値オブジェクト | `errors`、`contracts`、`gen` |
-| `{deploy}/internal/{目的}` | — | ほかの `{目的}`、`tx` を除く `crosscutting`、`gen` |
+| `{deploy}/internal/{目的}` | `shared/vo` | ほかの `{目的}`、`tx` を除く `crosscutting`、`gen` |
 | `app`、`cmd` | すべて（どのコンテキストも） | すべて。ただし、テスト用の置き場と `internal/txcontext` は除く |
 | `crosscutting` | — | `crosscutting`。`internal/txcontext` は `tx` と `rdb` だけ |
 | テスト用の置き場 | 同じコンテキストのすべて。`crosscutting` の下にあるものは、業務のコードを使わない | すべて |
-| `contracts` | — | `errors` |
+| `contracts` | `shared/vo` | `errors` |
+| `shared/vo` | — | `errors` |
 
 - **集約の型を使えるのは、集約を変える usecase、保存する `repository`、組み立ての `app` と `cmd` だけである。** 読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
 - **書く側は、読む側を使わない。** 一覧のために読んだ値は、コミットまで保護されていない。判断に使う事実は、リポジトリの `Find` で、コマンドのトランザクションの中で読む。
@@ -119,6 +137,6 @@ tools/                             この repository の検査
 ## 名前
 
 - package の名前は directory の末尾と一致させる。集約の package は `item`、`member` のように集約の名前になるので、`item.Item`、`item.Repository`、`item.ErrItemOnLoan` と読める。
-- 一つのファイルで `vo` が衝突したら、`itemvo`、`membervo` の別名を付ける。
-- `common`、`util`、`helpers`、`shared`、`types` のように、責務を定めない置き場を作らない。
+- 一つのファイルで `vo` が衝突したら、`itemvo`、`membervo` の別名を付ける。`shared/vo` は、いつも `sharedvo` にし、共有の値だと読めるようにする。
+- `common`、`util`、`helpers`、`types` のように、責務を定めない置き場を作らない。
 - 循環依存を、interface の複製や、別 package の型を再公開するだけの package で隠さない。

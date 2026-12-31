@@ -3,8 +3,8 @@ package query
 import (
 	"context"
 
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // listTxOptions は、READ COMMITTED にする。一つの文で読むので、一覧は同じ時点の値になる。
@@ -20,7 +20,7 @@ func NewListMyItemsUsecase(m *tx.ReadManager, items ItemQueryService) *ListMyIte
 	return &ListMyItemsUsecase{tx: m, items: items}
 }
 
-func (u *ListMyItemsUsecase) Execute(ctx context.Context, member vo.MemberID) ([]BorrowedItem, error) {
+func (u *ListMyItemsUsecase) Execute(ctx context.Context, member sharedvo.MemberID) ([]BorrowedItem, error) {
 	return u.tx.Read(ctx, listTxOptions, func(ctx context.Context) ([]BorrowedItem, error) {
 		return u.items.ListBorrowedItems(ctx, member)
 	})

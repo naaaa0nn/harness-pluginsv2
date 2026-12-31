@@ -128,7 +128,7 @@ linters:
           deny:
             - {pkg: errors$, desc: 失敗の種類を持つ errors package を使う}
         domain:
-          files: ["**/domain/**", "!$test"]
+          files: ["**/domain/**", "**/internal/shared/vo/**", "!$test"]
           deny:
             - {pkg: log, desc: ドメインは記録しない}
             - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}
@@ -198,12 +198,13 @@ formatters:
 | 元の値まで変わる書き換え | 状態の型のポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
 | 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、`map` に存在しないキーを comma-ok なしで読む式 |
+| 業務の型の、固有でない定番のメソッド | `domain` と `vo` の `String`、`Format`、`IsZero`、`Equal`、`Compare`、`Validate`、`LogValue`、`Scan`、`MarshalJSON`、`UnmarshalText` など |
 | 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |
 | sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`var l Loan = &Lost{}` |
 | 復元の漏れ | `repository`、`query`、`config`、`cmd`、`app` で、`New*`、`Parse*`、`Restore*` の error を、受けた直後の `if` で `errors.Stored` に通さない |
 | 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
+正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`domain` と `vo` の外の、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
 
 usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、リポジトリが返す型）を分ける所と、そのメソッドかリポジトリが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 
@@ -212,6 +213,7 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 次は見つけられないので、レビューで見る。
 
 - usecase での `if l.IsReturned()` と、bool を組み合わせた条件。業務の判断かを、型の形で見分けられない。
+- 定番でない名前の、固有でないメソッド。`ToText()` や、包んだ値を呼び直すだけの `Before()` など。[見分け方](../model/domain-model.md#値オブジェクトにはその値に固有のメソッドだけを置く)で確かめる。
 - 回数や文字列のフィールドの省略。ゼロ値が業務上有効かは型から判定できない。
 - 一つだけの `if s == StatusLost`（usecase の外）と、error を返さない関数の `default`。
 - `make([]T, n)` の空の要素。`append` で作れば生じない。
@@ -226,8 +228,8 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 
 | 止めるもの | 例 |
 |---|---|
-| 別のコンテキストのコードを使う | `contexts/lending` が `contexts/billing` を、`handler/lending` が `contexts/billing` を import する。`crosscutting` と `contracts` は、コンテキストを問わず、`allowed` が許す層から使える |
-| 横断の package が、業務を知る | `crosscutting/clock` が `contexts/lending/domain/vo` を import する |
+| 別のコンテキストのコードを使う | `contexts/lending` が `contexts/billing` を、`handler/lending` が `contexts/billing` を import する。`crosscutting`、`contracts`、`shared/vo` は、コンテキストを問わず、`allowed` が許す層から使える |
+| 横断の package が、業務を知る | `crosscutting/clock` が `contexts/lending/domain/vo` か `shared/vo` を import する |
 | 一つの集約だけを扱う置き場で、二つの集約を使う | `usecase/command` か `repository` の一つのファイルが、`domain/loan` と `domain/book` を import する。`usecase/orchestration` では使える |
 | 読む側と入口が、集約に触れる | `query` が `domain/loan` を import する |
 | 書く側が、読む側を使う | `usecase/command` が `usecase/query` を import する |
@@ -235,7 +237,8 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 | usecase と組み立ての外が、トランザクションを始める | `query` や `api/internal/auth` が `tx` を import する |
 | 組み立ての外が、実装を知る | `handler` が `repository` を import する |
 | 集約が、別の集約を使う | `domain/loan` が `domain/book` を import する |
-| 木に無い置き場 | `contexts/lending/model`、`internal/shared/vo`、`api/internal/lending/loan/domain`。名前だけが同じ `internal/app/extra` や `scratch/cmd/x/y` も止める |
+| 業務のロジックを共有する | `shared/vo` が `contexts/lending/domain/loan` を import する。`internal/shared/rule` を作る |
+| 木に無い置き場 | `contexts/lending/model`、`internal/common`、`api/internal/lending/loan/domain`。名前だけが同じ `internal/app/extra` や `scratch/cmd/x/y` も止める |
 | 検査しない `tools/` を通って境界を越える | `crosscutting/clock` が `tools/bridge` を import する |
 
 外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。SQL で別のコンテキストの表を読むことと、同じ package の二つのファイルに分けて二つの集約を使うことは、import に現れないので見つけられない。

@@ -18,10 +18,11 @@ import (
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // changeTogether は、二つの操作に同じ状態の蔵書を読ませ、先の操作がコミットしてから、後の操作に保存させる。between があれば、その間に行う。
-func changeTogether(t *testing.T, id itemvo.ItemID, change func(ctx context.Context, i int, item item.Item) error, between func(context.Context, *testing.T)) (first, second error) {
+func changeTogether(t *testing.T, id sharedvo.ItemID, change func(ctx context.Context, i int, item item.Item) error, between func(context.Context, *testing.T)) (first, second error) {
 	t.Helper()
 	ctx, s := integrationtest.NewScenario(t)
 	items := repository.NewItemRepository(fixedClock{time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)})
@@ -55,13 +56,13 @@ func changeTogether(t *testing.T, id itemvo.ItemID, change func(ctx context.Cont
 }
 
 func TestItemRepositoryConcurrentChange(t *testing.T) {
-	itemA := itemvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	memberA := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
-	memberB := vo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
 	items := repository.NewItemRepository(fixedClock{time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)})
 	lend := func(ctx context.Context, i int, item item.Item) error {
-		member := [2]vo.MemberID{memberA, memberB}[i]
-		res, err := item.Lend(itemvo.NewLoanIDFromUUID(uuid.New()), vo.NewBorrowPermit(member), itemvo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)))
+		member := [2]sharedvo.MemberID{memberA, memberB}[i]
+		res, err := item.Lend(sharedvo.NewLoanIDFromUUID(uuid.New()), vo.NewBorrowPermit(member), itemvo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)))
 		if err != nil {
 			return err
 		}
@@ -83,7 +84,7 @@ func TestItemRepositoryConcurrentChange(t *testing.T) {
 		wantErr               error                                   // 後の操作の答え
 		wantLoans             int                                     // 貸した事実の件数
 		wantReturns           int                                     // 返した事実の件数
-		wantHolder            *vo.MemberID                            // 蔵書Aを借りている利用者
+		wantHolder            *sharedvo.MemberID                      // 蔵書Aを借りている利用者
 	}{
 		{
 			id: "BDD-LENDING-012", name: "二人が同じ蔵書を同時に借りても、貸すのは一人だけである",

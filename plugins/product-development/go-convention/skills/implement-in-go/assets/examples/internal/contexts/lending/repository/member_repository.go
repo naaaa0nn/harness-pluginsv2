@@ -5,10 +5,10 @@ import (
 
 	"example.com/library/internal/contexts/lending/domain/member"
 	membervo "example.com/library/internal/contexts/lending/domain/member/vo"
-	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
+	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // MemberRepository は、利用者を PostgreSQL から復元する。
@@ -19,7 +19,7 @@ func NewMemberRepository() *MemberRepository { return &MemberRepository{} }
 var _ member.Repository = (*MemberRepository)(nil)
 
 // FindByID は、利用者の行をロックしてから、借りている冊数を数える。借りられるかは判断しない。
-func (r *MemberRepository) FindByID(ctx context.Context, id vo.MemberID) (member.Member, error) {
+func (r *MemberRepository) FindByID(ctx context.Context, id sharedvo.MemberID) (member.Member, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return member.Member{}, err
@@ -35,7 +35,11 @@ func (r *MemberRepository) FindByID(ctx context.Context, id vo.MemberID) (member
 	}
 	lent, err := membervo.NewLentCount(int(count))
 	if err != nil {
-		return member.Member{}, errors.With(errors.Stored(err, "restore_lent_count"), "member_id", id.String())
+		return member.Member{}, errors.With(errors.Stored(err, "restore_lent_count"), "member_id", id.Value().String())
 	}
-	return member.Restore(id, lent), nil
+	restored, err := member.Restore(id, lent)
+	if err != nil {
+		return member.Member{}, errors.With(errors.Stored(err, "restore_member"), "member_id", id.Value().String())
+	}
+	return restored, nil
 }
