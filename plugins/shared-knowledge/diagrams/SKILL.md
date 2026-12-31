@@ -10,12 +10,12 @@ description: 図の形式の選び方と、描き方の規約を示す内部判�
 | 表すもの | 形式 |
 |---|---|
 | 概念の関係と多重度（いくつの対象が結び付くか） | Mermaid の `classDiagram` |
-| 手順の分岐と戻り | Mermaid の `flowchart` |
+| 手順の分岐と戻り、計算や判定の順序 | Mermaid の `flowchart` |
 | 状態遷移 | Mermaid の `stateDiagram-v2` |
 | 当事者間で続くやり取りや、順序で結果が変わる出来事 | Mermaid の `sequenceDiagram` |
 | いつ起きたか、どちらが先か | Mermaid の `timeline`。`:` は区切りになるので、時刻は「10時30分」と書く |
 | 期間の長さや重なり | Mermaid の `gantt` |
-| ワイヤーフレームなど、位置が意味を持つもの | draw.io |
+| ワイヤーフレームや入れ子など、位置や長さで違いを示すもの | draw.io |
 
 表にない用途では、読者が確かめる判断に合わせて図、表、文章を選ぶ。図は原則として Markdown 本文に Mermaid で書く。
 

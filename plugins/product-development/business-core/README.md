@@ -123,7 +123,7 @@ flowchart TB
 
 **何を引き受けないかを決めることも、業務コアの仕事である。** AI は、集めた困りごとを、引き受ける、結果だけを受け取る、外す、聞かないと決まらない、に[仕分け](internal/business-scope/SKILL.md)、外すものも含めて一度に見せる。たとえば部屋の貸し借りの業務では、傷がだれの責任かは決めず、当事者の間で決まった負担額だけを受け取る。
 
-**決まりは、プロダクトが何を受けたら何を正しい結果とするかで書く。** [目的、決まり、前提、実現方法の区別](internal/product-responsibility/SKILL.md#目的業務の決まり前提実現方法の区別)と、[プロダクトで対応する問題の判断基準](internal/product-responsibility/SKILL.md#プロダクトで対応する問題の判断基準)に従い、次のように分ける。
+**決まりは、プロダクトが何を受けたら何を正しい結果とするかで書く。** [目的、決まり、前提、実現方法の区別](internal/product-responsibility/references/classify-business-decisions.md)と、[プロダクトで対応する問題の判断基準](internal/product-responsibility/SKILL.md#プロダクトで対応する問題の判断基準)に従い、次のように分ける。
 
 | 決めること | 何に当たるか | 要る目的 | 持つのは |
 |---|---|---|---|
@@ -145,7 +145,7 @@ flowchart TB
 
 **常に成り立つ条件と断る条件は、業務知識に書く。操作が重なる、同じ操作が再び届く、途中で止まるときに、何を残してどの操作を断るかは永続化に書く。どの条件が無いと、どんな順番で決まりが破れるかも、永続化に書き切る。** 守る仕組みを替えても条件が同じなら、業務を決める人に戻る必要は無い。
 
-業務の約束、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/document-boundaries/SKILL.md#資料の境界)に、各資料が決める結果は[資料が決める業務上の結果](internal/document-boundaries/SKILL.md#資料が決める業務上の結果)に、資料の依存の向きは[資料の関係](internal/document-boundaries/references/relations.md)の図にある。
+業務の約束、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/document-boundaries/SKILL.md#資料の境界)に、各資料が決める結果は[資料が決める業務上の結果](internal/document-boundaries/SKILL.md#資料が決める業務上の結果)に、資料の依存の向きは[資料の関係](internal/document-boundaries/references/evidence-and-references.md)の図にある。
 
 ユーザー体験と技術設計は、業務の約束、業務知識、業務連携で確定した判断を根拠にする。永続化では、利用者が何を確認できるべきかによって記録すべき事実が変わる箇所だけ、それを確かめてから確定する。
 

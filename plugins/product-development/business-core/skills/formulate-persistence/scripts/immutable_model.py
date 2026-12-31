@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """永続化の資料（command-data-model）が、イミュータブルデータモデルの型とテーブルの持ち主の決まりに構造上合うかを検査する。
 
-基準資料: この入口の references/immutable-data-model.md が定める任意の基底イベント規約と
+基準資料: この入口の references/logical-tables.md が定める任意の基底イベント規約と
   テーブルの持ち主の決まり。技術処理でどの出来事が要るかは意味評価に残す。
-  記法はこの入口の assets/templates/command-data-model.md と references/columns.md。固定節の見出しは、ひな形と照合する。
+  記法はこの入口の assets/templates/command-data-model.md と references/column-values.md。固定節の見出しは、ひな形と照合する。
 入力: check は、引数に並べた永続化の資料のパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
   check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の一覧の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
@@ -87,7 +87,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-
 INTERNAL = Path(__file__).resolve().parents[3] / "internal"
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(INTERNAL / "bdd/scripts"), str(INTERNAL / "document-consistency/scripts")]
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
@@ -118,7 +117,6 @@ from sections import section_problems
 from sequence_diagram import BDD_ID
 
 TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/command-data-model.md"]
-
 
 REFERENCE_HEADERS = ["参照するテーブル", "読む列", "持ち主の資料"]
 ALLOWED_NATURES = {"業務", "技術"}
@@ -155,7 +153,6 @@ ER_DESCRIPTION_BLOCK = re.compile(r"^accDescr\s*\{(.*)$")
 BDD_SECTION = re.compile(r"^##\s+BDD\s*$")
 ER_RELATION = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\s+[|}o][|o]?(?:--|\.\.)[|o][|{o]?\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(?:"[^"]+"|\S+)$')
 
-
 @dataclass
 class Model:
     classification: dict[str, dict[str, str]] = field(default_factory=dict)
@@ -164,14 +161,11 @@ class Model:
     relations: list[tuple[str, str]] = field(default_factory=list)
     headings: list[str] = field(default_factory=list)
 
-
 def split_cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
-
 def prose_lines(lines: list[str]) -> list[tuple[int, str]]:
     return split_fences(lines)[0]
-
 
 def parse_classification(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> dict[str, dict[str, str]]:
     tables = table_rows(prose, CLASSIFICATION_HEADERS)
@@ -194,7 +188,6 @@ def parse_classification(label: str, prose: list[tuple[int, str]], problems: lis
             continue
         rows[name] = row
     return rows
-
 
 def parse_references(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> dict[str, tuple[list[str], str]]:
     tables = table_rows(prose, REFERENCE_HEADERS)
@@ -222,7 +215,6 @@ def parse_references(label: str, prose: list[tuple[int, str]], problems: list[Pr
         link = LINK.fullmatch(owner)
         references[name] = ([PENDING] if columns == PENDING else re.findall(r"`([^`]+)`", columns), link.group(1) if link else "")
     return references
-
 
 def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> dict[str, list[dict]]:
     """見出し行が COLUMN_HEADERS の表を、直前の ### `テーブル名` の見出しのテーブルの列として読む。"""
@@ -272,7 +264,6 @@ def parse_columns(label: str, prose: list[tuple[int, str]], problems: list[Probl
         columns[owner] = rows
     return columns
 
-
 def image_path(destination: str) -> str | None:
     """画像のリンク先から、資料のディレクトリから解決するローカルのパスを返す。外部の URI と資料の中の位置は None。"""
     if destination.startswith("<"):
@@ -282,7 +273,6 @@ def image_path(destination: str) -> str | None:
         return None
     return unquote(target.path)
 
-
 def check_figures(label: str, path: Path, lines: list[str], problems: list[Problem]) -> None:
     """資料の中の画像の参照先がファイルとして実在するかを見る。"""
     prose = [line for _, line in prose_lines(lines)]
@@ -291,10 +281,8 @@ def check_figures(label: str, path: Path, lines: list[str], problems: list[Probl
         if target is not None and not (path.parent / target).is_file():
             problems.append(Problem(f"{label}.figure.{target}", "図の参照先のファイルが無い", "参照した画像をそのパスに置くか、Markdown 本文の Mermaid の図にする"))
 
-
 def key_set(text: str) -> set[str]:
     return {key for key in re.split(r"[、,\s]+", text) if key}
-
 
 def diagram_start(body: list[str]) -> int | None:
     """front matter（--- で囲む）、空行、%% の行を前置きとして飛ばし、erDiagram の行の位置を返す。ER 図でなければ None。"""
@@ -309,7 +297,6 @@ def diagram_start(body: list[str]) -> int | None:
     while index < len(body) and (not body[index].strip() or body[index].strip().startswith("%%")):
         index += 1
     return index if index < len(body) and body[index].strip() == "erDiagram" else None
-
 
 def read_er(label: str, fences, problems: list[Problem]):
     """言語が mermaid の ER 図から、実体の属性、関係、class と style が指す実体を読む。ER 図が無ければ None。
@@ -367,7 +354,6 @@ def read_er(label: str, fences, problems: list[Problem]):
             problems.append(Problem(f"{label}.er", "ER 図の accDescr の「{」が閉じていない", "複数行の accDescr は「}」で閉じる"))
     return entities, relations, styled
 
-
 def values_problem(where: str, comment: str, listing: list[str]) -> Problem | None:
     """ER 図の説明の末尾に並べた取りうる値と業務の言葉が、列の一覧の「値：」と同じかを見る。"""
     if listing and not comment.endswith("。" + "|".join(listing)):
@@ -375,7 +361,6 @@ def values_problem(where: str, comment: str, listing: list[str]) -> Problem | No
     if not listing and "|" in comment:
         return Problem(where, "列の一覧に取りうる値が無いのに、ER 図の説明に「|」がある", "取りうる値が限られる列なら、列の一覧の意味の欄にも「値：」で並べる。そうでなければ「|」を使わない")
     return None
-
 
 def check_foreign_keys(label: str, model: Model, entities, relations: list[tuple[str, str]], problems: list[Problem]) -> None:
     """ER 図の関係と FK の列を両向きに照合する。FK の相手は、同じ名前の列が PK か UK のテーブルとして探す。"""
@@ -405,7 +390,6 @@ def check_foreign_keys(label: str, model: Model, entities, relations: list[tuple
             problems.append(Problem(f"{label}.er.relation", f"ER 図の関係に対応する FK の列が無い: {sorted((left, right))}", "相手を指す列のキーに FK を書く。FK でつながらないなら、関係を ER 図から外す"))
     for name in sorted(set(model.references) & set(entities) - set(linked)):
         problems.append(Problem(f"{label}.er.{name}", "FK でつながらない参照を ER 図に載せている", "ER 図から外す。読む列と持ち主は参照の一覧に残す"))
-
 
 def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
     """ER 図が、列の一覧と参照の一覧を省かずに転記し、関係が FK の列と合っているかを見る。"""
@@ -448,7 +432,6 @@ def check_er(label: str, model: Model, er, problems: list[Problem]) -> None:
                 problems.append(Problem(f"{label}.er.{name}.{column}", "ER 図の型かキーが列の一覧と違う", "属性の型とキー（PK、FK、UK とその組）を列の一覧と同じにする"))
     check_foreign_keys(label, model, entities, relations, problems)
 
-
 def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
     lines = markdown.splitlines()
     prose = prose_lines(lines)
@@ -459,13 +442,11 @@ def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
     model.headings = [m.group(1) for m in (TABLE_HEADING.match(line) for _, line in prose) if m]
     return model
 
-
 def columns_of(model: Model, name: str) -> list[str]:
     """分類したテーブルは列の一覧の列、参照したテーブルは読む列を返す。"""
     if name in model.references:
         return model.references[name][0]
     return [a["name"] for a in model.columns.get(name, [])]
-
 
 def check_model(label: str, model: Model, problems: list[Problem], *, base_events: bool) -> None:
     classification = model.classification
@@ -526,9 +507,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
             if not related.get(detail, set()) & business_bases:
                 problems.append(Problem(f"{label}.base_events.{detail}", "詳細イベントに対応する基底イベントとの関係が無い", "ER 図の関係で、詳細イベントと対応する業務の基底イベントを結ぶ"))
 
-
 BDD_HEADING = heading_pattern(3)
-
 
 def snapshot_rows(lines: list[str]) -> tuple[list[str], list[list[str]]]:
     """直後にあるデータ表の列名と値の行を返す。表の形は example_table が確かめる。"""
@@ -542,7 +521,6 @@ def snapshot_rows(lines: list[str]) -> tuple[list[str], list[list[str]]]:
     if len(table) < 2:
         return [], []
     return [header.strip("`") for header in table[0]], table[2:]
-
 
 def check_bdd_values(where: str, name: str, lines: list[str], model: Model, problems: list[Problem]) -> None:
     """定義したテーブルの値が、列の一覧の NULL と取りうる値に合うかを見る。範囲の行のセルは見ない。"""
@@ -563,7 +541,6 @@ def check_bdd_values(where: str, name: str, lines: list[str], model: Model, prob
                     problems.append(Problem(f"{where}.{name}.{header}", f"NULL を許さない列に「{NULL_VALUE}」がある", f"列の一覧の NULL を「可」にするか、値を書く"))
             elif column["values"] is not None and value not in column["values"]:
                 problems.append(Problem(f"{where}.{name}.{header}", f"取りうる値に無い値がある: {value or '（空）'}", "列の一覧の意味の欄に並べた値のどれかを書く。NULL なら「―」と書く"))
-
 
 def check_bdd_tables(where, section, model, given, problems):
     lines = [line.strip() for _, line in section]
@@ -604,7 +581,6 @@ def check_bdd_tables(where, section, model, given, problems):
     if groups[0] != groups[1]:
         problems.append(Problem(f"{where}.After", "Before と After のテーブルの並びが異なる", "同じテーブルを同じ順に置く"))
 
-
 def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[Problem]) -> None:
     """固定の「## BDD」の節を一つ持ち、節の第3レベルの見出しがすべて BDD の見出しで、BDD が一件以上あるか「該当なし。<理由>」があるかを見る。理由の有無は固定節の照合が見る。
 
@@ -628,7 +604,6 @@ def check_bdd_section(label: str, prose: list[tuple[int, str]], problems: list[P
     if count == 0 and not any(line.startswith("該当なし") for _, line in prose[start + 1:end]):
         problems.append(Problem(f"{label}.bdd", "BDD の節に BDD が一件も無い", "文だけでは結果を取り違える一件があれば BDD を置く。無ければ「該当なし。<理由>」と書く"))
 
-
 def check_bdds(label, prose, fences, model, given, domains, problems):
     numbers = {}
     for number, line, section, blocks in scenarios(prose, fences):
@@ -644,7 +619,6 @@ def check_bdds(label, prose, fences, model, given, domains, problems):
         check_bdd_tables(where, section, model, given, problems)
     return numbers
 
-
 def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
     """重なりの表とシーケンス図が指す BDD が、この資料にあるかを見る。"""
     owned = owned_bdds(prose)
@@ -655,7 +629,6 @@ def check_overlaps(label: str, prose, fences, problems: list[Problem]) -> None:
                     problems.append(Problem(f"{label}.overlap.line[{number + 1}]", f"重なりの表の {identifier} がこの資料に無い", "この資料の BDD の番号を書く。BDD にしない行は「—」、結果が決まっていなければ「未決」と書く"))
     for line, issue in business_sequence_problems(prose, fences):
         problems.append(Problem(f"{label}.sequence.line[{line}]", issue, "図の名前を宣言と、BDD の ID か「」で囲んだ名前をこの資料の見出しとそろえる。結果が決まっていなければ「未決」と書く"))
-
 
 def find_copies(model: Model) -> list[dict]:
     """リソースとその詳細イベントの両方にある、キーでない同じ名前の列を警告として返す。"""
@@ -674,7 +647,6 @@ def find_copies(model: Model) -> list[dict]:
                 for column in sorted(names & {a["name"] for a in model.columns.get(detail, []) if not a["key"]}):
                     warnings.append({"warning": f"{resource}.{column}", "detail": f"同じ名前の列がリソースと詳細イベント {detail} の両方にある", "howto": "今の業務知識の行いに要る複製かを読み直す。先回りした複製なら片方だけにする"})
     return warnings
-
 
 def check_references(path: Path, model: Model, models: dict[Path, Model | None], entities, problems: list[Problem], unverified: list[dict]) -> None:
     for name, (read, link) in sorted(model.references.items()):
@@ -708,7 +680,6 @@ def check_references(path: Path, model: Model, models: dict[Path, Model | None],
                 problems.append(issue)
             if comment.startswith((NULL_COMMENT, NOT_NULL_COMMENT)) and comment.startswith(NULL_COMMENT) != definitions[column]["nullable"]:
                 problems.append(Problem(f"{path}.er.{name}.{column}", "ER 図の説明の頭が持ち主の列の一覧の NULL と違う", f"持ち主の NULL が「可」の列は「{NULL_COMMENT}」、「不可」の列は「{NOT_NULL_COMMENT}」で説明を始める"))
-
 
 def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[list[Problem], list[dict], list[dict]]:
     """subject だけを判定し、others は重複の照合に読む。"""
@@ -745,7 +716,6 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
             problems.append(Problem(f"{label}.classification.{name}", f"同じテーブルをほかの資料も分類している: {path}", "テーブルは、そこへ書く業務の資料一本だけが分類する。分け方の一覧で自分が持ち主なら相手への変更案として返し、そうでなければ参照の一覧に移動する"))
     check_references(subject, model, models, er[0] if er else {}, problems, unverified)
     return problems, unverified, find_copies(model) if base_events else []
-
 
 def main() -> int:
     if len(sys.argv) < 3 or sys.argv[1] not in {"check", "check-set"}:
@@ -784,7 +754,6 @@ def main() -> int:
         unverified_count += len(unverified)
     print(json.dumps({"status": "ng" if total else "ok", "documents": len(paths), "problems": total, "unverified": unverified_count}, ensure_ascii=False))
     return 1 if total else 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

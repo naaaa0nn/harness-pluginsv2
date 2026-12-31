@@ -1,8 +1,6 @@
 {
   "decisions-and-mismatches": ["business-core", "user-experience", "technical-design", "development-core", "product-core", "security-design", "security-convention"],
   "product-responsibility": ["business-core", "user-experience", "technical-design", "development-core", "product-core", "security-design", "security-convention"],
-  "bdd": ["business-core"],
-  "document-consistency": ["business-core"],
   "diagrams": ["business-core"],
   "formal-model": ["business-core", "technical-design", "development-core", "security-design", "security-convention"],
   "reach-from-compromise": ["technical-design", "security-design", "security-convention"],

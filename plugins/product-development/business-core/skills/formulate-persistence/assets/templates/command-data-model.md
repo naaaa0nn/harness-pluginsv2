@@ -72,7 +72,7 @@ erDiagram
 
 **破れる順序**
 
-<どの事実を根拠に変更を確定すると、どの業務制約にどう違反するかを一文で示す。[順序を示す図の書き方](../../references/operation-overlap.md#図)に沿って、決まりが破れる順序を描く。>
+<どの事実を根拠に変更を確定すると、どの業務制約にどう違反するかを一文で示す。[順序を示す図の書き方](../../references/show-violating-orders.md#図)に沿って、決まりが破れる順序を描く。>
 
 ```mermaid
 sequenceDiagram
@@ -115,7 +115,7 @@ sequenceDiagram
 
 ## BDD
 
-<[場面の選び方](../../../../internal/bdd/references/choose-scenarios.md)に沿って、[永続化が扱う場面](../../../../internal/document-boundaries/SKILL.md#場面を置く資料)を例にする。>
+<[場面の選び方](../../../../internal/bdd/references/choose-scenarios.md)に沿って、[永続化が扱う場面](../../../../internal/bdd/references/scenario-placement.md)を例にする。>
 
 <業務の前提に無い人や、見分けるための仮の番号を例に使うなら、そのことを明記する。>
 
