@@ -21,7 +21,7 @@ description: 業務の原理原則を見つけ、原則を業務を決める人�
 | 3. 理由の違う判断を、業務領域に分ける | どの判断を一緒に変え、どれを別々に変えてよいか | [業務領域の境界](../../internal/business-modeling/references/domain-boundaries.md) | 選んだ原則で、境界を見分ける二つの問いに答えた。採用した境界と、採用しなかった境界の理由を言える |
 | 4. 領域ごとの約束を決める | いちばん起きてほしくない場面、だれに何を約束するか、そのために手放すもの | [`formulate-business-promise`](../formulate-business-promise/SKILL.md)（業務領域ごとに一度） | だれがその負担を引き受けるかまで選んだ。約束に[反例をぶつけた](#決めるたびに反例をぶつける)。資料の完了条件を満たした |
 | 5. 約束と原則から、決まりを導く | 業務領域が単独で下せる判断、領域の間の取り決め、後から何を答えられるか | [下の順](#工程-5約束と原則から決まりを導く)で三つ | [工程 5 の条件](#工程-5約束と原則から決まりを導く)を満たした |
-| 6. そろった決まりから反例を探す | 決まりどおりに進めても目的を果たせない事例が、資料の間、業務領域の間、順序と組み合わせにあるか | [同じ一件での照合](../../internal/document-consistency/references/cross-check.md#同じ一件で保証と次の判断の前提を照合する)、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md)、[`find-counterexamples-by-model`](../find-counterexamples-by-model/SKILL.md) | [工程 6 の条件](#工程-6資料と業務領域をまたいで反例を探す)を満たした |
+| 6. そろった決まりから反例を探す | 決まりどおりに進めても目的を果たせない事例が、資料の間、業務領域の間、順序と組み合わせにあるか | [同じ一件での照合](../../internal/document-consistency/SKILL.md#同じ一件で保証と次の判断の前提を照合する)、[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md)、[`find-counterexamples-by-model`](../find-counterexamples-by-model/SKILL.md) | [工程 6 の条件](#工程-6資料と業務領域をまたいで反例を探す)を満たした |
 | 7. 本番の一件で試し続ける | いまの原理原則が、新しい一件に耐えるか | [`examine-feedback`](../examine-feedback/SKILL.md) | 届いた一件ごとに、見直す所が無いか、戻る工程が決まった |
 
 ### 決めるたびに、反例をぶつける
@@ -45,7 +45,9 @@ description: 業務の原理原則を見つけ、原則を業務を決める人�
 | 業務知識、業務連携、永続化 | 約束と原則から導いた決まり | 5 |
 | 形式モデルと検証の記録 | 確かめた決まりと結果、確かめない決まりとその根拠 | 6 |
 
-上の三つは、この playbook で書く。ほかの skill では作らない。内容と配置は[資料の置き場](../../internal/business-documents/references/directory-layout.md)が定める。
+## プロダクト全体の資料を書く
+
+上の三つは、この playbook で書く。ほかの skill では作らない。[プロダクト全体で定める約束・原理原則・対象範囲](references/product-wide-agreement.md)と[資料の置き場](../../internal/business-documents/references/business-document-placement.md)に従う。
 
 ## 工程 1：業務の理由を言えるようにする
 
@@ -59,9 +61,9 @@ description: 業務の原理原則を見つけ、原則を業務を決める人�
 
 ## 工程 2：原則を、業務を決める人に選んでもらう
 
-問い方は、[見つける問いと、選んでもらう問いの区別](../discover-principles/SKILL.md#見つける問いと選んでもらう問いを分ける)に従う。根拠待ちの候補は、既に選ばれているかを先に確かめる。人の選択待ちは、一件への答えと理由を聞いてから、選択肢と推奨を示す。問いは一度に一つで、一覧にして見せるのは手順 1 の範囲だけである。
+問い方は、[見つける問いと、選んでもらう問いの区別](../discover-principles/SKILL.md#見つける問いと選んでもらう問いを分ける)に従う。問いは一度に一つで、一覧にして見せるのは手順 1 の範囲だけである。
 
-1. [何を業務の対象にするか](../../internal/business-scope/SKILL.md)を決める。集めた要望と困りごとを、引き受ける、結果だけを受け取る、外す、聞かないと決まらない、に分ける。初めて範囲を決めるときは、[外すものも含めた一覧を一度に見せて合意を取る](../../internal/business-scope/SKILL.md#仕分けて一度に見せて合意を取る)。
+1. [何を業務の対象にするか](../../internal/business-scope/SKILL.md)を決める。集めた要望と困りごとを仕分ける。初めて範囲を決めるときは、[外すものも含めた一覧を一度に見せて合意を取る](../../internal/business-scope/SKILL.md#仕分けて一度に見せて合意を取る)。
 2. 何をする業務か、誰のための何か、優先順位、扱わない範囲を、業務を決める人に確かめる。
 3. 原則を採るかどうかで答えが変わる一件を、業務を決める人に一つずつ示す。目的を果たせる決まりが複数残れば、並べて選んでもらう。利用者に約束することが変わるなら、プロダクト全体の約束を決めた人が選ぶ。選んだ理由と、プロダクトの外に何を任せて前提にするかも確かめる。
 4. [原理原則だけで判断がそろうかを確かめる](../examine-feedback/SKILL.md#人による判断の割れを確かめる)。
@@ -73,11 +75,11 @@ description: 業務の原理原則を見つけ、原則を業務を決める人�
 
 ## 工程 5：約束と原則から、決まりを導く
 
-書く前に、[その決まりが必要かを確かめる](../../internal/business-modeling/references/problems-and-rules.md#業務の約束定めと決まりの対応)。
+書く前に、[その決まりが必要かを確かめる](../../internal/business-modeling/references/rules-for-promises.md)。
 
 1. [`formulate-business-knowledge`](../formulate-business-knowledge/SKILL.md)（業務領域ごと）：業務の約束を根拠に、その業務領域で単独で下せる判断を定める。
 2. [`formulate-business-collaboration`](../formulate-business-collaboration/SKILL.md)（横断）：つながる業務領域の業務知識がそろってから書く。業務連携が要る境界もここで判断する。
-3. [`formulate-persistence`](../formulate-persistence/SKILL.md)（業務領域ごと）：業務知識と業務連携から、記録を残す必要と期間を確認する。後で業務上どんな答えを返す必要があるかによって保存する事実が変わる場合に限り、[必要な答えを先に確かめ、確かめられなければ事実を保存するかどうかを要照合か未決にする](../../internal/document-boundaries/references/relations.md)。
+3. [`formulate-persistence`](../formulate-persistence/SKILL.md)（業務領域ごと）：業務知識と業務連携から、記録を残す必要と期間を確認する。後で業務上どんな答えを返す必要があるかによって保存する事実が変わる場合に限り、[必要な答えを先に確かめ、確かめられなければ事実を保存するかどうかを要照合か未決にする](../formulate-persistence/SKILL.md#残すかどうかは後で答える問いで決める)。
 
 次を満たしたら工程 6 へ進む。
 
@@ -123,4 +125,4 @@ description: 業務の原理原則を見つけ、原則を業務を決める人�
 
 ## 確かめたことと、残る問いを報告する
 
-本質と原理原則がどう変わったかと変えた一件、各工程で確かめたこと、確定した資料、採用した境界と採用しなかった境界、見つけた不一致と反例、それを受けて直した決まり、[答えた人と、調べた範囲](../../internal/document-consistency/references/cross-check.md#改訂で確かめたことを報告する)、調べないと決めたこと、**業務を決める人に返した問いの一覧**、止まっている工程を返す。
+本質と原理原則がどう変わったかと変えた一件、各工程で確かめたこと、確定した資料、採用した境界と採用しなかった境界、見つけた不一致と反例、それを受けて直した決まり、[答えた人と、調べた範囲](../../internal/document-consistency/references/report-confirmation.md)、調べないと決めたこと、**業務を決める人に返した問いの一覧**、止まっている工程を返す。

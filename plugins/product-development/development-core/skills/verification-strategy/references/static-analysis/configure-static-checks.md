@@ -2,7 +2,7 @@
 
 **正しいコードを違反として扱う検査は、いずれ違反の指摘も含めて無視される。**
 
-新設の要否は[規約を型と lint で強制する条件](../../SKILL.md#6-規約を型と-lint-で強制する条件)で判断する。違反を検出する手段は、[対象の repository の規約に合わせて選ぶ](../../../../internal/using-recommendations/SKILL.md)。静的検査を選ぶ前に[実装の原則](../../../../internal/implementation-principles/SKILL.md)を読む。
+新設の要否は[規約を型と lint で強制する条件](../../SKILL.md#6-規約を型と-lint-で強制する条件)で判断する。違反を検出する手段は、[対象の repository の規約に合わせて選ぶ](../../../../internal/using-recommendations/SKILL.md)。静的検査を選ぶ前に[業務ルールを強制する箇所と段階](../../../../internal/rule-enforcement/SKILL.md)を読む。
 
 ## 1. 三つの条件で静的検査の対象を絞る
 

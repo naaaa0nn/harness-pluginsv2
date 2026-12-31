@@ -42,13 +42,13 @@
 | [DB のスキーマを決める](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」 | 実装 |
 | [API と DB の変更を、使っている相手を壊さずに移行する](skills/change-strategy/references/transition/move-in-stages.md) | 「この列を足す移行を書いて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 変え続ける |
 | [テストを設計する](skills/verification-strategy/references/tests/design-test-cases.md) | 「この変更はどの層でどう試す？」「テストを書いて」 | 検証 |
-| [決まりを形式検証し、モデルの期待結果を再生する](skills/verification-strategy/references/strategy/formal-models.md) | 「形式検証して」「モデルとコードが合っているか確かめて」「モデルからテストを作って」 | 検証 |
+| [決まりを形式検証する](skills/verification-strategy/references/strategy/check-business-rules-in-model.md)・[モデルの期待結果を実行結果と比べる](skills/verification-strategy/references/strategy/compare-model-traces.md) | 「形式検証して」「モデルとコードが合っているか確かめて」「モデルからテストを作って」 | 検証 |
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |
 | [本番へ置く仕組みを決める](skills/verification-strategy/SKILL.md#13-デプロイ経路は一つにしリリースを分ける) | 「デプロイのパイプラインを決めて」 | 検証 |
 | [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番の二重請求の原因を直して」 | 検証 |
-| [不要な処理・検査を減らす](skills/change-strategy/references/simplification/reduce-code.md) | 「不要な処理を減らして」「不要なテストを整理して」 | 変え続ける |
+| [不要な処理・検査を減らす](skills/change-strategy/references/simplification/remove-unused-code-and-checks.md) | 「不要な処理を減らして」「不要なテストを整理して」 | 変え続ける |
 | 作り直す、移行する、やめる | 「作り直して」「廃止して」「列の意味を変えて」 | 変え続ける |
 
 ## 受入判定を頼むと、二つの表が返る
@@ -126,7 +126,7 @@
 - **[純粋関数](skills/implementation-strategy/references/model/place-rules.md#業務上の判定は入出力から切り離した純粋関数にする)と[インサイドアウト TDD](skills/implementation-strategy/references/build/inside-out-tdd.md)**：判定を DB や時計から離し、落ちるテストを先に書いて、そこから作る。赤（狙った違反での失敗）を見ていないテストは、違反を検出できなくても緑になる。判定に DB や時計が混ざると、試すだけでも準備が要る。
 - **[ミューテーションテスト](skills/verification-strategy/SKILL.md#9-赤を見ていないテストは数えない)**：ドメインの判定から DB の制約・ロック・分離レベルまで、違反を防ぐ仕組みごとに欠陥を入れ、テストが狙った違反で落ちるか確かめる。
 - **[古典派のテスト](skills/verification-strategy/references/tests/design-test-cases.md#テストダブルとテストデータで再現条件を作る)**：本番と同じ製品の DB を使い、操作の結果と、その後の状態を見る。呼び出しだけを見ると、SQL の間違いを見逃す。
-- **[標準の検証戦略](skills/verification-strategy/references/strategy/recommended-strategy.md)**：何をいつ検査するかが決まっていなければ、ここから始める。
+- **[標準の検証戦略](skills/verification-strategy/references/strategy/choose-verification-methods.md)**：何をいつ検査するかが決まっていなければ、ここから始める。
 
 ## 決めることと、決めないこと
 

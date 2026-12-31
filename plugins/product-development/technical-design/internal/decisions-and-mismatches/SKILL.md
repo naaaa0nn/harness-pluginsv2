@@ -17,7 +17,7 @@ description: 既存の合意から結論を導ける場合と、仕様を決め�
 
 原則が両立しない場合は、値を決める前に、両立の方法や優先順位を原則の決定者に確認する。
 
-結論は、その判断を定義する資料に記録する。導いた結論と、仕様を決める人の決定は、[根拠と決定の状態の記録方法](references/answer-states.md)に従う。不一致を見つけたら、[報告内容と報告先](references/return-mismatches.md)に従って報告する。
+結論は、その判断を定義する資料に記録する。導いた結論と、仕様を決める人の決定は、[根拠と決定の状態の記録方法](references/answer-states.md)に従う。不一致を見つけたら、[報告内容と報告先](references/return-mismatches.md)に従って報告する。受け入れを判定するときは[合意から判定できる合否と受入](references/acceptance.md)、担当する範囲に疑問があるときは[変更を止める条件](references/change-authority.md)を確認する。
 
 ## 調査で解決できない仕様の確認方法
 

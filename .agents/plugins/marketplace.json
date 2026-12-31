@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.3.0"
+      "version": "1.3.1"
     },
     {
       "name": "business-core",
@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "15.0.0"
+      "version": "15.1.0"
     },
     {
       "name": "user-experience",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "3.0.0"
+      "version": "3.0.1"
     },
     {
       "name": "development-core",
@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "11.2.1",
+      "version": "11.3.0",
       "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。"
     },
     {
@@ -94,7 +94,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.3.0",
+      "version": "7.3.1",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ"
     },
     {
@@ -108,7 +108,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。"
     },
     {
@@ -136,7 +136,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.0.0"
+      "version": "2.0.1"
     },
     {
       "name": "explore-essence",

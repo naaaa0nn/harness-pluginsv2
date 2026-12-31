@@ -49,4 +49,4 @@ description: 業務領域の間で、何を渡し、だれが何を引き受け�
 3. 取り決めが定める答えを、[場面の選び方](../../internal/bdd/references/choose-scenarios.md)と[BDD の案内](../../internal/bdd/SKILL.md)に従って BDD にし、結果を取り決めから導けることを確かめる。ID は `BDD-<業務連携>-<番号>` で、名前を `業務連携ID` で宣言し、番号は資料の中で 1 から付ける。
 4. 取り決めに[崩れそうな一件をぶつける](../discover-principles/SKILL.md#一つの往復は本質か原理原則を直して終える)。それぞれの業務領域が決まりどおりでも、合わせると困る一件を探し、見つかったら本質か原理原則から直す。
 5. [検査スクリプト](scripts/business_collaboration.py)を実行し、`check` の引数に業務連携の資料の絶対パスを、`check-names` の引数に BDD の ID を持つ資料のディレクトリをすべて指定する。
-6. [資料を書き終えたときの確認](../../internal/document-consistency/references/cross-check.md#資料を書き終えたときの確認)と、[決まりの文を見せない確認](../../internal/business-modeling/SKILL.md#決まりの文を見せない確認)を行い、業務連携の資料、BDD、確認結果を返す。
+6. [決まりの文を見せない確認](../../internal/business-modeling/references/derive-without-rule.md)を行う。[同じ一件で保証を照合し](../../internal/document-consistency/SKILL.md#同じ一件で保証と次の判断の前提を照合する)、[資料の参照方向を確かめ](../../internal/document-boundaries/references/evidence-and-references.md#資料から検証を指さない)、[改訂で確かめたことを報告](../../internal/document-consistency/references/report-confirmation.md)し、業務連携の資料、BDD、確認結果を返す。

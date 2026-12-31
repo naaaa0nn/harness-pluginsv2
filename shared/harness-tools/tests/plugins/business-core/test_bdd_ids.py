@@ -11,7 +11,7 @@ from validation_cases import staged  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[5]
 EXAMPLES = staged("business-core")
-COMMAND = ROOT / "plugins/shared-knowledge/bdd/scripts/bdd_ids.py"
+COMMAND = ROOT / "plugins/product-development/business-core/internal/bdd/scripts/bdd_ids.py"
 
 
 def run(*args):

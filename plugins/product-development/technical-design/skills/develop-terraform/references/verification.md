@@ -102,7 +102,7 @@ plan の操作名だけでは、失われるデータや権限を判断できな
 
 必須設定なら、バックアップの保持期間を外すような変異を入れる。権限、公開、DB のロールの壊し方は、[実際の設定が許す範囲の確認](../../../internal/actual-permissions/SKILL.md#検査が違反を見つけることを守りを壊して確かめる)に従う。
 
-生存した変異は、一つずつ[共通の理由](../../../internal/verification-principles/references/process.md#条件を無効にしても検査が失敗しない理由)から原因を特定する。検査だけでなく、対象の抽出の漏れも疑う。ミューテーションスコアだけを報告して終えない。原因を特定できなければ、その検査の検出能力は未確認である。
+生存した変異は、一つずつ[共通の理由](../../../internal/verification-principles/references/why-checks-miss-violations.md)から原因を特定する。検査だけでなく、対象の抽出の漏れも疑う。ミューテーションスコアだけを報告して終えない。原因を特定できなければ、その検査の検出能力は未確認である。
 
 **適用を止める検査には、変異で job が失敗すると確かめたものだけを使う。** 違反を表示しても、終了コードが `0` なら適用は進む。Terraform Policy は、[変更履歴](https://github.com/hashicorp/terraform/blob/v1.17/CHANGELOG.md)が正式提供とし、[AWS の指針](https://docs.aws.amazon.com/prescriptive-guidance/latest/terraform-aws-provider-best-practices/security.html#enforce-policy-as-code)が beta としていて、提供段階の説明が食い違う。同じ指針は、違反があっても CLI の `apply` が変更を行う場合を挙げている。説明がそろい、違反で止まると確かめられるまで、適用を止める検査には使わない。
 

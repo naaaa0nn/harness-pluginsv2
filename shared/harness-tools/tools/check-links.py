@@ -26,7 +26,7 @@ from functools import cache
 from pathlib import Path
 from urllib.parse import unquote
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/shared-knowledge/document-consistency/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/product-development/business-core/internal/document-consistency/scripts"))
 from markdown_text import anchor
 
 REPOSITORY_URL = "https://github.com/naaaa0nn/harness-pluginsv2"

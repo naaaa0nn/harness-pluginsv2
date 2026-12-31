@@ -12,7 +12,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/shared-knowledge/document-consistency/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "plugins/product-development/business-core/internal/document-consistency/scripts"))
 from sections import section_problems  # noqa: E402
 
 REASON = "該当なし。この題材では起きない。"

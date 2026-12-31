@@ -1,6 +1,6 @@
 {
   "name": "development-core",
-  "version": "11.2.1",
+  "version": "11.3.0",
   "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
   "author": {
     "name": "NaoyaNakamori"
@@ -16,7 +16,7 @@
       "marketplace": "harness-plugins",
       "internalPlugins": {
         "initial-assessment": "./internal/initial-assessment",
-        "implementation-principles": "./internal/implementation-principles",
+        "rule-enforcement": "./internal/rule-enforcement",
         "decisions-and-mismatches": "./internal/decisions-and-mismatches",
         "verification-principles": "./internal/verification-principles",
         "using-recommendations": "./internal/using-recommendations",

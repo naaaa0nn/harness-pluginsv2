@@ -14,15 +14,15 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 業務領域の間を検証するときは、[取消・精算の失敗と通知の異常を起こせるモデル](#業務領域の間では三つの性質を確かめる)にしてから、三つの性質を検査する。
 
 1. モデルの性質に付けた注釈と、操作の条件に付けた注釈を、業務知識、永続化、業務連携の現行資料にある対応する文と見比べる。文が変わっていれば、対応するモデルの式から直す。[期待結果の定め方と、決まりとの対応の示し方](../../internal/verification-principles/SKILL.md)に従う。保存の形を検証するときは、[保存と業務の対応](references/persistence-correspondence.md)を確かめる。
-2. BDD の例を一件ずつモデルに通し、資料と同じ答えを返すことを示す。確かめるのは、[モデルを書いていない別のエージェント](#別のエージェントが資料との一致を確かめる)である。そのうえで、元のモデルと、決まりを一つずつ外したモデル、[決まりを少し誤らせたモデル](../../internal/formal-model/references/check-detection.md#外すほかに決まりを少し誤らせる)の検査結果を比べる。書き方、実行、高速化は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
-3. [モデル自体を検証する](../../internal/formal-model/SKILL.md#モデル自体を検証する)。外しても違反が出なければ、[理由を確かめる](#外しても違反が出ない決まりは理由を確かめる)。
-4. 違反かどうかを[合意が定める結果](../../internal/decisions-and-mismatches/references/return-mismatches.md#合意に基づく合否の判定)で判定する。検証の記録で対象にしていなかった違反も、同じ基準で判定する。
+2. BDD の例を一件ずつモデルに通し、資料と同じ答えを返すことを示す。確かめるのは、[モデルを書いていない別のエージェント](#別のエージェントが資料との一致を確かめる)である。書き方、実行、高速化は[形式モデルの共通判断](../../internal/formal-model/SKILL.md)に従う。
+3. [モデル自体を検証する](../../internal/formal-model/references/model-evidence.md#モデル自体を検証する)。外しても違反が出なければ、[理由を確かめる](#外しても違反が出ない決まりは理由を確かめる)。
+4. 違反かどうかを[合意が定める結果](../../internal/decisions-and-mismatches/references/acceptance.md)で判定する。検証の記録で対象にしていなかった違反も、同じ基準で判定する。
 5. 反例とモデル化できなかった文から、[元の決まりを見直す](#反例とモデル化できない文から決まりを見直す)。
 6. 範囲、コマンド、決まりや前提を外した結果を `検証の記録.md` に書く。判断する人が読む結論、前提、残存リスク、扱わなかったことも、動かした結果で直す。[`formulate-formal-verification`](../formulate-formal-verification/SKILL.md) の検査をもう一度通す。同スキルに動くモデルと記録の例がある。
 
 ## 別のエージェントが、資料との一致を確かめる
 
-**モデルを書いていない別のエージェントに、元資料とモデルだけを渡す。確認者は BDD を一件ずつモデルに通し、[資料と同じ結果になるか](../../internal/formal-model/SKILL.md#モデルが資料と同じ答えを返すかを確かめる)を確認する。** 次の項目を報告する。
+**モデルを書いていない別のエージェントに、元資料とモデルだけを渡す。確認者は BDD を一件ずつモデルに通し、[資料と同じ結果になるか](../../internal/formal-model/references/model-evidence.md#モデルが資料と同じ答えを返すかを確かめる)を確認する。** 次の項目を報告する。
 
 - モデルで表せなかった BDD の例
 - 資料では結果が異なるのに、モデルでは同じ値になった例
@@ -35,7 +35,7 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 ## 外しても違反が出ない決まりは、理由を確かめる
 
-[検査の漏れや別の決まりが違反を防いでいないかを確かめる](../../internal/verification-principles/references/process.md#条件を無効にしても検査が失敗しない理由)。
+[検査の漏れや別の決まりが違反を防いでいないかを確かめる](../../internal/verification-principles/references/why-checks-miss-violations.md)。
 
 - 別の決まりが違反を防いでいるなら、両方の決まりを外すと狙った違反を検出することを確かめ、両方が要るかを業務を決める人に問う。
 - 理由が分からなければ「未確認」とする。
@@ -49,7 +49,7 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 **元の資料を改訂するのは、改訂も頼まれたとき（`playbook` を含む）である。**
 
-- 改訂も頼まれた場合は、[問題の対応先](../../internal/verification-principles/references/process.md#検証で見つかった問題の対応先)に従って未決の箇所を示し、答えを得てから[決まりを直し](../../internal/document-consistency/references/resolve-mismatches.md)、モデルも確かめ直す。
+- 改訂も頼まれた場合は、[問題の対応先](../../internal/decisions-and-mismatches/references/return-mismatches.md#不一致の報告内容と報告先)に従って未決の箇所を示し、答えを得てから[決まりを直し](../../internal/document-consistency/references/resolve-mismatches.md)、モデルも確かめ直す。
 - 検証だけの依頼では、[事例と修正案](../../internal/decisions-and-mismatches/references/return-mismatches.md#不一致の報告内容と報告先)に「未決」と記す箇所と文案を添えて渡す。
 
 答えを待つ間は、その答えに依存する検証の結論を未確認とする。
@@ -70,4 +70,4 @@ description: 業務の決まり、保存の保証、業務領域の間の取り�
 
 ## 変更を止める条件と、返すもの
 
-資料とモデルの改訂は[変更を止める条件](../../internal/decisions-and-mismatches/references/return-mismatches.md#変更を止める条件)に従う。修正した決まり、再検証の結果、業務を決める人の回答を待つ未決事項、未確認の条件を報告する。実装で確かめる場面については、初期条件、並行する操作の実行順序、応答、確定後に観測できる結果、モデルから省いた条件を報告に含める。
+資料とモデルの改訂は[変更を止める条件](../../internal/decisions-and-mismatches/references/change-authority.md)に従う。修正した決まり、再検証の結果、業務を決める人の回答を待つ未決事項、未確認の条件を報告する。実装で確かめる場面については、初期条件、並行する操作の実行順序、応答、確定後に観測できる結果、モデルから省いた条件を報告に含める。
