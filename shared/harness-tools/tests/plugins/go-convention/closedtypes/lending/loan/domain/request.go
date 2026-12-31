@@ -2,7 +2,7 @@ package domain
 
 import "errors"
 
-// Request は、永続化ポートに現れなくても、コマンドが次の状態を返すので集約である。
+// Request は、リポジトリの interfaceに現れなくても、コマンドが次の状態を返すので集約である。
 //
 //sumtype:decl
 type Request interface {

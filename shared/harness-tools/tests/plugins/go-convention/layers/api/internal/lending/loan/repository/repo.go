@@ -11,7 +11,7 @@ import (
 
 type LoanRepository struct{}
 
-func (LoanRepository) FindLoan(_ context.Context, id vo.LoanID) (domain.Loan, error) {
+func (LoanRepository) FindByID(_ context.Context, id vo.LoanID) (domain.Loan, error) {
 	loan, err := marshaller.RowToLoan(sqlcgen.Row{ID: id.Value()})
 	if err != nil {
 		return nil, rdb.Translate(err)

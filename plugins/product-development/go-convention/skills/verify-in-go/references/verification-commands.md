@@ -21,8 +21,8 @@
 コードを書いている間は、変更した package だけを対象にする。
 
 ```bash
-go vet ./api/internal/lending/loan/...
-go test -race -shuffle=on ./api/internal/lending/loan/...
+go vet ./api/internal/lending/item/...
+go test -race -shuffle=on ./api/internal/lending/item/...
 ```
 
 コミット前にはローカルで、下の CI ジョブ表の「静的検査」と「テスト」を CI と同じコマンドで通す。
@@ -59,7 +59,7 @@ fi
 毎晩、PBT の試行回数を増やして実行する。`-rapid.checks` は、rapid を import した package でしか使えず、ほかの package に渡すとエラーになる。そのため、対象の package を指定する。
 
 ```bash
-go test -count=1 ./api/internal/lending/loan/domain -rapid.checks=100000
+go test -count=1 ./api/internal/lending/item/domain -rapid.checks=100000
 ```
 
 失敗したら、rapid が縮めた操作列を残し、[モデルでの再生](stateful-pbt.md#反例が見つかったとき)から始める。

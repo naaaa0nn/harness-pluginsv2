@@ -54,7 +54,8 @@ class LintConfig(unittest.TestCase):
         self.module.mkdir()
         for name in ("go.mod", "go.sum"):
             shutil.copy(TESTS / "closedtypes" / name, self.module)
-        shutil.copytree(SKILL / "assets", self.module / "tools")
+        for name in ("closedtypes", "layers"):
+            shutil.copytree(SKILL / "assets/examples/tools" / name, self.module / "tools" / name)
         self.assertEqual(lint(self.module), {})
 
 

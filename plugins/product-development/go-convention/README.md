@@ -67,6 +67,10 @@
 
 各層の実装では先にテストを書き、期待との食い違いを観測する。保存と取得の例では実物の PostgreSQL を使う。
 
+### 動く見本
+
+図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。どのファイルが何を示すかは、[実装の読み方](skills/implement-in-go/assets/examples/docs/実装の読み方.md)にある。
+
 ### 層ごとに、渡すものと返るもの
 
 ドメインモデルやリポジトリなど、対象となるコードの層と、コードで確かめたい場面を指定して頼む。
@@ -77,9 +81,9 @@
 | [横断の契約](skills/implement-in-go/references/crosscutting/contracts-overview.md) | 対象コードや設計、複数の層が使う共通の機能 | トランザクション、DB 接続、時刻、ID 生成、エラーの翻訳などの契約と、その定義や使用箇所 |
 | [エラー](skills/implement-in-go/references/failures/errors.md) | 拒否の根拠、外部エラー、呼び出しや応答の境界 | 具体的なエラーの定義と種類、外部エラーの翻訳、応答とログレベルの対応表、続行の扱い |
 | [ログ](skills/implement-in-go/references/failures/logs.md) | 対象処理と境界、失敗の種類、記録すべき属性 | 記録レベル、境界で一度だけ記録する箇所、秘匿を考慮したログ実装 |
-| [ドメインモデル](skills/implement-in-go/references/model/domain-model.md) | 業務知識、各決まりを担う層やコンポーネント、確定済みの保存契約（保存する値とコミット方法） | 集約または値オブジェクト一つの Go 実装とテスト。必要な永続化ポート・復元 |
-| [リポジトリ](skills/implement-in-go/references/persistence/repository.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリまたは手順のポートと、PostgreSQL を通すテスト |
-| [クエリサービス](skills/implement-in-go/references/query/query-service.md) | API のスキーマ、画面のワイヤーフレームと利用者の一日の場面、業務知識、永続化と DB のスキーマ、クエリのポート | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
+| [ドメインモデル](skills/implement-in-go/references/model/domain-model.md) | 業務知識、各決まりを担う層やコンポーネント、確定済みの保存契約（保存する値とコミット方法） | 集約または値オブジェクト一つの Go 実装とテスト。必要なリポジトリの interface・復元 |
+| [リポジトリ](skills/implement-in-go/references/persistence/repository.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリか、手順のリポジトリと、PostgreSQL を通すテスト |
+| [クエリサービス](skills/implement-in-go/references/query/query-service.md) | API のスキーマ、画面のワイヤーフレームと利用者の一日の場面、業務知識、永続化と DB のスキーマ、クエリサービスの interface | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
 | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) | 対象の処理・クエリ、業務と永続化の設計、接続先の実装。設計で決まっていれば、非機能要件と業務制約を担う層やコンポーネント、呼び出しを禁じる依存先 | command、集約を使わない手順、query のいずれか一つの実装と、手順・コミット範囲のテスト |
 | [入口](skills/implement-in-go/references/entry/handler.md) | API の仕様、呼び出す処理、依存の組み立てと保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 | [テスト](skills/verify-in-go/SKILL.md) | 対象の振る舞い、資料の具体例や不変条件、既存テスト。形式モデルのトレースがあれば使う | 公開 API で観測する Go テスト。必要に応じて実 DB、モデルベーステスト、ステートフル PBT を使う検査 |

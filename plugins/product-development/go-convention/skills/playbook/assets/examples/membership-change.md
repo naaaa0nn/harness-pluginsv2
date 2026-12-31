@@ -1,8 +1,8 @@
 # 例：貸出の上限を、会員の種類で変える
 
-[一人五冊までの例](borrow-limit.md)が動いている所へ、新しい決まりが来た。同じ module で、実際に変えて動かした。
+[一人10冊までの例](borrow-limit.md)が動いている所へ、新しい決まりが来た。同じ module で、実際に変えて動かした。
 
-**貸出が成立する時、その人の未返却の貸出は、その一件を含めて、一般会員は五冊以下、研究会員は十冊以下である。**
+**貸出が成立する時、その利用者が借りている蔵書は、その一冊を含めて、一般会員は10冊以下、研究会員は20冊以下である。**
 
 数が変わったのではなく、上限の決まり方が変わった。だから、定数を直さず、会員の種類を型にする。いまの利用者を全員、一般会員とみなすことは、業務を決める人が答える。
 
@@ -10,24 +10,24 @@
 
 ## 新しい期待で、今のコードの赤を見る
 
-9冊の研究会員は10冊目を借りられ、10冊なら断る。研究会員がすでに9冊借りている場合と10冊借りている場合を、型を変える前のテーブル駆動テストに追加する。今の `NewBorrower` は種類を受け取らないので、冊数だけを渡す。
+19冊の研究会員は20冊目を借りられ、20冊なら断る。この二件を、型を変える前のテーブル駆動テストに追加する。今の `Restore` は種類を受け取らないので、冊数だけを渡す。
 
 ```text
---- FAIL: TestBorrowerBorrow/BDD-LENDING-005_9冊借りている研究会員は10冊目を借りられる
+--- FAIL: TestMemberBorrow/BDD-LENDING-007_19冊借りている研究会員は20冊目を借りられる
     Error: Received unexpected error:
-           貸出上限に達した
+           借りられる冊数の上限に達した
 ```
 
-落ちた理由は、ビルドの失敗ではなく、古い上限である。すでに10冊借りている研究会員の貸出を拒否するテストは、古い上限でも貸出が拒否されるので通る。定数を 10 にすれば二件とも通るが、一般会員の6冊目も通ってしまう。種類を区別しない今の型では、一般会員の上限五冊と研究会員の上限十冊を両方守れない。
+落ちた理由は、ビルドの失敗ではなく、古い上限である。すでに20冊借りている研究会員の貸出を拒否するテストは、古い上限でも貸出が拒否されるので通る。定数を 20 にすれば二件とも通るが、一般会員の11冊目も通ってしまう。種類を区別しない今の型では、一般会員の上限10冊と研究会員の上限20冊を両方守れない。
 
 ## 型を変え、ビルドと検査に直す所を挙げさせる
 
-`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、`NewBorrower` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も同じ `vo` package に置く。`Borrow` は `b.membership.LoanLimit()` を呼び、冊数と比べる。
+`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、`Restore` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も同じ `vo` package に置く。`Borrow` は `m.membership.LoanLimit()` を呼び、冊数と比べる。
 
 ```go
 const (
-	generalLoanLimit    = 5
-	researcherLoanLimit = 10
+	generalLoanLimit    = 10
+	researcherLoanLimit = 20
 )
 
 // LoanLimit は、この種類の会員が同時に借りられる冊数を返す。
@@ -44,66 +44,66 @@ func (m Membership) LoanLimit() (int, error) {
 研究会員をわざと書き忘れたまま、`go vet ./...` と `go tool closedtypes ./...` を走らせた。path は途中から示す。
 
 ```text
-repository/marshaller/loan.go:23:40: not enough arguments in call to domain.NewBorrower
-domain/borrower_test.go:45:148: not enough arguments in call to domain.NewBorrower
-domain/vo/vo.go:105:2: switchに、封じた値が足りない: MembershipResearcher
+member/repository/member_repository.go:41:28: not enough arguments in call to domain.Restore
+member/domain/member_test.go:61:44: not enough arguments in call to domain.Restore
+member/domain/vo/vo.go:54:2: switchに、封じた値が足りない: MembershipResearcher
 ```
 
-`go build ./...` は、出力の二行目にあるテストコードの `NewBorrower` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `marshaller` を飛ばす。
+`go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `member/repository` を飛ばす。
 
-テストで `NewBorrower` に種類を渡すと、同じテストケース `BDD-LENDING-005` が、今度は `LoanLimit` に研究会員の `case` がなくて落ちた。
+テストで `Restore` に種類を渡すと、同じテストケース `BDD-LENDING-007` が、今度は `LoanLimit` に研究会員の `case` がなくて落ちた。
 
 ```text
---- FAIL: TestBorrowerBorrow/BDD-LENDING-005_9冊借りている研究会員は10冊目を借りられる
+--- FAIL: TestMemberBorrow/BDD-LENDING-007_19冊借りている研究会員は20冊目を借りられる
     Error: Received unexpected error:
            会員の種類に貸出上限が無い
 ```
 
-研究会員が、黙って五冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain` への `closedtypes` も通った。`marshaller` は、次の節で種類を読めるようにして直す。
+研究会員が、黙って10冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain` への `closedtypes` も通った。`member/repository` は、次の節で種類を読めるようにして直す。
 
 ## SQL と保存値は、sqlc と実物の DB で見つける
 
-会員の種類は、ロックする文で一緒に読む。`LockUser` は、会員の種類を変更中のトランザクションを待った後に、変更後の種類を返す。
+会員の種類は、ロックする文で一緒に読む。`LockMember` は、会員の種類を変更中のトランザクションを待った後に、変更後の種類を返す。
 
 ```sql
--- name: LockUser :one
-SELECT user_id, membership FROM users WHERE user_id = $1 FOR UPDATE;
+-- name: LockMember :one
+SELECT member_id, membership FROM member WHERE member_id = $1 FOR UPDATE;
 ```
 
 列を足す前に sqlc を走らせると、生成が止まった。
 
 ```text
-db/query/loan.sql:2:17: column "membership" does not exist
+db/query/member.sql:2:19: column "membership" does not exist
 ```
 
-古いコードが会員の種類を指定せずに `users` に行を追加しても `membership` に `'general'` が入るよう、列を追加するときは `DEFAULT` を付ける。
+古いコードが会員の種類を指定せずに `member` に行を追加しても `membership` に `'general'` が入るよう、列を追加するときは `DEFAULT` を付ける。
 
 ```sql
-ALTER TABLE users
+ALTER TABLE member
   ADD COLUMN membership text NOT NULL DEFAULT 'general'
-  CONSTRAINT users_membership_check CHECK (membership IN ('general', 'researcher'));
+  CONSTRAINT member_membership_check CHECK (membership IN ('general', 'researcher'));
 ```
 
-`marshaller` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
+`MemberRepository` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
 
-ビルドと `closedtypes` が何も言わず、DB のテストだけが見つけたものもある。`DEFAULT` を付けずに列を足すと、`users` に行を足す所が落ちた。
+ビルドと `closedtypes` が何も言わず、DB のテストだけが見つけたものもある。`DEFAULT` を付けずに列を足すと、`member` に行を足す所が落ちた。
 
 ```text
-ERROR: null value in column "membership" of relation "users" violates not-null constraint (SQLSTATE 23502)
+ERROR: null value in column "membership" of relation "member" violates not-null constraint (SQLSTATE 23502)
 ```
 
 ## 読む側から配り、最後に DEFAULT を外す
 
-`users` を書くのは、貸出とは別の業務である。貸出処理での会員の種類の読み取りと、会員登録処理での書き込みは同時には切り替えられないので、移行を段階に分ける。
+`member` を書くのは、貸出とは別の業務である。貸出処理での会員の種類の読み取りと、会員登録処理での書き込みは同時には切り替えられないので、移行を段階に分ける。
 
 | 段 | すること | 戻せるか |
 |---|---|---|
 | 1 | 列を足す。古い Go のコードのまま、全テストが通った | 戻せる |
 | 2 | 種類を読む新しいコードを、すべてのプロセスに配る | 戻せる |
-| 3 | 会員の登録が `'researcher'` を書き始める | 古いコードも動くが、研究会員を五冊で断る |
+| 3 | 会員の登録が `'researcher'` を書き始める | 古いコードも動くが、研究会員を10冊で断る |
 | 4 | すべての書き手が種類を渡したら、`DEFAULT` を外す | 種類を渡さない古い書き手には戻せない |
 
-段 2 が終わる前に段 3 へ進むと、同じ研究会員が、当たったプロセスしだいで五冊で断られる。
+段 2 が終わる前に段 3 へ進むと、同じ研究会員が、当たったプロセスしだいで10冊で断られる。
 
 ## 三つ目の種類で、名指しされない所を見る
 
@@ -113,7 +113,7 @@ ERROR: null value in column "membership" of relation "users" violates not-null c
 |---|---|
 | `Membership.LoanLimit` | `closedtypes` が「封じた値が足りない: MembershipStaff」と挙げた |
 | `ParseMembership` | 何も言わない。文字列で分ける `switch` だからである |
-| `users_membership_check` | 何も言わない。DB に保存する時に初めて拒まれる |
+| `member_membership_check` | 何も言わない。DB に保存する時に初めて拒まれる |
 | ビルド、`go vet`、前からあるドメインのテスト | すべて通った |
 
 だから、種類ごとに DB へ保存して読み戻すテストを置き、種類を足す時に一件足す。`ParseMembership` を直さないまま DB に `'staff'` が入ると、読み取りは `errors.ErrStoredValue` になった。先に読む側を配るのは、このためである。

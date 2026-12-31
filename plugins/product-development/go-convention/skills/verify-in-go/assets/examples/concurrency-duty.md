@@ -14,7 +14,7 @@ CREATE TABLE duty_roster (
 
 | テスト | このテストが示すこと | 示さないこと |
 |---|---|---|
-| `TestLeaveShiftPreservesOnDuty` | 二人の離脱操作について、各操作の初回試行でリポジトリの二つのポートを呼び出す要求順を全六通り列挙した範囲で、応答とコミット後の行の組が A→B または B→A の直列実行結果と一致する | 三人以上、他経路の更新、SQL 文の内部での割り込み |
+| `TestLeaveShiftPreservesOnDuty` | 二人の離脱操作について、各操作の初回試行でリポジトリの二つのメソッドを呼び出す要求順を全六通り列挙した範囲で、応答とコミット後の行の組が A→B または B→A の直列実行結果と一致する | 三人以上、他経路の更新、SQL 文の内部での割り込み |
 | `TestFinishDrillCommitsBothAfterDeadlock` | 二つのトランザクションが行を逆順に更新してデッドロック（`40P01`）が起きても、どちらがアボートするかによらず、`tx.Manager` がアボートされた操作を最初からリトライし、両方の操作が訓練の参加記録を二人分ずつ確定する | バックオフやリトライ上限 |
 
 `TestLeaveShiftPreservesOnDuty` の分離レベルを一段下げる実験では、検証用にコピーしたコードで PostgreSQL に送る `BEGIN` の `SERIALIZABLE` だけを `REPEATABLE READ` に置き換える。リポジトリの指定検査を通った後に、実際の DB の分離性が不足する場面を確かめる。列挙した順序の中に、二つの離脱操作が別々の行を更新でき、当番が一人も残らなくなる順序がある。[PostgreSQL 18 の分離性](https://www.postgresql.org/docs/18/transaction-iso.html)
@@ -111,7 +111,7 @@ func (r *steppedShift) Leave(ctx context.Context, member int) error {
 	return r.shiftRepository.Leave(ctx, member)
 }
 
-// nextStep は、次のポート呼び出しか操作終了まで進んだか、相手のロックで止まったかを返す。
+// nextStep は、次のメソッドの呼び出しか操作終了まで進んだか、相手のロックで止まったかを返す。
 // ロックで止まった側には次の手を許さず、相手の手を先に実行する。
 func nextStep(t *testing.T, ctx context.Context, observer *pgxpool.Conn, waiter, other int32, ready, ended <-chan struct{}) bool {
 	t.Helper()
@@ -124,7 +124,7 @@ func nextStep(t *testing.T, ctx context.Context, observer *pgxpool.Conn, waiter,
 		case <-ended:
 			return false
 		case <-ctx.Done():
-			t.Fatalf("PID %d のポート完了: %v", waiter, ctx.Err())
+			t.Fatalf("PID %d の完了: %v", waiter, ctx.Err())
 		default:
 		}
 		var blocked bool
@@ -139,7 +139,7 @@ func nextStep(t *testing.T, ctx context.Context, observer *pgxpool.Conn, waiter,
 		case <-ended:
 			return false
 		case <-ctx.Done():
-			t.Fatalf("PID %d のポート完了: %v", waiter, ctx.Err())
+			t.Fatalf("PID %d の完了: %v", waiter, ctx.Err())
 		case <-poll.C:
 		}
 	}
@@ -161,7 +161,7 @@ func shiftFixture(t *testing.T, ctx context.Context) (*tx.Manager, postgresShift
 }
 
 func TestLeaveShiftPreservesOnDuty(t *testing.T) {
-	// ポート二つずつの最初の試行。A と B を二つずつ配置する全六通り。
+	// メソッド二つずつの最初の試行。A と B を二つずつ配置する全六通り。
 	orders := []string{"AABB", "ABAB", "ABBA", "BBAA", "BABA", "BAAB"}
 	var overlapped, waited, retries, accepted, refused int
 	for _, order := range orders {
@@ -236,7 +236,7 @@ func TestLeaveShiftPreservesOnDuty(t *testing.T) {
 					}
 				}
 			}
-			t.Logf("要求順=%s ポートの許可順=%s", order, actual.String())
+			t.Logf("要求順=%s 呼び出しの許可順=%s", order, actual.String())
 
 			var got [2]integrationtest.Reply[bool]
 			var stored [2]bool
@@ -332,14 +332,14 @@ func TestFinishDrillCommitsBothAfterDeadlock(t *testing.T) {
 			}
 			var done [2]<-chan integrationtest.Reply[int]
 			var pids [2]int32
-			for i, port := range ports {
+			for i, drill := range ports {
 				done[i] = integrationtest.Launch(ctx, s, func(ctx context.Context) (int, error) {
-					return finishDrill(ctx, manager, port, i, 1-i)
+					return finishDrill(ctx, manager, drill, i, 1-i)
 				})
 			}
-			for i, port := range ports {
-				integrationtest.Receive(t, ctx, "両方が一つ目の行を更新した", port.held.Arrived)
-				pids[i] = integrationtest.Receive(t, ctx, "更新した側の PID", port.pids)
+			for i, drill := range ports {
+				integrationtest.Receive(t, ctx, "両方が一つ目の行を更新した", drill.held.Arrived)
+				pids[i] = integrationtest.Receive(t, ctx, "更新した側の PID", drill.pids)
 			}
 
 			close(ports[first].held.Proceed)

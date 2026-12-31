@@ -19,7 +19,7 @@ type Loan interface {
 
 type ReturnResult struct{ Next Loan }
 
-// Repository は、集約の永続化ポートである。満たす型は、この package に無い。
+// Repository は、集約のリポジトリの interfaceである。満たす型は、この package に無い。
 type Repository interface {
 	Find(ctx context.Context, id LoanID) (Loan, error)
 	FindBorrower(ctx context.Context, id LoanID) (Borrower, error)

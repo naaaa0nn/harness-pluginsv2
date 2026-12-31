@@ -15,20 +15,20 @@
     ├── external/{相手}/           外部サービスを呼ぶ実装
     └── {context}/
         ├── {aggregate}/
-        │   ├── domain/            集約、状態の型、イベント、永続化ポート、エラー
+        │   ├── domain/            集約、状態の型、イベント、リポジトリの interface、エラー
         │   │   └── vo/            その集約の値オブジェクト
         │   ├── usecase/command/   集約を変える usecase
-        │   ├── usecase/query/     読み取りのポート、リードモデル、読み取りの usecase
-        │   ├── repository/        永続化ポートの実装。marshaller/（行との変換）と sqlcgen/ を持つ
-        │   ├── query/             読み取りのポートの実装。sqlcgen/ を持つ
+        │   ├── usecase/query/     クエリサービスの interface、リードモデル、読み取りの usecase
+        │   ├── repository/        リポジトリの実装。marshaller/（行との変換）と sqlcgen/ を持つ
+        │   ├── query/             クエリサービスの実装。sqlcgen/ を持つ
         │   └── handler/           入口（RPC、受信境界、巡回）。dto/（要求・応答との変換）を持つ
         ├── {procedure}/
         │   ├── domain/vo/         その手順の値オブジェクト
-        │   ├── usecase/           手順と、手順が所有するポート
-        │   ├── repository/        手順のポートの実装。marshaller/ と sqlcgen/ を持つ
+        │   ├── usecase/           手順と、手順が使うリポジトリと外部サービスの interface
+        │   ├── repository/        手順のリポジトリの実装。marshaller/ と sqlcgen/ を持つ
         │   └── handler/           入口。dto/ を持つ
         └── orchestration/
-            └── usecase/command/   同じ時点で二つ以上の集約へ書くと決まった command
+            └── usecase/command/   二つ以上の集約を、一つのトランザクションで使う command
 internal/                          二つ以上の配備単位が使うもの
 ├── crosscutting/{目的}/           errors、failure、log、clock、idgen、tx、rdb、config、dockertest、integrationtest。
 │                                  トランザクションを ctx に入れる internal/txcontext も置く
@@ -59,7 +59,7 @@ tools/                             この repository の検査
 | 手順の `usecase` | 同じ文脈の `domain/vo` | `tx`、`errors`、`failure`、`idgen`、`log`、`shared/vo`、`contracts` |
 | `handler` | 自分の `handler/dto`、同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo`、配備単位の `internal/{目的}` | `clock`、`errors`、`failure`、`log`、`shared/vo`、`contracts`、`gen` |
 | `handler/dto` | 同じ文脈の `usecase/command`、`orchestration` の command、`usecase/query`、手順の `usecase`、`domain/vo` | `errors`、`shared/vo`、`contracts`、`gen` |
-| `external` | ポートを持つ `usecase/command`、`orchestration` の command、手順の `usecase`、配備単位の `internal/{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
+| `external` | interface を定義する `usecase/command`、`orchestration` の command、手順の `usecase`、配備単位の `internal/{目的}`、`domain/vo` | `errors`、`log`、`shared/vo`、`contracts` |
 | 配備単位の `internal/{目的}` | — | `tx` を除く `crosscutting`、`shared/vo`、`gen` |
 | `app`、`cmd` | すべて | すべて |
 | `crosscutting` | — | `crosscutting`。`internal/txcontext` は `tx` と `rdb` だけ |
@@ -67,8 +67,8 @@ tools/                             この repository の検査
 | `contracts` | — | `errors`、`shared/vo` |
 
 - **集約の型に依存できるのは、集約の更新を担う package と、具象実装を組み立てる `app` と `cmd` に限る。** `usecase/command` は `domain` を使い、`usecase/query`、`query`、`handler` は値オブジェクトだけを使う。読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
-- **書く側は、読む側を使わない。** コマンドの判断に必要な事実は、`domain` の永続化ポートの `Find` で取得する。判断に使う事実は、コマンドのトランザクションでコミットまで保護する。
-- **具象実装を組み立てるのは `app` と `cmd` だけである。** `repository`、`query`、`external` の import はこの二つに限る。他のパッケージは、呼び出し側が定義するポートを使う。
+- **書く側は、読む側を使わない。** コマンドの判断に必要な事実は、`domain` のリポジトリの `Find` で取得する。判断に使う事実は、コマンドのトランザクションでコミットまで保護する。
+- **具象実装を組み立てるのは `app` と `cmd` だけである。** `repository`、`query`、`external` の import はこの二つに限る。他のパッケージは、呼び出し側が定義する interface を使う。
 - **トランザクションを始めるのは usecase だけである。** `tx` を import できるのは `usecase` と実装を組み立てる `app` と `cmd` に限る。`repository` と `query` は、`rdb` が ctx から取り出したものだけを使い、pool を持たない。
 - **変換は、時計も ID も記録も使わない。** `marshaller` と `dto` は `clock`、`idgen`、`log` を import できない。要る値は、呼ぶ側が渡す。行からリードモデルへの変換は `query` の中の純粋関数に置く。行を読んで別の形に変換することが `query` の仕事のほとんどなので、package は分けない。
 - **一つの業務の操作で一緒に成り立つべき変更は、同じ DB にあるなら、業務文脈をまたいでも一つのトランザクションでコミットする。** 分けてコミットすると、間でクラッシュした時に片方だけが残る。始めるのは、その操作を持つ文脈の `orchestration` の command で、保存はそれぞれの集約のリポジトリが行う。結果整合性は、業務の責任者が不整合を引き受けると決めた時に選ぶ。いつも一緒に変わっているなら、文脈の分け方も疑う。
@@ -78,7 +78,7 @@ tools/                             この repository の検査
 
 読み取りや入口で集約を import すると、集約の操作にも依存できてしまう。値オブジェクトだけを `domain/vo` に分ける。
 
-集約とイベントを分けると、公開した生成関数からコマンドの外でもイベントを作れる。集約、状態、イベント、永続化ポートは一つの package に置く。
+集約とイベントを分けると、公開した生成関数からコマンドの外でもイベントを作れる。集約、状態、イベント、リポジトリの interface は一つの package に置く。
 
 一つの集約に値を置くと、判断に同じ値を使う別の集約がその `domain/vo` に依存する。二つ以上の集約が判断に使う値は `shared/vo` に置く。読む側が一覧に出すためだけに使う値は、移動せずに `domain/vo` から使う。
 
@@ -86,7 +86,7 @@ tools/                             この repository の検査
 
 ## 名前
 
-- package の名前は directory の末尾と一致させる。一つのファイルで import する package の名前が衝突したら、そのファイルの import 宣言で別名（`loandomain`、`loanvo`）を指定する。
+- package の名前は directory の末尾と一致させる。一つのファイルで import する package の名前が衝突したら、そのファイルの import 宣言で別名（`itemdomain`、`itemvo`）を指定する。
 - `common`、`util`、`helpers`、`types` のように、責務を定めない置き場を作らない。
 - `{context}` と `{aggregate}` が同じ英名になったら、集約の名前が決まりの置き場に沿うかを確かめる。沿っていれば、重ねたままにする。
 - 循環依存を interface の複製や、別 package の型を再公開するだけの中継 package で隠さない。

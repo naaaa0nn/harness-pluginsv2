@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-SOURCE = TESTS.parents[4] / "plugins/product-development/go-convention/skills/implement-in-go/assets/layers"
+SOURCE = TESTS.parents[4] / "plugins/product-development/go-convention/skills/implement-in-go/assets/examples/tools/layers"
 MARK = "// 指摘: "
 
 

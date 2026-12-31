@@ -3,7 +3,6 @@ package tx_test
 import (
 	"context"
 	"log/slog"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -158,7 +157,6 @@ Then: SERIALIZABLE だけが、拒否の根拠と手数料が両立すること�
 
 // TestSerializableMixedControl は、行をロックして数える決まりを、READ COMMITTED と SERIALIZABLE の経路が一緒に守れるかを確かめる。
 func TestSerializableMixedControl(t *testing.T) {
-	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
 		name        string
@@ -197,7 +195,6 @@ Then: SERIALIZABLE の Run がやり直し、一つだけ入る`,
 
 // TestSerializableRead は、書き込みが全部 SERIALIZABLE の時に、読み方ごとに、直列に説明できない答えが返るかを確かめる。
 func TestSerializableRead(t *testing.T) {
-	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	tests := []struct {
 		id          string
 		name        string
@@ -282,7 +279,6 @@ Then: 読んだ残高と手数料は、どの順に一つずつ動かしても�
 
 // TestSerializableUniqueKey は、SERIALIZABLE で一意のキーを足す経路が、先に行の有無を読むかで、答えが変わることを確かめる。
 func TestSerializableUniqueKey(t *testing.T) {
-	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	duplicated := errors.Define(errors.ErrAlreadyExists, "duplicated", "すでにある")
 	tests := []struct {
 		id          string
@@ -351,7 +347,6 @@ Then: 初めからやり直し、残高が10でないので足さない`,
 
 // TestSerializableReadReadOnly は、SERIALIZABLE の Read の中で書けないことを確かめる。
 func TestSerializableReadReadOnly(t *testing.T) {
-	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	b := newBalances(t, "isolation_read_only")
 
 	_, err := b.reader.Read(t.Context(), tx.Options{Isolation: tx.Serializable}, func(ctx context.Context) (int, error) {
@@ -459,7 +454,6 @@ func TestSerializableKeepsUnknown(t *testing.T) {
 
 // TestSerializableExecutorFromContext は、SERIALIZABLE を要求する口が、違うレベルの中では失敗することを確かめる。
 func TestSerializableExecutorFromContext(t *testing.T) {
-	require.NotEmpty(t, os.Getenv("DSN"), "DSN に、手元の一時の DB を指定する")
 	type call = func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error)
 	run := func(level tx.Isolation) call {
 		return func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error) {
@@ -533,4 +527,13 @@ func TestSerializableExecutorFromContext(t *testing.T) {
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+func (b balances) both(ctx context.Context) ([2]int, error) {
+	first, err := b.get(ctx, "1")
+	if err != nil {
+		return [2]int{}, err
+	}
+	second, err := b.get(ctx, "2")
+	return [2]int{first, second}, err
 }

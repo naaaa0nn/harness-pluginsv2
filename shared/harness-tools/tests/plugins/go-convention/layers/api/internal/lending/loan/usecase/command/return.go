@@ -16,7 +16,7 @@ type ReturnBook struct {
 
 func (u ReturnBook) Execute(ctx context.Context, id vo.LoanID) error {
 	return u.txm.Run(ctx, func(ctx context.Context) error {
-		loan, err := u.loans.FindLoan(ctx, id)
+		loan, err := u.loans.FindByID(ctx, id)
 		if err != nil {
 			return err
 		}

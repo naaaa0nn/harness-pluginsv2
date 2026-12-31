@@ -1,0 +1,17 @@
+syntax = "proto3";
+package lending.v1;
+option go_package = "example.com/library/gen/lending/v1;lendingv1";
+
+service LendingService {
+  rpc BorrowItem(BorrowItemRequest) returns (BorrowItemResponse);
+  rpc ReturnItem(ReturnItemRequest) returns (ReturnItemResponse);
+  rpc ListMyItems(ListMyItemsRequest) returns (ListMyItemsResponse);
+}
+
+message BorrowItemRequest { string item_id = 1; }
+message BorrowItemResponse {}
+message ReturnItemRequest { string item_id = 1; }
+message ReturnItemResponse {}
+message ListMyItemsRequest {}
+message ListMyItemsResponse { repeated BorrowedItem items = 1; }
+message BorrowedItem { string item_id = 1; string due_on = 2; }

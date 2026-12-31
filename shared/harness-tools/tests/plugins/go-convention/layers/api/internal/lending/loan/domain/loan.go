@@ -6,9 +6,9 @@ import (
 	"example.com/library/internal/shared/vo"
 )
 
-// LoanRepository は、永続化ポートである。
+// LoanRepository は、リポジトリの interfaceである。
 type LoanRepository interface {
-	FindLoan(ctx context.Context, id loanvo.LoanID) (Loan, error)
+	FindByID(ctx context.Context, id loanvo.LoanID) (Loan, error)
 	FindBorrower(ctx context.Context, user vo.UserID) (Borrower, error)
 	ApplyReturned(ctx context.Context, evt Returned) error
 }
