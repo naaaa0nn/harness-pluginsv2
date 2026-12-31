@@ -6,14 +6,14 @@
 
 | 何の interface か | 置き場 | 名前の例 | 実装の置き場 |
 |---|---|---|---|
-| リポジトリ。集約を読み、変更を保存する | 集約の `domain` | `ItemRepository` | `repository` |
+| リポジトリ。集約を読み、変更を保存する | 集約の package（`domain/item`） | `item.Repository` | `repository` の `ItemRepository` |
 | クエリサービス。見せる値を読む | 読む側の `usecase/query` | `ItemQueryService` | `query` |
-| 集約を使わない手順のリポジトリ | 手順の `usecase` | `OverdueNoticeRepository` | 手順の `repository` |
+| 集約を使わない手順のリポジトリ | 手順の `usecase/procedure/{手順}` | `OverdueNoticeRepository` | `repository` |
 | 外部サービス | 呼ぶ `usecase` | `NoticePublisher` | `external/{相手}` |
 
-**リポジトリを `domain` に置くのは、保存する事実と、判断に要る事実を、集約が決めるからである。** クエリサービスを `usecase/query` に置くのは、返す値を決めるのが画面や API の都合で、集約ではないからである。`domain` に置くと、一覧の項目を足すたびに業務の package が変わる。
+**リポジトリの interface を集約の package に置くのは、保存する事実と、判断に要る事実を、集約が決めるからである。** クエリサービスを `usecase/query` に置くのは、返す値を決めるのが画面や API の都合で、集約ではないからである。集約の package に置くと、一覧の項目を足すたびに業務の package が変わる。
 
-`ItemPort` のように、役目の分からない名前を付けない。実装の struct も同じ名前にする。package が違うので衝突しない。
+`ItemPort` のように、役目の分からない名前を付けない。集約の interface は、package の名前が集約を表すので `Repository` だけにする。実装は一つの package に集まるので、`ItemRepository`、`MemberRepository` と集約の名前を付ける。クエリサービスの実装は、interface と同じ名前にする。
 
 ## メソッドの名前と戻り値
 
@@ -47,4 +47,4 @@
 | 実行 | `Execute(ctx, <操作>Input) error`、巡回は `Execute(ctx, <操作>Input) (要約, error)`、読む側は `Execute(ctx, 条件) (リードモデル, error)` |
 | 入力 | `<操作>Input`。フィールドは値オブジェクト。値が一つなら、struct にせずそのまま渡す |
 
-コードは、[見本のプロジェクトの読み方](../../assets/examples/docs/実装の読み方.md#層ごとのファイル)から層ごとにたどれる。
+コードは、[見本のプロジェクトの読み方](../../assets/examples/docs/実装の読み方.md#ファイルごとに示すこと)から層ごとにたどれる。

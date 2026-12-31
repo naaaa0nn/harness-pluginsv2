@@ -64,7 +64,7 @@ linters:
           deny:
             - {pkg: errors$, desc: 失敗の種類を持つ errors package を使う}
         domain:
-          files: ["**/domain/**", "**/internal/shared/vo/**", "!$test"]
+          files: ["**/domain/**", "!$test"]
           deny:
             - {pkg: log, desc: ドメインは記録しない}
             - {pkg: math/rand, desc: ドメインは乱数を引かない。値で受け取る}
@@ -83,7 +83,7 @@ linters:
             - {pkg: connectrpc.com/connect, desc: usecase は入口のプロトコルを知らない}
             - {pkg: google.golang.org/protobuf, desc: usecase は入口のプロトコルを知らない}
         command:
-          files: ["**/usecase/command/**", "!$test"]
+          files: ["**/usecase/command/**", "**/usecase/orchestration/**", "!$test"]
           deny:
             - {pkg: log/slog, desc: command は記録せずに返す}
         entrance:

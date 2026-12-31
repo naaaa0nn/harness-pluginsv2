@@ -34,9 +34,9 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 | 「集約にする？」「CQRS は要る？」「どの行をロックする？」 | [実装パターンの選び方](../../internal/implementation-patterns/SKILL.md) |
 | 「この責務をどの package に置くか」 | [package 構成](references/code/package-layout.md) |
 | 「interface をどこに置く？」「このメソッドの名前と戻り値は？」 | [interface とメソッド](references/code/interfaces.md) |
-| 「全部の層の見本を見たい」 | [問題設定](assets/examples/docs/lending/問題設定.md)と[実装の読み方](assets/examples/docs/実装の読み方.md)。`assets/examples` は、形式モデル、全層の実装とテスト、lint の設定を持つ、動く Go プロジェクトである。外部サービスへ送る手順は[断片](assets/snippets/overdue-notices.md)に置く |
+| 「全部の層の見本を見たい」 | [問題設定](assets/examples/docs/lending/問題設定.md)と[実装の読み方](assets/examples/docs/実装の読み方.md)、[静的検査](assets/examples/docs/静的検査.md)、[テスト](assets/examples/docs/テスト.md)。`assets/examples` は、形式モデル、全層の実装とテスト、lint の設定を持つ、動く Go プロジェクトである。外部サービスへ送る手順は[断片](assets/snippets/overdue-notices.md)に置く |
 | 「この Go コードを規約に合わせて」「このシグネチャを直して」 | この資料の 1 から 9 |
-| 「lint を整えて」「このライブラリを入れてよいか」 | [検査ツール](references/code/tooling.md)、[ライブラリ](references/code/libraries.md) |
+| 「lint を整えて」「このライブラリを入れてよいか」 | [検査ツール](references/code/tooling.md)、[検査を選んだ理由](assets/examples/docs/静的検査.md)、[ライブラリ](references/code/libraries.md) |
 | 何を mock にするか、テストデータ、BDD の網羅など、層を問わないテストの書き方 | [Go で検証する](../verify-in-go/SKILL.md) |
 | すでに記録や呼び手がある型、列、API を変える | [Go で変え続ける](../change-in-go/SKILL.md) |
 | 一つの決まりを、型から入口、検証まで通す | [プレイブック](../playbook/SKILL.md) |
@@ -113,7 +113,7 @@ Go では、次のように書く。
 
 - **[勧める構成](references/code/package-layout.md)で分け、import を外側から内側へだけ向け、`layers` で検査する。** 更新の判断に一覧用の Query を使わない。読んだ事実をコミットまで保てず、画面の絞り込みを変えただけで更新結果が変わる。集約、業務イベント、CQRS のどれを使うかは[採用する条件](../../internal/implementation-patterns/SKILL.md)で決める。
 - **型の変換は専用の純粋関数に集め、呼び出しの両側を相手の型に依存させない。** ドメインモデルと sqlc の行の間は `repository/marshaller`、外部の要求・応答と usecase の引数・戻り値の間は `handler/dto` で変換する。どちらも双方向の変換を担い、I/O、現在時刻の取得、ID の生成、業務の可否判定は行わない。変換先の値を作れない場合にだけ error を返す。変換が一つか二つなら、package を分けず、使う側の package の純粋関数に置く。
-- **interface は、使う package が、呼ぶメソッドだけで定義し、実装は struct を返す。** 使わないメソッドの変更が波及しない。実装側に `var _ domain.ItemRepository = (*ItemRepository)(nil)` を書き、ずれをその場で止める。リポジトリの interface は集約の `domain` に、クエリサービスの interface は `usecase/query` に置く（[置き場と名前](references/code/interfaces.md#置き場と名前)）。振る舞いが一つで状態を持たなければ、`func` の型にする。例外として、集約の sum type は集約の `domain` が、時計やトランザクションのように全層が使う契約は[横断の package](references/crosscutting/contracts-overview.md)が持つ。
+- **interface は、使う package が、呼ぶメソッドだけで定義し、実装は struct を返す。** 使わないメソッドの変更が波及しない。実装側に `var _ item.Repository = (*ItemRepository)(nil)` を書き、ずれをその場で止める。リポジトリの interface は集約の package に、クエリサービスの interface は `usecase/query` に置く（[置き場と名前](references/code/interfaces.md#置き場と名前)）。振る舞いが一つで状態を持たなければ、`func` の型にする。例外として、集約の sum type は集約の package が、時計やトランザクションのように全層が使う契約は[横断の package](references/crosscutting/contracts-overview.md)が持つ。
 - **作成、更新、削除は、原則として error だけを返す。** ID は保存する前に発行し、結果は query で見せる。値を返してよいのは、書き込んで初めて決まり、それが無いと呼ぶ側が次へ進めない時だけである（[理由と例外](references/code/interfaces.md#メソッドの名前と戻り値)）。
 - **共有する状態は埋め込まず、名前付きフィールドで持つ。** 埋め込むと、意図しないメソッドまで公開される。
 

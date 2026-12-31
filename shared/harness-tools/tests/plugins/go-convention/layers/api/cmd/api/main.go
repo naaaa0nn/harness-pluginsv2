@@ -1,7 +1,7 @@
 package main
 
 import (
-	"example.com/library/api/internal/lending/loan/repository"
+	"example.com/library/internal/contexts/lending/repository"
 )
 
 var _ repository.LoanRepository

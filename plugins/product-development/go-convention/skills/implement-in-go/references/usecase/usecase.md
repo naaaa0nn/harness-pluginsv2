@@ -1,10 +1,10 @@
 # 操作の順とコミットの範囲を usecase で書く
 
-**usecase は実行順とコミット範囲を決め、業務の可否は判断しない。** command の usecase は集約を読み、その集約のコマンドを一度呼んで結果を保存する。二つ以上の集約が協力する操作は `orchestration` に置き、一方の答えをもう一方に渡す（[例](../../assets/examples/api/internal/lending/orchestration/usecase/command/borrow_item.go)）。
+**usecase は実行順とコミット範囲を決め、業務の可否は判断しない。** command の usecase は集約を読み、その集約のコマンドを一度呼んで結果を保存する。二つ以上の集約が協力する操作は `usecase/orchestration` に置き、一方の答えをもう一方に渡す（[例](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)）。
 
 この資料で作るのは、command、集約を使わない手順、query のいずれか一つである。SQL が一つで値をそのまま返すだけの query は、[単独のテストを置かず `handler` で通す](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)。テストを置く層で、実 DB、リポジトリ、トランザクション管理を通すテストを先に書き、失敗を確かめてから実装し、同じテストを通す。
 
-対象の repository で決まっている書き方があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。集約を変えるなら command、集約を使わないなら手順、状態を変えないなら query にする。未決なら[採用する条件](../../../../internal/implementation-patterns/SKILL.md)に従う。コードは、[集約を変える command](../../assets/examples/api/internal/lending/item/usecase/command/return_item.go)と[集約を使わない手順](../../assets/snippets/overdue-notices.md)に示す。
+対象の repository で決まっている書き方があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。集約を変えるなら command、集約を使わないなら手順、状態を変えないなら query にする。未決なら[採用する条件](../../../../internal/implementation-patterns/SKILL.md)に従う。コードは、[集約を変える command](../../assets/examples/internal/contexts/lending/usecase/command/return_item.go)と[集約を使わない手順](../../assets/snippets/overdue-notices.md)に示す。
 
 ## 1. 業務の可否を判断せず、コマンドに答えさせる
 
@@ -12,12 +12,12 @@
 
 ```go
 // 破る例：返却できるかという業務の決まりが、usecase に漏れている。
-if !item.IsOnLoan() {
-	return domain.ErrItemNotOnLoan
+if !current.IsOnLoan() {
+	return item.ErrItemNotOnLoan
 }
 
 // 成り立つ例：コマンドに答えさせ、結果を保存する。
-res, err := item.Return()
+res, err := current.Return()
 if err != nil {
 	return err
 }
@@ -36,7 +36,7 @@ return u.items.ApplyReturned(ctx, res.Event)
 
 **トランザクションは、書き込みも読み取りも usecase だけが始める。** 一緒にコミットする変更と、同じ時点の値を使う読み取りの範囲は、操作全体を見る usecase だけが決められる。リポジトリが始めると、二つの書き込みの片方だけが残りうる。Query が始めると、二つのメソッドの答えに別々の時点の値が混ざる。handler が始めると、別の入口で範囲が変わる。
 
-query は `tx.ReadManager` の `Read` で始める（[例](../../assets/examples/api/internal/lending/item/usecase/query/list_my_items.go)）。分離レベルは、先に、その結果の正しさが直列化を前提にするかで決める。直列化が必要なら、一つの文で読む時も `Serializable` を渡し、同じ業務ルールに関わるほかの読み書きとともに[直列化の対象にする](../crosscutting/serializable.md)。同じ時点の値だけが要るなら、一つの文で読む時は `ReadCommitted`、複数の文で読む時は `RepeatableRead` を渡す。文を足す時は、選び直す。引き受けるのは、一つの SQL でも `BEGIN` と `COMMIT` の往復が増えることである。
+query は `tx.ReadManager` の `Read` で始める（[例](../../assets/examples/internal/contexts/lending/usecase/query/list_my_items.go)）。分離レベルは、先に、その結果の正しさが直列化を前提にするかで決める。直列化が必要なら、一つの文で読む時も `Serializable` を渡し、同じ業務ルールに関わるほかの読み書きとともに[直列化の対象にする](../crosscutting/serializable.md)。同じ時点の値だけが要るなら、一つの文で読む時は `ReadCommitted`、複数の文で読む時は `RepeatableRead` を渡す。文を足す時は、選び直す。引き受けるのは、一つの SQL でも `BEGIN` と `COMMIT` の往復が増えることである。
 
 **複数の集約を一緒に更新するなら、各コマンドと書き込みを一つの `Run` に置く。** 既存の usecase を呼び合わせると、コミットが分かれるか、入れ子の `Run` として拒まれる。手順の一部が重複しても、既存の usecase は呼び合わせない。同時更新時に整合性を守る仕組みを選び、`tx.Options` の変数に指定し、理由をコメントに書く。複数の集約の事実で可否が決まるなら、読んだ事実をドメインの関数に渡し、その事実をコミットまで保つ。再送の扱いは[冪等キーの契約](../crosscutting/contracts-overview.md#4-何度リトライしても成立は一度だけにする)に従う。
 

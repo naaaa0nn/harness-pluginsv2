@@ -1,14 +1,2 @@
-package vo
-
-import (
-	"example.com/library/internal/crosscutting/errors"
-)
-
-type UserID struct{ v string }
-
-func NewUserID(v string) (UserID, error) {
-	if v == "" {
-		return UserID{}, errors.Define("空")
-	}
-	return UserID{v}, nil
-}
+// Package vo は、コンテキストをまたいで共有する値の置き場の見本である。
+package vo // 指摘: 木に無い置き場である

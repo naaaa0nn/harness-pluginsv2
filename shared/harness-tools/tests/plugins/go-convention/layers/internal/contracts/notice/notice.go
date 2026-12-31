@@ -1,7 +1,3 @@
 package notice
 
-import (
-	"example.com/library/internal/shared/vo"
-)
-
-type Request struct{ To vo.UserID }
+type Request struct{ To string }

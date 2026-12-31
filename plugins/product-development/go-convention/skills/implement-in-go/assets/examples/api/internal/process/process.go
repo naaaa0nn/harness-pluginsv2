@@ -1,4 +1,4 @@
-// Package process は、動かし続けた結果を一度だけ記録し、終了コードを決める。
+// Package process は、停止の合図まで動かし、結果を一度だけ記録して、終了コードを決める。
 package process
 
 import (

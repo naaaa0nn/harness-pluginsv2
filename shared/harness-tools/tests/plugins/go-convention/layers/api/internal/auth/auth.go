@@ -1,9 +1,7 @@
 package auth
 
-import (
-	"example.com/library/internal/shared/vo"
-)
+type Subject struct{ ID string }
 
 type TokenVerifier interface {
-	Verify(token string) (vo.UserID, error)
+	Verify(token string) (Subject, error)
 }

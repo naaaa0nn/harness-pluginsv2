@@ -18,7 +18,7 @@
 
 `slog.Handler` を包んで相関 ID を足すなら、`WithAttrs` と `WithGroup` も、包んだ handler を返す。埋め込みに任せると内側の handler が返り、`logger.With` を使った後のログから相関 ID が消える。
 
-テストでは、記録が要件なら観測用の handler で件数、レベル、属性を確かめる。戻り値だけでは記録の欠落や重複を検出できない。要件でなければ `slog.New(slog.DiscardHandler)` を渡す。RPC のログのテストは [操作ログのテスト](../../assets/examples/api/internal/lending/item/handler/operation_logger_test.go)にある。
+テストでは、記録が要件なら観測用の handler で件数、レベル、属性を確かめる。戻り値だけでは記録の欠落や重複を検出できない。要件でなければ `slog.New(slog.DiscardHandler)` を渡す。RPC のログのテストは [操作ログのテスト](../../assets/examples/api/internal/handler/lending/operation_logger_test.go)にある。
 
 ## 3. 外部の文言を信じず、`err.Error()` を渡さない
 

@@ -42,7 +42,7 @@
 
 ## リポジトリの interface と復元
 
-保存契約が決まっていれば、集約と同じ package にリポジトリの interface を一つ置く。名前と戻り値は[interface とメソッド](../code/interfaces.md)に、コードは[蔵書のリポジトリの interface](../../assets/examples/api/internal/lending/item/domain/item_repository.go)に従う。
+保存契約が決まっていれば、集約と同じ package にリポジトリの interface を一つ置く。名前と戻り値は[interface とメソッド](../code/interfaces.md)に、コードは[蔵書のリポジトリの interface](../../assets/examples/internal/contexts/lending/domain/item/repository.go)に従う。
 
 - `FindByID` は、完全な集約を返す。まだ集約が無い操作の判断の材料は、コマンドを持つ初期状態の型で返す。
 - 出来事を追記するなら、`Apply<イベント名>` は error だけを返す。設定のように今の値だけを保存するなら、`Create`、`Update`、`Delete` のうち要るものを定義する。どれも error だけを返す。

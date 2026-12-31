@@ -13,7 +13,7 @@
 
 ## 1. 読む側は、書く側から分け、何も変えられない
 
-**リポジトリの `Find` や集約を使わず、`usecase/query` が定義した interface を満たす Query を作る。[usecase が始めた読み取り専用のトランザクション](../crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる)だけを使う。** Query は pool を受け取らず、`rdb.ExecutorFromContext` でトランザクションを取得する。無ければ error を返す。画面の項目追加で集約に取得関数を増やさずに済む代わりに、読み取り用の型と変換が必要になる。import 制約を検査する `layers` が、Query のパッケージから `domain` への import を止める。集約を作らない記録を表示するだけなら、既存のリポジトリに読み取りを追加してよい。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
+**リポジトリの `Find` や集約を使わず、`usecase/query` が定義した interface を満たす Query を作る。[usecase が始めた読み取り専用のトランザクション](../crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる)だけを使う。** Query は pool を受け取らず、`rdb.ExecutorFromContext` でトランザクションを取得する。無ければ error を返す。画面の項目追加で集約に取得関数を増やさずに済む代わりに、読み取り用の型と変換が必要になる。import 制約を検査する `layers` が、Query のパッケージから集約の package への import を止める。集約を作らない記録を表示するだけなら、既存のリポジトリに読み取りを追加してよい。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
 
 ## 2. 同じ時点のスナップショットで結果を作る
 
@@ -52,7 +52,7 @@ for _, row := range rows {
 
 **絞り込みの条件ごとに、その条件だけを外れる行を全ケース共通の Before に置く。** 返してよい行しかないと、利用者を絞る条件が漏れてもテストが通る。専用ケースだけに置くと、他のケースでは条件の取り違えを検出できない。本番と同じ読み取りのロールの `tx.ReadManager` を通し、`assert.Equal` で行を比べる。更新を伴う SQL が拒まれることと、トランザクションが無ければ error になることも確かめる。
 
-置く行は、条件ごとに次のように選ぶ。例は[借りている蔵書の一覧のテスト](../../assets/examples/api/internal/lending/item/query/item_query_service_test.go)にある。
+置く行は、条件ごとに次のように選ぶ。例は[借りている蔵書の一覧のテスト](../../assets/examples/internal/contexts/lending/query/item_query_service_test.go)にある。
 
 | 条件 | 置く行 | 例 |
 |---|---|---|

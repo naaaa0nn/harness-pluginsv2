@@ -4,7 +4,7 @@
 
 この資料で作るのは、RPC や HTTP の操作、受信境界、ワーカーの巡回のいずれか一つと、それを動かす interceptor の順序、`main`、`run`、組み立ての関数である。本番と同じ組み立てを通すテストを先に書き、失敗を確かめてから実装し、同じテストを通す。
 
-対象の repository で決まっている書き方があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。[蔵書を借りる RPC](../../assets/examples/api/internal/lending/item/handler/lending.go)と[サーバーの組み立て](../../assets/examples/api/internal/app/server.go)は Connect v1 で書いている。着手前に API の応答と保護契約を確認する。保護契約は主体の要否と、利用上限の単位・値・配置を定める。ほかのプロトコルでは、interceptor を middleware に、Code をそのプロトコルの結果の種類に読み替える。
+対象の repository で決まっている書き方があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。[蔵書を借りる RPC](../../assets/examples/api/internal/handler/lending/lending.go)と[サーバーの組み立て](../../assets/examples/api/internal/app/server.go)は Connect v1 で書いている。着手前に API の応答と保護契約を確認する。保護契約は主体の要否と、利用上限の単位・値・配置を定める。ほかのプロトコルでは、interceptor を middleware に、Code をそのプロトコルの結果の種類に読み替える。
 
 ## 1. 入口は判断せず、変換して渡し、そのまま返す
 
@@ -17,7 +17,7 @@
 
 ## 2. 保護は、忘れたら拒む
 
-**interceptor は認可方針の表から Procedure ごとの方針を取得する。方針のない Procedure が登録されていれば[起動に失敗させる](../../assets/examples/api/internal/lending/item/handler/authorize.go)。実行時にも方針のない Procedure への要求を拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。認可方針の表が決めるのは、どの主体が Procedure を呼び出せるかだけである。見せてよいかは Query が、操作を成立させてよいかはドメインのコマンドが、引数で受け取った主体から決める。コマンドの認可判定に使う事実は、usecase が変更と同じ `Run` の中で読む。RPC を追加するたびに認可方針も登録する。
+**interceptor は認可方針の表から Procedure ごとの方針を取得する。方針のない Procedure が登録されていれば[起動に失敗させる](../../assets/examples/api/internal/handler/lending/authorize.go)。実行時にも方針のない Procedure への要求を拒む。** handler に書く形では、新しい RPC で書き忘れても、誰でも呼べるまま動く。主体は一度だけ解決して ctx に載せる。Authorization ヘッダーは、認証側が所有する `TokenVerifier` で検証する。認可方針の表が決めるのは、どの主体が Procedure を呼び出せるかだけである。見せてよいかは Query が、操作を成立させてよいかはドメインのコマンドが、引数で受け取った主体から決める。コマンドの認可判定に使う事実は、usecase が変更と同じ `Run` の中で読む。RPC を追加するたびに認可方針も登録する。
 
 **認証より前に、読み取り上限を適用する。** Connect v1 の unary は、interceptor が動く前に本文を読むので、認証の interceptor だけでは守れない。HTTP サーバーと Connect の両方に置く。
 
@@ -25,7 +25,7 @@
 - HTTP 本文の全体：mux を包む `http.MaxBytesHandler`。
 - 展開後のメッセージ一件：`WithReadMaxBytes`。圧縮された小さな本文が、展開後に大きくなるのを止める。
 
-ストリーミングでは、全体の量とメッセージ一件の上限を別々に決める。大きな正当な要求を受け付ける上限は Procedure ごとに決める。unary の上限は[サーバーの組み立て](../../assets/examples/api/internal/app/server.go)に、超えた時に認証へ届かないことの確かめ方は[そのテスト](../../assets/examples/api/internal/lending/item/handler/read_max_bytes_test.go)に示す。
+ストリーミングでは、全体の量とメッセージ一件の上限を別々に決める。大きな正当な要求を受け付ける上限は Procedure ごとに決める。unary の上限は[サーバーの組み立て](../../assets/examples/api/internal/app/server.go)に、超えた時に認証へ届かないことの確かめ方は[そのテスト](../../assets/examples/api/internal/handler/lending/read_max_bytes_test.go)に示す。
 
 **拒否した要求と panic も記録する。** 最外層の interceptor がログ出力とエラーの翻訳を担う。その内側に認証、認可、利用上限の interceptor をこの順に置く。主体の解決に使う資源にも上限が必要なら、その資源の利用上限だけを主体の解決より前に置く。内側が作った `connect.Error` にはこの規約で定める `errors.Kind` が無いため、最外層で「内部エラー」に翻訳する。panic は interceptor の中と、HTTP middleware の両方で回収する。Connect の本文処理で起きた panic は、interceptor に届かないからである。記録の形は [ログの書き方](../failures/logs.md) に従う。
 
