@@ -15,7 +15,7 @@
     "harness": {
       "marketplace": "harness-plugins",
       "internalPlugins": {
-        "implementation-patterns": "./internal/implementation-patterns",
+        "concurrency-control": "./internal/concurrency-control",
         "using-recommendations": "./internal/using-recommendations",
         "failure-kinds": "./internal/failure-kinds",
         "operation-logs": "./internal/operation-logs"

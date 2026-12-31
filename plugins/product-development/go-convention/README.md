@@ -14,15 +14,15 @@
 
 | 立場 | Go ではどうするか | 読む所 |
 |---|---|---|
-| 1. 決まりを一文で言えるまでコードを書かない | 型を書く前に決まりを一文にし、その語を型とコマンドの名前に、断る理由を `Err<拒否の根拠>` の名前にする | [1. 決まりを一文で言えるまで、型を書かない](skills/implement-in-go/references/model/types-and-judgement.md#決まりを一文で言えるまで型を書かない) |
-| 2. 可否はドメインだけが判断し、業務上の区別は型で表す | 値は非公開フィールドの struct、状態は `//sumtype:decl` を付けた interface にする。可否はコマンドが `(Result, error)` で答え、usecase は状態を見て決めない | [2. 可否はドメインだけが判断し、業務上の区別は型で表す](skills/implement-in-go/references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)<br/>[ドメインモデル](skills/implement-in-go/references/model/domain-model.md) |
+| 1. 決まりを一文で言えるまでコードを書かない | 型を書く前に決まりを一文にし、その語を型とコマンドの名前に、断る理由を `Err<拒否の根拠>` の名前にする | [決まりを一文で言えるまで、型を書かない](skills/implement-in-go/references/model/types-and-judgement.md#決まりを一文で言えるまで型を書かない) |
+| 2. 可否はドメインだけが判断し、業務上の区別は型で表す | 値は非公開フィールドの struct、状態は `//sumtype:decl` を付けた interface にする。可否はコマンドが `(Result, error)` で答え、usecase は状態を見て決めない | [可否はドメインだけが判断し、業務上の区別は型で表す](skills/implement-in-go/references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)<br/>[ドメインモデル](skills/implement-in-go/references/model/domain-model.md) |
 | 2 の続き：集約はコマンドに使い、最小の範囲にする | 集約を読むのは command だけにする。一覧は、集約を通さずに sqlc の行から表示用の型へ変換する | [クエリサービス](skills/implement-in-go/references/query/query-service.md) |
-| 3. 集約に収まらない決まりは DB に守らせる | 制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [3. 集約に収まらない決まりは DB に守らせ、拒否を業務の言葉に戻す](skills/implement-in-go/references/persistence/commit-and-isolation.md#集約に収まらない決まりは-db-に守らせ拒否を業務の言葉に戻す)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
-| 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [4. 一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/persistence/commit-and-isolation.md#一緒に成り立つ変更は一つの-run-に置く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
-| 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [5. 分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/persistence/commit-and-isolation.md#分離レベルは-readcommitted-を原則とし毎回名指しする)<br/>[横断の契約](skills/implement-in-go/references/crosscutting/contracts-overview.md) |
-| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [6. タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/failures/outcomes-and-limits.md#タイムアウトを失敗とみなさず成功失敗不明を分けて返す)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
-| 7. 守れない決まりは守れないと言う | 今の上限を超えた記録も復元できるようにし、上限はコマンドで拒む。型でも検査でも止まらない所は、報告に書く | [7. 守れない決まりは、守れないと言う](skills/implement-in-go/references/failures/outcomes-and-limits.md#守れない決まりは守れないと言う) |
-| 8. 見せてよいかと、操作を成立させてよいかを分ける | interceptor は入口を開く相手だけを表で決め、方針の無い RPC があれば起動しない。見せてよいかは Query が、成立させてよいかはコマンドが、引数の主体から決める | [8. 見せてよいかと、操作を成立させてよいかを分ける](skills/implement-in-go/SKILL.md#見せてよいかと操作を成立させてよいかを分ける)<br/>[入口](skills/implement-in-go/references/entry/handler.md) |
+| 3. 集約に収まらない決まりは DB に守らせる | 制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [集約に収まらない決まりは DB に守らせ、拒否を業務の言葉に戻す](internal/concurrency-control/SKILL.md)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
+| 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/crosscutting/contracts-overview.md#1-トランザクションの始まりと終わりは一つの部品だけが書く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
+| 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる) |
+| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/contracts-overview.md#3-分からないことを成功とも失敗とも言わない)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
+| 7. 守れない決まりは守れないと言う | 今の上限を超えた記録も復元できるようにし、上限はコマンドで拒む。型でも検査でも止まらない所は、報告に書く | [守れない決まりは、守れないと言う](internal/concurrency-control/SKILL.md#守れない決まりは守れないと言う) |
+| 8. 見せてよいかと、操作を成立させてよいかを分ける | interceptor は入口を開く相手だけを表で決め、方針の無い RPC があれば起動しない。見せてよいかは Query が、成立させてよいかはコマンドが、引数の主体から決める | [見せてよいかと、操作を成立させてよいかを分ける](skills/implement-in-go/SKILL.md#見せてよいかと操作を成立させてよいかを分ける)<br/>[入口](skills/implement-in-go/references/entry/handler.md) |
 
 ### 検証する（検証の戦略）
 
@@ -104,16 +104,16 @@ Go はゼロ値の生成と `switch` の漏れを許し、`map` にないキー�
 | [すべての集約の状態にコマンドの結果を定義する](skills/implement-in-go/references/model/domain-model.md#2-すべての状態がすべてのコマンドに答える) | 状態や操作を足しても、結果を決め忘れた組み合わせが動く | 実行時に拒否理由を返す。操作の可否はコンパイルで制限しない |
 | [業務の判断は一か所だけがし、呼ぶ側は状態を見て決めない](skills/implement-in-go/references/usecase/usecase.md#1-業務の可否を判断せずコマンドに答えさせる) | 決まりが usecase に漏れ、変えた時に片方だけが直る | handler や SQL で先に拒否できない |
 | [判断は純粋にし、値を書き換えず次の値を返す](skills/implement-in-go/references/model/types-and-judgement.md#判断は純粋にし値を書き換えず次の値を返す) | 判断の前提が途中で変わり、期限の境界も試せない | コピーの費用と、時刻と ID を渡す手間 |
-| [結果を捨てず、分からないことを断定しない](skills/implement-in-go/references/failures/outcomes-and-limits.md#結果を捨てず分からないことを断定しない) | 保存していない操作を成功と返し、成立済みの操作をリトライする | いつも成功か失敗かで答えることを捨てる |
+| [結果を捨てず、分からないことを断定しない](skills/implement-in-go/references/model/types-and-judgement.md#結果を捨てず分からないことを断定しない) | 保存していない操作を成功と返し、成立済みの操作をリトライする | いつも成功か失敗かで答えることを捨てる |
 | [トランザクションの始まりと終わりは、一つの部品だけが書く](skills/implement-in-go/references/crosscutting/contracts-overview.md#1-トランザクションの始まりと終わりは一つの部品だけが書く) | 後始末の漏れと二重の成立が、障害や高負荷の時に初めて現れる | 競合時に処理の関数が再実行されうる |
 | [忘れたら、動くのでなく止まる](skills/implement-in-go/references/crosscutting/contracts-overview.md#2-忘れたら動くのでなく止まる) | 選び忘れが、同時実行や障害の時に初めて現れる | 単純な処理でも分離レベルなどを明示する。設定や前提が欠けたまま動くことを許さない |
 | [失敗の種類を一つ選べば、応答もログも決まる](skills/implement-in-go/references/failures/errors.md) | 同じ失敗が、入口によって違う応答とログになる | エラーの文から呼び出し経路を読めることと、handler で特定のエラーだけ応答を変えることを捨てる |
-| [業務は、技術を知らない](skills/implement-in-go/references/code/dependencies.md#業務は技術を知らない) | 画面や保存の都合で、業務の決まりが変わる | package と interface が増える |
+| [業務は、技術を知らない](skills/implement-in-go/references/code/package-layout.md) | 画面や保存の都合で、業務の決まりが変わる | package と interface が増える |
 | [本物で確かめ、壊して落ちるのを見る](skills/verify-in-go/SKILL.md) | SQL、制約、ロックが誤っていても緑になる | テストが遅くなる |
 
 **実装方法は推奨であり、採るか、替えるか、採らないかは導入先で決める。既存の規約を優先する。** 型の書き方、lint、ライブラリを替えるときは、実装者が同じ誤りを防げるか反例で確かめ、採用理由を導入先の設計資料か規約に残す。業務ルールを守り、誤りを隠さないという要件は、方法を替えても必要である。
 
-実装例では Go 1.27 を使う。Connect v1 は通信方式の一例である。lint は[設定](skills/implement-in-go/references/code/tooling.md)、依存を足す条件は[ライブラリの選択](skills/implement-in-go/references/code/libraries.md)、集約、履歴、同時更新の仕組みを選ぶ条件は[実装パターン](internal/implementation-patterns/SKILL.md)にある。
+実装例では Go 1.27 を使う。Connect v1 は通信方式の一例である。lint は[設定](skills/implement-in-go/references/code/tooling.md)、依存を足す条件は[ライブラリの選択](skills/implement-in-go/references/code/libraries.md)、集約や履歴を採用する条件は[採用する条件](skills/implement-in-go/references/model/patterns.md)、同時更新から守る仕組みは[選ぶ順](internal/concurrency-control/SKILL.md)にある。
 
 ## ほかの plugin と組み合わせる
 
@@ -124,7 +124,7 @@ Go はゼロ値の生成と `switch` の漏れを許し、`map` にないキー�
 | `business-core` | 受け取る：業務知識と永続化 | 型とテストの期待を、決まりから取れる | 決まりを、依頼、コード、利用者の答えから集める |
 | `user-experience` | 受け取る：番号のある一日の場面（終わりまでの一日）と届くもの、画面のワイヤーフレーム | 取得する項目と順を、利用者の判断に合わせられる | 依頼で示された取得結果に合わせる |
 | `technical-design` | 受け取る：要件と業務制約を満たす仕組み | コミットする範囲と再送の扱いを、設計と一致させられる | 今のコードの仕組みを調べて合わせる |
-| `development-core` | 業務ルールを担う層、API と DB のスキーマ、実装する場面、既存のトレースを受け取る。実装とテストを渡す | 複数の層にまたがる機能を順に進め、形式モデルの期待結果を Go のテストで再生できる | 一つの層だけを頼める。トレースがなければ、形式モデルの有無に応じて書き出すかステートフル PBT を使う |
+| `development-core` | 業務ルールを担う層、API と DB のスキーマ、実装する場面、既存のトレースを受け取る。実装とテストを渡す | 複数の層にまたがる機能を順に進め、形式モデルの期待結果を Go のテストで再生できる | 一つの層だけを頼める。トレースがなければ、[形式検証が要る決まりか](skills/verify-in-go/SKILL.md#検証の順序と次へ進む条件)を先に確かめる |
 | `security-design` | 受け取る：値と操作が成り立つ条件、入口の保護 | 条件を満たす時だけ成り立つ値と操作、入口ごとの認可と上限を、漏れなく実装できる | 依頼と今のコードの保護に合わせる |
 | `security-convention` | 渡す：Go 固有の検査で覆う範囲。受け取る：言語をまたぐ対象と Go 側で補う証拠 | 依存や配布物の検査に Go の証拠を使える | 検査を組み込む担当へ直接渡す |
 

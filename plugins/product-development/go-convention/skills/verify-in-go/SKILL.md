@@ -7,7 +7,7 @@ description: 業務の決まりどおりに動くかを、Go で検証する。G
 
 **自分が実装した部品は実物を使い、誤りを入れるとテストが落ちることまで確かめる。差し替えは時計、ID、外部の境界に限る。** 内部の部品を差し替えると、本番で接続できなくてもテストが通る。
 
-対象の repository にテストの規約があれば、それを優先する（[推奨の適用基準](../../internal/using-recommendations/SKILL.md)）。書く前に[完全な例](assets/examples/domain-test.md)を読む。
+対象の repository にテストの規約があれば、それを優先する（[推奨の適用基準](../../internal/using-recommendations/SKILL.md)）。表とループの形は、どの層でも[完全な例](assets/examples/domain-test.md)にそろえる。
 
 ## 検証の輪：失敗をモデルで再生し、決まりと守りを直す
 
@@ -51,7 +51,7 @@ flowchart TB
 - **操作の順、同時の操作、関係の組み合わせで結果が変わる決まりは、実装前に形式検証する。** テストは決まりに忠実なコードを通すので、決まり自体の穴を見つけられない。形式検証は Go の検証作業の範囲外で、Go のテストでは形式モデルが書き出したトレースを使う。
 - **形式モデルがある決まりは、モデルが書き出した期待結果と比べる。** 判定を Go のテストにも書くと、決まりを変えたときに食い違う。引き受けるのは、トレースを再生成し、全件を実行する手間である。書き方は[モデルベーステスト](references/model-based-testing.md)に従う。
 - **モデルの範囲外の振る舞いは PBT で探す。** 先の操作で結果が変わるなら、操作の列を生成する[ステートフル PBT](references/stateful-pbt.md)を使う。値の組み合わせだけで破れる性質なら、`rapid.Check` の中で値を生成し、操作を一度だけ呼んで確かめる。形式モデルがない決まりで操作列の結果を比べるときは、テストに実装と独立した小さなモデルを置く。
-- **失敗したら、縮めた操作列を JSON などに書き出し、モデルで再生する。** 操作列をモデルで再生した結果に応じて何を直すかは、[反例が見つかったとき](references/stateful-pbt.md#反例が見つかったとき)で決める。モデルが無ければ、決まりの文に照らして判定する。観測に合わせてモデルの条件や決まりを緩めない。
+- **失敗したら、縮めた操作列を JSON などに書き出し、モデルで再生する。** 操作列をモデルで再生した結果に応じて何を直すかは、[反例が見つかったとき](references/stateful-pbt.md#反例が見つかったとき)で決める。
 
 モデルと Go の結果の一致が示すのは、検査した範囲と、実行したトレースの範囲に限られる。
 
@@ -81,15 +81,15 @@ flowchart TB
 
 | 頼まれたこと | 先に読む箇所 |
 |---|---|
-| 「テストを書いて」 | [完全な例](assets/examples/domain-test.md)、[五つの規約](references/test-principles.md)の 1〜4 |
+| 「テストを書いて」 | 先に[層を選ぶ](references/where-to-test.md#置き場を決める)。[五つの規約](references/test-principles.md)と[完全な例](assets/examples/domain-test.md)に、選んだ層の資料を足す |
 | 「何をどこでテストする？」「このテストはどのディレクトリに置く？」 | [ディレクトリごとのテスト](references/where-to-test.md) |
 | 「BDD の網羅を確かめて」 | [照合コマンド](references/case-table.md#照合コマンド)、[規約 4](references/test-principles.md#4-期待はコードの外から取る) |
 | 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
 | 「モデルのトレースを Go で確かめて」 | [モデルベーステスト](references/model-based-testing.md) |
 | 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
-| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は `usecase` のテストで確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/where-to-test.md#repository書いた行とdb-が守る決まりを確かめる) |
+| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/where-to-test.md#usecasecommand-と-orchestration手順とコミットの範囲を確かめる)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/where-to-test.md#repository書いた行とdb-が守る決まりを確かめる) |
 | 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行は守りを選んだ層で順序を固定して確かめる)、[同時実行テスト](references/concurrency-tests.md) |
-| 「このテストが揺れる」 | 競合なら[同期と観測](references/concurrency-tests.md#同期と観測)、DB の行や起動の待ちなら[準備と隔離](references/database-tests.md#準備と隔離の費用は使った分だけにする)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
+| 「このテストが揺れる」 | 競合なら[同期と観測](references/concurrency-tests.md#同期と観測)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[準備と隔離](references/database-tests.md#準備と隔離の費用は使った分だけにする)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
 | 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/verification-commands.md#ミューテーションテストの結果の確認) |
 | 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/stateful-pbt.md#反例が見つかったとき)から始める |
 

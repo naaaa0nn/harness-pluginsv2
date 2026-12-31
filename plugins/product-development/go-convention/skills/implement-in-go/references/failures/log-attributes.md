@@ -96,7 +96,7 @@ delivery := log.Operation{
 logger.LogAttrs(ctx, slog.LevelInfo, "通知の受け取りを確定した", delivery.Attrs(elapsed)...)
 ```
 
-巡回処理の呼び出し元は、巡回処理が返した範囲と件数を一つの要約ログに記録する。一部成功の要約は INFO で残し、個別の失敗は同じ処理 ID を付けて記録する。巡回処理がエラーを返した場合、次の巡回で失敗した処理を再処理するため、呼び出し元はログレベルを決める `f.Level` に `failure.NextRun` を渡す。
+巡回処理の呼び出し元は、巡回処理が返した範囲と件数を一つの要約ログに記録する。一部成功の要約は INFO で残し、個別の失敗は同じ処理 ID を付けて記録する。次の例は、失敗した対象を次の巡回が自動で拾うと処理契約で決まっているので、`f.Level` に `failure.NextRun` を渡す。拾われず、人が直すなら `failure.GaveUp` を渡す（[レベルを変える条件](../../../../internal/operation-logs/SKILL.md#4-レベルは受け取った人にしてほしいことで決める)）。
 
 ```go
 result, err := publisher.Execute(ctx, operationID)

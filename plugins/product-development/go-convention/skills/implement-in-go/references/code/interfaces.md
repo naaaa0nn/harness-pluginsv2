@@ -15,6 +15,10 @@
 
 `ItemPort` のように、役目の分からない名前を付けない。集約の interface は、package の名前が集約を表すので `Repository` だけにする。実装は一つの package に集まるので、`ItemRepository`、`MemberRepository` と集約の名前を付ける。クエリサービスの実装は、interface と同じ名前にする。
 
+- **呼ぶメソッドだけを定義し、実装は struct を返す。** 使わないメソッドの変更が波及しない。実装側に `var _ item.Repository = (*ItemRepository)(nil)` を書き、ずれをその場で止める。
+- **振る舞いが一つで状態を持たなければ、`func` の型にする。**
+- **例外は二つある。** 集約の sum type は集約の package が、時計やトランザクションのように全層が使う契約は[横断の package](../crosscutting/contracts-overview.md)が持つ。
+
 ## メソッドの名前と戻り値
 
 第1引数は `context.Context`、ID と条件は値オブジェクトで受ける。

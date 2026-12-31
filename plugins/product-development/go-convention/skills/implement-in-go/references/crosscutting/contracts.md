@@ -17,7 +17,7 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// fn が error を返したら、書き込みをロールバックして、その error を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
+// fn が error を返したら、書き込みをロールバックして、その error を返す。ただし Serializable では、先にコミットで読んだものを確かめ、コミットが失敗したら、fn の error でなくコミットの失敗を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
 // DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからリトライする。回数と待ち時間はマネージャーが持ち、上限に達したら「同時更新で競合した」を返す。
 // COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、リトライしない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)

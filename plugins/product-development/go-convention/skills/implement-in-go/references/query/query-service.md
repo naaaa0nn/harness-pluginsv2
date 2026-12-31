@@ -65,7 +65,7 @@ for _, row := range rows {
 
 ## 検査と、止まるとき
 
-[検査](../../../verify-in-go/SKILL.md#機械検査)を通し、生成物を commit してから `go tool sqlc generate` を実行し、`git status --porcelain -- '*sqlcgen/*'` が何も出さないことを確かめる。`git diff` は、新しく増えたファイルを見逃す。
+[検査](../../../verify-in-go/SKILL.md#機械検査)を通す。生成物の差分の検査も含む。
 
 項目、絞り込み、同順位、反映する時点、計算の根拠が未決なら、結果に影響する箇所を保留する。必要な列が無ければ保存設計の担当者に、interface のメソッドが無ければ interface の定義元に伝える。独立して決まる部分は進める。
 
