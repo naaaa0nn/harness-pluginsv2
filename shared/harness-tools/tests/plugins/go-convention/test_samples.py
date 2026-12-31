@@ -24,11 +24,11 @@ MODULE = "example.com/library"
 CROSS, SHARED = f"{MODULE}/internal/crosscutting", f"{MODULE}/internal"
 API = f"{MODULE}/api/internal"
 LENDING = f"{MODULE}/internal/contexts/lending"
-ITEM, MEMBER = f"{LENDING}/domain/item", f"{LENDING}/domain/member"
+ITEM, BORROWER = f"{LENDING}/domain/item", f"{LENDING}/domain/borrower"
 
 # 差し込む時に足す import。資料の中で使う名前から選ぶ。
 IMPORTS = {
-    "itemvo": f"{ITEM}/vo", "membervo": f"{MEMBER}/vo", "item": ITEM, "member": MEMBER, "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
+    "item": ITEM, "borrower": BORROWER, "event": f"{LENDING}/domain/event", "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
     "orchestration": f"{LENDING}/usecase/orchestration", "command": f"{LENDING}/usecase/command", "readusecase": f"{LENDING}/usecase/query",
     "repository": f"{LENDING}/repository", "builders": f"{LENDING}/repository/builders", "marshaller": f"{LENDING}/repository/marshaller",
     "lending": f"{API}/handler/lending", "dto": f"{API}/handler/lending/dto", "testsqlcgen": f"{LENDING}/testsqlcgen", "contract": f"{SHARED}/contracts/notice",
@@ -80,7 +80,8 @@ SAMPLES = [
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
     Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
            'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),
-    Sample("implement-in-go/references/model/domain-model.md", "type Item interface", "", reason="下の貸出の例から、返却の可否だけを抜き出している"),
+    Sample("implement-in-go/references/model/domain-model.md", "borrower.Borrow(itemID", "", reason="見本の borrow_item.go から、二つのコマンドの呼び出しだけを抜き出している"),
+    Sample("implement-in-go/references/model/domain-model.md", "type Hold interface", "", reason="次の状態を保存する集約の例である。見本の業務に取り置きが無い"),
     Sample(LOGS, "type Operation struct", "internal/crosscutting/log/operation.go", "package log\n\n"),
     Sample(LOGS, "delivery := ", "api/internal/handler/lending/receive.go",
            "package lending\n\nfunc recordReceived(ctx context.Context, logger *slog.Logger, senderID, requestID, noticeID string, operationID log.OperationID, elapsed time.Duration) {\n",
@@ -96,7 +97,10 @@ SAMPLES = [
            "\treturn &PublishOverdueNoticesUsecase{tx: m, requests: r, publisher: p, logger: l, relay: relay, batch: batch}\n}\n"),
     Sample("implement-in-go/references/query/query-service.md", "failure.GaveUp", f"{L}/query/exclude_broken.go",
            "package query\n\nfunc excludeBroken(ctx context.Context, logger *slog.Logger, rows []sqlcgen.ListBorrowedItemsRow) ([]readusecase.BorrowedItem, error) {\n\tvar items []readusecase.BorrowedItem\n",
-           "\treturn items, nil\n}\n\nvar _ = excludeBroken\n", READ_SQLC),
+           "\treturn items, nil\n}\n\nvar _ = excludeBroken\n\n"
+           "func listBorrowedItemsRowToBorrowedItem(row sqlcgen.ListBorrowedItemsRow) (readusecase.BorrowedItem, error) {\n"
+           "\tif row.Title == \"\" {\n\t\treturn readusecase.BorrowedItem{}, errors.Stored(nil, \"restore_borrowed_item\")\n\t}\n"
+           "\treturn readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Title: row.Title, Due: vo.NewDue(row.DueOn)}, nil\n}\n", READ_SQLC),
     Sample(NOTICES, "type Publisher struct", "internal/contexts/lending/external/mail/publisher.go", "package mail\n\n"),
     Sample(NOTICES, "func TestPublisherPublish", "internal/contexts/lending/external/mail/publisher_test.go"),
     Sample("verify-in-go/references/database-tests.md", "ContainerAttach", "", reason="見本の dockertest.go から抜き出している。止まり方ごとに container が残らないことは、手元で動かして確かめる"),
@@ -109,7 +113,7 @@ SAMPLES = [
     Sample("verify-in-go/assets/examples/concurrency-duty.md", "func TestLeaveShiftPreservesOnDuty", f"{L}/usecase/command/duty_concurrency_test.go"),
     Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
     Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
-    Sample(LIMIT, "const loanLimit = 10", "", reason="見本の member.go から抜き出している"),
+    Sample(LIMIT, "const loanLimit = 10", "", reason="見本の borrower.go から抜き出している"),
     Sample(LIMIT, "var borrowTxOptions", "", reason="見本の borrow_item.go から抜き出している"),
     Sample(LIMIT, "integrationtest.Receive(t, ctx", "", reason="見本の borrow_concurrency_test.go から抜き出している"),
     Sample("playbook/assets/examples/membership-change.md", "func (m Membership) LoanLimit", "", reason="種類をわざと書き忘れ、closedtypes が落とすことを示す例である"),
@@ -160,6 +164,12 @@ class Samples(unittest.TestCase):
         cls.module = Path(temporary.name).resolve() / "library"
         shutil.copytree(PROJECT, cls.module)
         shutil.copytree(TESTS / "samples", cls.module, dirs_exist_ok=True)
+        # SERIALIZABLE の資料のとおり、Serializable の時だけ、処理の失敗をコミットで確かめる。
+        manager = cls.module / "internal/crosscutting/tx/manager.go"
+        refusal = "\tcase err != nil:\n\t\treturn zero, err\n"
+        text = manager.read_text()
+        assert text.count(refusal) == 1
+        manager.write_text(text.replace(refusal, "\tcase err != nil && how.level == Serializable:\n\t\treturn zero, confirm(ctx, conn, logger, err)\n" + refusal))
         (migration,) = blocks("verify-in-go/assets/examples/concurrency-duty.md", "sql")
         tables = re.findall(r"CREATE TABLE (\w+)", migration)
         (cls.module / "db/migrations/0003_duty.sql").write_text(f"{migration}\nGRANT SELECT, INSERT, UPDATE, DELETE ON {', '.join(tables)} TO library_app;\n")
@@ -215,7 +225,10 @@ class Samples(unittest.TestCase):
     def test_traces_reach_every_answer(self) -> None:
         traces = json.loads((PROJECT / "internal/contexts/lending/usecase/orchestration/testdata/traces.json").read_text())
         answers = {(step["op"], step.get("reason", "")) for trace in traces for step in trace["steps"]}
-        self.assertEqual(answers, {("borrow", ""), ("borrow", "loan_limit"), ("borrow", "item_on_loan"), ("return", ""), ("return", "item_not_on_loan")})
+        self.assertEqual(answers, {
+            ("borrow", ""), ("borrow", "overdue"), ("borrow", "member_suspended"), ("borrow", "loan_limit"), ("borrow", "item_on_loan"),
+            ("return", ""), ("return", "item_not_on_loan"), ("return", "item_changed"), ("advance", ""),
+        })
 
     def test_table_is_the_shared_one(self) -> None:
         """対応表のコードが、共通の知識の表と、種類の順、応答、既定のレベルまで一致する。"""

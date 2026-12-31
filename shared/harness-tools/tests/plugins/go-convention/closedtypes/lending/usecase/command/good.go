@@ -3,6 +3,7 @@ package command
 import (
 	"errors"
 
+	"example.com/library/lending/domain/event"
 	domain "example.com/library/lending/domain/loan"
 	"example.com/library/lending/domain/loan/vo"
 	"example.com/library/shelf"
@@ -110,6 +111,15 @@ func ignoredError(l domain.Loan) domain.ReturnResult {
 	l.Return()
 	res, _ := l.Return()
 	return res
+}
+
+// giveBack は、起きたことを受け取って渡す。
+func giveBack(i domain.Item, apply func(event.ReturnedEvent) error) error {
+	evt, err := i.GiveBack()
+	if err != nil {
+		return err
+	}
+	return apply(evt)
 }
 
 // byWeek は、値オブジェクトの単位を比べる。集約の状態ではない。

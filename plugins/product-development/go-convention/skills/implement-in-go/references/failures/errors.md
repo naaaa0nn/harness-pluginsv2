@@ -22,12 +22,12 @@
 
 **外部エラーは依存先ごとの一つの翻訳表で種類に対応させる。PostgreSQL には[SQLSTATE と制約名による翻訳](translate-postgresql-errors.md)を使う。** 外部エラーが翻訳表にない場合、翻訳する処理は種類を推測せずにそのエラーを返す。近い種類を推測して付けると、分類できなかったエラーに気づけない。応答を返す境界が、翻訳表にないエラーを理由コード `unclassified` で記録する。実装者は記録を根拠に、翻訳表を更新するか、実装を直す。未登録の外部エラーは「内部エラー」になる。`fmt.Errorf("%w: %w", 種類, 元)` で包むのは、この翻訳の時だけである。外部の型は、翻訳の中でだけ `errors.AsType[T]` で見る。
 
-値オブジェクトの拒否も、値の出どころで意味が変わる。`NewLentCount` は、負の冊数に「入力が不正」を返す。DB から読んだ値なら、利用者には直しようがない。**保存値や設定値を検証する境界では、拒否を `errors.Stored` に通して「内部エラー」にする。** 通し忘れると、保存データの誤りを利用者に直させる応答になるので、同梱の検査 `closedtypes` が漏れを止める。個々の値を生成できても組み合わせが不正な場合は、`errors.Stored` の第1引数に `nil` を渡す。`nil` でもエラーを返す。
+値オブジェクトの拒否も、値の出どころで意味が変わる。`ParseStatus` は、知らない状態に「入力が不正」を返す。DB から読んだ値なら、利用者には直しようがない。**保存値や設定値を検証する境界では、拒否を `errors.Stored` に通して「内部エラー」にする。** 通し忘れると、保存データの誤りを利用者に直させる応答になるので、同梱の検査 `closedtypes` が漏れを止める。個々の値を生成できても組み合わせが不正な場合は、`errors.Stored` の第1引数に `nil` を渡す。`nil` でもエラーを返す。
 
 ```go
-lent, err := membervo.NewLentCount(int(count))
+status, err := vo.ParseStatus(row.Status)
 if err != nil {
-	return member.Member{}, errors.With(errors.Stored(err, "restore_lent_count"), "member_id", id.Value().String())
+	return nil, errors.With(errors.Stored(err, "restore_loan_status"), "item_id", id.Value().String())
 }
 ```
 

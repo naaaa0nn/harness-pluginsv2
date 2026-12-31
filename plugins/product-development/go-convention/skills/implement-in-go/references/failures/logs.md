@@ -1,6 +1,6 @@
 # 結果を確定した境界で、一度だけログに残す
 
-**Go では、結果を確定した境界に logger を注入し、途中の層は logger を持たず、エラーを返す。**
+**Go では、結果を確定した境界に logger を注入し、途中の層は logger を持たず、エラーを返す。** 例外は、[復元で見つけた記録のおかしい所](../model/restore-from-events.md#おかしい記録も復元を止めずに報告する)である。操作は成功し、エラーに現れないので、復元したリポジトリが記録する。
 
 対象の repository にログの規約があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。何を、どのレベルで記録するかは[ログの記録](../../../../internal/operation-logs/SKILL.md)が持つ。実装には `log/slog` を使う。
 

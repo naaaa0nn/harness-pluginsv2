@@ -22,7 +22,7 @@ def draw(text: str) -> str:
     lines = ["erDiagram"]
     lines += [f'    {left} ||--o{{ {right} : "関係"' for left, right in relations]
     for name in model.classification:
-        lines.append(f"    {name} {{")
+        lines.append(f'    {name}["{name}（{model.classification[name]["種類"]}）"] {{')
         for column in model.columns.get(name, []):
             keys = ", ".join(sorted(checker.key_set(column["keys"])))
             note = column["comment"].split(checker.ENUM_MARK)[0].rstrip("。") or column["name"]

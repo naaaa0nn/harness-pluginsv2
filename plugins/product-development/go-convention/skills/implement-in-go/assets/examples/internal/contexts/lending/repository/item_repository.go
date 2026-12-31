@@ -1,85 +1,87 @@
-// Package repository は、集約を PostgreSQL に保存し、復元する。
+// Package repository は、集約を PostgreSQL から読み、集約に起きたことを保存する。
 package repository
 
 import (
 	"context"
 
+	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository/marshaller"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
-	"example.com/library/internal/crosscutting/clock"
-	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/rdb"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// ErrItemChanged は、読んだ後に、別の操作が蔵書の状態を変えたことを表す。
-var ErrItemChanged = errors.Define(errors.ErrConflict, "item_changed", "蔵書の状態が先に変わった")
-
 // itemConstraints は、制約の名前から、その制約が守る業務の拒否への対応である。
-var itemConstraints = rdb.Constraints{
-	"active_loan_item_id_key": item.ErrItemOnLoan,
-}
+var itemConstraints = rdb.Constraints{"loan_item_id_on_loan_key": item.ErrItemOnLoan}
 
-// ItemRepository は、蔵書を PostgreSQL に保存し、復元する。
-type ItemRepository struct{ clock clock.Clock }
+// ItemRepository は、蔵書を PostgreSQL に保存する。貸出と貸出停止の ID は、業務の判断が使わないので、保存する時に付ける。
+type ItemRepository struct{ ids idgen.Generator }
 
-func NewItemRepository(c clock.Clock) *ItemRepository { return &ItemRepository{clock: c} }
+func NewItemRepository(ids idgen.Generator) *ItemRepository { return &ItemRepository{ids: ids} }
 
 var _ item.Repository = (*ItemRepository)(nil)
 
-func (r *ItemRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) {
+func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
 	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return sqlcgen.New(executor), nil
-}
-
-// FindByID は、蔵書を、いまの状態の型で返す。
-func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
-	q, err := r.queries(ctx)
-	if err != nil {
-		return nil, err
-	}
-	row, err := q.FindItem(ctx, rdb.UUIDColumn(id.Value()))
+	row, err := sqlcgen.New(executor).FindItem(ctx, rdb.UUIDColumn(id.Value()))
 	if err != nil {
 		return nil, rdb.Translate(ctx, err, nil)
 	}
-	return marshaller.FindItemRowToItem(id, row)
+	return marshaller.RowToItem(row)
 }
 
-// ApplyLent は、貸した事実と、貸出中であることを記録する。
-func (r *ItemRepository) ApplyLent(ctx context.Context, evt item.Lent) error {
-	q, err := r.queries(ctx)
+// ApplyLent は、貸出を始め、貸したことを記録する。貸出中の貸出が先に入っていれば、一意索引が断る。
+func (r *ItemRepository) ApplyLent(ctx context.Context, evt event.ItemLentEvent) error {
+	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return err
 	}
-	if err := q.InsertLoan(ctx, marshaller.LentToInsertLoanParams(evt)); err != nil {
+	q := sqlcgen.New(executor)
+	loan := vo.NewLoanIDFromUUID(r.ids.NewID())
+	if err := q.InsertLoan(ctx, marshaller.EventToInsertLoanParams(loan, evt)); err != nil {
 		return rdb.Translate(ctx, err, itemConstraints)
 	}
-	if err := q.InsertActiveLoan(ctx, marshaller.LentToInsertActiveLoanParams(evt)); err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
+	if err := q.InsertItemLent(ctx, marshaller.EventToInsertItemLentParams(loan, evt)); err != nil {
+		return rdb.Translate(ctx, err, nil)
 	}
 	return nil
 }
 
-// ApplyReturned は、貸出中の行を消し、返した事実を記録する。
-func (r *ItemRepository) ApplyReturned(ctx context.Context, evt item.Returned) error {
-	q, err := r.queries(ctx)
+// ApplyReturned は、貸出を終え、返されたことと、遅れた時の貸出停止を記録する。
+func (r *ItemRepository) ApplyReturned(ctx context.Context, evt event.ItemReturnedEvent) error {
+	executor, err := rdb.ExecutorFromContext(ctx)
 	if err != nil {
 		return err
 	}
-	deleted, err := q.DeleteActiveLoan(ctx, marshaller.ReturnedToDeleteActiveLoanParams(evt))
+	q := sqlcgen.New(executor)
+	ended, err := q.MarkLoanReturned(ctx, rdb.UUIDColumn(evt.Loan().Value()))
 	if err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
+		return rdb.Translate(ctx, err, nil)
 	}
-	if deleted == 0 {
-		return ErrItemChanged
+	if ended == 0 { // 読んだ後に、別の返却が終わらせている
+		return item.ErrItemChanged
 	}
-	// 返した時刻では何も判断しないので、ここで時計から一度だけ取る。
-	if err := q.InsertLoanReturn(ctx, marshaller.ReturnedToInsertLoanReturnParams(evt, r.clock.Now())); err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
+	if err := q.InsertItemReturned(ctx, marshaller.EventToInsertItemReturnedParams(evt)); err != nil {
+		return rdb.Translate(ctx, err, nil)
+	}
+	suspended, late := evt.MemberSuspended()
+	if !late {
+		return nil
+	}
+	suspension := rdb.UUIDColumn(r.ids.NewID())
+	if err := q.InsertMemberSuspended(ctx, sqlcgen.InsertMemberSuspendedParams{
+		SuspensionID: suspension, MemberID: rdb.UUIDColumn(suspended.Member().Value()), SuspendedAt: suspended.SuspendedAt().Value(), SuspendedUntil: suspended.SuspendedUntil().Value(),
+	}); err != nil {
+		return rdb.Translate(ctx, err, nil)
+	}
+	if err := q.InsertLateReturnSuspension(ctx, sqlcgen.InsertLateReturnSuspensionParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), SuspensionID: suspension}); err != nil {
+		return rdb.Translate(ctx, err, nil)
 	}
 	return nil
 }

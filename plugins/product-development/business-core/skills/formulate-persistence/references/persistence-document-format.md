@@ -2,7 +2,7 @@
 
 - [テンプレート](../assets/templates/command-data-model.md)を使い、固定の節は[残し方](../../../internal/document-consistency/references/fixed-sections.md)に従う。条件と結果は合意から決める。一文ごとに改行し、段落は二、三文、並ぶものは箇条書き、表のセルは短い句にする。
 
-- 確定した[論理テーブル、キー、関係の多重度](logical-tables.md)で表す。[列の値の記法](column-values.md)に従い、該当する合意がある場合は[基底イベントの命名規約](logical-tables.md#基底イベントの命名規約)を使う。
+- 確定した[論理テーブル、キー、関係の多重度](logical-tables.md)で表す。この資料が定義するどのテーブルにも[種類](logical-tables.md#種類は三か所に同じ値で書く)を書く。[列の値の記法](column-values.md)に従い、設計で採用を決めた場合は[基底イベントの命名規約](logical-tables.md#基底イベントの命名規約)を使う。
 
 - 確定した改訂の世代は `version` と書く。イベントの順序を指す場合は、その用途を明記する。
 

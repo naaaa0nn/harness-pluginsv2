@@ -11,60 +11,62 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/contexts/lending/domain/item"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
 	"example.com/library/internal/contexts/lending/testsqlcgen"
 	"example.com/library/internal/contexts/lending/usecase/command"
-	"example.com/library/internal/crosscutting/rdb"
+	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-type fixedClock struct{ now time.Time }
+// readingItems は、蔵書を読み終えると、時計を at に進める。読むまでは、時計はゼロ値である。
+type readingItems struct {
+	item.Repository
+	at, now time.Time
+}
 
-func (c fixedClock) Now() time.Time { return c.now }
+func (r *readingItems) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
+	found, err := r.Repository.FindByID(ctx, id)
+	r.now = r.at
+	return found, err
+}
+
+func (r *readingItems) Now() time.Time { return r.now }
 
 func TestReturnItemUsecaseExecute(t *testing.T) {
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	onTime, late := time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC), time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)
 	tests := []struct {
 		id, name, description string
 		given                 func(ctx context.Context, t *testing.T)
-		wantActive            int // 貸出中の行の件数
-		wantReturns           int // 返した事実の件数
+		at                    time.Time
+		wantReturns           int // 返したことの件数
+		wantSuspensions       int // 貸出停止と、その原因の件数
 		wantErr               error
-		wantSQLState          string // 具体エラーに翻訳しない失敗
 	}{
 		{
-			id: "f3a901", name: "貸出中の蔵書を返すと、空きになる",
+			id: "f3a901", name: "期限までに返すと、返したことだけが残る",
 			description: `Given: 蔵書Aは利用者Aに貸出中
 When: 蔵書Aを返す
-Then: 貸出中の行が消え、返した事実が一件残る`,
-			given: builders.NewLentItemBuilder(memberA).WithItem(itemA).Build, wantReturns: 1,
+Then: 貸出中の貸出は無くなり、貸出停止は残らない`,
+			at: onTime, given: builders.NewLentItemBuilder(memberA).WithItem(itemA).Build, wantReturns: 1,
 		},
 		{
 			id: "f3a902", name: "空きの蔵書を返しても、何も残らない",
 			description: `Given: 蔵書Aは空き
 When: 蔵書Aを返す
 Then: 貸出中でないので断る`,
-			given: func(ctx context.Context, t *testing.T) { builders.Item(ctx, t, itemA) }, wantErr: item.ErrItemNotOnLoan,
+			at: onTime, given: func(ctx context.Context, t *testing.T) { builders.Item(ctx, t, itemA) }, wantErr: item.ErrItemNotOnLoan,
 		},
 		{
-			id: "f3a903", name: "返した事実を書けなければ、貸出中のままにする",
-			description: `Given: 蔵書Aは利用者Aに貸出中
-And: 返した事実の表が、書き込みを拒む
-When: 蔵書Aを返す
-Then: 内部の誤りとして断り、蔵書Aは貸出中のままである`,
-			given: func(ctx context.Context, t *testing.T) {
-				builders.NewLentItemBuilder(memberA).WithItem(itemA).Build(ctx, t)
-				_, err := suite.Reader.Exec(ctx, "ALTER TABLE loan_return ADD CONSTRAINT refuse_for_test CHECK (false)")
-				require.NoError(t, err)
-				t.Cleanup(func() {
-					_, err := suite.Reader.Exec(context.WithoutCancel(ctx), "ALTER TABLE loan_return DROP CONSTRAINT refuse_for_test")
-					require.NoError(t, err)
-				})
-			},
-			wantActive: 1, wantSQLState: "23514",
+			id: "f3a904", name: "遅れて返すと、貸出停止も残る",
+			description: `Given: 蔵書Aは利用者Aに貸出中で、返却期限は10月15日である
+When: 10月20日に蔵書Aを返す
+Then: 返されたことと貸出停止が、一件ずつ残る`,
+			at: late, given: builders.NewLentItemBuilder(memberA).WithItem(itemA).Build, wantReturns: 1, wantSuspensions: 1,
 		},
 	}
 	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
@@ -72,23 +74,28 @@ Then: 内部の誤りとして断り、蔵書Aは貸出中のままである`,
 			suite.Run(t)
 			ctx := t.Context()
 			tt.given(ctx, t)
-			manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
-			sut := command.NewReturnItemUsecase(manager, repository.NewItemRepository(fixedClock{time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)}))
-
-			err := sut.Execute(ctx, itemA)
-
-			if tt.wantSQLState != "" {
-				require.Equal(t, tt.wantSQLState, rdb.SQLState(err))
-			} else {
-				require.ErrorIs(t, err, tt.wantErr) // wantErr が nil なら、成功だけを通す
+			loan := vo.NewLoanIDFromUUID(uuid.New())
+			if tt.wantErr == nil {
+				loan = builders.CurrentLoan(ctx, t, itemA)
 			}
+			manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+			items := &readingItems{Repository: repository.NewItemRepository(idgen.NewV7()), at: tt.at}
+			sut := command.NewReturnItemUsecase(manager, items, items)
+
+			err := sut.Execute(ctx, command.ReturnItemInput{Item: itemA, Loan: loan})
+
+			require.ErrorIs(t, err, tt.wantErr) // wantErr が nil なら、成功だけを通す
 			rows := testsqlcgen.New(suite.Reader)
-			active, err := rows.ListActiveLoansForTest(ctx)
+			returns, err := rows.ListItemReturnedForTest(ctx)
 			require.NoError(t, err)
-			returns, err := rows.ListLoanReturnsForTest(ctx)
+			suspensions, err := rows.ListMemberSuspendedForTest(ctx)
 			require.NoError(t, err)
-			assert.Len(t, active, tt.wantActive)
+			causes, err := rows.ListLateReturnSuspensionsForTest(ctx)
+			require.NoError(t, err)
+			builders.RequireConsistent(ctx, t) // 返されたことがあれば、貸出は返却済みである
 			assert.Len(t, returns, tt.wantReturns)
+			assert.Len(t, suspensions, tt.wantSuspensions)
+			assert.Len(t, causes, tt.wantSuspensions)
 		})
 	}
 }

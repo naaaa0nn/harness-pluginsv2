@@ -7,7 +7,7 @@
 入力: check は、引数に並べた永続化の資料のパス。最初の一本が判定する資料（保存した資料）で、残りは重複の照合に読むだけである。
   check-set は、明示された永続化の資料のパス。それぞれを順に判定する資料にし、残りを照合の相手にして同じ判定をする。
   参照の一覧の持ち主のリンクは、判定する資料のディレクトリから解決して読む。
-正規化: コードブロックの外で見出し行が「性質 | 論理テーブル | 保存表現 | 根拠」の表を分類として、
+正規化: コードブロックの外で見出し行が「性質 | 論理テーブル | 種類 | 根拠」の表を分類として、
   見出し行が「参照するテーブル | 読む列 | 持ち主の資料」の表を参照として、見出し行が「列 | 型 | NULL | キー | 意味」の表を、
   直前の「### `<テーブル名>`」の見出し（定義）のテーブルの列として読む。
   参照したテーブルの列は、参照の一覧の読む列とする。backtick は外して比べる。
@@ -19,11 +19,13 @@
   固定の「## BDD」の見出しから次の第1・第2レベルの見出しまでを BDD の節として読む。
 合格述語: ひな形の固定節がすべてあり、当てはまらない節には「該当なし。<理由>」がある。分類の一覧が資料に一つだけあり、参照の一覧は無いか一つだけある。資料の中の画像の参照先はファイルとして実在する。
   分類と定義の見出しが同じテーブルの集合で、分類は一度ずつ。分類したテーブルは、定義の見出しの下に列の一覧を一つだけ持つ。列の一覧は定義の見出しの下にだけある。
-  参照したテーブルは定義の見出しを持たない。性質・保存表現が許可値で、根拠が空でない。
-  性質は 業務 か 技術。保存表現は 現在状態、有効期間履歴、記録期間履歴、イベント列、派生 のどれか。
-  資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、保存表現がイベント列のテーブルの名前が _events で終わることと、次の基底イベント規約を検査する。
+  参照したテーブルは定義の見出しを持たない。性質・種類が許可値で、根拠が空でない。
+  性質は 業務 か 技術。種類は リソース、イベント、ロングタームイベント、対応表 のどれか。
+  分類したテーブルの定義の見出しの下の最初の行は「種類：<種類>。」で始まり、分類の一覧と同じ種類を書く。対応表は「種類：対応表（`<A>` と `<B>` をつなぐ）。」と書き、
+  つなぐ相手は二つ以上で、分類か参照にあり、ER 図の関係で結ばれる。ER 図の実体の見出しは `<テーブル>["<テーブル>（<種類>）"]` とする。
+  資料が `<!-- 保存規約: 基底イベント -->` を宣言したときだけ、種類がイベントのテーブルの名前が _events で終わることと、次の基底イベント規約を検査する。
   業務の基底イベント（_base_events）と技術イベントは occurred_at の列を持つ。業務の詳細イベントは occurred_at の列を持たない。業務の基底イベントは、対象ごとの確定順の通し番号を表す `version` 列を持ち、ER 図の関係で
-  イベント列以外で保存する業務のテーブルと結ばれる。業務の各詳細イベントは、ER 図の関係で対応する基底イベントと結ばれる。
+  イベント以外の業務のテーブルと結ばれる。業務の各詳細イベントは、ER 図の関係で対応する基底イベントと結ばれる。
   参照したテーブルは、持ち主の資料があれば、持ち主がそのテーブルを分類し、読む列が持ち主の列の一覧に含まれる。
   持ち主の資料が無いことは、どちらのモードでも未確認として報告し、合否に数えない。持ち主の資料の欄が「範囲の外: [持ち主の資料の名前](同じ配布物の中への相対パス)」か「範囲の外: 「名前」（持ち主の資料）」の参照は、
   置かれない持ち主の宣言なので照合せず、未確認にも数えない。テーブル名が「未定」なら読む列も「未定」である。
@@ -66,15 +68,15 @@
   論理の型や長さを付けた型、可・不可でない NULL の欄、NULL を許す主キー、NULL と食い違う ER 図の説明、取りうる値が列の一覧と違う ER 図の説明、読めない取りうる値の並び、
   NULL を許さない列の「―」、並べた値に無い BDD の値、BDD の節で型の形で読めない見出し、BDD の無い資料、BDD の節が無いか二つある資料、
   front matter の後で列を省いた ER 図、閉じていない front matter、表に無い実体を class で描く ER 図、閉じていない accDescr、
-  空白を含む山括弧のリンク先や題を付けたリンク先が無い図、許可値でない保存表現。
+  空白を含む山括弧のリンク先や題を付けたリンク先が無い図、許可値でない種類、テーブルの説明か ER 図の見出しに無いか食い違う種類、つなぐ相手の無い対応表。
 境界例: 見出しに結論を入れた資料や、固定の「## BDD」のほかの見出しの名前を変えた資料は通る。持ち主の資料がまだ無い参照は未確認として通る。状態・完了日時・削除フラグ・条件付きNULLを含むだけでは拒まない。
   名前が _at で終わる列（詳細イベントの cancelled_at、基底イベントの recorded_at など）も、名前だけでは拒まない。
   値を並べない状態の列（どの列に値を並べるべきかは意味評価）、標準 SQL に無い型名（text など）は通る。
   BDD の中の第4レベルの見出し、front matter や %% の指示を前に置いた ER 図、accTitle・accDescr・direction・classDef・class・style の行、
-  山括弧で囲んだリンク先、パーセント符号化したリンク先、保存表現の記録期間履歴は通る。
+  山括弧で囲んだリンク先、パーセント符号化したリンク先は通る。
 意味評価として残す範囲: 列が事実か業務が与えた値か後から導けない技術上の判断か加工した情報か、発生時点と記録時点の区別が復元に十分か、
-  status と current_version が必要か、持つなら本当に状態と、反映済みの最後の通し番号を表すか、保存表現が表す期間と列が合うか、高々数種類の値に限られる列が値を並べているか、
-  型が標準 SQL の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と保存表現の選択、どの業務がテーブルを書くべきか、
+  status と current_version が必要か、持つなら本当に状態と、反映済みの最後の通し番号を表すか、種類がそのテーブルの一行に合うか、履歴の持ち方と列が合うか、高々数種類の値に限られる列が値を並べているか、
+  型が標準 SQL の型名か、NULL の可否が業務知識の決まりに合うか、保存の単位と種類の選択、どの業務がテーブルを書くべきか、
   技術処理にどの出来事が要るか、名前が相手のキーと違う FK がどのテーブルを指すか、関係の多重度が業務知識の決まりに合うか、ER 図の説明と関係の名前が表の意味に合うか、シーケンス図の順序と値が BDD に合うか、ER 図とシーケンス図以外の図の中身、資料間の意味の整合。
 """
 
@@ -120,7 +122,9 @@ TEMPLATES = [Path(__file__).resolve().parents[1] / "assets/templates/command-dat
 
 REFERENCE_HEADERS = ["参照するテーブル", "読む列", "持ち主の資料"]
 ALLOWED_NATURES = {"業務", "技術"}
-SOURCES = ("現在状態", "有効期間履歴", "記録期間履歴", "イベント列", "派生")
+LINK_TABLE = "対応表"
+KINDS = ("リソース", "イベント", "ロングタームイベント", LINK_TABLE)
+KIND_LINE = re.compile(r"^種類：([^（。]+)(?:（([^）]*)）)?。")
 TABLE_HEADING = re.compile(r"^###\s+`([^`|]+)`")
 TABLE_CELL = re.compile(r"^`([^`|]+)`$")
 COLUMN_LIST = re.compile(r"^`[^`]+`(?:\s*、\s*`[^`]+`)*$")
@@ -143,7 +147,7 @@ IMAGE = re.compile(
     r"(?:\s+(?:\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?\s*\)"
 )
 ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
-ER_ENTITY = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\["[^"]*"\])?\s*\{$')
+ER_ENTITY = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)(?:\s*\["([^"]*)"\])?\s*\{$')
 ER_ATTRIBUTE = re.compile(r'^(\S+)\s+([A-Za-z_][A-Za-z0-9_]*)((?:\s+(?:PK|FK|UK)(?:\s*,\s*(?:PK|FK|UK))*)?)(?:\s+"([^"]*)")?$')
 # ER 図の中で、データの形を変えず描画とアクセシビリティだけを調整する行。
 ER_NAMES = r"([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)"
@@ -160,6 +164,8 @@ class Model:
     columns: dict[str, list[dict]] = field(default_factory=dict)
     relations: list[tuple[str, str]] = field(default_factory=list)
     headings: list[str] = field(default_factory=list)
+    kind_lines: dict[str, str] = field(default_factory=dict)
+    er_titles: dict[str, str] = field(default_factory=dict)
 
 def split_cells(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
@@ -298,7 +304,7 @@ def diagram_start(body: list[str]) -> int | None:
         index += 1
     return index if index < len(body) and body[index].strip() == "erDiagram" else None
 
-def read_er(label: str, fences, problems: list[Problem]):
+def read_er(label: str, fences, problems: list[Problem], titles: dict[str, str] | None = None):
     """言語が mermaid の ER 図から、実体の属性、関係、class と style が指す実体を読む。ER 図が無ければ None。
 
     前置きと、描画とアクセシビリティだけを調整する行はデータの形を変えないので照合しない。
@@ -342,6 +348,8 @@ def read_er(label: str, fences, problems: list[Problem]):
                 if current in entities:
                     problems.append(Problem(f"{label}.er.{current}", "ER 図に同じ実体の属性が二度ある", "一つの実体の属性は一か所にまとめる"))
                 entities[current] = []
+                if titles is not None:
+                    titles[current] = entity[2] or ""
             elif relation := ER_RELATION.fullmatch(line):
                 relations.append((relation[1], relation[2]))
             elif ER_DISPLAY.fullmatch(line):
@@ -440,6 +448,13 @@ def read_model(label: str, markdown: str, problems: list[Problem]) -> Model:
     model.references = parse_references(label, prose, problems)
     model.columns = parse_columns(label, prose, problems)
     model.headings = [m.group(1) for m in (TABLE_HEADING.match(line) for _, line in prose) if m]
+    owner = None
+    for _, line in prose:
+        if heading := TABLE_HEADING.match(line):
+            owner = heading[1]
+        elif owner and line.strip():
+            model.kind_lines.setdefault(owner, line.strip())
+            owner = None
     return model
 
 def columns_of(model: Model, name: str) -> list[str]:
@@ -447,6 +462,24 @@ def columns_of(model: Model, name: str) -> list[str]:
     if name in model.references:
         return model.references[name][0]
     return [a["name"] for a in model.columns.get(name, [])]
+
+def check_kind(label: str, name: str, model: Model, related: set[str], problems: list[Problem]) -> None:
+    """分類の一覧の種類が、テーブルの説明の一行目と、ER 図の実体の見出しにも書かれているかを見る。"""
+    kind = model.classification[name]["種類"]
+    if kind not in KINDS:
+        problems.append(Problem(f"{label}.{name}.種類", f"許可値ではない: {kind or '（空）'}", f"分類の一覧の「種類」列を{'・'.join(KINDS)}のいずれかにする。どれとも言えなければ、概念を見落としていないかを確かめる"))
+        return
+    if name in model.headings:
+        found = KIND_LINE.match(model.kind_lines.get(name, ""))
+        want = f"種類：{kind}（`<A>` と `<B>` をつなぐ）。" if kind == LINK_TABLE else f"種類：{kind}。"
+        if not found or found[1] != kind:
+            problems.append(Problem(f"{label}.definitions.{name}", f"テーブルの説明の最初の行が、分類の一覧と同じ種類「{kind}」で始まらない", f"定義の見出しの下を「{want}」で始める"))
+        elif kind == LINK_TABLE:
+            joined = set(re.findall(r"`([^`]+)`", found[2] or ""))
+            if len(joined) < 2 or not joined <= set(model.classification) | set(model.references) or not joined <= related:
+                problems.append(Problem(f"{label}.definitions.{name}", "対応表がつなぐ二つ以上のテーブルが書かれていないか、分類にも参照にも無いか、ER 図の関係で結ばれていない", f"「{want}」と書き、つなぐ相手のそれぞれと ER 図の関係で結ぶ"))
+    if name in model.er_titles and model.er_titles[name] != f"{name}（{kind}）":
+        problems.append(Problem(f"{label}.er.{name}", "ER 図の実体の見出しに、分類の一覧と同じ種類が無い", f'実体を `{name}["{name}（{kind}）"] {{` と書く'))
 
 def check_model(label: str, model: Model, problems: list[Problem], *, base_events: bool) -> None:
     classification = model.classification
@@ -472,22 +505,21 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
         prefix = f"{label}.{name}"
         if row["性質"] not in ALLOWED_NATURES:
             problems.append(Problem(f"{prefix}.性質", f"許可値ではない: {row['性質']}", "業務か技術にする"))
-        if row["保存表現"] not in SOURCES:
-            problems.append(Problem(f"{prefix}.保存表現", f"許可値ではない: {row['保存表現']}", f"分類の一覧の「保存表現」列を{'・'.join(SOURCES)}のいずれかにする"))
+        check_kind(label, name, model, related.get(name, set()), problems)
         if not row["根拠"]:
             problems.append(Problem(f"{prefix}.根拠", "分類の一覧の根拠の欄が空である", "保存を必要とする決まりの名前か要求の出どころを書く"))
-        if not base_events or row["保存表現"] != "イベント列":
+        if not base_events or row["種類"] != "イベント":
             continue
         column_names = columns_of(model, name)
         is_business_base = row["性質"] == "業務" and name.endswith("_base_events")
         if is_business_base:
             if "version" not in column_names:
                 problems.append(Problem(f"{prefix}.version", "基底イベントに、確定順の通し番号を表す `version` 列が無い", "基底イベントに、対象ごとの確定順の通し番号を列 `version` として置く"))
-            resources = sorted(r for r in related.get(name, set()) if r in classification and classification[r]["保存表現"] != "イベント列" and classification.get(r, {}).get("性質") == "業務")
+            resources = sorted(r for r in related.get(name, set()) if r in classification and classification[r]["種類"] != "イベント" and classification.get(r, {}).get("性質") == "業務")
             if not resources:
-                problems.append(Problem(f"{prefix}.resource", "基底イベントが ER 図の関係でイベント列以外で保存する業務のテーブルと結ばれていない", "ER 図に、リソースと <対象>_base_events を結ぶ関係を書く"))
+                problems.append(Problem(f"{prefix}.resource", "基底イベントが ER 図の関係でイベント以外の業務のテーブルと結ばれていない", "ER 図に、リソースと <対象>_base_events を結ぶ関係を書く"))
         if not name.endswith("_events"):
-            problems.append(Problem(f"{prefix}.name", "イベント列のテーブル名が _events で終わらない", "<対象>_base_events、<対象>_<過去分詞>_events、<処理>_<過去分詞>_eventsのどれかにする"))
+            problems.append(Problem(f"{prefix}.name", "イベントのテーブル名が _events で終わらない", "<対象>_base_events、<対象>_<過去分詞>_events、<処理>_<過去分詞>_eventsのどれかにする"))
             continue
         occurred = [a for a in model.columns.get(name, []) if a["name"] == OCCURRED_AT]
         if row["性質"] == "業務" and not name.endswith("_base_events"):
@@ -500,7 +532,7 @@ def check_model(label: str, model: Model, problems: list[Problem], *, base_event
     if base_events:
         business_events = {
             name for name, row in classification.items()
-            if row["保存表現"] == "イベント列" and row["性質"] == "業務" and name.endswith("_events")
+            if row["種類"] == "イベント" and row["性質"] == "業務" and name.endswith("_events")
         }
         business_bases = {name for name in business_events if name.endswith("_base_events")}
         for detail in sorted(business_events - business_bases):
@@ -638,9 +670,9 @@ def find_copies(model: Model) -> list[dict]:
         related.setdefault(left, set()).add(right)
         related.setdefault(right, set()).add(left)
     warnings: list[dict] = []
-    for base in sorted(n for n, r in classification.items() if r["保存表現"] == "イベント列" and r["性質"] == "業務" and n.endswith("_base_events")):
-        resources = [r for r in related.get(base, set()) if r in classification and classification[r]["保存表現"] != "イベント列"]
-        details = [d for d in related.get(base, set()) if d != base and d.endswith("_events") and d in classification and classification[d]["保存表現"] == "イベント列" and classification[d]["性質"] == "業務"]
+    for base in sorted(n for n, r in classification.items() if r["種類"] == "イベント" and r["性質"] == "業務" and n.endswith("_base_events")):
+        resources = [r for r in related.get(base, set()) if r in classification and classification[r]["種類"] != "イベント"]
+        details = [d for d in related.get(base, set()) if d != base and d.endswith("_events") and d in classification and classification[d]["種類"] == "イベント" and classification[d]["性質"] == "業務"]
         for resource in resources:
             names = {a["name"] for a in model.columns.get(resource, []) if not a["key"]}
             for detail in details:
@@ -698,7 +730,7 @@ def judge(subject: Path, others: list[Path], texts: dict[Path, str]) -> tuple[li
     check_bdd_section(label, prose, problems)
     check_bdds(label, prose, fences, model, given, readme_declaration(subject)[1], problems)
     check_overlaps(label, prose, fences, problems)
-    er = read_er(label, fences, problems)
+    er = read_er(label, fences, problems, model.er_titles)
     if er is not None:
         model.relations = er[1]
         check_er(label, model, er, problems)

@@ -1,22 +1,38 @@
-CREATE TABLE member (member_id uuid PRIMARY KEY); -- 登録した利用者
-CREATE TABLE item (item_id uuid PRIMARY KEY);     -- 蔵書の一冊
+-- 表の種類：リソースは、出来事と独立に在るもの。イベントは、起きたこと。
+-- ロングタームイベントは、始まりと終わりがあり、途中の状態を持つイベントである。
+CREATE TABLE member (member_id uuid PRIMARY KEY); -- リソース。登録した利用者
+CREATE TABLE item (                  -- リソース。蔵書の一冊
+  item_id uuid PRIMARY KEY,
+  title   text NOT NULL CHECK (title <> '')
+);
 
-CREATE TABLE loan (                  -- 貸した事実
+CREATE TABLE loan (                  -- ロングタームイベント。一回の貸出。変わるのは status だけである
   loan_id   uuid PRIMARY KEY,
   item_id   uuid NOT NULL REFERENCES item,
   member_id uuid NOT NULL REFERENCES member,
-  lent_at   timestamptz NOT NULL,
-  due_on    date NOT NULL,
-  UNIQUE (loan_id, item_id, member_id)
+  status    text NOT NULL CHECK (status IN ('on_loan', 'returned'))
 );
-CREATE TABLE loan_return (           -- 返した事実
+CREATE UNIQUE INDEX loan_item_id_on_loan_key ON loan (item_id) WHERE status = 'on_loan'; -- 一冊に、貸出中は一件だけ
+CREATE INDEX loan_member_id_on_loan_idx ON loan (member_id) WHERE status = 'on_loan';    -- 借りている蔵書を読む
+
+-- 下の四つの表は、追記するだけである。
+CREATE TABLE item_lent (             -- イベント。蔵書を貸した
+  loan_id uuid PRIMARY KEY REFERENCES loan,
+  lent_at timestamptz NOT NULL,
+  due_on  date NOT NULL
+);
+CREATE TABLE item_returned (         -- イベント。蔵書が返された
   loan_id     uuid PRIMARY KEY REFERENCES loan,
   returned_at timestamptz NOT NULL
 );
-CREATE TABLE active_loan (           -- いま貸出中であること。返すと消す
-  item_id   uuid CONSTRAINT active_loan_item_id_key PRIMARY KEY, -- 一冊に貸出中は一件
-  loan_id   uuid NOT NULL, -- 一つの貸出に一行であることは、主キーと下の外部キーから導かれる
-  member_id uuid NOT NULL,
-  FOREIGN KEY (loan_id, item_id, member_id) REFERENCES loan (loan_id, item_id, member_id)
+CREATE TABLE member_suspended (      -- イベント。利用者を貸出停止にした
+  suspension_id   uuid PRIMARY KEY,
+  member_id       uuid NOT NULL REFERENCES member,
+  suspended_at    timestamptz NOT NULL,
+  suspended_until date NOT NULL      -- 借りられない最後の日
 );
-CREATE INDEX active_loan_member_id_idx ON active_loan (member_id); -- 冊数を数える
+CREATE INDEX member_suspended_member_id_idx ON member_suspended (member_id, suspended_until);
+CREATE TABLE late_return_suspension ( -- 対応表。遅れた返却と、それが原因の貸出停止をつなぐ
+  loan_id       uuid PRIMARY KEY REFERENCES item_returned,
+  suspension_id uuid NOT NULL REFERENCES member_suspended
+);

@@ -191,9 +191,22 @@ var generic = []string{
 	"MarshalJSON", "UnmarshalJSON", "MarshalJSONTo", "UnmarshalJSONFrom", "MarshalText", "UnmarshalText", "MarshalBinary", "UnmarshalBinary",
 }
 
-// method は、業務の型に、定番の汎用メソッドが付いていないかを見る。ほかの名前が値に固有かは、名前から決まらないので見ない。
+// method は、業務の型に定番の汎用メソッドが付いていないかと、業務のメソッドが返すイベントの名前を見る。
+// ほかの名前のメソッドが値に固有かは、名前から決まらないので見ない。
 func (c *checker) method(fn *ast.FuncDecl) {
 	if fn.Recv != nil && (placed(c.Pkg, "domain") || placed(c.Pkg, "vo")) && slices.Contains(generic, fn.Name.Name) {
 		c.Reportf(fn.Name.Pos(), "業務の型の %s は、その値に固有のメソッドでない。消して、使う側が Value() で取り出す", fn.Name.Name)
+	}
+	if fn.Recv == nil || !placed(c.Pkg, "domain") {
+		return
+	}
+	obj, ok := c.TypesInfo.Defs[fn.Name].(*types.Func)
+	if !ok {
+		return
+	}
+	for result := range obj.Signature().Results().Variables() {
+		if named, ok := types.Unalias(result.Type()).(*types.Named); ok && c.event(named) && !strings.HasSuffix(named.Obj().Name(), "Event") {
+			c.Reportf(fn.Name.Pos(), "%s が返す業務イベント %s の名前が、Event で終わらない。何が起きたかの後に Event を付ける", fn.Name.Name, named.Obj().Name())
+		}
 	}
 }

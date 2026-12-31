@@ -140,8 +140,8 @@ class AuditRegressions(unittest.TestCase):
     def test_persistence_rejects_classification_with_series(self):
         self.check("CDM", self.delivery)
         self.mutate(
-            self.delivery, "| 性質 | 論理テーブル | 保存表現 | 根拠 |",
-            "| 系列 | 性質 | 論理テーブル | 保存表現 | 根拠 |",
+            self.delivery, "| 性質 | 論理テーブル | 種類 | 根拠 |",
+            "| 系列 | 性質 | 論理テーブル | 種類 | 根拠 |",
         )
         self.check("CDM", self.delivery, status=1, diagnostic=".classification")
 

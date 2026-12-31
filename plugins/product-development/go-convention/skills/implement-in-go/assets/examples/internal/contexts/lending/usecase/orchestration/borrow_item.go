@@ -4,45 +4,39 @@ package orchestration
 import (
 	"context"
 
+	"example.com/library/internal/contexts/lending/domain/borrower"
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
-	"example.com/library/internal/contexts/lending/domain/member"
+	"example.com/library/internal/contexts/lending/domain/vo"
+	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/errors"
-	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// borrowTxOptions は、「一人10冊まで」を守る。members.FindByID が利用者の行をロックしてから数えるので、
-// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の冊数を読むため、READ COMMITTED にする。
+// borrowTxOptions は、「一人10冊まで」を守る。borrowers.FindByID が利用者の行をロックしてから貸出を読むので、
+// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の貸出を読むため、READ COMMITTED にする。
 var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 
 // BorrowItemUsecase は、利用者が蔵書を借りる。
 type BorrowItemUsecase struct {
-	tx      *tx.Manager
-	members member.Repository
-	items   item.Repository
-	ids     idgen.Generator
+	tx        *tx.Manager
+	borrowers borrower.Repository
+	items     item.Repository
+	clock     clock.Clock
 }
 
-func NewBorrowItemUsecase(m *tx.Manager, members member.Repository, items item.Repository, ids idgen.Generator) *BorrowItemUsecase {
-	return &BorrowItemUsecase{tx: m, members: members, items: items, ids: ids}
+func NewBorrowItemUsecase(m *tx.Manager, borrowers borrower.Repository, items item.Repository, c clock.Clock) *BorrowItemUsecase {
+	return &BorrowItemUsecase{tx: m, borrowers: borrowers, items: items, clock: c}
 }
 
 type BorrowItemInput struct {
 	Member sharedvo.MemberID
 	Item   sharedvo.ItemID
-	LentAt itemvo.LentAt
 }
 
 func (u *BorrowItemUsecase) Execute(ctx context.Context, input BorrowItemInput) error {
-	loanID := sharedvo.NewLoanIDFromUUID(u.ids.NewID()) // トランザクションの外で ID を発行する
 	_, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, error) {
-		member, err := u.members.FindByID(ctx, input.Member) // 先にロックする
-		if err != nil {
-			return struct{}{}, err
-		}
-		borrowed, err := member.Borrow()
+		borrower, err := u.borrowers.FindByID(ctx, input.Member) // 先にロックする
 		if err != nil {
 			return struct{}{}, err
 		}
@@ -50,12 +44,17 @@ func (u *BorrowItemUsecase) Execute(ctx context.Context, input BorrowItemInput) 
 		if err != nil {
 			return struct{}{}, err
 		}
-		lent, err := item.Lend(loanID, borrowed.Permit, input.LentAt)
+		// 時計は、判断に使う記録を読んだ後に読む。先に読むと、待つ間に空いた枠を使った貸出が、空く前の時刻で残る。
+		borrowed, err := borrower.Borrow(input.Item, vo.NewLentAt(u.clock.Now()))
 		if err != nil {
 			return struct{}{}, err
 		}
-		return struct{}{}, u.items.ApplyLent(ctx, lent.Event)
+		lent, err := item.Lend(borrowed)
+		if err != nil {
+			return struct{}{}, err
+		}
+		return struct{}{}, u.items.ApplyLent(ctx, lent)
 	})
-	// 一覧に出ていなくても、先の貸出が後から成立することがある。もう一度借りても、一冊に貸出中は一件という制約が、二件目を断る。
-	return errors.ConfirmBy(err, "borrow_unconfirmed", "少し待ってから、借りている蔵書の一覧を見てください。出ていなければ、もう一度借りてください。貸出中と表示されたら、一覧をもう一度見てください")
+	// 一覧に出ていなくても、先の貸出が後から成立することがある。先の貸出が成立していれば、もう一度借りても断る。10冊目だったなら、貸出中でなく上限で断るので、理由によらず一覧を見てもらう。
+	return errors.ConfirmBy(err, "borrow_unconfirmed", "少し待ってから、借りている蔵書の一覧を見てください。出ていなければ、もう一度借りてください。断られたら、どの理由でも、一覧をもう一度見てください")
 }

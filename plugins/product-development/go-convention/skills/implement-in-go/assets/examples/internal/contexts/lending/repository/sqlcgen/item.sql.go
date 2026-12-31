@@ -12,91 +12,121 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteActiveLoan = `-- name: DeleteActiveLoan :execrows
-DELETE FROM active_loan WHERE item_id = $1 AND loan_id = $2
-`
-
-type DeleteActiveLoanParams struct {
-	ItemID pgtype.UUID
-	LoanID pgtype.UUID
-}
-
-func (q *Queries) DeleteActiveLoan(ctx context.Context, arg DeleteActiveLoanParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteActiveLoan, arg.ItemID, arg.LoanID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const findItem = `-- name: FindItem :one
-SELECT i.item_id, a.loan_id, -- 空きなら loan_id は NULL
-  EXISTS (SELECT 1 FROM loan_return r WHERE r.loan_id = a.loan_id) AS is_returned
-FROM item i LEFT JOIN active_loan a USING (item_id)
+SELECT i.item_id, l.loan_id, l.member_id, e.due_on
+FROM item i
+LEFT JOIN loan l ON l.item_id = i.item_id AND l.status = 'on_loan'
+LEFT JOIN item_lent e ON e.loan_id = l.loan_id
 WHERE i.item_id = $1
 `
 
 type FindItemRow struct {
-	ItemID     pgtype.UUID
-	LoanID     pgtype.UUID
-	IsReturned bool
-}
-
-func (q *Queries) FindItem(ctx context.Context, itemID pgtype.UUID) (FindItemRow, error) {
-	row := q.db.QueryRow(ctx, findItem, itemID)
-	var i FindItemRow
-	err := row.Scan(&i.ItemID, &i.LoanID, &i.IsReturned)
-	return i, err
-}
-
-const insertActiveLoan = `-- name: InsertActiveLoan :exec
-INSERT INTO active_loan (item_id, loan_id, member_id) VALUES ($1, $2, $3)
-`
-
-type InsertActiveLoanParams struct {
 	ItemID   pgtype.UUID
 	LoanID   pgtype.UUID
 	MemberID pgtype.UUID
+	DueOn    pgtype.Date
 }
 
-func (q *Queries) InsertActiveLoan(ctx context.Context, arg InsertActiveLoanParams) error {
-	_, err := q.db.Exec(ctx, insertActiveLoan, arg.ItemID, arg.LoanID, arg.MemberID)
+// 空きなら、貸出の列は NULL になる。
+func (q *Queries) FindItem(ctx context.Context, itemID pgtype.UUID) (FindItemRow, error) {
+	row := q.db.QueryRow(ctx, findItem, itemID)
+	var i FindItemRow
+	err := row.Scan(
+		&i.ItemID,
+		&i.LoanID,
+		&i.MemberID,
+		&i.DueOn,
+	)
+	return i, err
+}
+
+const insertItemLent = `-- name: InsertItemLent :exec
+INSERT INTO item_lent (loan_id, lent_at, due_on) VALUES ($1, $2, $3)
+`
+
+type InsertItemLentParams struct {
+	LoanID pgtype.UUID
+	LentAt time.Time
+	DueOn  time.Time
+}
+
+func (q *Queries) InsertItemLent(ctx context.Context, arg InsertItemLentParams) error {
+	_, err := q.db.Exec(ctx, insertItemLent, arg.LoanID, arg.LentAt, arg.DueOn)
+	return err
+}
+
+const insertItemReturned = `-- name: InsertItemReturned :exec
+INSERT INTO item_returned (loan_id, returned_at) VALUES ($1, $2)
+`
+
+type InsertItemReturnedParams struct {
+	LoanID     pgtype.UUID
+	ReturnedAt time.Time
+}
+
+func (q *Queries) InsertItemReturned(ctx context.Context, arg InsertItemReturnedParams) error {
+	_, err := q.db.Exec(ctx, insertItemReturned, arg.LoanID, arg.ReturnedAt)
+	return err
+}
+
+const insertLateReturnSuspension = `-- name: InsertLateReturnSuspension :exec
+INSERT INTO late_return_suspension (loan_id, suspension_id) VALUES ($1, $2)
+`
+
+type InsertLateReturnSuspensionParams struct {
+	LoanID       pgtype.UUID
+	SuspensionID pgtype.UUID
+}
+
+func (q *Queries) InsertLateReturnSuspension(ctx context.Context, arg InsertLateReturnSuspensionParams) error {
+	_, err := q.db.Exec(ctx, insertLateReturnSuspension, arg.LoanID, arg.SuspensionID)
 	return err
 }
 
 const insertLoan = `-- name: InsertLoan :exec
-INSERT INTO loan (loan_id, item_id, member_id, lent_at, due_on) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO loan (loan_id, item_id, member_id, status) VALUES ($1, $2, $3, 'on_loan')
 `
 
 type InsertLoanParams struct {
 	LoanID   pgtype.UUID
 	ItemID   pgtype.UUID
 	MemberID pgtype.UUID
-	LentAt   time.Time
-	DueOn    time.Time
 }
 
 func (q *Queries) InsertLoan(ctx context.Context, arg InsertLoanParams) error {
-	_, err := q.db.Exec(ctx, insertLoan,
-		arg.LoanID,
-		arg.ItemID,
+	_, err := q.db.Exec(ctx, insertLoan, arg.LoanID, arg.ItemID, arg.MemberID)
+	return err
+}
+
+const insertMemberSuspended = `-- name: InsertMemberSuspended :exec
+INSERT INTO member_suspended (suspension_id, member_id, suspended_at, suspended_until) VALUES ($1, $2, $3, $4)
+`
+
+type InsertMemberSuspendedParams struct {
+	SuspensionID   pgtype.UUID
+	MemberID       pgtype.UUID
+	SuspendedAt    time.Time
+	SuspendedUntil time.Time
+}
+
+func (q *Queries) InsertMemberSuspended(ctx context.Context, arg InsertMemberSuspendedParams) error {
+	_, err := q.db.Exec(ctx, insertMemberSuspended,
+		arg.SuspensionID,
 		arg.MemberID,
-		arg.LentAt,
-		arg.DueOn,
+		arg.SuspendedAt,
+		arg.SuspendedUntil,
 	)
 	return err
 }
 
-const insertLoanReturn = `-- name: InsertLoanReturn :exec
-INSERT INTO loan_return (loan_id, returned_at) VALUES ($1, $2)
+const markLoanReturned = `-- name: MarkLoanReturned :execrows
+UPDATE loan SET status = 'returned' WHERE loan_id = $1 AND status = 'on_loan'
 `
 
-type InsertLoanReturnParams struct {
-	LoanID     pgtype.UUID
-	ReturnedAt time.Time
-}
-
-func (q *Queries) InsertLoanReturn(ctx context.Context, arg InsertLoanReturnParams) error {
-	_, err := q.db.Exec(ctx, insertLoanReturn, arg.LoanID, arg.ReturnedAt)
-	return err
+func (q *Queries) MarkLoanReturned(ctx context.Context, loanID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, markLoanReturned, loanID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

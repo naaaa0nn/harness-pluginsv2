@@ -7,7 +7,7 @@ import (
 var (
 	ErrItemOnLoan    = errors.Define(errors.ErrPrecondition, "item_on_loan", "蔵書は貸出中")
 	ErrItemNotOnLoan = errors.Define(errors.ErrPrecondition, "item_not_on_loan", "蔵書は貸出中でない")
-	ErrMissingID     = errors.Define(errors.ErrInternal, "id_missing", "蔵書か貸出の ID が無い")
-	ErrMissingPermit = errors.Define(errors.ErrInternal, "permit_missing", "貸出の許可が無い")
-	ErrMissingLentAt = errors.Define(errors.ErrInternal, "lent_at_missing", "貸した時刻が無い")
+	// ErrItemChanged は、返そうとした貸出が、もう終わっていることを表す。
+	ErrItemChanged = errors.Define(errors.ErrConflict, "item_changed", "蔵書の状態が先に変わった")
+	ErrOtherItem   = errors.Define(errors.ErrInternal, "other_item", "借り手が借りたのは、別の蔵書である")
 )

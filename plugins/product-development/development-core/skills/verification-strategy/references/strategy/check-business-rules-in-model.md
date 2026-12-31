@@ -12,30 +12,30 @@
 
 ## 業務の命題を、Alloy の集合と関係で書いて反例を探す
 
-業務の命題を「すべての本について、返却されていない貸出は高々一件」とする。Alloy では、本の集合と貸出の集合を定義し、各貸出がどの本に対応するかを関係で表す。本ごとに未返却の貸出を選び、その件数について同じ命題を書く。検査では、未返却の貸出が二件以上ある本を反例として探す。
+業務の命題を「すべての蔵書について、未返却の貸出は高々一件」とする。Alloy では、蔵書の集合と貸出の集合を定義し、各貸出がどの蔵書に対応するかを関係で表す。蔵書ごとに未返却の貸出を選び、その件数について同じ命題を書く。検査では、未返却の貸出が二件以上ある蔵書を反例として探す。
 
-DB では未返却の貸出の本 ID に一意性を課す。テストでは同じ本への二件の貸出を試し、未返却の貸出が一件だけ残ることを確かめる。
+DB では、`loan` の貸出中の行だけを対象に、蔵書の ID に一意性を課す。テストでは同じ蔵書への二件の貸出を試し、未返却の貸出が一件だけ残ることを確かめる。
 
-このモデルの `check` では、本と貸出をそれぞれ三つまで、実行を八ステップまで調べて反例が出なかった。貸出前に未返却の貸出を調べる条件を外すと、二重貸出の反例が出た。
+このモデルの `check` では、蔵書と貸出をそれぞれ三つまで、実行を八ステップまで調べて反例が出なかった。貸出前に未返却の貸出を調べる条件を外すと、二重貸出の反例が出た。
 
 ```alloy
-// すべての本について、返していない貸出は多くても一件
-sig Book {}
-sig Loan { book: one Book }
+// すべての蔵書について、返していない貸出は多くても一件
+sig Item {}
+sig Loan { item: one Item }
 var sig Lent in Loan {}          // 貸した貸出
 var sig Returned in Lent {}      // 返した貸出
 fun unreturned: set Loan { Lent - Returned }
 
 pred lend[l: Loan] {
   l not in Lent
-  no unreturned & book.(l.book)        // RULE 貸出の前の条件
+  no unreturned & item.(l.item)        // RULE 貸出の前の条件
   Lent' = Lent + l and Returned' = Returned
 }
 pred giveBack[l: Loan] { l in unreturned and Lent' = Lent and Returned' = Returned + l }
 pred stay { Lent' = Lent and Returned' = Returned }
 fact { no Lent and always (stay or some l: Loan | lend[l] or giveBack[l]) }
 
-AtMostOne: check { always all b: Book | lone unreturned & book.b } for 3 but 1..8 steps
+AtMostOne: check { always all i: Item | lone unreturned & item.i } for 3 but 1..8 steps
 ```
 
 ## 読み取りと書き込みを別の操作に分ける

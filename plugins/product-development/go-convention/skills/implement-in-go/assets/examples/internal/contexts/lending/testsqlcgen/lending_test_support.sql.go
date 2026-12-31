@@ -7,22 +7,24 @@ package testsqlcgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const listActiveLoansForTest = `-- name: ListActiveLoansForTest :many
-SELECT item_id, loan_id, member_id FROM active_loan ORDER BY item_id
+const listItemLentForTest = `-- name: ListItemLentForTest :many
+SELECT loan_id, lent_at, due_on FROM item_lent ORDER BY loan_id
 `
 
-func (q *Queries) ListActiveLoansForTest(ctx context.Context) ([]ActiveLoan, error) {
-	rows, err := q.db.Query(ctx, listActiveLoansForTest)
+func (q *Queries) ListItemLentForTest(ctx context.Context) ([]ItemLent, error) {
+	rows, err := q.db.Query(ctx, listItemLentForTest)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ActiveLoan
+	var items []ItemLent
 	for rows.Next() {
-		var i ActiveLoan
-		if err := rows.Scan(&i.ItemID, &i.LoanID, &i.MemberID); err != nil {
+		var i ItemLent
+		if err := rows.Scan(&i.LoanID, &i.LentAt, &i.DueOn); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -33,19 +35,19 @@ func (q *Queries) ListActiveLoansForTest(ctx context.Context) ([]ActiveLoan, err
 	return items, nil
 }
 
-const listLoanReturnsForTest = `-- name: ListLoanReturnsForTest :many
-SELECT loan_id, returned_at FROM loan_return ORDER BY loan_id
+const listItemReturnedForTest = `-- name: ListItemReturnedForTest :many
+SELECT loan_id, returned_at FROM item_returned ORDER BY loan_id
 `
 
-func (q *Queries) ListLoanReturnsForTest(ctx context.Context) ([]LoanReturn, error) {
-	rows, err := q.db.Query(ctx, listLoanReturnsForTest)
+func (q *Queries) ListItemReturnedForTest(ctx context.Context) ([]ItemReturned, error) {
+	rows, err := q.db.Query(ctx, listItemReturnedForTest)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []LoanReturn
+	var items []ItemReturned
 	for rows.Next() {
-		var i LoanReturn
+		var i ItemReturned
 		if err := rows.Scan(&i.LoanID, &i.ReturnedAt); err != nil {
 			return nil, err
 		}
@@ -57,8 +59,32 @@ func (q *Queries) ListLoanReturnsForTest(ctx context.Context) ([]LoanReturn, err
 	return items, nil
 }
 
+const listLateReturnSuspensionsForTest = `-- name: ListLateReturnSuspensionsForTest :many
+SELECT loan_id, suspension_id FROM late_return_suspension ORDER BY loan_id
+`
+
+func (q *Queries) ListLateReturnSuspensionsForTest(ctx context.Context) ([]LateReturnSuspension, error) {
+	rows, err := q.db.Query(ctx, listLateReturnSuspensionsForTest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LateReturnSuspension
+	for rows.Next() {
+		var i LateReturnSuspension
+		if err := rows.Scan(&i.LoanID, &i.SuspensionID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLoansForTest = `-- name: ListLoansForTest :many
-SELECT loan_id, item_id, member_id, lent_at, due_on FROM loan ORDER BY loan_id
+SELECT loan_id, item_id, member_id, status FROM loan ORDER BY loan_id
 `
 
 func (q *Queries) ListLoansForTest(ctx context.Context) ([]Loan, error) {
@@ -74,9 +100,94 @@ func (q *Queries) ListLoansForTest(ctx context.Context) ([]Loan, error) {
 			&i.LoanID,
 			&i.ItemID,
 			&i.MemberID,
-			&i.LentAt,
-			&i.DueOn,
+			&i.Status,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMemberSuspendedForTest = `-- name: ListMemberSuspendedForTest :many
+SELECT suspension_id, member_id, suspended_at, suspended_until FROM member_suspended ORDER BY suspension_id
+`
+
+func (q *Queries) ListMemberSuspendedForTest(ctx context.Context) ([]MemberSuspended, error) {
+	rows, err := q.db.Query(ctx, listMemberSuspendedForTest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MemberSuspended
+	for rows.Next() {
+		var i MemberSuspended
+		if err := rows.Scan(
+			&i.SuspensionID,
+			&i.MemberID,
+			&i.SuspendedAt,
+			&i.SuspendedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMismatchesForTest = `-- name: ListMismatchesForTest :many
+WITH facts AS (
+  SELECT l.loan_id, l.member_id, l.status, e.lent_at, e.due_on, r.returned_at, c.suspension_id,
+         s.member_id AS suspended_member_id, s.suspended_at
+  FROM loan l
+  LEFT JOIN item_lent e USING (loan_id)
+  LEFT JOIN item_returned r USING (loan_id)
+  LEFT JOIN late_return_suspension c USING (loan_id)
+  LEFT JOIN member_suspended s USING (suspension_id)
+)
+SELECT '貸した記録が無い'::text AS mismatch, loan_id AS id FROM facts WHERE lent_at IS NULL
+UNION ALL
+SELECT '状態と返却の記録が合わない', loan_id FROM facts WHERE (status = 'returned') <> (returned_at IS NOT NULL)
+UNION ALL
+SELECT '返した時刻が貸した時刻より前である', loan_id FROM facts WHERE returned_at < lent_at
+UNION ALL
+SELECT '遅れた返却と貸出停止が合わない', loan_id FROM facts
+WHERE coalesce((returned_at AT TIME ZONE 'Asia/Tokyo')::date > due_on, false) <> (suspension_id IS NOT NULL)
+UNION ALL
+SELECT '借りた人でない利用者を貸出停止にした', loan_id FROM facts
+WHERE suspension_id IS NOT NULL AND (suspended_member_id <> member_id OR suspended_at <> returned_at)
+UNION ALL
+SELECT '貸出停止の原因が一つでない', suspension_id FROM member_suspended s
+WHERE (SELECT count(*) FROM late_return_suspension c WHERE c.suspension_id = s.suspension_id) <> 1
+UNION ALL
+SELECT '同時に10冊を超えていた', member_id FROM (
+  SELECT member_id, sum(change) OVER (PARTITION BY member_id ORDER BY at, change) AS held -- 同じ時刻なら、返した分を先に引く
+  FROM (SELECT member_id, lent_at AS at, 1 AS change FROM facts UNION ALL SELECT member_id, returned_at, -1 FROM facts) moves WHERE at IS NOT NULL
+) counted GROUP BY member_id HAVING max(held) > 10
+`
+
+type ListMismatchesForTestRow struct {
+	Mismatch string
+	ID       pgtype.UUID
+}
+
+// 表の制約では止まらない食い違いと、記録の上で同時に10冊を超えていた利用者を挙げる。どの操作の後でも、0件でなければならない。
+func (q *Queries) ListMismatchesForTest(ctx context.Context) ([]ListMismatchesForTestRow, error) {
+	rows, err := q.db.Query(ctx, listMismatchesForTest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMismatchesForTestRow
+	for rows.Next() {
+		var i ListMismatchesForTestRow
+		if err := rows.Scan(&i.Mismatch, &i.ID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

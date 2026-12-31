@@ -25,9 +25,10 @@ var cardholder = policy{"cardholder"}
 
 // policies は、手続きごとの方針である。表に無い手続きは拒む。
 var policies = map[string]policy{
-	lendingv1connect.LendingServiceBorrowItemProcedure:  cardholder, // "/lending.v1.LendingService/BorrowItem"
-	lendingv1connect.LendingServiceReturnItemProcedure:  cardholder,
-	lendingv1connect.LendingServiceListMyItemsProcedure: cardholder,
+	lendingv1connect.LendingServiceBorrowItemProcedure:     cardholder, // "/lending.v1.LendingService/BorrowItem"
+	lendingv1connect.LendingServiceGetCurrentLoanProcedure: cardholder,
+	lendingv1connect.LendingServiceReturnItemProcedure:     cardholder,
+	lendingv1connect.LendingServiceListMyItemsProcedure:    cardholder,
 }
 
 // CheckPolicies は、サービスの手続きがすべて policies にあるかを確かめる。run が登録の前に呼び、失敗したら起動しない。

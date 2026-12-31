@@ -20,10 +20,10 @@ func TestCheckPolicies(t *testing.T) {
 	}{
 		{
 			id: "c0a4d1", name: "どの手続きにも方針があれば、起動してよい",
-			description: `Given: サービスの手続きは、借りる、返す、一覧を見る
+			description: `Given: サービスの手続きは、借りる、今の貸出を見る、返す、一覧を見る
 When: 方針の漏れを確かめる
 Then: 失敗しない`,
-			methods: []string{"BorrowItem", "ReturnItem", "ListMyItems"},
+			methods: []string{"BorrowItem", "GetCurrentLoan", "ReturnItem", "ListMyItems"},
 		},
 		{
 			id: "c0a4d2", name: "方針の無い手続きがあれば、起動しない",

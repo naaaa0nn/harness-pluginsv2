@@ -9,25 +9,23 @@ import (
 
 	"example.com/library/api/internal/handler/lending/dto"
 	lendingv1 "example.com/library/gen/lending/v1"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/usecase/command"
 	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
-	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/log"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
 // LendingServer は、貸出の RPC の入口である。
 type LendingServer struct {
-	borrowItem  *orchestration.BorrowItemUsecase
-	returnItem  *command.ReturnItemUsecase
-	listMyItems *readusecase.ListMyItemsUsecase
-	clock       clock.Clock
+	borrowItem     *orchestration.BorrowItemUsecase
+	getCurrentLoan *readusecase.GetCurrentLoanUsecase
+	returnItem     *command.ReturnItemUsecase
+	listMyItems    *readusecase.ListMyItemsUsecase
 }
 
-func NewLendingServer(borrowItem *orchestration.BorrowItemUsecase, returnItem *command.ReturnItemUsecase, listMyItems *readusecase.ListMyItemsUsecase, c clock.Clock) *LendingServer {
-	return &LendingServer{borrowItem: borrowItem, returnItem: returnItem, listMyItems: listMyItems, clock: c}
+func NewLendingServer(borrowItem *orchestration.BorrowItemUsecase, getCurrentLoan *readusecase.GetCurrentLoanUsecase, returnItem *command.ReturnItemUsecase, listMyItems *readusecase.ListMyItemsUsecase) *LendingServer {
+	return &LendingServer{borrowItem: borrowItem, getCurrentLoan: getCurrentLoan, returnItem: returnItem, listMyItems: listMyItems}
 }
 
 func (s *LendingServer) BorrowItem(ctx context.Context, req *connect.Request[lendingv1.BorrowItemRequest]) (*connect.Response[lendingv1.BorrowItemResponse], error) {
@@ -35,8 +33,7 @@ func (s *LendingServer) BorrowItem(ctx context.Context, req *connect.Request[len
 	if err != nil {
 		return nil, err
 	}
-	// 返却期限を決める時刻は、入口で一度だけ取る
-	input, err := dto.BorrowItemRequestToInput(req.Msg, actor.MemberID(), itemvo.NewLentAt(s.clock.Now()))
+	input, err := dto.BorrowItemRequestToInput(req.Msg, actor.MemberID())
 	if err != nil {
 		return nil, err
 	}
@@ -47,13 +44,26 @@ func (s *LendingServer) BorrowItem(ctx context.Context, req *connect.Request[len
 	return connect.NewResponse(&lendingv1.BorrowItemResponse{}), nil
 }
 
-func (s *LendingServer) ReturnItem(ctx context.Context, req *connect.Request[lendingv1.ReturnItemRequest]) (*connect.Response[lendingv1.ReturnItemResponse], error) {
-	item, err := dto.ReturnItemRequestToItemID(req.Msg)
+func (s *LendingServer) GetCurrentLoan(ctx context.Context, req *connect.Request[lendingv1.GetCurrentLoanRequest]) (*connect.Response[lendingv1.GetCurrentLoanResponse], error) {
+	item, err := dto.GetCurrentLoanRequestToItemID(req.Msg)
 	if err != nil {
 		return nil, err
 	}
 	recordTarget(ctx, item)
-	if err := s.returnItem.Execute(ctx, item); err != nil { // だれが返してもよいので、主体を渡さない
+	loan, err := s.getCurrentLoan.Execute(ctx, item) // だれが返してもよいので、だれでも読める
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(dto.CurrentLoanToResponse(loan)), nil
+}
+
+func (s *LendingServer) ReturnItem(ctx context.Context, req *connect.Request[lendingv1.ReturnItemRequest]) (*connect.Response[lendingv1.ReturnItemResponse], error) {
+	input, err := dto.ReturnItemRequestToInput(req.Msg)
+	if err != nil {
+		return nil, err
+	}
+	recordTarget(ctx, input.Item)
+	if err := s.returnItem.Execute(ctx, input); err != nil { // だれが返してもよいので、主体を渡さない
 		return nil, err
 	}
 	return connect.NewResponse(&lendingv1.ReturnItemResponse{}), nil

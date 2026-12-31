@@ -101,16 +101,121 @@ func (*BorrowItemResponse) Descriptor() ([]byte, []int) {
 	return file_lending_v1_lending_proto_rawDescGZIP(), []int{1}
 }
 
-type ReturnItemRequest struct {
+type GetCurrentLoanRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *GetCurrentLoanRequest) Reset() {
+	*x = GetCurrentLoanRequest{}
+	mi := &file_lending_v1_lending_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCurrentLoanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCurrentLoanRequest) ProtoMessage() {}
+
+func (x *GetCurrentLoanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_lending_v1_lending_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCurrentLoanRequest.ProtoReflect.Descriptor instead.
+func (*GetCurrentLoanRequest) Descriptor() ([]byte, []int) {
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetCurrentLoanRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+type GetCurrentLoanResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	LoanId        string                 `protobuf:"bytes,3,opt,name=loan_id,json=loanId,proto3" json:"loan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCurrentLoanResponse) Reset() {
+	*x = GetCurrentLoanResponse{}
+	mi := &file_lending_v1_lending_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCurrentLoanResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCurrentLoanResponse) ProtoMessage() {}
+
+func (x *GetCurrentLoanResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_lending_v1_lending_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCurrentLoanResponse.ProtoReflect.Descriptor instead.
+func (*GetCurrentLoanResponse) Descriptor() ([]byte, []int) {
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetCurrentLoanResponse) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *GetCurrentLoanResponse) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *GetCurrentLoanResponse) GetLoanId() string {
+	if x != nil {
+		return x.LoanId
+	}
+	return ""
+}
+
+type ReturnItemRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	LoanId        string                 `protobuf:"bytes,2,opt,name=loan_id,json=loanId,proto3" json:"loan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
 func (x *ReturnItemRequest) Reset() {
 	*x = ReturnItemRequest{}
-	mi := &file_lending_v1_lending_proto_msgTypes[2]
+	mi := &file_lending_v1_lending_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -122,7 +227,7 @@ func (x *ReturnItemRequest) String() string {
 func (*ReturnItemRequest) ProtoMessage() {}
 
 func (x *ReturnItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lending_v1_lending_proto_msgTypes[2]
+	mi := &file_lending_v1_lending_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -135,12 +240,19 @@ func (x *ReturnItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnItemRequest.ProtoReflect.Descriptor instead.
 func (*ReturnItemRequest) Descriptor() ([]byte, []int) {
-	return file_lending_v1_lending_proto_rawDescGZIP(), []int{2}
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ReturnItemRequest) GetItemId() string {
 	if x != nil {
 		return x.ItemId
+	}
+	return ""
+}
+
+func (x *ReturnItemRequest) GetLoanId() string {
+	if x != nil {
+		return x.LoanId
 	}
 	return ""
 }
@@ -153,7 +265,7 @@ type ReturnItemResponse struct {
 
 func (x *ReturnItemResponse) Reset() {
 	*x = ReturnItemResponse{}
-	mi := &file_lending_v1_lending_proto_msgTypes[3]
+	mi := &file_lending_v1_lending_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -165,7 +277,7 @@ func (x *ReturnItemResponse) String() string {
 func (*ReturnItemResponse) ProtoMessage() {}
 
 func (x *ReturnItemResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lending_v1_lending_proto_msgTypes[3]
+	mi := &file_lending_v1_lending_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -178,7 +290,7 @@ func (x *ReturnItemResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnItemResponse.ProtoReflect.Descriptor instead.
 func (*ReturnItemResponse) Descriptor() ([]byte, []int) {
-	return file_lending_v1_lending_proto_rawDescGZIP(), []int{3}
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{5}
 }
 
 type ListMyItemsRequest struct {
@@ -189,7 +301,7 @@ type ListMyItemsRequest struct {
 
 func (x *ListMyItemsRequest) Reset() {
 	*x = ListMyItemsRequest{}
-	mi := &file_lending_v1_lending_proto_msgTypes[4]
+	mi := &file_lending_v1_lending_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -201,7 +313,7 @@ func (x *ListMyItemsRequest) String() string {
 func (*ListMyItemsRequest) ProtoMessage() {}
 
 func (x *ListMyItemsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_lending_v1_lending_proto_msgTypes[4]
+	mi := &file_lending_v1_lending_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -214,7 +326,7 @@ func (x *ListMyItemsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyItemsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyItemsRequest) Descriptor() ([]byte, []int) {
-	return file_lending_v1_lending_proto_rawDescGZIP(), []int{4}
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{6}
 }
 
 type ListMyItemsResponse struct {
@@ -226,7 +338,7 @@ type ListMyItemsResponse struct {
 
 func (x *ListMyItemsResponse) Reset() {
 	*x = ListMyItemsResponse{}
-	mi := &file_lending_v1_lending_proto_msgTypes[5]
+	mi := &file_lending_v1_lending_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -238,7 +350,7 @@ func (x *ListMyItemsResponse) String() string {
 func (*ListMyItemsResponse) ProtoMessage() {}
 
 func (x *ListMyItemsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_lending_v1_lending_proto_msgTypes[5]
+	mi := &file_lending_v1_lending_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -251,7 +363,7 @@ func (x *ListMyItemsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyItemsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyItemsResponse) Descriptor() ([]byte, []int) {
-	return file_lending_v1_lending_proto_rawDescGZIP(), []int{5}
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListMyItemsResponse) GetItems() []*BorrowedItem {
@@ -265,13 +377,14 @@ type BorrowedItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ItemId        string                 `protobuf:"bytes,1,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
 	DueOn         string                 `protobuf:"bytes,2,opt,name=due_on,json=dueOn,proto3" json:"due_on,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BorrowedItem) Reset() {
 	*x = BorrowedItem{}
-	mi := &file_lending_v1_lending_proto_msgTypes[6]
+	mi := &file_lending_v1_lending_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -283,7 +396,7 @@ func (x *BorrowedItem) String() string {
 func (*BorrowedItem) ProtoMessage() {}
 
 func (x *BorrowedItem) ProtoReflect() protoreflect.Message {
-	mi := &file_lending_v1_lending_proto_msgTypes[6]
+	mi := &file_lending_v1_lending_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -296,7 +409,7 @@ func (x *BorrowedItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BorrowedItem.ProtoReflect.Descriptor instead.
 func (*BorrowedItem) Descriptor() ([]byte, []int) {
-	return file_lending_v1_lending_proto_rawDescGZIP(), []int{6}
+	return file_lending_v1_lending_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *BorrowedItem) GetItemId() string {
@@ -313,6 +426,13 @@ func (x *BorrowedItem) GetDueOn() string {
 	return ""
 }
 
+func (x *BorrowedItem) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
 var File_lending_v1_lending_proto protoreflect.FileDescriptor
 
 const file_lending_v1_lending_proto_rawDesc = "" +
@@ -321,19 +441,28 @@ const file_lending_v1_lending_proto_rawDesc = "" +
 	"lending.v1\",\n" +
 	"\x11BorrowItemRequest\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\"\x14\n" +
-	"\x12BorrowItemResponse\",\n" +
+	"\x12BorrowItemResponse\"0\n" +
+	"\x15GetCurrentLoanRequest\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\"`\n" +
+	"\x16GetCurrentLoanResponse\x12\x17\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x17\n" +
+	"\aloan_id\x18\x03 \x01(\tR\x06loanId\"E\n" +
 	"\x11ReturnItemRequest\x12\x17\n" +
-	"\aitem_id\x18\x01 \x01(\tR\x06itemId\"\x14\n" +
+	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x17\n" +
+	"\aloan_id\x18\x02 \x01(\tR\x06loanId\"\x14\n" +
 	"\x12ReturnItemResponse\"\x14\n" +
 	"\x12ListMyItemsRequest\"E\n" +
 	"\x13ListMyItemsResponse\x12.\n" +
-	"\x05items\x18\x01 \x03(\v2\x18.lending.v1.BorrowedItemR\x05items\">\n" +
+	"\x05items\x18\x01 \x03(\v2\x18.lending.v1.BorrowedItemR\x05items\"T\n" +
 	"\fBorrowedItem\x12\x17\n" +
 	"\aitem_id\x18\x01 \x01(\tR\x06itemId\x12\x15\n" +
-	"\x06due_on\x18\x02 \x01(\tR\x05dueOn2\xfa\x01\n" +
+	"\x06due_on\x18\x02 \x01(\tR\x05dueOn\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title2\xd3\x02\n" +
 	"\x0eLendingService\x12K\n" +
 	"\n" +
-	"BorrowItem\x12\x1d.lending.v1.BorrowItemRequest\x1a\x1e.lending.v1.BorrowItemResponse\x12K\n" +
+	"BorrowItem\x12\x1d.lending.v1.BorrowItemRequest\x1a\x1e.lending.v1.BorrowItemResponse\x12W\n" +
+	"\x0eGetCurrentLoan\x12!.lending.v1.GetCurrentLoanRequest\x1a\".lending.v1.GetCurrentLoanResponse\x12K\n" +
 	"\n" +
 	"ReturnItem\x12\x1d.lending.v1.ReturnItemRequest\x1a\x1e.lending.v1.ReturnItemResponse\x12N\n" +
 	"\vListMyItems\x12\x1e.lending.v1.ListMyItemsRequest\x1a\x1f.lending.v1.ListMyItemsResponseB.Z,example.com/library/gen/lending/v1;lendingv1b\x06proto3"
@@ -350,26 +479,30 @@ func file_lending_v1_lending_proto_rawDescGZIP() []byte {
 	return file_lending_v1_lending_proto_rawDescData
 }
 
-var file_lending_v1_lending_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_lending_v1_lending_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_lending_v1_lending_proto_goTypes = []any{
-	(*BorrowItemRequest)(nil),   // 0: lending.v1.BorrowItemRequest
-	(*BorrowItemResponse)(nil),  // 1: lending.v1.BorrowItemResponse
-	(*ReturnItemRequest)(nil),   // 2: lending.v1.ReturnItemRequest
-	(*ReturnItemResponse)(nil),  // 3: lending.v1.ReturnItemResponse
-	(*ListMyItemsRequest)(nil),  // 4: lending.v1.ListMyItemsRequest
-	(*ListMyItemsResponse)(nil), // 5: lending.v1.ListMyItemsResponse
-	(*BorrowedItem)(nil),        // 6: lending.v1.BorrowedItem
+	(*BorrowItemRequest)(nil),      // 0: lending.v1.BorrowItemRequest
+	(*BorrowItemResponse)(nil),     // 1: lending.v1.BorrowItemResponse
+	(*GetCurrentLoanRequest)(nil),  // 2: lending.v1.GetCurrentLoanRequest
+	(*GetCurrentLoanResponse)(nil), // 3: lending.v1.GetCurrentLoanResponse
+	(*ReturnItemRequest)(nil),      // 4: lending.v1.ReturnItemRequest
+	(*ReturnItemResponse)(nil),     // 5: lending.v1.ReturnItemResponse
+	(*ListMyItemsRequest)(nil),     // 6: lending.v1.ListMyItemsRequest
+	(*ListMyItemsResponse)(nil),    // 7: lending.v1.ListMyItemsResponse
+	(*BorrowedItem)(nil),           // 8: lending.v1.BorrowedItem
 }
 var file_lending_v1_lending_proto_depIdxs = []int32{
-	6, // 0: lending.v1.ListMyItemsResponse.items:type_name -> lending.v1.BorrowedItem
+	8, // 0: lending.v1.ListMyItemsResponse.items:type_name -> lending.v1.BorrowedItem
 	0, // 1: lending.v1.LendingService.BorrowItem:input_type -> lending.v1.BorrowItemRequest
-	2, // 2: lending.v1.LendingService.ReturnItem:input_type -> lending.v1.ReturnItemRequest
-	4, // 3: lending.v1.LendingService.ListMyItems:input_type -> lending.v1.ListMyItemsRequest
-	1, // 4: lending.v1.LendingService.BorrowItem:output_type -> lending.v1.BorrowItemResponse
-	3, // 5: lending.v1.LendingService.ReturnItem:output_type -> lending.v1.ReturnItemResponse
-	5, // 6: lending.v1.LendingService.ListMyItems:output_type -> lending.v1.ListMyItemsResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	2, // 2: lending.v1.LendingService.GetCurrentLoan:input_type -> lending.v1.GetCurrentLoanRequest
+	4, // 3: lending.v1.LendingService.ReturnItem:input_type -> lending.v1.ReturnItemRequest
+	6, // 4: lending.v1.LendingService.ListMyItems:input_type -> lending.v1.ListMyItemsRequest
+	1, // 5: lending.v1.LendingService.BorrowItem:output_type -> lending.v1.BorrowItemResponse
+	3, // 6: lending.v1.LendingService.GetCurrentLoan:output_type -> lending.v1.GetCurrentLoanResponse
+	5, // 7: lending.v1.LendingService.ReturnItem:output_type -> lending.v1.ReturnItemResponse
+	7, // 8: lending.v1.LendingService.ListMyItems:output_type -> lending.v1.ListMyItemsResponse
+	5, // [5:9] is the sub-list for method output_type
+	1, // [1:5] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -386,7 +519,7 @@ func file_lending_v1_lending_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_lending_v1_lending_proto_rawDesc), len(file_lending_v1_lending_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

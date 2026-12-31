@@ -90,6 +90,11 @@ func discard(l domain.Loan) error {
 	return err
 }
 
+func discardEvent(i domain.Item) error {
+	_, err := i.GiveBack() // 指摘: GiveBack の結果を捨てている
+	return err
+}
+
 func judgeByRequest(h domain.Request) error {
 	switch h.(type) { // 指摘: usecase が集約の loan.Request を見分けている
 	case domain.Requested:

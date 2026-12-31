@@ -1,56 +1,36 @@
+// Package marshaller は、DB の行と、集約とイベントを変換する。
 package marshaller
 
 import (
-	"time"
-
+	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// FindItemRowToItem は、貸出中の行があるかで状態の型を選ぶ。返したのに貸出中の行が残るのは、書き忘れか破損である。
-func FindItemRowToItem(id sharedvo.ItemID, row sqlcgen.FindItemRow) (item.Item, error) {
-	if row.IsReturned {
-		return nil, errors.With(errors.Stored(nil, "restore_item"), "item_id", id.Value().String())
-	}
+// RowToItem は、貸出中の貸出があるかで、空きか貸出中かを決める。期限は保存した値を使い、計算し直さない。
+func RowToItem(row sqlcgen.FindItemRow) (item.Item, error) {
+	id := sharedvo.NewItemIDFromUUID(row.ItemID.Bytes)
 	if !row.LoanID.Valid {
-		item, err := item.RestoreAvailable(id)
-		if err != nil {
-			return nil, errors.With(errors.Stored(err, "restore_item"), "item_id", id.Value().String())
-		}
-		return item, nil
+		return item.NewAvailable(id), nil
 	}
-	item, err := item.RestoreOnLoan(id, sharedvo.NewLoanIDFromUUID(row.LoanID.Bytes))
-	if err != nil {
-		return nil, errors.With(errors.Stored(err, "restore_item"), "item_id", id.Value().String())
+	if !row.DueOn.Valid { // 貸した記録の無い貸出
+		return nil, errors.With(errors.Stored(nil, "restore_item"), "loan_id", row.LoanID.String())
 	}
-	return item, nil
+	return item.NewOnLoan(id, vo.NewLoanIDFromUUID(row.LoanID.Bytes), sharedvo.NewMemberIDFromUUID(row.MemberID.Bytes), vo.NewDue(row.DueOn.Time)), nil
 }
 
-func LentToInsertLoanParams(evt item.Lent) sqlcgen.InsertLoanParams {
-	return sqlcgen.InsertLoanParams{
-		LoanID:   rdb.UUIDColumn(evt.Loan().Value()),
-		ItemID:   rdb.UUIDColumn(evt.Item().Value()),
-		MemberID: rdb.UUIDColumn(evt.Member().Value()),
-		LentAt:   evt.LentAt().Value(),
-		DueOn:    evt.Due().Value(),
-	}
+func EventToInsertLoanParams(loan vo.LoanID, evt event.ItemLentEvent) sqlcgen.InsertLoanParams {
+	return sqlcgen.InsertLoanParams{LoanID: rdb.UUIDColumn(loan.Value()), ItemID: rdb.UUIDColumn(evt.Item().Value()), MemberID: rdb.UUIDColumn(evt.Member().Value())}
 }
 
-func LentToInsertActiveLoanParams(evt item.Lent) sqlcgen.InsertActiveLoanParams {
-	return sqlcgen.InsertActiveLoanParams{
-		ItemID:   rdb.UUIDColumn(evt.Item().Value()),
-		LoanID:   rdb.UUIDColumn(evt.Loan().Value()),
-		MemberID: rdb.UUIDColumn(evt.Member().Value()),
-	}
+func EventToInsertItemLentParams(loan vo.LoanID, evt event.ItemLentEvent) sqlcgen.InsertItemLentParams {
+	return sqlcgen.InsertItemLentParams{LoanID: rdb.UUIDColumn(loan.Value()), LentAt: evt.LentAt().Value(), DueOn: evt.Due().Value()}
 }
 
-func ReturnedToDeleteActiveLoanParams(evt item.Returned) sqlcgen.DeleteActiveLoanParams {
-	return sqlcgen.DeleteActiveLoanParams{ItemID: rdb.UUIDColumn(evt.Item().Value()), LoanID: rdb.UUIDColumn(evt.Loan().Value())}
-}
-
-func ReturnedToInsertLoanReturnParams(evt item.Returned, returnedAt time.Time) sqlcgen.InsertLoanReturnParams {
-	return sqlcgen.InsertLoanReturnParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), ReturnedAt: returnedAt}
+func EventToInsertItemReturnedParams(evt event.ItemReturnedEvent) sqlcgen.InsertItemReturnedParams {
+	return sqlcgen.InsertItemReturnedParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), ReturnedAt: evt.ReturnedAt().Value()}
 }

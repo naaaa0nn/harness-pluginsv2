@@ -1,6 +1,6 @@
 # 操作の順とコミットの範囲を usecase で書く
 
-**usecase は実行順とコミット範囲を決め、業務の可否は判断しない。** command の usecase は集約を読み、その集約のコマンドを一度呼んで結果を保存する。二つ以上の集約が協力する操作は `usecase/orchestration` に置き、一方の答えをもう一方に渡す（[例](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)）。
+**usecase は実行順とコミット範囲を決め、業務の可否は判断しない。** command の usecase は集約を読み、その集約のコマンドを一度呼んで結果を保存する。二つ以上の集約が協力する操作は `usecase/orchestration` に置き、一方が返した業務イベントをもう一方に渡す（[理由](../model/domain-model.md#集約どうしは業務イベントでつなぐ)、[例](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)）。
 
 この資料で作るのは、command、集約を使わない手順、query のいずれか一つである。SQL が一つで値をそのまま返すだけの query は、[単独のテストを置かず `handler` で通す](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)。テストを置く層で、実 DB、リポジトリ、トランザクション管理を通すテストを先に書き、失敗を確かめてから実装し、同じテストを通す。
 
@@ -14,7 +14,7 @@
 
 冪等キーを使う操作では、`false` の時も拒否の時も、[キーと結果をコミットする](../crosscutting/idempotency.md)。保存する値は保存契約で決める。イベントの有無で決めない。
 
-書き込む操作は error だけを返し、結果は query で見せる。例外として値を返す時は、`Run` の戻り値で受け取る。要求を受けた時刻で判断するなら、その時刻を入力で受ける。利用者が画面で見ていた `version` も入力で受け、暦などの設定はコンストラクタで受ける。エラーは包まずに返し、command はログを出さない。
+書き込む操作は error だけを返し、結果は query で見せる。例外として値を返す時は、`Run` の戻り値で受け取る。操作の時刻は入力で受けず、判断に使う記録を読んだ後に時計を一度読む（[例外と理由](../crosscutting/operation-time-and-id.md)）。利用者が画面で見ていた `version` も入力で受け、暦などの設定はコンストラクタで受ける。エラーは包まずに返し、command はログを出さない。
 
 **集約を読むのは command だけである。query は自分の package で定義したクエリサービスの interface を呼び、業務の可否を判断せずにリードモデルを返す。** どのメソッドを呼び、どの範囲で同じ時点の値を読むかは usecase が選び、SQL、並び、集計は Query の実装が持つ。
 
@@ -30,7 +30,7 @@ query は `tx.ReadManager` の `Read` で始める（[例](../../assets/examples
 
 ## 3. 操作ごとに依存先を制限する
 
-**操作ごとに `BorrowItemUsecase` のような型を作り、`Execute` を一つ置く。その操作が使う依存先をコンストラクタで示す。** `LendingService` にまとめると、どの操作も全操作の依存を受け取る。依存は `*tx.Manager` か `*tx.ReadManager`、リポジトリかクエリサービスの interface、ID ジェネレーター、自分で定義した外部サービスの interface に限る。入力は `BorrowItemInput` のように操作の名前で作り、値オブジェクトで受ける。書き込む操作は error だけを返す（[名前と戻り値](../code/interfaces.md#usecase)）。引き受けるのは、型の数が増えることである。
+**操作ごとに `BorrowItemUsecase` のような型を作り、`Execute` を一つ置く。その操作が使う依存先をコンストラクタで示す。** `LendingService` にまとめると、どの操作も全操作の依存を受け取る。依存は `*tx.Manager` か `*tx.ReadManager`、リポジトリかクエリサービスの interface、時計、ID ジェネレーター、自分で定義した外部サービスの interface に限る。入力は `BorrowItemInput` のように操作の名前で作り、値オブジェクトで受ける。書き込む操作は error だけを返す（[名前と戻り値](../code/interfaces.md#usecase)）。引き受けるのは、型の数が増えることである。
 
 「貸出の受付が止まっても、自分が借りている一覧は見られる」と決まっているなら、**受付を呼ぶ interface を、コンストラクタに置かない。** 別の部品を通しても受け取らない。必要な事実は、自身のクエリサービスを使って、設計で指定されたレプリカかリードモデルから取得する。指定された取得先に事実が無ければ、受付を呼んで補わずに返す。捨てるのは、いつも最新の値を返すことである。
 

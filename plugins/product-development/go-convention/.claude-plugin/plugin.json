@@ -1,6 +1,6 @@
 {
   "name": "go-convention",
-  "version": "11.0.0",
+  "version": "12.0.0",
   "description": "業務の理解を Go で実装し、正しいかを検証し、理解が変わったらコードを変える。集約、永続化、取得、usecase、入口、エラー、ログ、トランザクションの書き方と、実物の DB で壊して確かめるテスト、記録と呼び手を残した変え方を、勧める形として配布する",
   "author": {
     "name": "NaoyaNakamori"

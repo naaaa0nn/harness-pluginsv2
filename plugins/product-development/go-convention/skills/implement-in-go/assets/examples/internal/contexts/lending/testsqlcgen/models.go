@@ -10,29 +10,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type ActiveLoan struct {
-	ItemID   pgtype.UUID
-	LoanID   pgtype.UUID
-	MemberID pgtype.UUID
-}
-
 type Item struct {
 	ItemID pgtype.UUID
+	Title  string
+}
+
+type ItemLent struct {
+	LoanID pgtype.UUID
+	LentAt time.Time
+	DueOn  time.Time
+}
+
+type ItemReturned struct {
+	LoanID     pgtype.UUID
+	ReturnedAt time.Time
+}
+
+type LateReturnSuspension struct {
+	LoanID       pgtype.UUID
+	SuspensionID pgtype.UUID
 }
 
 type Loan struct {
 	LoanID   pgtype.UUID
 	ItemID   pgtype.UUID
 	MemberID pgtype.UUID
-	LentAt   time.Time
-	DueOn    time.Time
-}
-
-type LoanReturn struct {
-	LoanID     pgtype.UUID
-	ReturnedAt time.Time
+	Status   string
 }
 
 type Member struct {
 	MemberID pgtype.UUID
+}
+
+type MemberSuspended struct {
+	SuspensionID   pgtype.UUID
+	MemberID       pgtype.UUID
+	SuspendedAt    time.Time
+	SuspendedUntil time.Time
 }

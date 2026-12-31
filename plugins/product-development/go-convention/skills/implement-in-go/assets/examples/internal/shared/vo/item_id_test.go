@@ -30,6 +30,13 @@ When: 蔵書の ID にする
 Then: 形式の誤りとして断る`,
 			text: "item-a", want: vo.ItemID{}.Value().String(), wantErr: vo.ErrMalformedItemID,
 		},
+		{
+			id: "20c7f0", name: "全部がゼロの UUID からは作れない",
+			description: `Given: 値を入れ忘れた、全部がゼロの UUID
+When: 蔵書の ID にする
+Then: 形式の誤りとして断る`,
+			text: "00000000-0000-0000-0000-000000000000", want: vo.ItemID{}.Value().String(), wantErr: vo.ErrMalformedItemID,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {

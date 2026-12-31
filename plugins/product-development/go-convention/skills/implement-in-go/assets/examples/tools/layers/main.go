@@ -40,13 +40,14 @@ type place struct {
 var allowed = map[string][]string{
 	"domain/vo":             {"shared/vo", "errors"},
 	"domain/集約/vo":          {"domain/vo", "shared/vo", "errors"},
-	"domain/集約":             {"自分の domain/集約/vo", "domain/vo", "shared/vo", "errors"},
-	"usecase/command":       {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "idgen"},
-	"usecase/orchestration": {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "idgen"},
-	"usecase/procedure":     {"domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "failure", "idgen", "log", "contracts"},
+	"domain/event":          {"domain/vo", "shared/vo", "errors"},
+	"domain/集約":             {"自分の domain/集約/vo", "domain/event", "domain/vo", "shared/vo", "errors"},
+	"usecase/command":       {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "clock", "idgen"},
+	"usecase/orchestration": {"domain/集約", "domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "clock", "idgen"},
+	"usecase/procedure":     {"domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors", "failure", "clock", "idgen", "log", "contracts"},
 	"usecase/query":         {"domain/集約/vo", "domain/vo", "tx", "shared/vo", "errors"},
-	"repository":            {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/marshaller", "repository/sqlcgen", "rdb", "clock", "idgen", "shared/vo", "errors", "contracts"},
-	"repository/marshaller": {"domain/集約", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/sqlcgen", "rdb", "shared/vo", "errors", "contracts"},
+	"repository":            {"domain/集約", "domain/event", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/marshaller", "repository/sqlcgen", "rdb", "clock", "idgen", "shared/vo", "errors", "contracts"},
+	"repository/marshaller": {"domain/集約", "domain/event", "domain/集約/vo", "domain/vo", "usecase/procedure", "repository/sqlcgen", "rdb", "shared/vo", "errors", "contracts"},
 	"query":                 {"usecase/query", "domain/集約/vo", "domain/vo", "query/sqlcgen", "rdb", "shared/vo", "errors", "failure", "log"},
 	"external":              {"usecase/command", "usecase/orchestration", "usecase/procedure", "domain/集約/vo", "domain/vo", "shared/vo", "errors", "log", "contracts"},
 	"handler":               {"handler/dto", "usecase/command", "usecase/orchestration", "usecase/procedure", "usecase/query", "domain/集約/vo", "domain/vo", "目的", "clock", "shared/vo", "errors", "failure", "log", "contracts", "gen"},
@@ -205,7 +206,7 @@ func business(context string, rest []string) place {
 	at := place{layer: "", context: context, aggregate: ""}
 	switch layer := strings.Join(rest, "/"); {
 	case slices.Contains([]string{
-		"domain/vo", "usecase/command", "usecase/orchestration", "usecase/query",
+		"domain/event", "domain/vo", "usecase/command", "usecase/orchestration", "usecase/query",
 		"repository", "repository/marshaller", "repository/sqlcgen", "query", "query/sqlcgen",
 	}, layer):
 		at.layer = layer

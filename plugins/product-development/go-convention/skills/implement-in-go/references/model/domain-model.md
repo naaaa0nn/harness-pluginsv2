@@ -8,11 +8,11 @@
 
 ## 1. あり得ない状態は作れず、決まりに反する記録は読める
 
-**生成・遷移・復元では同じ生成関数を通し、値として意味を成さない入力だけを拒む。** 借りると11冊になり、上限を超えるなら、`Borrow` で拒む。`NewLentCount` で上限を検査すると、上限を下げる前の記録を復元できず、返却もできない。すでに起きた事実を記録するコマンドは、業務ルール違反を理由に拒まず、事実と違反の内容を結果に含める。
+**生成・遷移・復元では同じ生成関数を通し、値として意味を成さない入力だけを拒む。** 借りると11冊になり、上限を超えるなら、`Borrow` で拒む。復元で上限を検査すると、上限を下げる前の記録を読めず、返却もできない。すでに起きた事実を記録するコマンドは、業務ルール違反を理由に拒まず、事実と違反の内容を結果に含める。
 
 型と復元関数は増える。値の確認も生成時と集約の境界で重なる。
 
-- **コマンドの可否、条件、結果が状態で変わるなら、状態ごとに型を分ける。** その状態だけの必須値は、その型だけに置く。型が状態を表すため、「貸出中である」を `if` で調べない。`version` や回数だけが違うものや、言葉は別でも持つ値と操作の可否が同じものには分けない。
+- **その状態だけが持つ値か操作がある時に、状態ごとに型を分ける。** その値は、その型だけに置く。集約を作る条件（可否が今の状態で変わる）だけでは、型を分けない。延滞、貸出停止、上限のように同時に当たりうる条件を型にすると、組み合わせの数だけ型が要るので、一つの型の中で順に判定する。型が状態を表すため、「貸出中である」を `if` で調べない。`version` や回数だけが違うものや、言葉は別でも持つ値と操作の可否が同じものには分けない。
 - **業務の用語で名付けられない型は作らない。** 業務担当者が名前から意味を判断できなければ、型の分け方か業務ルールの理解を確かめ直す。
 - **具象の状態は非公開にし、非公開の生成関数で必要な値を一度にそろえ、sum type の interface で返す。** 外の package は、状態のゼロ値を作れず、非公開のメソッドを自分で書いて別の実装を作ることもできない。ただし、公開した interface を埋め込んだ struct は、外からでもその interface を満たす。このように外の package で interface を満たす実装は、`closedtypes` が静的解析で検出する。interface の `nil` は残るので、受け取る所で error を返す。
 - **集約の生成関数とコマンドは、必須の値がゼロ値でないことを確かめる。** Go では `ItemID{}` を禁じられず、`closedtypes` もテストコードと `make([]T, n)` は見ない。
@@ -24,7 +24,7 @@
 | 書くか | 例 | 理由 |
 |---|---|---|
 | 書く | `func (l LentAt) Due() Due` | 「返却期限は、貸した日の14日後である」という決まりである |
-| 書く | `func (c LentCount) Next() LentCount` | 「一冊借りると、冊数が一つ増える」という決まりである |
+| 書く | `func (r ReturnedAt) SuspendedUntil(due Due) (SuspendedUntil, bool)` | 「期限の日を過ぎて返すと、返した日の7日後まで借りられない」という決まりである |
 | 書く | `func (i ItemID) Value() uuid.UUID` | 決まりではないが、中身を取り出す口が一つ要る。DB、proto、ログへ渡す境界と、集約の判断が呼ぶ |
 | 書かない | `func (i ItemID) String() string { return i.v.String() }` | 包んだ値のメソッドを呼び直すだけである。境界で `id.Value().String()` と書く |
 | 書かない | `func (d Due) String() string { return d.v.Format(...) }` | 日付の書式は、見せる側の都合である。`dto` で整形する |
@@ -33,7 +33,7 @@
 
 - **使う所の無いメソッドを、そろえるために書かない。** ほかの ID にあることは、理由にならない。
 - **テストのためだけのメソッドも書かない。** テストは `==` か `Value()` で比べる。
-- 別の値オブジェクトを包む値は、`Value()` の代わりに、`BorrowPermit.Member()` のように項目の名前で返す。
+- 別の値オブジェクトを包む値は、`Value()` の代わりに、`LoanPeriod.Due()` のように項目の名前で返す。
 
 引き受けるのは、境界で `Value()` を書く手間と、`fmt` や `json` にそのまま渡せなくなることである。
 
@@ -41,24 +41,24 @@
 
 ## 2. すべての状態が、すべてのコマンドに答える
 
-**操作を拒む状態にもメソッドを置き、拒否理由を具体エラーで返す。** 集約の状態は DB から読んで初めて分かる。空きの型に `Return` が無ければ、usecase が型 switch で可否を判断することになる。[型 switch を使う箇所](types-and-judgement.md#すべての場合に答える)は、`dto` や `marshaller` など、ドメインの値を API の型や DB の行に変換する箇所である。
+**操作を拒む状態にもメソッドを置き、拒否理由を具体エラーで返す。** 集約の状態は DB から読んで初めて分かる。準備中の取り置きの型に `PickUp` が無ければ、usecase が型 switch で可否を判断することになる。[型 switch を使う箇所](types-and-judgement.md#すべての場合に答える)は、`dto` や `marshaller` など、ドメインの値を API の型や DB の行に変換する箇所である。
 
 ```go
 //sumtype:decl
-type Item interface {
-	Lend(id sharedvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) (LendResult, error)
-	Return() (ReturnResult, error)
+type Hold interface {
+	PickUp(at vo.PickedUpAt) (PickUpResult, error)
+	Cancel() (CancelResult, error)
 	sealed()
 }
 
-// 貸出中の蔵書は、返すと空きになる。
-func (i onLoan) Return() (ReturnResult, error) {
-	return ReturnResult{Next: available{id: i.id}, Event: Returned{item: i.id, loan: i.loan}}, nil
+// 用意のできた取り置きは、受け取ると終わる。
+func (h ready) PickUp(at vo.PickedUpAt) (PickUpResult, error) {
+	return PickUpResult{Next: pickedUp{id: h.id, at: at}}, nil
 }
 
-// 空きの蔵書は、返せない。
-func (available) Return() (ReturnResult, error) {
-	return ReturnResult{}, ErrItemNotOnLoan
+// 準備中の取り置きは、受け取れない。
+func (preparing) PickUp(vo.PickedUpAt) (PickUpResult, error) {
+	return PickUpResult{}, ErrHoldNotReady
 }
 ```
 
@@ -68,13 +68,30 @@ func (available) Return() (ReturnResult, error) {
 
 ## 3. 判断は純粋にし、次の状態と起きたことを値で返す
 
-**コマンドは値レシーバのメソッドにし、新しい値を `<コマンド名>Result` と error で返す。** 書き込みが失敗しても、元の集約は変わらない。イベントは、後の業務が応じるときだけ含める。拒否せずに状態を維持する場合があれば `(Result, bool)` を返す。状態を変更した場合は `true`、維持した場合は `false` を返す。
+**コマンドは値レシーバのメソッドにし、新しい値を `<コマンド名>Result` と error で返す。** 書き込みが失敗しても、元の集約は変わらない。イベントを含めるかは[採用する条件](patterns.md)で決める。次の状態がイベントだけから決まり、その操作の中で続けて判断しないなら、次の状態を返さず、イベントだけを返す。返すと、状態の作り方がコマンドと復元の二か所に分かれ、片方だけが直る。拒否せずに状態を維持する場合があれば `(Result, bool)` を返す。状態を変更した場合は `true`、維持した場合は `false` を返す。
 
-**時刻、ID、設定は値で受け取る。** 判断に使う時刻を中で読むと、期限の境界を試せず、再試行のたびに判断が変わる。`log/slog`、pgx、Connect、JSON は import しない。
+**引数は、呼ぶ側しか知らない、その集約の関心だけにする。** 集約が自分の状態から決められる値は受け取らない。書いたら、名前、引数、戻り値だけを「だれが、何を、いつ、どうした」と読み上げ、業務の一文にならない語を疑う。
 
-**判断の前提も、値で受け取る。** 人が画面で見ていた `version` を受け取る条件は、[守る仕組みの表](../../../../internal/concurrency-control/SKILL.md)が決める。別の集約の現在の状態も値で受け取る。可否の判断に使った別の集約の状態が並行する処理で変わりうるなら、コミットまで[前提を保つ仕組み](../../../../internal/concurrency-control/SKILL.md)が要る。複数の集約の事実で可否が決まる時も、比べる式はドメインの純粋関数に置く。一方の集約の答えをもう一方が要るなら、[許可を値で返して渡す](../../assets/examples/internal/contexts/lending/domain/member/member.go)と、判断を飛ばした呼び出しがコンパイルを通らない。usecase は、事実を読んで渡すだけにする。
+**時刻、乱数の ID、設定は値で受け取る。** 判断に使う時刻を中で読むと、期限の境界を試せず、再試行のたびに判断が変わる。`log/slog`、pgx、Connect、JSON は import しない。
+
+**判断の前提も、値で受け取る。** 人が画面で見ていた `version` を受け取る条件は、[守る仕組みの表](../../../../internal/concurrency-control/SKILL.md)が決める。別の集約の現在の状態も値で受け取る。可否の判断に使った別の集約の状態が並行する処理で変わりうるなら、コミットまで[前提を保つ仕組み](../../../../internal/concurrency-control/SKILL.md)が要る。複数の集約の事実で可否が決まる時も、比べる式はドメインの純粋関数に置く。usecase は、事実を読んで渡すだけにする。
 
 初期状態、`version`、復元、イベント、リポジトリの interface は[集約の形](aggregate-shape.md)に従う。テストは[層ごとのテスト](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)を読む。
+
+### 集約どうしは、業務イベントでつなぐ
+
+**一つの操作で二つの集約が協力する時は、一方のコマンドが返した業務イベントを、もう一方のコマンドに渡す。**
+
+```go
+borrowed, err := borrower.Borrow(itemID, lentAt) // event.ItemBorrowedEvent
+// err を確かめてから
+lent, err := item.Lend(borrowed) // event.ItemLentEvent
+```
+
+- **イベントは、対象を名指しする。** `ItemBorrowedEvent` は、だれが、どの蔵書を、いつ借りたかを持つ。貸出の ID は判断に使わないので、[持たない](../crosscutting/operation-time-and-id.md)。`Lend` は `ItemBorrowedEvent` が無ければ呼べず、ゼロ値と別の蔵書のイベントを断る。だから、渡し忘れるとコンパイルが通らず、一つの答えを別の蔵書に使い回せない。生成関数は公開なので、借り手を通さずに作ることは、型では止まらない。
+- **相手の集約が受け入れるまで成立しないイベントは、保存も発行（Outbox）もしない。** 蔵書が断れば、`ItemBorrowedEvent` は起きなかったことになる。同じトランザクションの中で渡すだけにし、成立した `ItemLentEvent` の一件を保存する（[保存する事実の決め方](../persistence/fact-and-state-tables.md#保存する表は残すと決まった事実ごとに決める)）。
+
+イベントの置き場と、本番で作ってよい所は[`domain/event`](../code/package-layout.md#集約と値オブジェクトを分ける)、コードは[借りる操作](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)にある。
 
 ## 止まるとき
 

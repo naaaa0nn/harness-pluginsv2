@@ -4,14 +4,14 @@
 
 ## 記録する事実と時点
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 業務 | `reservations` | 現在状態 | 予約の業務知識 |
-| 業務 | `reservation_base_events` | イベント列 | 予約の業務知識 |
-| 業務 | `reservation_cancelled_events` | イベント列 | 予約取消の業務知識 |
-| 技術 | `cancel_notice_requested_events` | イベント列 | 取消を知らせる要求 |
-| 技術 | `cancel_notice_claimed_events` | イベント列 | 取消を知らせる要求 |
-| 技術 | `cancel_notice_succeeded_events` | イベント列 | 取消を知らせる要求 |
+| 業務 | `reservations` | ロングタームイベント | 予約の業務知識 |
+| 業務 | `reservation_base_events` | イベント | 予約の業務知識 |
+| 業務 | `reservation_cancelled_events` | イベント | 予約取消の業務知識 |
+| 技術 | `cancel_notice_requested_events` | イベント | 取消を知らせる要求 |
+| 技術 | `cancel_notice_claimed_events` | イベント | 取消を知らせる要求 |
+| 技術 | `cancel_notice_succeeded_events` | イベント | 取消を知らせる要求 |
 
 ## 予約と出来事の関係
 
@@ -21,6 +21,7 @@
 
 ### `reservations`（予約）
 
+種類：ロングタームイベント。
 予約を見分ける識別子と、予約したときに決まる会議室と利用日。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -33,6 +34,7 @@
 
 ### `reservation_base_events`（予約に起きたこと）
 
+種類：イベント。
 予約に起きた出来事に共通する事実。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -45,6 +47,7 @@
 
 ### `reservation_cancelled_events`（予約取消）
 
+種類：イベント。
 取消に固有の事実。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -54,6 +57,7 @@
 
 ### `cancel_notice_requested_events`（取消の通知の要求）
 
+種類：イベント。
 取消を知らせる要求。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -64,6 +68,7 @@
 
 ### `cancel_notice_claimed_events`（取消の通知の回収）
 
+種類：イベント。
 担い手が要求を引き受けた事実。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -76,6 +81,7 @@
 
 ### `cancel_notice_succeeded_events`（取消の通知の成功）
 
+種類：イベント。
 知らせ終えた事実。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -92,37 +98,37 @@ erDiagram
     cancel_notice_requested_events ||--o{ cancel_notice_claimed_events : "要求の回収"
     cancel_notice_requested_events ||--o| cancel_notice_succeeded_events : "知らせ終えた要求"
     cancel_notice_claimed_events ||--o| cancel_notice_succeeded_events : "知らせ終えた回収"
-    reservations {
+    reservations["reservations（ロングタームイベント）"] {
         uuid reservation_id PK "NOT NULL。予約"
         text room_code "NOT NULL。会議室"
         date use_on "NOT NULL。業務が与えた値。利用日"
         text status "NOT NULL。今の状態"
         bigint current_version "NOT NULL。反映済みの最後の version"
     }
-    reservation_base_events {
+    reservation_base_events["reservation_base_events（イベント）"] {
         uuid event_id PK "NOT NULL。イベント"
         uuid reservation_id FK "NOT NULL。対象予約"
         text event_type "NOT NULL。種類"
         bigint version "NOT NULL。予約の中の順序"
         timestamptz occurred_at "NOT NULL。起きた時点"
     }
-    reservation_cancelled_events {
+    reservation_cancelled_events["reservation_cancelled_events（イベント）"] {
         uuid event_id FK, PK "NOT NULL。基底イベント"
         text reason "NOT NULL。取消の理由"
     }
-    cancel_notice_requested_events {
+    cancel_notice_requested_events["cancel_notice_requested_events（イベント）"] {
         uuid request_id PK "NOT NULL。要求"
         uuid source_event_id FK "NOT NULL。起因の基底イベント"
         timestamptz occurred_at "NOT NULL。要求した時点"
     }
-    cancel_notice_claimed_events {
+    cancel_notice_claimed_events["cancel_notice_claimed_events（イベント）"] {
         uuid claim_id PK "NOT NULL。回収"
         uuid request_id FK "NOT NULL。要求"
         bigint version "NOT NULL。要求の中の回収の順序"
         text worker_id "NOT NULL。引き受けた担い手"
         timestamptz occurred_at "NOT NULL。回収した時点"
     }
-    cancel_notice_succeeded_events {
+    cancel_notice_succeeded_events["cancel_notice_succeeded_events（イベント）"] {
         uuid request_id FK, PK "NOT NULL。要求"
         uuid claim_id FK "NOT NULL。終えた回収"
         timestamptz occurred_at "NOT NULL。終えた時点"

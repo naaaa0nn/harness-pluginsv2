@@ -7,619 +7,349 @@
     },
     "steps": [
       {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
-      },
-      {
         "op": "return",
         "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
+        "held": {}
       },
       {
         "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
         "held": {}
       },
       {
         "op": "borrow",
         "member": "B",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
           "1": "B"
         }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
       }
     ]
   },
   {
     "source": "操作列の書き出し seed 20261001 の 2 本目",
     "start": {
-      "A": 10,
+      "A": 8,
       "B": 0
     },
     "steps": [
       {
-        "op": "return",
+        "op": "borrow",
+        "member": "B",
         "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
       },
       {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
+        "op": "borrow",
+        "member": "B",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B"
+        }
       },
       {
         "op": "borrow",
         "member": "A",
         "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
       },
       {
         "op": "borrow",
         "member": "B",
         "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
         "accepted": true,
         "held": {
-          "2": "B"
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "overdue",
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "overdue",
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "overdue",
+        "held": {
+          "1": "B",
+          "2": "A"
         }
       },
       {
         "op": "borrow",
         "member": "A",
-        "item": "1",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "loan_limit",
+        "reason": "overdue",
         "held": {
-          "2": "B"
+          "1": "B",
+          "2": "A"
         }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
       }
     ]
   },
   {
     "source": "操作列の書き出し seed 20261001 の 3 本目",
-    "start": {
-      "A": 10,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 4 本目",
-    "start": {
-      "A": 9,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 5 本目",
-    "start": {
-      "A": 9,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 6 本目",
     "start": {
       "A": 8,
       "B": 0
@@ -628,13 +358,8 @@
       {
         "op": "return",
         "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
         "held": {}
@@ -643,7 +368,20 @@
         "op": "borrow",
         "member": "B",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
         "held": {
           "1": "B"
         }
@@ -652,6 +390,8 @@
         "op": "borrow",
         "member": "B",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_on_loan",
         "held": {
@@ -661,7 +401,554 @@
       {
         "op": "borrow",
         "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
         "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 4 本目",
+    "start": {
+      "A": 10,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "overdue",
+        "held": {
+          "1": "B",
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 5 本目",
+    "start": {
+      "A": 8,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "2": "A"
+        }
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 6 本目",
+    "start": {
+      "A": 9,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
           "1": "B",
@@ -669,87 +956,102 @@
         }
       },
       {
-        "op": "return",
-        "item": "1",
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
         "accepted": true,
         "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
+          "1": "B",
           "2": "A"
         }
       },
       {
         "op": "borrow",
         "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
         "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "item_on_loan",
+        "reason": "overdue",
         "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A",
+          "1": "B",
           "2": "A"
         }
       },
       {
         "op": "return",
         "item": "2",
+        "loan": 1,
+        "days": 0,
         "accepted": true,
         "held": {
-          "1": "A"
+          "1": "B"
         }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
       }
     ]
   },
@@ -762,32 +1064,28 @@
     "steps": [
       {
         "op": "borrow",
-        "member": "B",
+        "member": "A",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "B"
+          "1": "A"
         }
       },
       {
         "op": "return",
         "item": "1",
+        "loan": 1,
+        "days": 0,
         "accepted": true,
         "held": {}
       },
       {
         "op": "return",
-        "item": "2",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
         "held": {}
@@ -795,43 +1093,91 @@
       {
         "op": "borrow",
         "member": "B",
-        "item": "1",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
-          "1": "B"
+          "2": "B"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {
+          "2": "B"
         }
       },
       {
         "op": "borrow",
         "member": "B",
-        "item": "1",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "item_on_loan",
+        "reason": "overdue",
         "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "B"
+          "2": "B"
         }
       },
       {
         "op": "return",
-        "item": "1",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
         "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
         "held": {}
       },
       {
         "op": "borrow",
         "member": "A",
         "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
         "held": {
           "1": "A"
         }
@@ -840,9 +1186,254 @@
         "op": "borrow",
         "member": "B",
         "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "A"
+        }
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 8 本目",
+    "start": {
+      "A": 8,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
-          "1": "A",
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "1": "A"
+        }
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 9 本目",
+    "start": {
+      "A": 9,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
           "2": "B"
         }
       },
@@ -850,30 +1441,54 @@
         "op": "borrow",
         "member": "A",
         "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "loan_limit",
+        "reason": "item_on_loan",
         "held": {
-          "1": "A",
           "2": "B"
         }
       },
       {
         "op": "borrow",
-        "member": "B",
+        "member": "A",
         "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_on_loan",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
         "held": {
           "1": "A",
           "2": "B"
         }
       },
       {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
         "held": {
           "1": "A",
           "2": "B"
@@ -882,15 +1497,282 @@
       {
         "op": "return",
         "item": "1",
+        "loan": 2,
+        "days": 0,
         "accepted": true,
         "held": {
           "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      }
+    ]
+  },
+  {
+    "source": "操作列の書き出し seed 20261001 の 10 本目",
+    "start": {
+      "A": 10,
+      "B": 0
+    },
+    "steps": [
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_on_loan",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "B"
+        }
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {
+          "1": "B"
         }
       }
     ]
   },
   {
-    "source": "操作列の書き出し seed 20261001 の 8 本目",
+    "source": "操作列の書き出し seed 20261001 の 11 本目",
     "start": {
       "A": 9,
       "B": 0
@@ -900,6 +1782,122 @@
         "op": "borrow",
         "member": "A",
         "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "A"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "B",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_changed",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {
+          "2": "B"
+        }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
           "2": "A"
@@ -909,6 +1907,18 @@
         "op": "borrow",
         "member": "B",
         "item": "1",
+        "loan": 0,
+        "days": 0,
+        "accepted": true,
+        "held": {
+          "1": "B",
+          "2": "A"
+        }
+      },
+      {
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
         "accepted": true,
         "held": {
           "1": "B",
@@ -918,509 +1928,13 @@
       {
         "op": "borrow",
         "member": "B",
-        "item": "1",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
-        "reason": "item_on_loan",
+        "reason": "overdue",
         "held": {
           "1": "B",
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 9 本目",
-    "start": {
-      "A": 8,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "1": "A",
-          "2": "A"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 10 本目",
-    "start": {
-      "A": 8,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      }
-    ]
-  },
-  {
-    "source": "操作列の書き出し seed 20261001 の 11 本目",
-    "start": {
-      "A": 8,
-      "B": 0
-    },
-    "steps": [
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "1": "B",
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "1": "B",
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": true,
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "B",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": true,
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "A"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_on_loan",
-        "held": {
           "2": "A"
         }
       }
@@ -1436,6 +1950,17 @@
       {
         "op": "return",
         "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
         "held": {}
@@ -1444,60 +1969,45 @@
         "op": "borrow",
         "member": "B",
         "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
           "2": "B"
         }
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": true,
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
       },
       {
         "op": "borrow",
         "member": "A",
-        "item": "1",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "loan_limit",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": true,
         "held": {}
       },
       {
         "op": "return",
         "item": "1",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
-        "accepted": false,
-        "reason": "item_not_on_loan",
-        "held": {}
-      },
-      {
-        "op": "return",
-        "item": "2",
+        "loan": 0,
+        "days": 0,
         "accepted": false,
         "reason": "item_not_on_loan",
         "held": {}
@@ -1505,51 +2015,95 @@
       {
         "op": "borrow",
         "member": "B",
-        "item": "2",
+        "item": "1",
+        "loan": 0,
+        "days": 0,
         "accepted": true,
         "held": {
-          "2": "B"
+          "1": "B"
         }
       },
       {
-        "op": "borrow",
-        "member": "A",
-        "item": "2",
-        "accepted": false,
-        "reason": "loan_limit",
+        "op": "advance",
+        "loan": 0,
+        "days": 15,
+        "accepted": true,
         "held": {
-          "2": "B"
+          "1": "B"
         }
       },
       {
-        "op": "borrow",
-        "member": "A",
+        "op": "return",
         "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "2": "B"
-        }
-      },
-      {
-        "op": "borrow",
-        "member": "A",
-        "item": "1",
-        "accepted": false,
-        "reason": "loan_limit",
-        "held": {
-          "2": "B"
-        }
+        "loan": 2,
+        "days": 0,
+        "accepted": true,
+        "held": {}
       },
       {
         "op": "borrow",
         "member": "B",
         "item": "1",
-        "accepted": true,
-        "held": {
-          "1": "B",
-          "2": "B"
-        }
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "member_suspended",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "1",
+        "loan": 2,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "return",
+        "item": "2",
+        "loan": 1,
+        "days": 0,
+        "accepted": false,
+        "reason": "item_not_on_loan",
+        "held": {}
+      },
+      {
+        "op": "borrow",
+        "member": "A",
+        "item": "2",
+        "loan": 0,
+        "days": 0,
+        "accepted": false,
+        "reason": "loan_limit",
+        "held": {}
       }
     ]
   }

@@ -33,7 +33,7 @@
 ## rdb.Translate
 
 ```go
-// Constraints は、制約（一意、外部キー、CHECK）の名前から具体エラーへの対応である。例: "active_loan_item_id_key" → item.ErrItemOnLoan。
+// Constraints は、制約（一意、外部キー、CHECK）の名前から具体エラーへの対応である。例: "loan_pkey" → item.ErrItemOnLoan。
 type Constraints map[string]*errors.Error
 
 func Translate(ctx context.Context, err error, constraints Constraints) error

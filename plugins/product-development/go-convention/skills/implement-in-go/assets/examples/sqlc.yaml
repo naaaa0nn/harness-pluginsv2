@@ -2,11 +2,11 @@ version: "2"
 sql:
   - engine: postgresql
     schema: db/migrations
-    queries: [db/query/item.sql, db/query/member.sql]
+    queries: [db/query/item.sql, db/query/borrower.sql]
     gen: {go: {package: sqlcgen, out: internal/contexts/lending/repository/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
   - engine: postgresql
     schema: db/migrations
-    queries: db/query/my_items.sql
+    queries: db/query/item_query_service.sql
     gen: {go: {package: sqlcgen, out: internal/contexts/lending/query/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
   - engine: postgresql
     schema: db/migrations
