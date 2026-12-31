@@ -4,49 +4,49 @@
 
 ## トレースの形
 
-各トレースに生成元、初期状態と一手以上の操作を置く。一手ごとに操作名、引数、受理・拒否、拒否理由、操作後の状態を記録する。拒否でも操作後の状態を記録する。貸出を断り、貸出中の本が変わらない一手は、たとえば次の形になる。複数手なら `steps` に順に並べる。
+各トレースに生成元、初期状態と一手以上の操作を置く。一手ごとに操作名、引数、受理・拒否、拒否理由、操作後の状態を記録する。拒否でも操作後の状態を記録する。貸出を断り、貸出中の蔵書が変わらない一手は、たとえば次の形になる。複数手なら `steps` に順に並べる。
 
 ```json
 {
   "source": "Alloy",
   "start": [1, 2],
   "steps": [
-    {"op": "Borrow", "book": 3, "accepted": false, "reason": "loan_limit_reached", "held": [1, 2]}
+    {"op": "Borrow", "item": 3, "accepted": false, "reason": "loan_limit_reached", "held": [1, 2]}
   ]
 }
 ```
 
-以下の例では、一人が借りられるのは二冊までとする。すでに借りている本を借りようとしたら、上限にも達していても二重貸出を理由に断る。借りていない本の返却も断る。
+以下の例では、一人が借りられるのは二冊までとする。すでに借りている蔵書を借りようとしたら、上限にも達していても二重貸出を理由に断る。借りていない蔵書の返却も断る。
 
 ## Alloy で範囲内の一手を列挙する
 
 **関係と組み合わせを調べるなら、前の状態・操作・後の状態を一つの関係に置く。** 次の例では三冊から選び、最初に借りている冊数を二冊以下とする。`cases` の解一件を一手のトレースに変換する。`outcome` を受理・拒否と理由に、`held` と `next` を初期状態と操作後の状態に変換する。
 
 ```alloy
-abstract sig Book {}
-one sig B1, B2, B3 extends Book {}
+abstract sig Item {}
+one sig I1, I2, I3 extends Item {}
 abstract sig Op {}
 one sig Borrow, Return extends Op {}
 abstract sig Outcome {}
 one sig Accepted, AlreadyBorrowed, LoanLimitReached, NotBorrowed extends Outcome {}
 
 one sig Step {
-  held, next: set Book,
-  op: one Op, book: one Book, outcome: one Outcome
+  held, next: set Item,
+  op: one Op, item: one Item, outcome: one Outcome
 }
 
 fact {
   #Step.held <= 2
   Step.op = Borrow implies
-    (Step.book in Step.held implies Step.outcome = AlreadyBorrowed
+    (Step.item in Step.held implies Step.outcome = AlreadyBorrowed
       else (#Step.held >= 2 implies Step.outcome = LoanLimitReached
         else Step.outcome = Accepted))
   Step.op = Return implies
-    (Step.book in Step.held implies Step.outcome = Accepted
+    (Step.item in Step.held implies Step.outcome = Accepted
       else Step.outcome = NotBorrowed)
   Step.outcome != Accepted implies Step.next = Step.held
-  Step.outcome = Accepted and Step.op = Borrow implies Step.next = Step.held + Step.book
-  Step.outcome = Accepted and Step.op = Return implies Step.next = Step.held - Step.book
+  Step.outcome = Accepted and Step.op = Borrow implies Step.next = Step.held + Step.item
+  Step.outcome = Accepted and Step.op = Return implies Step.next = Step.held - Step.item
 }
 
 neverOver: check { #Step.next <= 2 } for 5 expect 0
@@ -66,27 +66,27 @@ alloy exec -q -c cases -r 0 -t json -o alloy-cases lending.als
 
 ```quint
 module lending {
-  val books = 1.to(3)
+  val items = 1.to(3)
   var held: Set[int]
   var reason: str
 
   action init = all { held' = Set(), reason' = "" }
 
   action Borrow = {
-    nondet book = oneOf(books)
-    val refusal = if (book.in(held)) "already_borrowed"
+    nondet itemId = oneOf(items)
+    val refusal = if (itemId.in(held)) "already_borrowed"
                   else if (held.size() >= 2) "loan_limit_reached" else ""
     all {
       reason' = refusal,
-      held' = if (refusal == "") held.union(Set(book)) else held
+      held' = if (refusal == "") held.union(Set(itemId)) else held
     }
   }
 
   action Return = {
-    nondet book = oneOf(books)
+    nondet itemId = oneOf(items)
     all {
-      reason' = if (book.in(held)) "" else "not_borrowed",
-      held' = held.exclude(Set(book))
+      reason' = if (itemId.in(held)) "" else "not_borrowed",
+      held' = held.exclude(Set(itemId))
     }
   }
 

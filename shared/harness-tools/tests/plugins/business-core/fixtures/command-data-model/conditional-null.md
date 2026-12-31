@@ -2,14 +2,15 @@
 
 ## 記録する事実と時点
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 業務 | `settings` | 現在状態 | 設定の業務知識 |
+| 業務 | `settings` | リソース | 設定の業務知識 |
 
 ## 論理テーブル
 
 ### `settings`（設定）
 
+種類：リソース。
 設定の現在状態。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -22,7 +23,7 @@
 
 ```mermaid
 erDiagram
-    settings {
+    settings["settings（リソース）"] {
         uuid setting_id PK "NOT NULL。設定"
         text status "NOT NULL。現在状態。active（有効）|completed（完了）"
         timestamptz completed_at "NULL可。完了日時。完了前は NULL"

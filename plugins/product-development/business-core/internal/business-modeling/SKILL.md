@@ -18,6 +18,7 @@ description: 業務の目的と問題、原理原則、業務領域の境界、�
 | 業務領域を、どこで分けるか | [業務領域の境界](references/domain-boundaries.md) |
 | 何が業務の決まりに当たり、どの種類の決まりか | [業務知識](references/business-knowledge.md) |
 | 別々に確定する業務領域の間で、だれが何を引き受けるか | [業務連携](references/business-collaboration.md) |
+| 概念が、リソース、イベント、ロングタームイベント、導いた答えのどれか。どのテーブルにするか | [テーブル設計](../../skills/design-tables/SKILL.md) |
 | 業務上の操作をどの事実で判定し、どの事実を同時に確定するか | [永続化](../../skills/formulate-persistence/SKILL.md) |
 | 導くか、照合するか、だれに問うかが、どの条件で切り替わるか | [判断が切り替わる条件](references/decision-boundaries.md) |
 

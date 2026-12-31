@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "internal/document-consistency/scripts"))
 from markdown_text import Problem, cells
 
-CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "保存表現", "根拠"]
+CLASSIFICATION_HEADERS = ["性質", "論理テーブル", "種類", "根拠"]
 COLUMN_HEADERS = ["列", "型", "NULL", "キー", "意味"]
 GIVEN_HEADERS = ["所与の読み取り元", "読む事実", "持ち主"]
 GIVEN_LABEL = re.compile(r"^\*\*所与:\s*(.+?)\*\*\s*$")

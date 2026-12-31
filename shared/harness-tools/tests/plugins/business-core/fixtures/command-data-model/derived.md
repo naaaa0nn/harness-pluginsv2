@@ -2,14 +2,15 @@
 
 ## 記録する事実と時点
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 派生 | `reservation_base_events` | 派生 | 予約の業務知識 |
+| 派生 | `reservation_base_events` | イベント | 予約の業務知識 |
 
 ## 論理テーブル
 
 ### `reservation_base_events`（予約イベント）
 
+種類：イベント。
 予約に起きた出来事。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -20,7 +21,7 @@
 
 ```mermaid
 erDiagram
-    reservation_base_events {
+    reservation_base_events["reservation_base_events（イベント）"] {
         uuid event_id PK "NOT NULL。イベント"
         text status "NOT NULL。現在の状態"
         timestamptz occurred_at "NOT NULL。起きた時点"

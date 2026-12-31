@@ -2,14 +2,15 @@
 
 ## 記録する事実と時点
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 業務 | `reservations` | 現在状態 | 予約の業務知識 |
+| 業務 | `reservations` | ロングタームイベント | 予約の業務知識 |
 
 ## 論理テーブル
 
 ### `reservations`（予約）
 
+種類：ロングタームイベント。
 予約。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -27,7 +28,7 @@
 
 ```mermaid
 erDiagram
-    reservations {
+    reservations["reservations（ロングタームイベント）"] {
         uuid reservation_id PK "NOT NULL。予約"
     }
 ```

@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "15.2.0"
+      "version": "16.0.0"
     },
     {
       "name": "user-experience",
@@ -94,7 +94,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "7.3.1",
+      "version": "7.3.2",
       "description": "攻撃されたら、だれが何を失い、どこで止まり、破られたらどこまでで済むかを決め、書き忘れても乗っ取られても外れない守りを選ぶ"
     },
     {
@@ -108,7 +108,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "description": "セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。"
     },
     {
@@ -136,7 +136,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "2.0.1"
+      "version": "2.0.2"
     },
     {
       "name": "explore-essence",

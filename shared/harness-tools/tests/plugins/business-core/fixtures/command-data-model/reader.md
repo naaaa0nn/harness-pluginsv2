@@ -2,10 +2,10 @@
 
 ## 記録する事実と時点
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 業務 | `entries` | 現在状態 | 入室の業務知識 |
-| 業務 | `entry_base_events` | イベント列 | 入室の業務知識 |
+| 業務 | `entries` | ロングタームイベント | 入室の業務知識 |
+| 業務 | `entry_base_events` | イベント | 入室の業務知識 |
 
 ## 読むだけのテーブル
 
@@ -17,6 +17,7 @@
 
 ### `entries`（入室）
 
+種類：ロングタームイベント。
 予約した部屋へ入ったこと。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -28,6 +29,7 @@
 
 ### `entry_base_events`（入室に起きたこと）
 
+種類：イベント。
 入室に起きた出来事に共通する事実。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -42,13 +44,13 @@
 erDiagram
     entries ||--|{ entry_base_events : "起きたこと"
     reservations ||--o{ entries : "予約した部屋へ入る"
-    entries {
+    entries["entries（ロングタームイベント）"] {
         uuid entry_id PK "NOT NULL。入室"
         uuid reservation_id FK "NOT NULL。予約"
         text status "NOT NULL。今の状態"
         bigint current_version "NOT NULL。反映済みの最後の version"
     }
-    entry_base_events {
+    entry_base_events["entry_base_events（イベント）"] {
         uuid event_id PK "NOT NULL。イベント"
         uuid entry_id FK "NOT NULL。対象の入室"
         text event_type "NOT NULL。種類"

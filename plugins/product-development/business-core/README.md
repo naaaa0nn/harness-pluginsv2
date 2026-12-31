@@ -114,7 +114,8 @@ flowchart TB
 | [`formulate-business-promise`](skills/formulate-business-promise/SKILL.md) | 業務がある理由と、合意した責任の範囲 | 業務の約束。いちばん起きてほしくない場面、だれに何を約束するか、そのために何を手放しだれが引き受けるか |
 | [`formulate-business-knowledge`](skills/formulate-business-knowledge/SKILL.md) | 合意した定義と決まり。業務の約束。その資料が無ければ、目的の一文と、確かめた人か根拠 | 業務知識。概念とその関係、何をするとどうなるか、常に成り立つ条件、業務が返す答えごとの具体例 |
 | [`formulate-business-collaboration`](skills/formulate-business-collaboration/SKILL.md) | 各業務領域の業務知識が定める判断と保証 | 業務連携。何が起きると各業務の何が変わるか、渡す事実、取り決めと期限、業務領域をまたいで常に成り立つ条件 |
-| [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 業務知識と業務連携の決まり。後で何を、いつの時点で答える必要があるかを含む | 永続化。操作の重なり、再送、中断でも成り立つ保証と、変更前後のデータ |
+| [`design-tables`](skills/design-tables/SKILL.md) | 業務知識と業務連携。後で何を、いつの時点で答える必要があるかを含む。業務知識が無ければ、先に作る | 概念とテーブルの対応、リソースかイベントかを書いたテーブルの一覧、ER 図、設計意図（理由、選ばなかった形、変える条件）、業務を決める人への問い、業務知識へ返す言葉 |
+| [`formulate-persistence`](skills/formulate-persistence/SKILL.md) | 選んだテーブルの形と設計意図、業務知識と業務連携の決まり | 永続化。操作の重なり、再送、中断でも成り立つ保証と、変更前後のデータ |
 | [`formulate-formal-verification`](skills/formulate-formal-verification/SKILL.md) | 業務の約束、業務知識、永続化、業務連携 | 形式モデルと、モデルをまだ検証していないことを示す記録。記録には、確かめる問いと使う道具、確かめない決まりとその根拠を書く |
 | [`find-counterexamples-by-model`](skills/find-counterexamples-by-model/SKILL.md) | 形式モデルと検証の記録、その決まりを持つ資料 | 確かめた形式モデル、反例を受けて直した決まりか、決める人に渡す一件と直す案、結果を足した検証の記録 |
 | [`examine-feedback`](skills/examine-feedback/SKILL.md) | 「この具体例も考慮して」「原理原則に照らして考えて」と渡された一件 | 三つの答えと理由、見直す箇所や残る問い、確かめ直す範囲 |

@@ -4,15 +4,16 @@
 
 品質要求と起因する変更契約に基づき、要求を確定した事実を残す。
 
-| 性質 | 論理テーブル | 保存表現 | 根拠 |
+| 性質 | 論理テーブル | 種類 | 根拠 |
 |---|---|---|---|
-| 技術 | `delivery_requested_events` | イベント列 | 後続処理を失わない品質要求 |
-| 技術 | `delivery_completed_events` | イベント列 | 完了した要求を再実行しない品質要求 |
+| 技術 | `delivery_requested_events` | イベント | 後続処理を失わない品質要求 |
+| 技術 | `delivery_completed_events` | イベント | 完了した要求を再実行しない品質要求 |
 
 ## 論理テーブル
 
 ### `delivery_requested_events`（後続処理の要求）
 
+種類：イベント。
 一行は起因する変更と同時に確定した処理要求を表す。
 
 | 列 | 型 | NULL | キー | 意味 |
@@ -23,6 +24,8 @@
 
 ### `delivery_completed_events`（後続処理の完了）
 
+種類：イベント。
+
 | 列 | 型 | NULL | キー | 意味 |
 |---|---|---|---|---|
 | `request_id` | uuid | 不可 | PK、FK | 完了した要求 |
@@ -31,12 +34,12 @@
 ```mermaid
 erDiagram
     delivery_requested_events ||--o| delivery_completed_events : "要求の完了"
-    delivery_requested_events {
+    delivery_requested_events["delivery_requested_events（イベント）"] {
         uuid request_id PK "NOT NULL。要求"
         uuid source_id "NOT NULL。起因する変更"
         timestamptz occurred_at "NOT NULL。要求した時点"
     }
-    delivery_completed_events {
+    delivery_completed_events["delivery_completed_events（イベント）"] {
         uuid request_id FK, PK "NOT NULL。完了した要求"
         timestamptz occurred_at "NOT NULL。完了した時点"
     }
