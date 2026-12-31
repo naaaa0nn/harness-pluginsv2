@@ -7,13 +7,11 @@ import (
 	"example.com/library/gen/lendingv1"
 	"example.com/library/internal/contexts/lending/usecase/command"
 	"example.com/library/internal/contexts/lending/usecase/query"
-	"example.com/library/internal/crosscutting/clock"
 )
 
 type ReturnBook struct {
 	usecase command.ReturnBook
 	list    query.ListOverdue
-	clock   clock.Clock
 	auth    auth.TokenVerifier
 }
 

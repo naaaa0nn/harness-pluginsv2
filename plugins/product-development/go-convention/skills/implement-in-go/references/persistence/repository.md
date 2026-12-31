@@ -4,13 +4,18 @@
 
 この資料で作るのは、集約のリポジトリか、手順の usecase が使うリポジトリ一つである。実 DB のテストを先に書き、失敗を確かめてから実装し、同じテストを通す。`usecase/query` の interface を満たす Query は[クエリサービス](../query/query-service.md)で書く。
 
-着手時に、実装する interface と保存する事実を確認する。既存スキーマの型と制約を使い、無ければ保存する事実から定義する。スキーマと仕様が矛盾したら、仕様の担当者に確認する。実装方法は導入先の規約を優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。[蔵書のリポジトリ](../../assets/examples/internal/contexts/lending/repository/item_repository.go)は PostgreSQL、pgx/v5、sqlc を使う。
+着手時に、実装する interface と保存する事実を確認する。既存スキーマの型と制約を使い、無ければ保存する事実から定義する。スキーマと仕様が矛盾したら、仕様の担当者に確認する。実装方法は導入先の規約を優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。[蔵書のリポジトリ](../../assets/examples/internal/contexts/lending/repository/item_repository.go)は PostgreSQL、pgx/v5、sqlc を使い、いまの状態の行を持たずに[出来事から復元する](../model/restore-from-events.md)例である。
 
-## 1. 起きた事実は書き換えず、いまの状態は別の行に持つ
+## 1. 起きた事実は書き換えず、いまの状態と分ける
 
-**貸出と返却の事実は上書きせず、現在の状態とは別の行に記録する。** 返却の事実は `loan_return` に追加し、貸出中を表す `active_loan` の行は返却時に削除する。`loan` の `status` と `NULL` を許す返却日時を上書きする形では、何がいつ起きたかを後から説明できない。`NULL` を許す列は、Go では `pgtype` の `Valid` かポインタになり、読む側のすべてに分岐を強いる。行の有無なら、[どの状態の型で復元するか](../../assets/examples/internal/contexts/lending/repository/marshaller/item.go)が一か所で決まる。
+**貸出と返却の事実は上書きせず、足すだけにする。** 返却の事実は `loan_return` に追加する。いまの状態は、次のどちらかで持つ（[選ぶ条件](../model/restore-from-events.md#選ぶ条件と引き受けること)）。
 
-テーブルと結合が増え、片方の行を書き忘れうる。書き忘れはトリガーで補わず、保存後の全行比較で見つける。設定のように前の値が不要と決まっている値だけを上書きする。テーブルの分け方は[永続化の細部](fact-and-state-tables.md#出来事といまの状態のテーブル)に従う。
+- **保存する形（既定）**：貸出中を表す `active_loan` の行を足し、返却時に消す。
+- **復元する形**：状態の行を持たず、事実の行から求める。
+
+`loan` の `status` と `NULL` を許す返却日時を上書きする形では、何がいつ起きたかを後から説明できない。`NULL` を許す列は、Go では `pgtype` の `Valid` かポインタになり、読む側のすべてに分岐を強いる。行の有無なら、どの状態の型で復元するかが、`marshaller` の一か所で決まる。
+
+引き受けるのは、テーブルと結合が増えることである。保存する形では、状態の行の書き忘れもありうる。書き忘れはトリガーで補わず、保存後の全行比較で見つける。設定のように前の値が不要と決まっている値だけを上書きする。テーブルの分け方は[永続化の細部](fact-and-state-tables.md)に従う。
 
 **行との変換は、両方向とも `marshaller` package の純粋関数にする。** 保存は `<イベント>To<query>Params`、復元は `<query>RowTo<集約>` とし、行の値での分岐も壊れた値の拒否もここに集める。保存メソッド `Apply` が変換関数に渡す時刻と ID は[操作の時刻と ID](../crosscutting/operation-time-and-id.md)に従う。リポジトリの責務は読み書きする行と順序に限る。取りうる値が限られた DB 列は、その値を定義する package の型を使って変換する。引き受けるのは、関数と package が増えることである。
 

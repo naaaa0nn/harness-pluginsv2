@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strings"
 )
 
 // parsing は、標準の interface が、ポインタで受けて自分を書き換えると決めているメソッドである。
@@ -126,7 +127,7 @@ type place struct {
 	path string
 }
 
-// discarded は、値を変えずに次の状態を返すメソッドの結果を、受け取らずに捨てる所を見る。error は errcheck が見る。
+// discarded は、値を変えずに次の状態か業務イベントを返すメソッドの結果を、受け取らずに捨てる所を見る。error は errcheck が見る。
 func (c *checker) discarded(n ast.Node) {
 	switch n := n.(type) {
 	case *ast.ExprStmt:
@@ -143,14 +144,14 @@ func (c *checker) discarded(n ast.Node) {
 		}
 		for i, lhs := range n.Lhs {
 			if id, ok := lhs.(*ast.Ident); ok && id.Name == "_" && (i < results.Len()-1 || !returnsError(results)) {
-				c.Reportf(n.Pos(), "%s の結果を捨てている。次の状態と、変わったかどうかの両方を受け取る", name)
+				c.Reportf(n.Pos(), "%s の結果を捨てている。次の状態か業務イベントと、変わったかどうかの両方を受け取る", name)
 				return
 			}
 		}
 	}
 }
 
-// command は、書き換えない型か封じた interface のメソッドのうち、次の状態を返すものの呼び出しかを見る。
+// command は、書き換えない型か封じた interface のメソッドのうち、次の状態か業務イベントを返すものの呼び出しかを見る。
 func (c *checker) command(expr ast.Expr) (bool, string, *types.Tuple) {
 	call, ok := ast.Unparen(expr).(*ast.CallExpr)
 	if !ok {
@@ -176,9 +177,9 @@ func (c *checker) command(expr ast.Expr) (bool, string, *types.Tuple) {
 	return false, "", nil
 }
 
-// next は、sum type か、sum type を項目に持つ struct かを見る。
+// next は、sum type か、sum type を項目に持つ struct か、domain/event の struct かを見る。
 func (c *checker) next(t types.Type) bool {
-	if c.state(t) {
+	if c.state(t) || c.event(t) {
 		return true
 	}
 	s, ok := t.Underlying().(*types.Struct)
@@ -196,4 +197,10 @@ func (c *checker) next(t types.Type) bool {
 func (c *checker) state(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 	return ok && c.own(named) && (c.closedInterface(named) || c.variant(named))
+}
+
+// event は、domain/event に置いた業務イベントかを見る。
+func (c *checker) event(t types.Type) bool {
+	named, ok := types.Unalias(t).(*types.Named)
+	return ok && c.own(named) && strings.HasSuffix(named.Obj().Pkg().Path(), "/domain/event")
 }

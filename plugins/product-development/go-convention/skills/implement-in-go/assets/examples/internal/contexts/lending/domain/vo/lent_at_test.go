@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"pgregory.net/rapid"
 
-	"example.com/library/internal/contexts/lending/domain/item/vo"
+	"example.com/library/internal/contexts/lending/domain/vo"
 )
 
 func TestLentAtDue(t *testing.T) {
@@ -42,7 +42,7 @@ Then: 10月14日である`,
 
 	t.Run("20c7e5 INV-01 返却期限は、日本の暦で14日後の日付である", func(t *testing.T) {
 		t.Parallel()
-		// 根拠: 決まり4「返却期限は、貸した日の14日後である。日付は日本時間で数える」。
+		// 根拠: 決まり4「返却期限は、貸した日の14日後である」。日付は日本時間で数える。
 		tokyo, err := time.LoadLocation("Asia/Tokyo") // 実装が使う固定の時差と別に、暦の情報から求める
 		require.NoError(t, err)
 		rapid.Check(t, func(t *rapid.T) {

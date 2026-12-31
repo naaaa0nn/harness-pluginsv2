@@ -10,10 +10,10 @@
 
 ## 新しい期待で、今のコードの赤を見る
 
-19冊の研究会員は20冊目を借りられ、20冊なら断る。この二件を、型を変える前のテーブル駆動テストに追加する。今の `Restore` は種類を受け取らないので、冊数だけを渡す。
+19冊の研究会員は20冊目を借りられ、20冊なら断る。この二件を、型を変える前のテーブル駆動テストに追加する。今の `Restore` は種類を受け取らないので、履歴だけを渡す。
 
 ```text
---- FAIL: TestMemberBorrow/BDD-LENDING-007_19冊借りている研究会員は20冊目を借りられる
+--- FAIL: TestBorrowerBorrow/BDD-LENDING-031_19冊借りている研究会員は20冊目を借りられる
     Error: Received unexpected error:
            借りられる冊数の上限に達した
 ```
@@ -22,7 +22,7 @@
 
 ## 型を変え、ビルドと検査に直す所を挙げさせる
 
-`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、`Restore` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も同じ `vo` package に置く。`Borrow` は `m.membership.LoanLimit()` を呼び、冊数と比べる。
+`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、`Restore` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も同じ `vo` package に置く。`Borrow` は `b.membership.LoanLimit()` を呼び、冊数と比べる。
 
 ```go
 const (
@@ -44,22 +44,22 @@ func (m Membership) LoanLimit() (int, error) {
 研究会員をわざと書き忘れたまま、`go vet ./...` と `go tool closedtypes ./...` を走らせた。path は途中から示す。
 
 ```text
-repository/member_repository.go:40:38: not enough arguments in call to member.Restore
-domain/member/member_test.go:54:48: not enough arguments in call to member.Restore
-domain/member/vo/membership.go:54:2: switchに、封じた値が足りない: MembershipResearcher
+repository/borrower_repository.go:43:30: not enough arguments in call to borrower.Restore
+domain/borrower/borrower_test.go:142:52: not enough arguments in call to borrower.Restore
+domain/borrower/vo/membership.go:39:2: switchに、封じた値が足りない: MembershipResearcher
 ```
 
-`go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `member/repository` を飛ばす。
+`go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `repository` を飛ばす。
 
-テストで `Restore` に種類を渡すと、同じテストケース `BDD-LENDING-007` が、今度は `LoanLimit` に研究会員の `case` がなくて落ちた。
+テストで `Restore` に種類を渡すと、同じテストケース `BDD-LENDING-031` が、今度は `LoanLimit` に研究会員の `case` がなくて落ちた。
 
 ```text
---- FAIL: TestMemberBorrow/BDD-LENDING-007_19冊借りている研究会員は20冊目を借りられる
+--- FAIL: TestBorrowerBorrow/BDD-LENDING-031_19冊借りている研究会員は20冊目を借りられる
     Error: Received unexpected error:
            会員の種類に貸出上限が無い
 ```
 
-研究会員が、黙って10冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain/member` への `closedtypes` も通った。`repository` は、次の節で種類を読めるようにして直す。
+研究会員が、黙って10冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain/borrower` への `closedtypes` も通った。`repository` は、次の節で種類を読めるようにして直す。
 
 ## SQL と保存値は、sqlc と実物の DB で見つける
 
@@ -73,7 +73,7 @@ SELECT member_id, membership FROM member WHERE member_id = $1 FOR UPDATE;
 列を足す前に sqlc を走らせると、生成が止まった。
 
 ```text
-db/query/member.sql:2:19: column "membership" does not exist
+db/query/borrower.sql:2:19: column "membership" does not exist
 ```
 
 古いコードが会員の種類を指定せずに `member` に行を追加しても `membership` に `'general'` が入るよう、列を追加するときは `DEFAULT` を付ける。
@@ -84,7 +84,7 @@ ALTER TABLE member
   CONSTRAINT member_membership_check CHECK (membership IN ('general', 'researcher'));
 ```
 
-`MemberRepository` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
+`BorrowerRepository` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
 
 ビルドと `closedtypes` が何も言わず、DB のテストだけが見つけたものもある。`DEFAULT` を付けずに列を足すと、`member` に行を足す所が落ちた。
 

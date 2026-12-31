@@ -4,7 +4,7 @@ package query
 import (
 	"context"
 
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
@@ -17,5 +17,5 @@ type ItemQueryService interface {
 // BorrowedItem は、借りている蔵書の一覧の一行である。
 type BorrowedItem struct {
 	Item sharedvo.ItemID
-	Due  itemvo.Due
+	Due  vo.Due
 }

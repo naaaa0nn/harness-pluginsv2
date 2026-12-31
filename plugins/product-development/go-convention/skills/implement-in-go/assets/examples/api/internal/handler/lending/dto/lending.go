@@ -5,19 +5,18 @@ import (
 	"time"
 
 	lendingv1 "example.com/library/gen/lending/v1"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	"example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/errors"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-func BorrowItemRequestToInput(msg *lendingv1.BorrowItemRequest, member sharedvo.MemberID, lentAt itemvo.LentAt) (orchestration.BorrowItemInput, error) {
+func BorrowItemRequestToInput(msg *lendingv1.BorrowItemRequest, member sharedvo.MemberID) (orchestration.BorrowItemInput, error) {
 	item, err := sharedvo.ParseItemID(msg.GetItemId()) // 拒む時は、理由コードを持つ具体エラーを返す
 	if err != nil {
 		return orchestration.BorrowItemInput{}, errors.InField(err, "item_id")
 	}
-	return orchestration.BorrowItemInput{Member: member, Item: item, LentAt: lentAt}, nil
+	return orchestration.BorrowItemInput{Member: member, Item: item}, nil
 }
 
 func ReturnItemRequestToItemID(msg *lendingv1.ReturnItemRequest) (sharedvo.ItemID, error) {

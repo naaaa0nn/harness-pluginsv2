@@ -1,16 +1,13 @@
-// Go のテストで再生する操作列を書き出す。操作は重ねず、確定した順に並べる。
+// Go のテストで再生する操作列を書き出す。貸出機は一台だけなので、操作は重ならない。
 // 決まりは 同時の貸出と返却.qnt のものをそのまま使い、ここでは足さない。
 module traces {
   import lending.* from "./同時の貸出と返却"
 
-  action initTrace = { nondet a = Set(8, 9, 10).oneOf() start(Set(), a) }
-  action returnNow(i: int): bool = {
-    val seen = loanOf(i)
-    settleReturn(1, i, seen, seen)
-  }
+  action initTrace = { nondet a = Set(8, 9, 10).oneOf() start(Set(), Set(1), a, true) }
   action stepTrace = {
     nondet m = members.oneOf()
     nondet i = items.oneOf()
-    any { settleBorrow(1, m, i, count(m), isFree(i)), returnNow(i) }
+    // 日は、操作の途中では進めない。先に二件貸し、延滞が起きるようにする。
+    any { receiveBorrow(1, m, i), receiveReturn(1, i), proceed(1), all { work.get(1) == idle, loans.size() >= 2, nextDay } }
   }
 }

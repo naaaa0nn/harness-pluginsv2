@@ -4,6 +4,7 @@ import (
 	"context"
 	"example.com/library/internal/contexts/lending/domain/loan"
 	"example.com/library/internal/contexts/lending/domain/loan/vo"
+	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
 )
@@ -11,6 +12,7 @@ import (
 type ReturnBook struct {
 	txm   tx.Manager
 	loans loan.LoanRepository
+	clock clock.Clock
 	ids   idgen.Generator
 }
 

@@ -11,39 +11,50 @@ import (
 	"github.com/stretchr/testify/require"
 	"pgregory.net/rapid"
 
+	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/domain/vo"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
+// jst は、日本時間の2026年10月の時刻である。
+func jst(day, hour, minute int) time.Time {
+	return time.Date(2026, 10, day, hour-9, minute, 0, 0, time.UTC)
+}
+
+func number(t require.TestingT, n int) vo.LoanNumber {
+	got, err := vo.NewLoanNumber(n)
+	require.NoError(t, err)
+	return got
+}
+
 func TestItem(t *testing.T) {
 	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	itemB := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f13"))
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
-	available, err := item.RestoreAvailable(itemA)
-	require.NoError(t, err)
-	onLoan, err := item.RestoreOnLoan(itemA, loan1)
-	require.NoError(t, err)
-	morning := itemvo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)) // 日本時間の10月1日 10:00
-	lend := func(loan sharedvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) func(item.Item) (item.Item, any, error) {
-		return func(i item.Item) (item.Item, any, error) {
-			res, err := i.Lend(loan, permit, at)
-			return res.Next, [4]any{res.Event.Item(), res.Event.Loan(), res.Event.Member(), res.Event.Due().Value().Format(time.DateOnly)}, err
-		}
+	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
+	lent := func(n int, member sharedvo.MemberID, at time.Time, due int) event.Lent {
+		return event.NewLent(itemA, number(t, n), member, vo.NewLentAt(at), vo.NewDue(time.Date(2026, 10, due, 0, 0, 0, 0, time.UTC)))
 	}
-	giveBack := func(i item.Item) (item.Item, any, error) {
-		res, err := i.Return()
-		return res.Next, [2]any{res.Event.Item(), res.Event.Loan()}, err
+	returned := func(n int, at time.Time) event.Returned {
+		return event.NewReturned(itemA, number(t, n), vo.NewReturnedAt(at))
 	}
+	lend := func(borrowed event.Borrowed) func(item.Item) (any, error) {
+		return func(i item.Item) (any, error) { return i.Lend(borrowed) }
+	}
+	giveBack := func(at vo.ReturnedAt) func(item.Item) (any, error) {
+		return func(i item.Item) (any, error) { return i.Return(at) }
+	}
+	empty := event.NewHistory(nil, nil)
+	lentToA := event.NewHistory([]event.Lent{lent(1, memberA, jst(1, 10, 0), 15)}, nil)
+	returnedByA := event.NewHistory([]event.Lent{lent(1, memberA, jst(1, 10, 0), 15)}, []event.Returned{returned(1, jst(8, 10, 0))})
 
 	tests := []struct {
 		id, name, description string
-		item                  item.Item // Given
-		when                  func(item.Item) (item.Item, any, error)
-		wantNext              item.Item
-		wantEvent             any
+		history               event.History // Given
+		when                  func(item.Item) (any, error)
+		want                  any
 		wantErr               error
 	}{
 		{
@@ -51,138 +62,371 @@ func TestItem(t *testing.T) {
 			description: `Given: 蔵書Aは空き
 When: 利用者Aが10月1日に蔵書Aを借りる
 Then: 蔵書Aは利用者Aに貸出中になり、返却期限は10月15日である`,
-			item: available, when: lend(loan1, vo.NewBorrowPermit(memberA), morning),
-			wantNext: onLoan, wantEvent: [4]any{itemA, loan1, memberA, "2026-10-15"},
+			history: empty, when: lend(event.NewBorrowed(memberA, itemA, vo.NewLentAt(jst(1, 10, 0)))),
+			want: lent(1, memberA, jst(1, 10, 0), 15),
+		},
+		{
+			id: "20c7e7", name: "返された蔵書を貸すと、貸出の番号が一つ進む",
+			description: `Given: 蔵書Aは一度貸して、10月8日に返された
+When: 利用者Bが、返されたのと同じ時刻に蔵書Aを借りる
+Then: 二回目の貸出になる`,
+			history: returnedByA, when: lend(event.NewBorrowed(memberB, itemA, vo.NewLentAt(jst(8, 10, 0)))),
+			want: lent(2, memberB, jst(8, 10, 0), 22),
 		},
 		{
 			id: "BDD-LENDING-004", name: "貸出中の蔵書は借りられない",
 			description: `Given: 蔵書Aは利用者Bに貸出中
 When: 利用者Aが蔵書Aを借りる
 Then: 貸出中で断る`,
-			item: onLoan, when: lend(loan1, vo.NewBorrowPermit(memberA), morning), wantErr: item.ErrItemOnLoan,
+			history: event.NewHistory([]event.Lent{lent(1, memberB, jst(1, 10, 0), 15)}, nil),
+			when:    lend(event.NewBorrowed(memberA, itemA, vo.NewLentAt(jst(2, 10, 0)))), wantErr: item.ErrItemOnLoan,
 		},
 		{
 			id: "BDD-LENDING-007", name: "貸出中の蔵書を返すと、空きになる",
 			description: `Given: 蔵書Aは貸出中
 When: 蔵書Aを返す
 Then: 蔵書Aは空きになる`,
-			item: onLoan, when: giveBack, wantNext: available, wantEvent: [2]any{itemA, loan1},
+			history: lentToA, when: giveBack(vo.NewReturnedAt(jst(8, 10, 0))), want: returned(1, jst(8, 10, 0)),
 		},
 		{
 			id: "BDD-LENDING-008", name: "空きの蔵書は返せない",
 			description: `Given: 蔵書Aは空き
 When: 蔵書Aを返す
 Then: 貸出中でないので断る`,
-			item: available, when: giveBack, wantErr: item.ErrItemNotOnLoan,
+			history: empty, when: giveBack(vo.NewReturnedAt(jst(8, 10, 0))), wantErr: item.ErrItemNotOnLoan,
 		},
 		{
-			id: "20c7e2", name: "貸出の ID を渡し忘れたら貸さない",
-			description: `Given: 蔵書Aは空き
-When: 貸出の ID を渡さずに借りる
-Then: 内部の誤りとして断る`,
-			item: available, when: lend(sharedvo.LoanID{}, vo.NewBorrowPermit(memberA), morning), wantErr: item.ErrMissingID,
+			id: "BDD-LENDING-016", name: "遅れて返すと、返した日の7日後までが罰則期間になる",
+			description: `Given: 蔵書Aは利用者Aに貸出中で、返却期限は10月15日である
+When: 10月20日に蔵書Aを返す
+Then: 蔵書Aは空きになり、罰則期間の最後の日は10月27日である`,
+			history: lentToA, when: giveBack(vo.NewReturnedAt(jst(20, 10, 0))),
+			want: event.NewLateReturned(itemA, vo.FirstLoanNumber(), vo.NewReturnedAt(jst(20, 10, 0)), vo.NewPenalty(time.Date(2026, 10, 27, 0, 0, 0, 0, time.UTC))),
 		},
 		{
-			id: "20c7e3", name: "貸出の許可が無ければ貸さない",
+			id: "BDD-LENDING-017", name: "返却期限の日の当日に返せば、罰則は無い",
+			description: `Given: 蔵書Aは利用者Aに貸出中で、返却期限は10月15日である
+When: 10月15日に蔵書Aを返す
+Then: 蔵書Aは空きになり、罰則期間は無い`,
+			history: lentToA, when: giveBack(vo.NewReturnedAt(jst(15, 23, 59))), want: returned(1, jst(15, 23, 59)),
+		},
+		{
+			id: "BDD-LENDING-024", name: "遅れて処理された返却は、後から始まった貸出を終わらせない",
+			description: `Given: 貸出機が、蔵書Aを返す要求を10月8日の10時に受けた
+And: その処理が始まる前に、別の貸出機で蔵書Aが返され、利用者Bが10時1分に蔵書Aを借りた
+When: 10時に受けた要求を処理する
+Then: 先に変わったと断り、蔵書Aは利用者Bに貸出中のままである`,
+			history: event.NewHistory([]event.Lent{lent(1, memberA, jst(1, 10, 0), 15), lent(2, memberB, jst(8, 10, 1), 22)}, []event.Returned{returned(1, jst(8, 10, 0))}),
+			when:    giveBack(vo.NewReturnedAt(jst(8, 10, 0))), wantErr: item.ErrItemChanged,
+		},
+		{
+			id: "20c7e8", name: "最後の返却より前に受けた要求では貸さない",
+			description: `Given: 蔵書Aは、10月8日の10時に返された
+When: 9時59分に受けた、借りる要求を処理する
+Then: 先に変わったと断る`,
+			history: returnedByA, when: lend(event.NewBorrowed(memberB, itemA, vo.NewLentAt(jst(8, 9, 59)))), wantErr: item.ErrItemChanged,
+		},
+		{
+			id: "20c7e3", name: "借り手が借りたことを渡し忘れたら貸さない",
 			description: `Given: 蔵書Aは空き
-When: 貸出の許可を渡さずに借りる
+When: 借り手が借りたことを渡さずに貸す
 Then: 内部の誤りとして断る`,
-			item: available, when: lend(loan1, vo.BorrowPermit{}, morning), wantErr: item.ErrMissingPermit,
+			history: empty, when: lend(event.Borrowed{}), wantErr: item.ErrMissingBorrowed,
+		},
+		{
+			id: "20c7ea", name: "借り手が別の蔵書を借りたのなら、空きでも貸さない",
+			description: `Given: 蔵書Aは空き
+And: 利用者Aが借りたのは蔵書Bである
+When: それを蔵書Aに渡す
+Then: 内部の誤りとして断る`,
+			history: empty, when: lend(event.NewBorrowed(memberA, itemB, vo.NewLentAt(jst(1, 10, 0)))), wantErr: item.ErrOtherItem,
+		},
+		{
+			id: "20c7eb", name: "借り手が別の蔵書を借りたのなら、貸出中とは答えない",
+			description: `Given: 蔵書Aは貸出中
+And: 利用者Bが借りたのは蔵書Bである
+When: それを蔵書Aに渡す
+Then: 内部の誤りとして断る`,
+			history: lentToA, when: lend(event.NewBorrowed(memberB, itemB, vo.NewLentAt(jst(2, 10, 0)))), wantErr: item.ErrOtherItem,
 		},
 		{
 			id: "20c7e6", name: "貸した時刻が無ければ貸さない",
 			description: `Given: 蔵書Aは空き
 When: 貸した時刻を渡さずに借りる
 Then: 内部の誤りとして断る`,
-			item: available, when: lend(loan1, vo.NewBorrowPermit(memberA), itemvo.LentAt{}), wantErr: item.ErrMissingLentAt,
+			history: empty, when: lend(event.NewBorrowed(memberA, itemA, vo.LentAt{})), wantErr: item.ErrMissingTime,
+		},
+		{
+			id: "20c7e9", name: "返した時刻が無ければ返さない",
+			description: `Given: 蔵書Aは貸出中
+When: 返した時刻を渡さずに返す
+Then: 内部の誤りとして断る`,
+			history: lentToA, when: giveBack(vo.ReturnedAt{}), wantErr: item.ErrMissingTime,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			t.Parallel()
-			next, event, err := tt.when(tt.item)
+			current, inconsistencies := item.Restore(itemA, tt.history)
+			require.Empty(t, inconsistencies)
+			got, err := tt.when(current)
 			if tt.wantErr != nil {
 				require.ErrorIs(t, err, tt.wantErr)
-				assert.Nil(t, next)
+				assert.Zero(t, got)
 				return
 			}
 			require.NoError(t, err)
-			assert.Equal(t, tt.wantNext, next)
-			assert.Equal(t, tt.wantEvent, event)
+			assert.Equal(t, tt.want, got)
 		})
 	}
 
-	t.Run("5be07a INV-01 返却が終わらせるのは、直前に貸した貸出である", func(t *testing.T) {
+	t.Run("20c7ec 同じ「借りたこと」を二度使っても、二度目は貸出中で断る", func(t *testing.T) {
 		t.Parallel()
-		// 根拠: 決まり2「貸せるのは、空きの蔵書だけである」と、決まり3「返せるのは、貸出中の蔵書だけである」。
-		var lent, lendRefused, returned, returnRefused int
+		borrowed := event.NewBorrowed(memberA, itemA, vo.NewLentAt(jst(1, 10, 0)))
+		free, _ := item.Restore(itemA, empty)
+		first, err := free.Lend(borrowed)
+		require.NoError(t, err)
+		onLoan, _ := item.Restore(itemA, event.NewHistory([]event.Lent{first}, nil))
+
+		_, err = onLoan.Lend(borrowed)
+
+		require.ErrorIs(t, err, item.ErrItemOnLoan)
+	})
+
+	t.Run("5be07a INV-01 起きたことを足して復元すると、次の状態になる", func(t *testing.T) {
+		t.Parallel()
+		// 根拠: 決まり2「貸せるのは、空きの蔵書だけである」、決まり3「返せるのは、貸出中の蔵書だけである」、決まり12「時刻は、直前の出来事より前にならない」。
+		seen := map[string]int{}
 		rapid.Check(t, func(t *rapid.T) {
-			state := available
-			var current sharedvo.LoanID // モデルの状態: いまの貸出。ゼロ値なら空き
+			var lents []event.Lent
+			var returns []event.Returned
+			last := jst(1, 0, 0)
+			current := 0 // モデルの状態: いまの貸出の番号。0 なら空き
+			restore := func(t *rapid.T) item.Item {
+				// 行を読む順で答えが変わらないことも、ここで確かめる。
+				got, inconsistencies := item.Restore(itemA, event.NewHistory(rapid.Permutation(lents).Draw(t, "lents"), rapid.Permutation(returns).Draw(t, "returns")))
+				require.Empty(t, inconsistencies)
+				return got
+			}
+			when := func(t *rapid.T) time.Time {
+				return last.Add(time.Duration(rapid.IntRange(-12, 24*20).Draw(t, "hours")) * time.Hour)
+			}
 			t.Repeat(map[string]func(*rapid.T){
 				"貸す": func(t *rapid.T) {
-					loan := sharedvo.NewLoanIDFromUUID(uuid.UUID(rapid.SliceOfN(rapid.ByteRange(1, 255), 16, 16).Draw(t, "loan")))
-					res, err := state.Lend(loan, vo.NewBorrowPermit(memberA), morning)
-					if current != (sharedvo.LoanID{}) {
+					n, at := len(lents)+1, when(t)
+					got, err := restore(t).Lend(event.NewBorrowed(memberA, itemA, vo.NewLentAt(at)))
+					switch {
+					case current != 0:
 						require.ErrorIs(t, err, item.ErrItemOnLoan)
-						lendRefused++
-						return
+						seen["貸出中で断る"]++
+					case len(lents) > 0 && at.Before(last):
+						require.ErrorIs(t, err, item.ErrItemChanged)
+						seen["貸出を、先に変わったと断る"]++
+					default:
+						require.NoError(t, err)
+						require.Equal(t, number(t, n), got.Number())
+						lents, last, current = append(lents, got), at, n
+						seen["貸す"]++
 					}
-					require.NoError(t, err)
-					require.Equal(t, loan, res.Event.Loan())
-					state, current = res.Next, loan
-					lent++
 				},
 				"返す": func(t *rapid.T) {
-					res, err := state.Return()
-					if current == (sharedvo.LoanID{}) {
+					at := when(t)
+					got, err := restore(t).Return(vo.NewReturnedAt(at))
+					switch {
+					case current == 0:
 						require.ErrorIs(t, err, item.ErrItemNotOnLoan)
-						returnRefused++
-						return
+						seen["空きで断る"]++
+					case at.Before(last):
+						require.ErrorIs(t, err, item.ErrItemChanged)
+						seen["返却を、先に変わったと断る"]++
+					default:
+						require.NoError(t, err)
+						require.Equal(t, number(t, current), got.Number())
+						returns, last, current = append(returns, got), at, 0
+						seen["返す"]++
 					}
-					require.NoError(t, err)
-					require.Equal(t, current, res.Event.Loan())
-					state, current = res.Next, sharedvo.LoanID{}
-					returned++
 				},
 			})
 		})
-		for name, count := range map[string]int{"貸出の受理": lent, "貸出の拒否": lendRefused, "返却の受理": returned, "返却の拒否": returnRefused} {
-			assert.Positive(t, count, name)
+		for _, answer := range []string{"貸す", "貸出中で断る", "貸出を、先に変わったと断る", "返す", "空きで断る", "返却を、先に変わったと断る"} {
+			assert.Positive(t, seen[answer], answer)
 		}
 	})
 }
 
-func TestRestoreOnLoan(t *testing.T) {
+func TestRestore(t *testing.T) {
 	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
-	loan1 := sharedvo.NewLoanIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f01"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	lent := func(t require.TestingT, n int, at time.Time) event.Lent {
+		return event.NewLent(itemA, number(t, n), memberA, vo.NewLentAt(at), vo.NewLentAt(at).Due())
+	}
+	returned := func(t require.TestingT, n int, at time.Time) event.Returned {
+		return event.NewReturned(itemA, number(t, n), vo.NewReturnedAt(at))
+	}
+	found := func(n int, problem event.Problem) event.Inconsistency {
+		return event.NewInconsistency(number(t, n), problem)
+	}
 	tests := []struct {
 		id, name, description string
-		item                  sharedvo.ItemID
-		loan                  sharedvo.LoanID
+		lents                 []event.Lent
+		returns               []event.Returned
+		want                  []event.Inconsistency
+		wantLoan              int // 返す対象の貸出。0 なら空き
 	}{
 		{
-			id: "9c41d1", name: "蔵書の ID が無ければ、復元しない",
-			description: `Given: 蔵書の ID が無く、貸出の ID はある
-When: 貸出中の蔵書を復元する
-Then: 内部の誤りとして断る`,
-			loan: loan1,
+			id: "9c41d1", name: "返していない貸出が二つあれば、番号の大きいほうを返す対象にする",
+			description: `Given: 蔵書Aに、返していない貸出が二つある
+When: 蔵書Aを復元する
+Then: 二回目の貸出の貸出中になり、一回目の貸出をおかしい所として返す`,
+			lents: []event.Lent{lent(t, 1, jst(1, 10, 0)), lent(t, 2, jst(2, 10, 0))},
+			want:  []event.Inconsistency{found(1, event.ProblemOpenTwice)}, wantLoan: 2,
 		},
 		{
-			id: "9c41d2", name: "貸出の ID が無ければ、復元しない",
-			description: `Given: 蔵書の ID はあり、貸出の ID が無い
-When: 貸出中の蔵書を復元する
-Then: 内部の誤りとして断る`,
-			item: itemA,
+			id: "9c41d2", name: "貸出の番号が抜けていれば、知らせる",
+			description: `Given: 蔵書Aの貸出の番号が、2から始まっている
+When: 蔵書Aを復元する
+Then: 貸出中になり、番号の抜けを返す`,
+			lents: []event.Lent{lent(t, 2, jst(1, 10, 0))},
+			want:  []event.Inconsistency{found(2, event.ProblemNumberSkipped)}, wantLoan: 2,
+		},
+		{
+			id: "9c41d3", name: "貸した時刻より前に返していれば、知らせる",
+			description: `Given: 蔵書Aを、貸した時刻より前に返した記録がある
+When: 蔵書Aを復元する
+Then: 空きになり、時刻の逆転を返す`,
+			lents: []event.Lent{lent(t, 1, jst(2, 10, 0))}, returns: []event.Returned{returned(t, 1, jst(1, 10, 0))},
+			want: []event.Inconsistency{found(1, event.ProblemTimeReversed)},
+		},
+		{
+			id: "9c41d4", name: "貸した記録の無い返却は、知らせる",
+			description: `Given: 蔵書Aに、返した記録だけがある
+When: 蔵書Aを復元する
+Then: 空きになり、対になる貸出が無いことを返す`,
+			returns: []event.Returned{returned(t, 1, jst(1, 10, 0))},
+			want:    []event.Inconsistency{found(1, event.ProblemReturnAlone)},
+		},
+		{
+			id: "9c41d5", name: "同じ貸出の返却が二つあれば、知らせる",
+			description: `Given: 蔵書Aの一つの貸出に、返した記録が二つある
+When: 蔵書Aを復元する
+Then: 空きになり、余った返却を返す`,
+			lents: []event.Lent{lent(t, 1, jst(1, 10, 0))}, returns: []event.Returned{returned(t, 1, jst(2, 10, 0)), returned(t, 1, jst(3, 10, 0))},
+			want: []event.Inconsistency{found(1, event.ProblemReturnAlone)},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := item.RestoreOnLoan(tt.item, tt.loan)
-			require.ErrorIs(t, err, item.ErrMissingID)
-			assert.Nil(t, got)
+			got, inconsistencies := item.Restore(itemA, event.NewHistory(tt.lents, tt.returns))
+			assert.Equal(t, tt.want, inconsistencies)
+			evt, err := got.Return(vo.NewReturnedAt(jst(9, 10, 0)))
+			if tt.wantLoan == 0 {
+				require.ErrorIs(t, err, item.ErrItemNotOnLoan)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, number(t, tt.wantLoan), evt.Number())
+		})
+	}
+
+	t.Run("9c41e0 INV-02 どんな記録からも復元し、返していない貸出があれば貸出中になる", func(t *testing.T) {
+		t.Parallel()
+		// 根拠: 決まり6「返すのは、だれでも、いつでもよい」。記録がおかしくても、返却は受け付ける。
+		var open, available int
+		rapid.Check(t, func(t *rapid.T) {
+			when := rapid.Map(rapid.IntRange(0, 500), func(hour int) time.Time { return jst(1, hour, 0) })
+			var lents []event.Lent
+			unreturned := map[vo.LoanNumber]bool{}
+			for _, n := range rapid.SliceOfNDistinct(rapid.IntRange(1, 8), 0, 6, rapid.ID).Draw(t, "lents") { // 同じ番号の貸出は、表に二つ入らない
+				lents = append(lents, lent(t, n, when.Draw(t, "at")))
+				unreturned[number(t, n)] = true
+			}
+			var returns []event.Returned
+			for range rapid.IntRange(0, 6).Draw(t, "returns") {
+				n := rapid.IntRange(1, 8).Draw(t, "returned") // 貸した記録の無い返却も混ぜる
+				returns = append(returns, returned(t, n, when.Draw(t, "at")))
+				delete(unreturned, number(t, n))
+			}
+
+			got, inconsistencies := item.Restore(itemA, event.NewHistory(lents, returns))
+
+			twice := 0
+			for _, inconsistency := range inconsistencies {
+				if inconsistency.Problem() == event.ProblemOpenTwice {
+					twice++
+				}
+			}
+			require.Equal(t, max(0, len(unreturned)-1), twice)
+			evt, err := got.Return(vo.NewReturnedAt(jst(1, 501, 0)))
+			if len(unreturned) == 0 {
+				require.ErrorIs(t, err, item.ErrItemNotOnLoan)
+				available++
+				return
+			}
+			require.NoError(t, err)
+			require.Contains(t, unreturned, evt.Number())
+			open++
+		})
+		assert.Positive(t, open)
+		assert.Positive(t, available)
+	})
+}
+
+func TestRestoreUntil(t *testing.T) {
+	t.Parallel()
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	lentAt := vo.NewLentAt(jst(1, 10, 0))
+	history := event.NewHistory(
+		[]event.Lent{event.NewLent(itemA, vo.FirstLoanNumber(), memberA, lentAt, lentAt.Due())},
+		[]event.Returned{event.NewReturned(itemA, vo.FirstLoanNumber(), vo.NewReturnedAt(jst(8, 10, 0)))},
+	)
+	tests := []struct {
+		id, name, description string
+		at                    time.Time
+		wantOnLoan            bool
+	}{
+		{
+			id: "BDD-LENDING-025", name: "過去の時点の蔵書の状態に答えられる",
+			description: `Given: 蔵書Aは、10月1日に利用者Aが借り、10月8日に返した
+When: 10月5日の時点の蔵書Aを調べる
+Then: 蔵書Aは貸出中だった`,
+			at: jst(5, 0, 0), wantOnLoan: true,
+		},
+		{
+			id: "9c41f1", name: "借りる直前は、空きだった",
+			description: `Given: 蔵書Aは、10月1日に利用者Aが借り、10月8日に返した
+When: 借りる1分前の時点の蔵書Aを調べる
+Then: 蔵書Aは空きだった`,
+			at: jst(1, 9, 59), wantOnLoan: false,
+		},
+		{
+			id: "9c41f2", name: "借りた時刻には、貸出中だった",
+			description: `Given: 蔵書Aは、10月1日に利用者Aが借り、10月8日に返した
+When: 借りた時刻の時点の蔵書Aを調べる
+Then: 蔵書Aは貸出中だった`,
+			at: jst(1, 10, 0), wantOnLoan: true,
+		},
+		{
+			id: "9c41f3", name: "返した時刻には、空きだった",
+			description: `Given: 蔵書Aは、10月1日に利用者Aが借り、10月8日に返した
+When: 返した時刻の時点の蔵書Aを調べる
+Then: 蔵書Aは空きだった`,
+			at: jst(8, 10, 0), wantOnLoan: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			past, inconsistencies := item.Restore(itemA, history.Until(tt.at))
+			require.Empty(t, inconsistencies)
+			_, err := past.Lend(event.NewBorrowed(memberA, itemA, vo.NewLentAt(jst(9, 10, 0))))
+			if tt.wantOnLoan {
+				require.ErrorIs(t, err, item.ErrItemOnLoan)
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }

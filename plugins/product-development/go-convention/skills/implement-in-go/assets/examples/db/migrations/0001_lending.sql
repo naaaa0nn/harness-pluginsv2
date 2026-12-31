@@ -1,22 +1,27 @@
 CREATE TABLE member (member_id uuid PRIMARY KEY); -- 登録した利用者
 CREATE TABLE item (item_id uuid PRIMARY KEY);     -- 蔵書の一冊
 
-CREATE TABLE loan (                  -- 貸した事実
-  loan_id   uuid PRIMARY KEY,
+-- 下の三つの表は、起きたことを追記するだけである。いまの状態は、ここから復元する。
+CREATE TABLE loan (                  -- 貸したこと
   item_id   uuid NOT NULL REFERENCES item,
+  loan_no   integer NOT NULL CHECK (loan_no > 0), -- その蔵書の何回目の貸出か
   member_id uuid NOT NULL REFERENCES member,
   lent_at   timestamptz NOT NULL,
   due_on    date NOT NULL,
-  UNIQUE (loan_id, item_id, member_id)
+  CONSTRAINT loan_pkey PRIMARY KEY (item_id, loan_no) -- 同じ履歴を読んだ二人のうち、一人だけに貸す
 );
-CREATE TABLE loan_return (           -- 返した事実
-  loan_id     uuid PRIMARY KEY REFERENCES loan,
-  returned_at timestamptz NOT NULL
+CREATE INDEX loan_member_id_idx ON loan (member_id); -- 借り手の履歴を読む
+CREATE TABLE loan_return (           -- 返したこと
+  item_id     uuid,
+  loan_no     integer,
+  returned_at timestamptz NOT NULL,
+  CONSTRAINT loan_return_pkey PRIMARY KEY (item_id, loan_no), -- 一つの貸出を返すのは一度だけ
+  FOREIGN KEY (item_id, loan_no) REFERENCES loan
 );
-CREATE TABLE active_loan (           -- いま貸出中であること。返すと消す
-  item_id   uuid CONSTRAINT active_loan_item_id_key PRIMARY KEY, -- 一冊に貸出中は一件
-  loan_id   uuid NOT NULL, -- 一つの貸出に一行であることは、主キーと下の外部キーから導かれる
-  member_id uuid NOT NULL,
-  FOREIGN KEY (loan_id, item_id, member_id) REFERENCES loan (loan_id, item_id, member_id)
+CREATE TABLE loan_penalty (          -- 遅れて返したことで決まった罰則。遅れた時だけ行がある
+  item_id  uuid,
+  loan_no  integer,
+  last_day date NOT NULL,
+  PRIMARY KEY (item_id, loan_no),
+  FOREIGN KEY (item_id, loan_no) REFERENCES loan_return
 );
-CREATE INDEX active_loan_member_id_idx ON active_loan (member_id); -- 冊数を数える

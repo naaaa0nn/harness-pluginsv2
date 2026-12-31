@@ -1,30 +1,28 @@
-// Package repository は、集約を PostgreSQL に保存し、復元する。
+// Package repository は、集約に起きたことを PostgreSQL に保存し、そこから復元する。
 package repository
 
 import (
 	"context"
+	"log/slog"
 
+	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
 	"example.com/library/internal/contexts/lending/repository/marshaller"
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"
-	"example.com/library/internal/crosscutting/clock"
-	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/rdb"
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// ErrItemChanged は、読んだ後に、別の操作が蔵書の状態を変えたことを表す。
-var ErrItemChanged = errors.Define(errors.ErrConflict, "item_changed", "蔵書の状態が先に変わった")
-
 // itemConstraints は、制約の名前から、その制約が守る業務の拒否への対応である。
 var itemConstraints = rdb.Constraints{
-	"active_loan_item_id_key": item.ErrItemOnLoan,
+	"loan_pkey":        item.ErrItemOnLoan,
+	"loan_return_pkey": item.ErrItemChanged,
 }
 
-// ItemRepository は、蔵書を PostgreSQL に保存し、復元する。
-type ItemRepository struct{ clock clock.Clock }
+// ItemRepository は、蔵書に起きたことを PostgreSQL に保存し、蔵書を復元する。
+type ItemRepository struct{ logger *slog.Logger }
 
-func NewItemRepository(c clock.Clock) *ItemRepository { return &ItemRepository{clock: c} }
+func NewItemRepository(logger *slog.Logger) *ItemRepository { return &ItemRepository{logger: logger} }
 
 var _ item.Repository = (*ItemRepository)(nil)
 
@@ -36,21 +34,33 @@ func (r *ItemRepository) queries(ctx context.Context) (*sqlcgen.Queries, error) 
 	return sqlcgen.New(executor), nil
 }
 
-// FindByID は、蔵書を、いまの状態の型で返す。
+// FindByID は、蔵書を復元する。記録におかしい所があれば、操作は続けたまま、人が直せるように記録する。
 func (r *ItemRepository) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return nil, err
 	}
-	row, err := q.FindItem(ctx, rdb.UUIDColumn(id.Value()))
+	if _, err := q.FindItem(ctx, rdb.UUIDColumn(id.Value())); err != nil {
+		return nil, rdb.Translate(ctx, err, nil)
+	}
+	rows, err := q.ListItemHistory(ctx, rdb.UUIDColumn(id.Value()))
 	if err != nil {
 		return nil, rdb.Translate(ctx, err, nil)
 	}
-	return marshaller.FindItemRowToItem(id, row)
+	history, err := marshaller.RowsToHistory(rows)
+	if err != nil {
+		return nil, err
+	}
+	restored, inconsistencies := item.Restore(id, history)
+	for _, found := range inconsistencies {
+		r.logger.LogAttrs(ctx, slog.LevelError, "蔵書の貸出の記録に、おかしい所がある",
+			slog.String("item_id", id.Value().String()), slog.Int("loan_no", found.Number().Value()), slog.String("problem", found.Problem().Value()))
+	}
+	return restored, nil
 }
 
-// ApplyLent は、貸した事実と、貸出中であることを記録する。
-func (r *ItemRepository) ApplyLent(ctx context.Context, evt item.Lent) error {
+// ApplyLent は、貸したことを記録する。同じ番号の貸出が先に入っていれば、制約が断る。
+func (r *ItemRepository) ApplyLent(ctx context.Context, evt event.Lent) error {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return err
@@ -58,27 +68,23 @@ func (r *ItemRepository) ApplyLent(ctx context.Context, evt item.Lent) error {
 	if err := q.InsertLoan(ctx, marshaller.LentToInsertLoanParams(evt)); err != nil {
 		return rdb.Translate(ctx, err, itemConstraints)
 	}
-	if err := q.InsertActiveLoan(ctx, marshaller.LentToInsertActiveLoanParams(evt)); err != nil {
-		return rdb.Translate(ctx, err, itemConstraints)
-	}
 	return nil
 }
 
-// ApplyReturned は、貸出中の行を消し、返した事実を記録する。
-func (r *ItemRepository) ApplyReturned(ctx context.Context, evt item.Returned) error {
+// ApplyReturned は、返したことと、遅れた時に決まった罰則を記録する。
+func (r *ItemRepository) ApplyReturned(ctx context.Context, evt event.Returned) error {
 	q, err := r.queries(ctx)
 	if err != nil {
 		return err
 	}
-	deleted, err := q.DeleteActiveLoan(ctx, marshaller.ReturnedToDeleteActiveLoanParams(evt))
-	if err != nil {
+	if err := q.InsertLoanReturn(ctx, marshaller.ReturnedToInsertLoanReturnParams(evt)); err != nil {
 		return rdb.Translate(ctx, err, itemConstraints)
 	}
-	if deleted == 0 {
-		return ErrItemChanged
+	penalty, late := evt.Penalty()
+	if !late {
+		return nil
 	}
-	// 返した時刻では何も判断しないので、ここで時計から一度だけ取る。
-	if err := q.InsertLoanReturn(ctx, marshaller.ReturnedToInsertLoanReturnParams(evt, r.clock.Now())); err != nil {
+	if err := q.InsertLoanPenalty(ctx, marshaller.PenaltyToInsertLoanPenaltyParams(evt, penalty)); err != nil {
 		return rdb.Translate(ctx, err, itemConstraints)
 	}
 	return nil

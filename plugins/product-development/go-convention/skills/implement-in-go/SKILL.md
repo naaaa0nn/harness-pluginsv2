@@ -1,6 +1,6 @@
 ---
 name: implement-in-go
-description: 業務の理解を、Go の型、DB、トランザクション、エラーで実装する。Go のコードを書く・直す仕事は、層も大きさも問わずここから始める。「この集約を Go で実装して」「この値オブジェクトを書いて」「このリポジトリを実装して」「Outbox を回収するリポジトリを書いて」「この一覧の Query を書いて」「クエリサービスを実装して」「この usecase を書いて」「Outbox の回収と発行の手順を書いて」「この RPC を実装して」「interceptor を置いて」「main の組み立てを書いて」「エラーを定義して」「このエラーの種類を決めて」「DB のエラーを翻訳して」「一件の失敗で続けるか決めて」「ログを出して」「どこでログを出すべきか」「ログレベルを決めて」「tx の張り方を知りたい」「横断的関心事の package を作って」「Translate の契約は」「この Go コードを規約に合わせて」「このシグネチャを直して」「この責務をどの package に置くか」と頼まれたときに使う。実装と一緒に書くその層のテスト（「この集約のテストを書いて」「保存した結果の BDD をテストにして」「この取得を実物の DB で確かめて」「usecase のテストを書いて」「API のテストを書いて」）も受ける。
+description: 業務の理解を、Go の型、DB、トランザクション、エラーで実装する。Go のコードを書く・直す仕事は、層も大きさも問わずここから始める。「この集約を Go で実装して」「保存したイベントから集約を復元して」「この値オブジェクトを書いて」「このリポジトリを実装して」「Outbox を回収するリポジトリを書いて」「この一覧の Query を書いて」「クエリサービスを実装して」「この usecase を書いて」「Outbox の回収と発行の手順を書いて」「この RPC を実装して」「interceptor を置いて」「main の組み立てを書いて」「エラーを定義して」「このエラーの種類を決めて」「DB のエラーを翻訳して」「一件の失敗で続けるか決めて」「ログを出して」「どこでログを出すべきか」「ログレベルを決めて」「tx の張り方を知りたい」「横断的関心事の package を作って」「Translate の契約は」「この Go コードを規約に合わせて」「このシグネチャを直して」「この責務をどの package に置くか」と頼まれたときに使う。実装と一緒に書くその層のテスト（「この集約のテストを書いて」「保存した結果の BDD をテストにして」「この取得を実物の DB で確かめて」「usecase のテストを書いて」「API のテストを書いて」）も受ける。
 ---
 
 # 業務の理解を Go で実装する
@@ -15,7 +15,7 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 | [可否はドメインだけが判断し、業務上の区別は型で表す](references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す) | 不正な値が通り、入口ごとに判定が食い違う | `domain` の値オブジェクト、sum type、コマンド。コンパイラ、`gochecksumtype`、`closedtypes` が止める |
 | [値オブジェクトには、その値に固有のメソッドだけを置く](references/model/domain-model.md#値オブジェクトにはその値に固有のメソッドだけを置く) | 業務の計算が、`String()` や `IsZero()` に埋もれる | `Value()` と業務の計算だけにする。`closedtypes` が止めるのは定番の名前だけなので、残りは書いた後に一つずつ読む |
 | [業務は、技術を知らない](references/code/package-layout.md) | 保存や通信の都合で業務の決まりが変わる | import を外側から内側へだけ向ける。`layers` が止める |
-| [集約に収まらない決まりは、DB に守らせる](../../internal/concurrency-control/SKILL.md) | 同時の操作が、どちらも正しく判定したまま決まりを破る | DB の制約か行ロックと、`repository` の `Constraints`。PostgreSQL が止める |
+| [判断の前提がコミットまで変わらないことは、DB に守らせる](../../internal/concurrency-control/SKILL.md) | 同時の操作が、どちらも正しく判定したまま決まりを破る | DB の制約か行ロックと、`repository` の `Constraints`。PostgreSQL が止める |
 | [一緒に成り立つ変更は、一つの `Run` に置く](references/usecase/usecase.md#2-一緒に成り立つ変更は一度に取り消せないことはその外で行う) | クラッシュした時に、片方だけが残る | `usecase` の `tx.Manager.Run`。トランザクションの無い ctx を `rdb.ExecutorFromContext` が拒む |
 | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) | 選んだのか、忘れたのかを区別できない | `tx.Options` の名前付きの変数。指定が無ければ `tx.Manager` が始めない |
 | [成功、失敗、不明を分けて返す](references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する) | 成否不明を失敗と答え、再送で二重に成立する | 具体エラーの種類と、成否不明の印。`closedtypes` と、`failure.Of` の一つの対応表が止める |
@@ -28,7 +28,7 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 
 | 頼まれ方 | 読む資料 |
 |---|---|
-| 「この集約を Go で実装して」「この値オブジェクトを書いて」 | [型とメソッドの書き方](references/model/types-and-judgement.md)、[ドメインモデル](references/model/domain-model.md) |
+| 「この集約を Go で実装して」「この値オブジェクトを書いて」 | [型とメソッドの書き方](references/model/types-and-judgement.md)、[ドメインモデル](references/model/domain-model.md)。保存した出来事から復元するなら[イベントからの復元](references/model/restore-from-events.md)も読む |
 | 「このリポジトリを実装して」「Outbox を回収するリポジトリを書いて」 | [リポジトリ](references/persistence/repository.md) |
 | 「この一覧の Query を書いて」「クエリサービスを実装して」 | [クエリサービス](references/query/query-service.md) |
 | 「この usecase を書いて」 | [usecase](references/usecase/usecase.md) |
@@ -42,7 +42,7 @@ description: 業務の理解を、Go の型、DB、トランザクション、�
 | 「横断的関心事の package を作って」 | `tx` は[マネージャー](references/crosscutting/transaction-manager.md)と[型の契約](references/crosscutting/start-and-join-transactions.md)、時計と ID は[操作の時刻と ID](references/crosscutting/operation-time-and-id.md)、置き場は[package 構成](references/code/package-layout.md) |
 | 「DB のエラーを翻訳して」「Translate の契約は」 | [PostgreSQL のエラー翻訳](references/failures/translate-postgresql-errors.md) |
 | 「再送で二重にならないようにして」 | [冪等キー](references/crosscutting/idempotency.md) |
-| 「集約にする？」「CQRS は要る？」 | [採用する条件](references/model/patterns.md) |
+| 「集約にする？」「CQRS は要る？」「イベントソーシングにする？」 | [採用する条件](references/model/patterns.md) |
 | 「どの行をロックする？」「同時に来たら破れない？」 | [守る仕組みを選ぶ順](../../internal/concurrency-control/SKILL.md) |
 | 「この責務をどの package に置くか」 | [package 構成](references/code/package-layout.md) |
 | 「interface をどこに置く？」「このメソッドの名前と戻り値は？」 | [interface とメソッド](references/code/interfaces.md) |

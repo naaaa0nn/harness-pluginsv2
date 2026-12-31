@@ -12,65 +12,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteActiveLoan = `-- name: DeleteActiveLoan :execrows
-DELETE FROM active_loan WHERE item_id = $1 AND loan_id = $2
-`
-
-type DeleteActiveLoanParams struct {
-	ItemID pgtype.UUID
-	LoanID pgtype.UUID
-}
-
-func (q *Queries) DeleteActiveLoan(ctx context.Context, arg DeleteActiveLoanParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteActiveLoan, arg.ItemID, arg.LoanID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const findItem = `-- name: FindItem :one
-SELECT i.item_id, a.loan_id, -- 空きなら loan_id は NULL
-  EXISTS (SELECT 1 FROM loan_return r WHERE r.loan_id = a.loan_id) AS is_returned
-FROM item i LEFT JOIN active_loan a USING (item_id)
-WHERE i.item_id = $1
+SELECT item_id FROM item WHERE item_id = $1
 `
 
-type FindItemRow struct {
-	ItemID     pgtype.UUID
-	LoanID     pgtype.UUID
-	IsReturned bool
-}
-
-func (q *Queries) FindItem(ctx context.Context, itemID pgtype.UUID) (FindItemRow, error) {
+func (q *Queries) FindItem(ctx context.Context, itemID pgtype.UUID) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, findItem, itemID)
-	var i FindItemRow
-	err := row.Scan(&i.ItemID, &i.LoanID, &i.IsReturned)
-	return i, err
-}
-
-const insertActiveLoan = `-- name: InsertActiveLoan :exec
-INSERT INTO active_loan (item_id, loan_id, member_id) VALUES ($1, $2, $3)
-`
-
-type InsertActiveLoanParams struct {
-	ItemID   pgtype.UUID
-	LoanID   pgtype.UUID
-	MemberID pgtype.UUID
-}
-
-func (q *Queries) InsertActiveLoan(ctx context.Context, arg InsertActiveLoanParams) error {
-	_, err := q.db.Exec(ctx, insertActiveLoan, arg.ItemID, arg.LoanID, arg.MemberID)
-	return err
+	var item_id pgtype.UUID
+	err := row.Scan(&item_id)
+	return item_id, err
 }
 
 const insertLoan = `-- name: InsertLoan :exec
-INSERT INTO loan (loan_id, item_id, member_id, lent_at, due_on) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO loan (item_id, loan_no, member_id, lent_at, due_on) VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertLoanParams struct {
-	LoanID   pgtype.UUID
 	ItemID   pgtype.UUID
+	LoanNo   int32
 	MemberID pgtype.UUID
 	LentAt   time.Time
 	DueOn    time.Time
@@ -78,8 +37,8 @@ type InsertLoanParams struct {
 
 func (q *Queries) InsertLoan(ctx context.Context, arg InsertLoanParams) error {
 	_, err := q.db.Exec(ctx, insertLoan,
-		arg.LoanID,
 		arg.ItemID,
+		arg.LoanNo,
 		arg.MemberID,
 		arg.LentAt,
 		arg.DueOn,
@@ -87,16 +46,78 @@ func (q *Queries) InsertLoan(ctx context.Context, arg InsertLoanParams) error {
 	return err
 }
 
+const insertLoanPenalty = `-- name: InsertLoanPenalty :exec
+INSERT INTO loan_penalty (item_id, loan_no, last_day) VALUES ($1, $2, $3)
+`
+
+type InsertLoanPenaltyParams struct {
+	ItemID  pgtype.UUID
+	LoanNo  int32
+	LastDay time.Time
+}
+
+func (q *Queries) InsertLoanPenalty(ctx context.Context, arg InsertLoanPenaltyParams) error {
+	_, err := q.db.Exec(ctx, insertLoanPenalty, arg.ItemID, arg.LoanNo, arg.LastDay)
+	return err
+}
+
 const insertLoanReturn = `-- name: InsertLoanReturn :exec
-INSERT INTO loan_return (loan_id, returned_at) VALUES ($1, $2)
+INSERT INTO loan_return (item_id, loan_no, returned_at) VALUES ($1, $2, $3)
 `
 
 type InsertLoanReturnParams struct {
-	LoanID     pgtype.UUID
+	ItemID     pgtype.UUID
+	LoanNo     int32
 	ReturnedAt time.Time
 }
 
 func (q *Queries) InsertLoanReturn(ctx context.Context, arg InsertLoanReturnParams) error {
-	_, err := q.db.Exec(ctx, insertLoanReturn, arg.LoanID, arg.ReturnedAt)
+	_, err := q.db.Exec(ctx, insertLoanReturn, arg.ItemID, arg.LoanNo, arg.ReturnedAt)
 	return err
+}
+
+const listItemHistory = `-- name: ListItemHistory :many
+SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on, r.returned_at, p.last_day
+FROM loan l LEFT JOIN loan_return r USING (item_id, loan_no) LEFT JOIN loan_penalty p USING (item_id, loan_no)
+WHERE l.item_id = $1
+ORDER BY l.loan_no
+`
+
+type ListItemHistoryRow struct {
+	ItemID     pgtype.UUID
+	LoanNo     int32
+	MemberID   pgtype.UUID
+	LentAt     time.Time
+	DueOn      time.Time
+	ReturnedAt pgtype.Timestamptz
+	LastDay    pgtype.Date
+}
+
+// 貸出と返却を別の文で読むと、違う時点の記録が混ざる。
+func (q *Queries) ListItemHistory(ctx context.Context, itemID pgtype.UUID) ([]ListItemHistoryRow, error) {
+	rows, err := q.db.Query(ctx, listItemHistory, itemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListItemHistoryRow
+	for rows.Next() {
+		var i ListItemHistoryRow
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.LoanNo,
+			&i.MemberID,
+			&i.LentAt,
+			&i.DueOn,
+			&i.ReturnedAt,
+			&i.LastDay,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

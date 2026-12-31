@@ -9,20 +9,20 @@ import (
 	"context"
 )
 
-const listActiveLoansForTest = `-- name: ListActiveLoansForTest :many
-SELECT item_id, loan_id, member_id FROM active_loan ORDER BY item_id
+const listLoanPenaltiesForTest = `-- name: ListLoanPenaltiesForTest :many
+SELECT item_id, loan_no, last_day FROM loan_penalty ORDER BY item_id, loan_no
 `
 
-func (q *Queries) ListActiveLoansForTest(ctx context.Context) ([]ActiveLoan, error) {
-	rows, err := q.db.Query(ctx, listActiveLoansForTest)
+func (q *Queries) ListLoanPenaltiesForTest(ctx context.Context) ([]LoanPenalty, error) {
+	rows, err := q.db.Query(ctx, listLoanPenaltiesForTest)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ActiveLoan
+	var items []LoanPenalty
 	for rows.Next() {
-		var i ActiveLoan
-		if err := rows.Scan(&i.ItemID, &i.LoanID, &i.MemberID); err != nil {
+		var i LoanPenalty
+		if err := rows.Scan(&i.ItemID, &i.LoanNo, &i.LastDay); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -34,7 +34,7 @@ func (q *Queries) ListActiveLoansForTest(ctx context.Context) ([]ActiveLoan, err
 }
 
 const listLoanReturnsForTest = `-- name: ListLoanReturnsForTest :many
-SELECT loan_id, returned_at FROM loan_return ORDER BY loan_id
+SELECT item_id, loan_no, returned_at FROM loan_return ORDER BY item_id, loan_no
 `
 
 func (q *Queries) ListLoanReturnsForTest(ctx context.Context) ([]LoanReturn, error) {
@@ -46,7 +46,7 @@ func (q *Queries) ListLoanReturnsForTest(ctx context.Context) ([]LoanReturn, err
 	var items []LoanReturn
 	for rows.Next() {
 		var i LoanReturn
-		if err := rows.Scan(&i.LoanID, &i.ReturnedAt); err != nil {
+		if err := rows.Scan(&i.ItemID, &i.LoanNo, &i.ReturnedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -58,7 +58,7 @@ func (q *Queries) ListLoanReturnsForTest(ctx context.Context) ([]LoanReturn, err
 }
 
 const listLoansForTest = `-- name: ListLoansForTest :many
-SELECT loan_id, item_id, member_id, lent_at, due_on FROM loan ORDER BY loan_id
+SELECT item_id, loan_no, member_id, lent_at, due_on FROM loan ORDER BY item_id, loan_no
 `
 
 func (q *Queries) ListLoansForTest(ctx context.Context) ([]Loan, error) {
@@ -71,8 +71,38 @@ func (q *Queries) ListLoansForTest(ctx context.Context) ([]Loan, error) {
 	for rows.Next() {
 		var i Loan
 		if err := rows.Scan(
-			&i.LoanID,
 			&i.ItemID,
+			&i.LoanNo,
+			&i.MemberID,
+			&i.LentAt,
+			&i.DueOn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenLoansForTest = `-- name: ListOpenLoansForTest :many
+SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on FROM loan l WHERE NOT EXISTS (SELECT 1 FROM loan_return r WHERE (r.item_id, r.loan_no) = (l.item_id, l.loan_no)) ORDER BY l.item_id, l.loan_no
+`
+
+func (q *Queries) ListOpenLoansForTest(ctx context.Context) ([]Loan, error) {
+	rows, err := q.db.Query(ctx, listOpenLoansForTest)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Loan
+	for rows.Next() {
+		var i Loan
+		if err := rows.Scan(
+			&i.ItemID,
+			&i.LoanNo,
 			&i.MemberID,
 			&i.LentAt,
 			&i.DueOn,

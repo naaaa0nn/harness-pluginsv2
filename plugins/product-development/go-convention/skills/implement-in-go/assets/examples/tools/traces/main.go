@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -19,7 +20,8 @@ import (
 const (
 	seed  = "20261001"
 	count = 12 // 書き出す操作列の数
-	steps = 14 // 一つの操作列の長さ
+	steps = 60 // 一つの操作列の、モデルの遷移の数。一つの操作は、二つから四つの遷移で終わる
+	days  = 15 // モデルの一日を進めることに当たる日数。日0に貸した蔵書が、期限を過ぎる
 )
 
 // trace は、開始時の冊数と、操作の列である。
@@ -32,7 +34,8 @@ type trace struct {
 type step struct {
 	Op       string            `json:"op"`
 	Member   string            `json:"member,omitempty"`
-	Item     string            `json:"item"`
+	Item     string            `json:"item,omitempty"`
+	Days     int               `json:"days,omitempty"`
 	Accepted bool              `json:"accepted"`
 	Reason   string            `json:"reason,omitempty"`
 	Held     map[string]string `json:"held"` // 操作の後に貸出中の蔵書と、借りている利用者
@@ -40,13 +43,18 @@ type step struct {
 
 // state は、Quint が書き出す状態のうち、使う部分である。
 type state struct {
-	Active struct {
-		Loans []struct {
+	Loans struct {
+		Rows []struct {
+			ID     number `json:"id"`
 			Item   number `json:"item"`
 			Member string `json:"member"`
 		} `json:"#set"`
-	} `json:"active"`
+	} `json:"loans"`
+	Returned struct {
+		IDs []number `json:"#set"`
+	} `json:"returned"`
 	Last struct {
+		N      number `json:"n"` // 答えた操作の数。増えた時に、一つの操作が終わっている
 		Op     string `json:"op"`
 		Member string `json:"member"`
 		Item   number `json:"item"`
@@ -65,8 +73,8 @@ type number struct {
 
 // replies は、モデルの答えの名前から、Go のエラーの理由コードへの対応である。空なら受理である。
 var replies = map[string]string{
-	"Lent": "", "Returned": "",
-	"LoanLimit": "loan_limit", "ItemOnLoan": "item_on_loan", "ItemNotOnLoan": "item_not_on_loan",
+	"Lent": "", "Returned": "", "Advanced": "",
+	"Overdue": "overdue", "InPenalty": "penalty_period", "LoanLimit": "loan_limit", "ItemOnLoan": "item_on_loan", "ItemNotOnLoan": "item_not_on_loan",
 }
 
 func main() {
@@ -148,16 +156,25 @@ func convert(states []state) (trace, error) {
 		}
 		t.Start[member] = n
 	}
-	for _, s := range states[1:] {
+	for i, s := range states[1:] {
+		if s.Last.N == states[i].Last.N {
+			continue // 操作の途中
+		}
 		reason, ok := replies[s.Last.Reply.Tag]
 		if !ok {
 			return trace{}, fmt.Errorf("知らない答え %q", s.Last.Reply.Tag)
 		}
 		held := map[string]string{}
-		for _, loan := range s.Active.Loans {
-			held[loan.Item.Value] = loan.Member
+		for _, loan := range s.Loans.Rows {
+			if !slices.Contains(s.Returned.IDs, loan.ID) {
+				held[loan.Item.Value] = loan.Member
+			}
 		}
-		t.Steps = append(t.Steps, step{Op: s.Last.Op, Member: s.Last.Member, Item: s.Last.Item.Value, Accepted: reason == "", Reason: reason, Held: held})
+		done := step{Op: s.Last.Op, Member: s.Last.Member, Item: s.Last.Item.Value, Accepted: reason == "", Reason: reason, Held: held}
+		if done.Op == "advance" {
+			done.Item, done.Days = "", days
+		}
+		t.Steps = append(t.Steps, done)
 	}
 	return t, nil
 }

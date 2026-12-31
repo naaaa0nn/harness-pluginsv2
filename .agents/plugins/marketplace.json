@@ -28,7 +28,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "15.1.0"
+      "version": "15.2.0"
     },
     {
       "name": "user-experience",
@@ -54,7 +54,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "11.3.0",
+      "version": "11.4.0",
       "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。"
     },
     {
@@ -68,7 +68,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "11.0.0"
+      "version": "12.0.0"
     },
     {
       "name": "react-convention",

@@ -8,7 +8,7 @@ import (
 	"example.com/library/internal/contexts/lending/repository/builders"       // 指摘: usecase/command は、この テストの置き場 を import しない
 	"example.com/library/internal/contexts/lending/repository/sqlcgen"        // 指摘: usecase/command は、この repository/sqlcgen を import しない
 	readusecase "example.com/library/internal/contexts/lending/usecase/query" // 指摘: usecase/command は、この usecase/query を import しない
-	"example.com/library/internal/crosscutting/clock"                         // 指摘: usecase/command は、この clock を import しない
+	"example.com/library/internal/crosscutting/log"                           // 指摘: usecase/command は、この log を import しない
 )
 
 var (
@@ -19,5 +19,5 @@ var (
 	_ book.Repository
 	_ loan.LoanRepository
 	_ sqlcgen.Row
-	_ clock.Clock
+	_ log.Operation
 )

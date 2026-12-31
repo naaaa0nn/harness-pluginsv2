@@ -24,11 +24,11 @@ MODULE = "example.com/library"
 CROSS, SHARED = f"{MODULE}/internal/crosscutting", f"{MODULE}/internal"
 API = f"{MODULE}/api/internal"
 LENDING = f"{MODULE}/internal/contexts/lending"
-ITEM, MEMBER = f"{LENDING}/domain/item", f"{LENDING}/domain/member"
+ITEM, BORROWER = f"{LENDING}/domain/item", f"{LENDING}/domain/borrower"
 
 # 差し込む時に足す import。資料の中で使う名前から選ぶ。
 IMPORTS = {
-    "itemvo": f"{ITEM}/vo", "membervo": f"{MEMBER}/vo", "item": ITEM, "member": MEMBER, "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
+    "item": ITEM, "borrower": BORROWER, "event": f"{LENDING}/domain/event", "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
     "orchestration": f"{LENDING}/usecase/orchestration", "command": f"{LENDING}/usecase/command", "readusecase": f"{LENDING}/usecase/query",
     "repository": f"{LENDING}/repository", "builders": f"{LENDING}/repository/builders", "marshaller": f"{LENDING}/repository/marshaller",
     "lending": f"{API}/handler/lending", "dto": f"{API}/handler/lending/dto", "testsqlcgen": f"{LENDING}/testsqlcgen", "contract": f"{SHARED}/contracts/notice",
@@ -80,7 +80,10 @@ SAMPLES = [
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
     Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
            'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),
-    Sample("implement-in-go/references/model/domain-model.md", "type Item interface", "", reason="下の貸出の例から、返却の可否だけを抜き出している"),
+    Sample("implement-in-go/references/model/restore-from-events.md", "Lend(borrowed event.Borrowed)", "", reason="見本の item.go から、コマンドの署名だけを抜き出している"),
+    Sample("implement-in-go/references/model/restore-from-events.md", "func Restore(", "", reason="見本の borrower.go から抜き出している。一致は test_restore_is_the_project_one が確かめる"),
+    Sample("implement-in-go/references/model/domain-model.md", "borrower.Borrow(itemID", "", reason="見本の borrow_item.go から、二つのコマンドの呼び出しだけを抜き出している"),
+    Sample("implement-in-go/references/model/domain-model.md", "type Hold interface", "", reason="次の状態を保存する集約の例である。見本の業務に取り置きが無い"),
     Sample(LOGS, "type Operation struct", "internal/crosscutting/log/operation.go", "package log\n\n"),
     Sample(LOGS, "delivery := ", "api/internal/handler/lending/receive.go",
            "package lending\n\nfunc recordReceived(ctx context.Context, logger *slog.Logger, senderID, requestID, noticeID string, operationID log.OperationID, elapsed time.Duration) {\n",
@@ -109,7 +112,7 @@ SAMPLES = [
     Sample("verify-in-go/assets/examples/concurrency-duty.md", "func TestLeaveShiftPreservesOnDuty", f"{L}/usecase/command/duty_concurrency_test.go"),
     Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
     Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
-    Sample(LIMIT, "const loanLimit = 10", "", reason="見本の member.go から抜き出している"),
+    Sample(LIMIT, "const loanLimit = 10", "", reason="見本の borrower.go から抜き出している"),
     Sample(LIMIT, "var borrowTxOptions", "", reason="見本の borrow_item.go から抜き出している"),
     Sample(LIMIT, "integrationtest.Receive(t, ctx", "", reason="見本の borrow_concurrency_test.go から抜き出している"),
     Sample("playbook/assets/examples/membership-change.md", "func (m Membership) LoanLimit", "", reason="種類をわざと書き忘れ、closedtypes が落とすことを示す例である"),
@@ -215,7 +218,19 @@ class Samples(unittest.TestCase):
     def test_traces_reach_every_answer(self) -> None:
         traces = json.loads((PROJECT / "internal/contexts/lending/usecase/orchestration/testdata/traces.json").read_text())
         answers = {(step["op"], step.get("reason", "")) for trace in traces for step in trace["steps"]}
-        self.assertEqual(answers, {("borrow", ""), ("borrow", "loan_limit"), ("borrow", "item_on_loan"), ("return", ""), ("return", "item_not_on_loan")})
+        self.assertEqual(answers, {
+            ("borrow", ""), ("borrow", "overdue"), ("borrow", "penalty_period"), ("borrow", "loan_limit"), ("borrow", "item_on_loan"),
+            ("return", ""), ("return", "item_not_on_loan"), ("advance", ""),
+        })
+
+    def test_restore_is_the_project_one(self) -> None:
+        """復元の資料のコードが、見本の宣言と一致する。"""
+        signatures, restore = blocks("implement-in-go/references/model/restore-from-events.md")
+        item = (PROJECT / "internal/contexts/lending/domain/item/item.go").read_text()
+        borrower = (PROJECT / "internal/contexts/lending/domain/borrower/borrower.go").read_text()
+        for line in signatures.splitlines():
+            self.assertIn(line, item)
+        self.assertIn(restore.split("\n", 1)[1], borrower)
 
     def test_table_is_the_shared_one(self) -> None:
         """対応表のコードが、共通の知識の表と、種類の順、応答、既定のレベルまで一致する。"""

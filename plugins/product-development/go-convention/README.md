@@ -17,7 +17,7 @@
 | 1. 決まりを一文で言えるまでコードを書かない | 型を書く前に決まりを一文にし、その語を型とコマンドの名前に、断る理由を `Err<拒否の根拠>` の名前にする | [決まりを一文で言えるまで、型を書かない](skills/implement-in-go/references/model/types-and-judgement.md#決まりを一文で言えるまで型を書かない) |
 | 2. 可否はドメインだけが判断し、業務上の区別は型で表す | 値は非公開フィールドの struct、状態は `//sumtype:decl` を付けた interface にする。可否はコマンドが `(Result, error)` で答え、usecase は状態を見て決めない | [可否はドメインだけが判断し、業務上の区別は型で表す](skills/implement-in-go/references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)<br/>[ドメインモデル](skills/implement-in-go/references/model/domain-model.md) |
 | 2 の続き：集約はコマンドに使い、最小の範囲にする | 集約を読むのは command だけにする。一覧は、集約を通さずに sqlc の行から表示用の型へ変換する | [クエリサービス](skills/implement-in-go/references/query/query-service.md) |
-| 3. 集約に収まらない決まりは DB に守らせる | 制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [集約に収まらない決まりは DB に守らせ、拒否を業務の言葉に戻す](internal/concurrency-control/SKILL.md)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
+| 3. 集約に収まらない決まりは DB に守らせる | 可否はドメインが判断し、判断の前提がコミットまで変わらないことを DB が守る。制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [同時に更新されても守る仕組みを選ぶ](internal/concurrency-control/SKILL.md)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
 | 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#1-トランザクションの始まりと終わりは一つの部品だけが書く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) |
 | 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
@@ -69,7 +69,7 @@
 
 ### 動く見本
 
-図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。業務のコードは境界づけられたコンテキストごとに分け、境界を越える import は静的検査が止める。認証と認可の実装は、参考の一例である。
+図書館の貸出を題材に、[問題設定](skills/implement-in-go/assets/examples/docs/lending/問題設定.md)、形式モデル（操作の順序は Quint、表の行の組み合わせは Alloy）、全層の実装、テスト、lint の設定を持つ Go プロジェクトを同梱する。集約は、保存した貸出と返却の出来事から復元する。これは既定の形でなく、[選ぶ条件](skills/implement-in-go/references/model/restore-from-events.md#選ぶ条件と引き受けること)に当たる例である。形式モデルが書き出した操作列の再生、ステートフル PBT、同時実行のテストも動く。業務のコードは境界づけられたコンテキストごとに分け、境界を越える import は静的検査が止める。認証と認可の実装は、参考の一例である。
 
 - [実装の読み方](skills/implement-in-go/assets/examples/docs/実装の読み方.md)：どこに何を置き、なぜそう分けたか。
 - [静的検査](skills/implement-in-go/assets/examples/docs/静的検査.md)：何を機械に止めさせ、なぜその検査を選び、何は止まらないか。

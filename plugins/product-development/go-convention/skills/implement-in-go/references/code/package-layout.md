@@ -14,8 +14,9 @@
 internal/
 ├── contexts/{context}/            境界づけられたコンテキスト
 │   ├── domain/
-│   │   ├── {aggregate}/           集約、状態の型、イベント、リポジトリの interface、エラー
+│   │   ├── {aggregate}/           集約、状態の型、その集約だけのイベント、リポジトリの interface、エラー
 │   │   │   └── vo/                その集約の値オブジェクト
+│   │   ├── event/                 二つ以上の集約が使う業務イベント
 │   │   └── vo/                    このコンテキストの、二つ以上の集約が使う値オブジェクト
 │   ├── usecase/
 │   │   ├── command/               一つの集約を変える usecase
@@ -69,7 +70,7 @@ tools/                             この repository の検査
 
 | 値 | 置き場 | 理由 |
 |---|---|---|
-| `MemberID`、`ItemID`、`LoanID` などの ID | `shared/vo` | 相手を指すだけで、業務の条件を持たない。メッセージにも、ほかのコンテキストの記録にも現れる |
+| `MemberID`、`ItemID` などの ID | `shared/vo` | 相手を指すだけで、業務の条件を持たない。メッセージにも、ほかのコンテキストの記録にも現れる |
 | メールアドレス、通貨付きの金額など | 条件がどこでも同じなら `shared/vo` | 形式と計算が、業務でなく外の規格で決まる |
 
 - ID は、使うコンテキストがまだ一つでも `shared/vo` に置く。ほかの値は、二つ目のコンテキストが要るまで、使うコンテキストの中に置く。
@@ -94,13 +95,14 @@ tools/                             この repository の検査
 
 DDD では、一つのトランザクションで変える集約を一つにする指針がよく知られている。この規約は、同じコンテキストの中に限り、それを緩める。途中の状態を業務に見せず、取り消しの手順を作らずに済むからである。引き受けるのは、ロックする行が増え、同時の操作が待つことである。遅れて反映してよい変更なら、一つにまとめない。
 
-`orchestration` も判断しない。一方の集約の答えを、もう一方に値で渡すだけである。集約どうしは互いを import しない。
+`orchestration` も判断しない。一方の集約が返した業務イベントを、もう一方に渡すだけである。集約どうしは互いを import しない。
 
 ### 集約と値オブジェクトを分ける
 
 - **集約、状態、イベント、リポジトリの interface は、一つの package に置く。** 分けるとイベントの生成関数を公開することになり、コマンドを通さずにイベントを作れる。
+- **二つ以上の集約が使うイベントだけは、`domain/event` に置く。** 一方の集約に置くと、もう一方がその集約を import することになる。引き受けるのは、生成関数が公開になり、集約の外でもイベントを作れることである。本番で作るのは、集約のコマンドと、行から復元する `marshaller` だけに保つ。
 - **値オブジェクトは `vo/` に分ける。** 読み取りと入口は、値だけを使い、集約の操作には触れない。
-- **型は一つずつファイルに分ける。** `loan_id.go`、`due.go` のように、ファイルの名前を型の名前にする。`vo.go` にまとめると、値が増えるほど、どの条件がどの値のものかを探すことになる。
+- **型は一つずつファイルに分ける。** `lent_at.go`、`due.go` のように、ファイルの名前を型の名前にする。`vo.go` にまとめると、値が増えるほど、どの条件がどの値のものかを探すことになる。
 
 ## パッケージごとに許可する import
 
@@ -110,13 +112,14 @@ DDD では、一つのトランザクションで変える集約を一つにす�
 |---|---|---|
 | `domain/vo` | `shared/vo` | `errors` |
 | `domain/{aggregate}/vo` | `domain/vo`、`shared/vo` | `errors` |
-| `domain/{aggregate}` | 自分の `vo`、`domain/vo`、`shared/vo` | `errors` |
-| `usecase/command` | `domain/{aggregate}`（一つのファイルが import するのは一つだけ）、値オブジェクト | `tx`、`errors`、`idgen` |
-| `usecase/orchestration` | `domain/{aggregate}`（いくつでも）、値オブジェクト | `tx`、`errors`、`idgen` |
-| `usecase/procedure/{procedure}` | 値オブジェクト | `tx`、`errors`、`failure`、`idgen`、`log`、`contracts` |
+| `domain/event` | `domain/vo`、`shared/vo` | `errors` |
+| `domain/{aggregate}` | 自分の `vo`、`domain/event`、`domain/vo`、`shared/vo` | `errors` |
+| `usecase/command` | `domain/{aggregate}`（一つのファイルが import するのは一つだけ）、値オブジェクト | `tx`、`errors`、`clock`、`idgen` |
+| `usecase/orchestration` | `domain/{aggregate}`（いくつでも）、値オブジェクト | `tx`、`errors`、`clock`、`idgen` |
+| `usecase/procedure/{procedure}` | 値オブジェクト | `tx`、`errors`、`failure`、`clock`、`idgen`、`log`、`contracts` |
 | `usecase/query` | 値オブジェクト | `tx`、`errors` |
-| `repository` | `repository/marshaller`、`domain/{aggregate}`（一つのファイルで一つだけ）、値オブジェクト、`usecase/procedure` | `rdb`、`clock`、`idgen`、`errors`、`contracts`、`repository/sqlcgen` |
-| `repository/marshaller` | `domain/{aggregate}`（一つのファイルで一つだけ）、値オブジェクト、`usecase/procedure` | `rdb`、`errors`、`contracts`、`repository/sqlcgen` |
+| `repository` | `repository/marshaller`、`domain/{aggregate}`（一つのファイルで一つだけ）、`domain/event`、値オブジェクト、`usecase/procedure` | `rdb`、`clock`、`idgen`、`errors`、`contracts`、`repository/sqlcgen` |
+| `repository/marshaller` | `domain/{aggregate}`（一つのファイルで一つだけ）、`domain/event`、値オブジェクト、`usecase/procedure` | `rdb`、`errors`、`contracts`、`repository/sqlcgen` |
 | `query` | `usecase/query`、値オブジェクト | `rdb`、`errors`、`failure`、`log`、`query/sqlcgen` |
 | `external/{相手}` | interface を定義する `usecase/command`、`orchestration`、`procedure`、値オブジェクト | `errors`、`log`、`contracts` |
 | `handler/{context}` | `handler/{context}/dto`、すべての `usecase`、値オブジェクト | `{deploy}/internal/{目的}`、`clock`、`errors`、`failure`、`log`、`contracts`、`gen` |
@@ -128,6 +131,7 @@ DDD では、一つのトランザクションで変える集約を一つにす�
 | `contracts` | `shared/vo` | `errors` |
 | `shared/vo` | — | `errors` |
 
+- **`handler` が `clock` を使うのは、巡回の入口が、全件の対象を決める[基準の時刻](../crosscutting/operation-time-and-id.md)を開始時に取る時だけである。** RPC の入口は時刻を取らない。`layers` は、この二つを見分けない。
 - **集約の型を使えるのは、集約を変える usecase、保存する `repository`、組み立ての `app` と `cmd` だけである。** 読み取りが集約を復元すると、表示の都合で集約に取り出しの関数が増える。入口が集約を持つと、判断が入口へ漏れる。
 - **書く側は、読む側を使わない。** 一覧のために読んだ値は、コミットまで保護されておらず、画面の絞り込みを変えただけで更新の結果も変わる。判断に使う事実は、リポジトリの `Find` で、コマンドのトランザクションの中で読む。
 - **DB と外部サービスの実装を選ぶのは `app` と `cmd` だけである。** ほかの package は interface を使う。interface の持ち主は[置き場と名前](interfaces.md#置き場と名前)が決める。handler は、usecase の struct をそのまま持ってよい。差し替える相手ではないからである。
@@ -139,7 +143,7 @@ DDD では、一つのトランザクションで変える集約を一つにす�
 
 ## 名前
 
-- package の名前は directory の末尾と一致させる。集約の package は `item`、`member` のように集約の名前になるので、`item.Item`、`item.Repository`、`item.ErrItemOnLoan` と読める。
-- 一つのファイルで `vo` が衝突したら、`itemvo`、`membervo` の別名を付ける。`shared/vo` は、いつも `sharedvo` にし、共有の値だと読めるようにする。
+- package の名前は directory の末尾と一致させる。集約の package は `item`、`borrower` のように集約の名前になるので、`item.Item`、`item.Repository`、`item.ErrItemOnLoan` と読める。
+- 一つのファイルで `vo` が衝突したら、`itemvo`、`borrowervo` の別名を付ける。`shared/vo` は、いつも `sharedvo` にし、共有の値だと読めるようにする。
 - `common`、`util`、`helpers`、`types` のように、責務を定めない置き場を作らない。
 - 循環依存を、interface の複製や、別 package の型を再公開するだけの package で隠さない。

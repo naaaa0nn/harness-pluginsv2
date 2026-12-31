@@ -9,11 +9,9 @@ import (
 
 	"example.com/library/api/internal/handler/lending/dto"
 	lendingv1 "example.com/library/gen/lending/v1"
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
 	"example.com/library/internal/contexts/lending/usecase/command"
 	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
-	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/log"
 	sharedvo "example.com/library/internal/shared/vo"
 )
@@ -23,11 +21,10 @@ type LendingServer struct {
 	borrowItem  *orchestration.BorrowItemUsecase
 	returnItem  *command.ReturnItemUsecase
 	listMyItems *readusecase.ListMyItemsUsecase
-	clock       clock.Clock
 }
 
-func NewLendingServer(borrowItem *orchestration.BorrowItemUsecase, returnItem *command.ReturnItemUsecase, listMyItems *readusecase.ListMyItemsUsecase, c clock.Clock) *LendingServer {
-	return &LendingServer{borrowItem: borrowItem, returnItem: returnItem, listMyItems: listMyItems, clock: c}
+func NewLendingServer(borrowItem *orchestration.BorrowItemUsecase, returnItem *command.ReturnItemUsecase, listMyItems *readusecase.ListMyItemsUsecase) *LendingServer {
+	return &LendingServer{borrowItem: borrowItem, returnItem: returnItem, listMyItems: listMyItems}
 }
 
 func (s *LendingServer) BorrowItem(ctx context.Context, req *connect.Request[lendingv1.BorrowItemRequest]) (*connect.Response[lendingv1.BorrowItemResponse], error) {
@@ -35,8 +32,7 @@ func (s *LendingServer) BorrowItem(ctx context.Context, req *connect.Request[len
 	if err != nil {
 		return nil, err
 	}
-	// 返却期限を決める時刻は、入口で一度だけ取る
-	input, err := dto.BorrowItemRequestToInput(req.Msg, actor.MemberID(), itemvo.NewLentAt(s.clock.Now()))
+	input, err := dto.BorrowItemRequestToInput(req.Msg, actor.MemberID())
 	if err != nil {
 		return nil, err
 	}

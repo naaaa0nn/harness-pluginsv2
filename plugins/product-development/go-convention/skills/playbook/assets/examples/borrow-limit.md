@@ -18,72 +18,76 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
 
 ## 2. 型とドメインの判断
 
-冊数は一冊の蔵書だけでは分からないので、上限は蔵書 `Item` でなく利用者 `Member` が判断する。境界の両側を先に書く。11冊借りている記録は、たとえば上限を下げる前の貸出が残っていると起こりうる。復元できて、次の貸出だけを断る。
+冊数は一冊の蔵書だけでは分からないので、上限は蔵書 `Item` でなく借り手 `Borrower` が判断する。境界の両側を先に書く。11冊借りている記録は、たとえば上限を下げる前の貸出が残っていると起こりうる。復元できて、次の貸出だけを断る。
 
 | ケース | 借りている冊数 | 期待 |
 |---|---|---|
-| BDD-LENDING-002 | 9 | 許可が出る |
+| BDD-LENDING-002 | 9 | `Borrowed` が返る |
 | BDD-LENDING-003 | 10 | `ErrLoanLimit` |
 | a81f30 | 11 | `ErrLoanLimit` |
 
-判定の無い `Borrow` で、003 と a81f30 が落ちる。
+判定の無い `Borrow` で、003 と a81f30 が落ちる。拒否の順を見る PBT も落ちる。
 
 ```text
---- FAIL: TestMemberBorrow/BDD-LENDING-003_10冊借りている利用者は、11冊目を借りられない
+--- FAIL: TestBorrowerBorrow/BDD-LENDING-003_10冊借りている利用者は、11冊目を借りられない
     Error: Expected error with "借りられる冊数の上限に達した" in chain but got nil.
 ```
 
-冊数は受け取った値で判断し、DB を読まない。
+冊数は、受け取った履歴から復元した「返していない貸出」で数え、DB を読まない。延滞と罰則期間の判断は、ここでは省く。
 
 ```go
 const loanLimit = 10
 
-// Borrow は、上限に達していなければ、もう一冊借りる許可を出す。
-func (m Member) Borrow() (BorrowResult, error) {
-	if m.lent.Value() >= loanLimit {
-		return BorrowResult{}, ErrLoanLimit
+// Borrow は、もう一冊借りる。
+func (b Borrower) Borrow(item sharedvo.ItemID, at vo.LentAt) (event.Borrowed, error) {
+	if len(b.dues) >= loanLimit { // dues は、返していない貸出の期限
+		return event.Borrowed{}, ErrLoanLimit
 	}
-	return BorrowResult{Next: Member{id: m.id, lent: m.lent.Next()}, Permit: vo.NewBorrowPermit(m.id)}, nil
+	return event.NewBorrowed(b.id, item, at), nil
 }
 ```
 
-蔵書の `Lend` は、この許可を引数に取る。許可を渡し忘れた貸出は、コンパイルを通らない。ゼロ値の許可は、`Lend` が断る。
+蔵書の `Lend` は、この `Borrowed` を引数に取る。`Borrowed` を渡し忘れた貸出は、コンパイルを通らない。ゼロ値と、別の蔵書の `Borrowed` は、`Lend` が断る。`Borrowed` は保存せず、残すのは `Lend` が返す `Lent` だけである。
 
 ## 3. DB の守りと保存
 
-冊数は、この貸出が書き換えない、ほかの貸出中の行を数えて決まる。だから、利用者の行をロックしてから、別の SQL 文で数える。
+冊数は、この貸出が書き換えない、ほかの貸出の行で決まる。だから、利用者の行をロックしてから、別の SQL 文で履歴を読む。
 
 ```sql
 -- name: LockMember :one
 SELECT member_id FROM member WHERE member_id = $1 FOR UPDATE;
 
--- name: FindLentCount :one
-SELECT count(*) FROM active_loan WHERE member_id = $1;
+-- name: ListBorrowerHistory :many
+SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on, r.returned_at, p.last_day
+FROM loan l LEFT JOIN loan_return r USING (item_id, loan_no) LEFT JOIN loan_penalty p USING (item_id, loan_no)
+WHERE l.member_id = $1
+ORDER BY l.item_id, l.loan_no;
 ```
 
-`MemberRepository.FindByID` は、この二つを順に呼んで `Member` を返し、断らない。冊数を増やすどの経路も、先に `LockMember` を呼ぶ。
+`BorrowerRepository.FindByID` は、この二つを順に呼んで `Borrower` を復元し、断らない。冊数を増やすどの経路も、先に `LockMember` を呼ぶ。
 
-保存のテストは、書いた後の全行を読む。`ApplyLent` から `active_loan` への書き込みを抜くと、制約には当たらず、行の比較で落ちた。
+保存のテストは、書いた後の全行を読む。`ApplyLent` から `loan` への書き込みを抜くと、制約には当たらず、行の比較で落ちた。
 
 ```text
---- FAIL: TestItemRepositoryApply/4b7d01_貸すと、貸した事実と貸出中の行が残る
+--- FAIL: TestItemRepositoryApply/4b7d01_貸すと、貸したことが残る
 ```
 
 ## 4. usecase とトランザクション
 
-利用者に許可を求め、蔵書を貸し、保存するまでを、一つの `Run` に置く。
+利用者が借り、蔵書を貸し、保存するまでを、一つの `Run` に置く。
 
 ```go
-// borrowTxOptions は、「一人10冊まで」を守る。members.FindByID が利用者の行をロックしてから数えるので、
-// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の冊数を読むため、READ COMMITTED にする。
+// borrowTxOptions は、「一人10冊まで」を守る。borrowers.FindByID が利用者の行をロックしてから履歴を読むので、
+// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の履歴を読むため、READ COMMITTED にする。
 var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted}
 
+lentAt := vo.NewLentAt(u.clock.Now()) // 時刻は、Run の前に一度だけ決める
 _, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, error) {
-	member, err := u.members.FindByID(ctx, input.Member) // 先にロックする
+	borrower, err := u.borrowers.FindByID(ctx, input.Member) // 先にロックする
 	if err != nil {
 		return struct{}{}, err
 	}
-	borrowed, err := member.Borrow()
+	borrowed, err := borrower.Borrow(input.Item, lentAt)
 	if err != nil {
 		return struct{}{}, err
 	}
@@ -91,22 +95,22 @@ _, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, er
 	if err != nil {
 		return struct{}{}, err
 	}
-	lent, err := item.Lend(loanID, borrowed.Permit, input.LentAt)
+	lent, err := item.Lend(borrowed)
 	if err != nil {
 		return struct{}{}, err
 	}
-	return struct{}{}, u.items.ApplyLent(ctx, lent.Event)
+	return struct{}{}, u.items.ApplyLent(ctx, lent)
 })
 ```
 
-`members.FindByID` を `Run` の外で呼ぶと、接続プールで代わりに読むことはせず、エラーを返した。
+`borrowers.FindByID` を `Run` の外で呼ぶと、接続プールで代わりに読むことはせず、エラーを返した。
 
 ```text
 Error: Received unexpected error:
        コンテキストにトランザクションが無い
 ```
 
-この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に出ていなくても、先の貸出が後から成立することはある。それでも、同じ蔵書をもう一度借りた時は `active_loan` の主キーが二件目を断るので、もう一度借りてもらってよい。再送を受けるなら、キーも同じ `Run` に入れる。
+この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に出ていなくても、先の貸出が後から成立することはある。それでも、同じ蔵書をもう一度借りた時は、先の貸出が成立していれば「貸出中」で断るので、もう一度借りてもらってよい。再送を受けるなら、キーも同じ `Run` に入れる。
 
 ## 5. 入口
 
@@ -124,11 +128,11 @@ handler は、変換して usecase を呼び、エラーをそのまま返す。
 
 ## 6. 二台から同時に借りる
 
-9冊借りている利用者で、先の操作を冊数を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを、別の接続で見てから、先の操作を進める。
+9冊借りている利用者で、先の操作を履歴を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを、別の接続で見てから、先の操作を進める。
 
 ```go
 first := borrow(0, held)
-integrationtest.Receive(t, ctx, "先の操作が冊数を読んだ", held.Arrived)
+integrationtest.Receive(t, ctx, "先の操作が借り手を読んだ", held.Arrived)
 second := borrow(1, nil)
 integrationtest.WaitBlocked(t, ctx, observer,
 	integrationtest.Receive(t, ctx, "待つ側の PID", pids[1]), integrationtest.Receive(t, ctx, "ロックを持つ側の PID", pids[0]), second)
@@ -138,10 +142,10 @@ require.NoError(t, integrationtest.Receive(t, ctx, "先の操作の応答", firs
 rejected := integrationtest.Receive(t, ctx, "後の操作の応答", second)
 // 別の接続で、確定した冊数を count に読む。
 require.Equal(t, 10, count, "確定した冊数")
-require.ErrorIs(t, rejected.Err, member.ErrLoanLimit)
+require.ErrorIs(t, rejected.Err, borrower.ErrLoanLimit)
 ```
 
-`borrow` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。包むのは `MemberRepository` だけで、接続の PID を知らせ、読んだ後に止める。SQL と判定は本物が行う。`-race -shuffle=on -count=30` でも通った。
+`borrow` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。包むのは `BorrowerRepository` だけで、接続の PID を知らせ、読んだ後に止める。SQL と判定は本物が行う。`-race -shuffle=on -count=30` でも通った。
 
 ## 7. 守りを外して赤を見る
 
@@ -149,12 +153,12 @@ require.ErrorIs(t, rejected.Err, member.ErrLoanLimit)
 
 | 壊した所 | 落ちたテストと出力 |
 |---|---|
-| `>= loanLimit` を `> loanLimit` にする | `TestMemberBorrow` の BDD-LENDING-003、usecase の b6e205 と BDD-LENDING-005、操作列の再生、ステートフル PBT、同時実行のテスト。11冊の記録は、壊しても断られる |
-| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` だけ。「ロックを待たずに完了」 |
-| 数えてからロックする | 同じテストだけ。`expected: 10`、`actual: 11` |
-| 上限の判断と保存を、別々の `Run` にする | 同じテストだけ。`expected: 10`、`actual: 11` |
-| 分離レベルを `RepeatableRead` に上げる | 同じテストだけ。`expected: 10`、`actual: 11` |
+| `>= loanLimit` を `> loanLimit` にする | `TestBorrowerBorrow` の BDD-LENDING-003 と PBT、usecase の b6e205 と BDD-LENDING-005、操作列のテスト、`TestBorrowItemKeepsLimitWhenConcurrent`。11冊の記録は、壊しても断られる |
+| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` と、延滞の返却と貸出を重ねる `TestBorrowItemRefusesOverdueBorrowerWhenReturnedTogether`。どちらも「ロックを待たずに完了」。ほかのテストは通る |
+| 履歴を読んでからロックする | 同じ二つ。前者は `expected: 10`、`actual: 11`。後者は、返却の前の履歴で判断し、断る理由が変わる |
+| 上限の判断と保存を、別々の `Run` にする | `TestBorrowItemKeepsLimitWhenConcurrent` だけ。`expected: 10`、`actual: 11` |
+| 分離レベルを `RepeatableRead` に上げる | 履歴を読んでからロックする時と同じ |
 
-最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットで数えるからである。
+最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの履歴を読むからである。
 
-この例が示すのは、二つの貸出が重なった時までである。同じロックを通らずに `active_loan` へ書く経路があれば、10冊は守れない。
+この例が示すのは、二つの貸出が重なった時までである。同じロックを通らずに `loan` へ書く経路があれば、10冊は守れない。

@@ -14,7 +14,7 @@
     {
       "name": "business-core",
       "source": "./plugins/product-development/business-core",
-      "version": "15.1.0",
+      "version": "15.2.0",
       "description": "業務の原理原則を見つけ、業務領域ごとの約束と決まり、領域間の取り決めをそこから導き、一件ずつの探索と形式検証で反例を探す"
     },
     {
@@ -27,13 +27,13 @@
       "name": "development-core",
       "source": "./plugins/product-development/development-core",
       "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
-      "version": "11.3.0"
+      "version": "11.4.0"
     },
     {
       "name": "go-convention",
       "source": "./plugins/product-development/go-convention",
       "description": "業務の理解を Go で実装し、正しいかを検証し、理解が変わったらコードを変える。集約、永続化、取得、usecase、入口、エラー、ログ、トランザクションの書き方と、実物の DB で壊して確かめるテスト、記録と呼び手を残した変え方を、勧める形として配布する",
-      "version": "11.0.0"
+      "version": "12.0.0"
     },
     {
       "name": "react-convention",

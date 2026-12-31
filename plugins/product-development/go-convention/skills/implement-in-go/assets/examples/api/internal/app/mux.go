@@ -25,19 +25,18 @@ type Deps struct {
 	Pool, ReadPool *pgxpool.Pool
 	Logger         *slog.Logger
 	Clock          clock.Clock
-	IDs            idgen.Generator
+	IDs            idgen.Generator // 要求の ID
 	TokenVerifier  authn.TokenVerifier
 }
 
 // NewMux は、RPC の入口を組み立てる。本番の run とテストが、同じものを呼ぶ。
 func NewMux(d Deps) http.Handler {
 	manager := tx.NewPostgresManager(d.Pool, d.Logger)
-	items := repository.NewItemRepository(d.Clock)
+	items := repository.NewItemRepository(d.Logger)
 	server := lending.NewLendingServer(
-		orchestration.NewBorrowItemUsecase(manager, repository.NewMemberRepository(), items, d.IDs),
-		command.NewReturnItemUsecase(manager, items),
+		orchestration.NewBorrowItemUsecase(manager, repository.NewBorrowerRepository(), items, d.Clock),
+		command.NewReturnItemUsecase(manager, items, d.Clock),
 		readusecase.NewListMyItemsUsecase(tx.NewPostgresReadManager(d.ReadPool, d.Logger), query.NewItemQueryService()),
-		d.Clock,
 	)
 	return newHandler(d.Logger, server,
 		interceptor.OperationLogger(d.Logger, d.Clock.Now, func() string { return d.IDs.NewID().String() }),

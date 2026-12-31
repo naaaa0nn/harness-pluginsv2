@@ -4,7 +4,7 @@ package query
 import (
 	"context"
 
-	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
+	"example.com/library/internal/contexts/lending/domain/vo"
 	"example.com/library/internal/contexts/lending/query/sqlcgen"
 	readusecase "example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/errors"
@@ -43,5 +43,5 @@ func listBorrowedItemsRowToBorrowedItem(row sqlcgen.ListBorrowedItemsRow) (readu
 	if !row.ItemID.Valid {
 		return readusecase.BorrowedItem{}, errors.Stored(nil, "restore_borrowed_item")
 	}
-	return readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Due: itemvo.NewDue(row.DueOn)}, nil
+	return readusecase.BorrowedItem{Item: sharedvo.NewItemIDFromUUID(row.ItemID.Bytes), Due: vo.NewDue(row.DueOn)}, nil
 }
