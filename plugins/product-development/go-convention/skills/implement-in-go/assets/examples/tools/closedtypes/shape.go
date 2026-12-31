@@ -184,3 +184,16 @@ func (c *checker) packageVar(expr ast.Expr) *types.Var {
 func typeName(t types.Type) string {
 	return types.TypeString(t, func(p *types.Package) string { return p.Name() })
 }
+
+// generic は、どの型にも付けられるので、業務の値に固有の意味を持たないメソッドである。
+var generic = []string{
+	"String", "GoString", "Format", "IsZero", "Equal", "Compare", "Validate", "LogValue", "Scan",
+	"MarshalJSON", "UnmarshalJSON", "MarshalJSONTo", "UnmarshalJSONFrom", "MarshalText", "UnmarshalText", "MarshalBinary", "UnmarshalBinary",
+}
+
+// method は、業務の型に、定番の汎用メソッドが付いていないかを見る。ほかの名前が値に固有かは、名前から決まらないので見ない。
+func (c *checker) method(fn *ast.FuncDecl) {
+	if fn.Recv != nil && (placed(c.Pkg, "domain") || placed(c.Pkg, "vo")) && slices.Contains(generic, fn.Name.Name) {
+		c.Reportf(fn.Name.Pos(), "業務の型の %s は、その値に固有のメソッドでない。消して、使う側が Value() で取り出す", fn.Name.Name)
+	}
+}

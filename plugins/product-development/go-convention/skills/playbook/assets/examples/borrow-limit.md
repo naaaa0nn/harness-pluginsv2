@@ -138,7 +138,7 @@ require.NoError(t, integrationtest.Receive(t, ctx, "先の操作の応答", firs
 rejected := integrationtest.Receive(t, ctx, "後の操作の応答", second)
 // 別の接続で、確定した冊数を count に読む。
 require.Equal(t, 10, count, "確定した冊数")
-require.ErrorIs(t, rejected.Err, memberdomain.ErrLoanLimit)
+require.ErrorIs(t, rejected.Err, member.ErrLoanLimit)
 ```
 
 `borrow` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。包むのは `MemberRepository` だけで、接続の PID を知らせ、読んだ後に止める。SQL と判定は本物が行う。`-race -shuffle=on -count=30` でも通った。

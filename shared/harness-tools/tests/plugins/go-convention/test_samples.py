@@ -23,18 +23,17 @@ PROJECT = SKILLS / "implement-in-go/assets/examples"
 MODULE = "example.com/library"
 CROSS, SHARED = f"{MODULE}/internal/crosscutting", f"{MODULE}/internal"
 API = f"{MODULE}/api/internal"
-ITEM, MEMBER = f"{API}/lending/item", f"{API}/lending/member"
+LENDING = f"{MODULE}/internal/contexts/lending"
+ITEM, MEMBER = f"{LENDING}/domain/item", f"{LENDING}/domain/member"
 
 # 差し込む時に足す import。資料の中で使う名前から選ぶ。
 IMPORTS = {
-    "itemvo": f"{ITEM}/domain/vo", "membervo": f"{MEMBER}/domain/vo", "itemdomain": f"{ITEM}/domain", "memberdomain": f"{MEMBER}/domain",
-    "itemrepository": f"{ITEM}/repository", "memberrepository": f"{MEMBER}/repository", "orchestration": f"{API}/lending/orchestration/usecase/command",
-    "domain": f"{ITEM}/domain", "command": f"{ITEM}/usecase/command",
-    "readusecase": f"{ITEM}/usecase/query", "repository": f"{ITEM}/repository", "builders": f"{ITEM}/repository/builders",
-    "marshaller": f"{ITEM}/repository/marshaller", "handler": f"{ITEM}/handler", "dto": f"{ITEM}/handler/dto",
-    "testsqlcgen": f"{ITEM}/testsqlcgen", "vo": f"{SHARED}/shared/vo", "contract": f"{SHARED}/contracts/notice",
+    "itemvo": f"{ITEM}/vo", "membervo": f"{MEMBER}/vo", "item": ITEM, "member": MEMBER, "vo": f"{LENDING}/domain/vo", "sharedvo": f"{SHARED}/shared/vo",
+    "orchestration": f"{LENDING}/usecase/orchestration", "command": f"{LENDING}/usecase/command", "readusecase": f"{LENDING}/usecase/query",
+    "repository": f"{LENDING}/repository", "builders": f"{LENDING}/repository/builders", "marshaller": f"{LENDING}/repository/marshaller",
+    "lending": f"{API}/handler/lending", "dto": f"{API}/handler/lending/dto", "testsqlcgen": f"{LENDING}/testsqlcgen", "contract": f"{SHARED}/contracts/notice",
     "lendingv1": f"{MODULE}/gen/lending/v1", "lendingv1connect": f"{MODULE}/gen/lending/v1/lendingv1connect",
-    "commonv1": f"{MODULE}/gen/common/v1", "authorization": f"{API}/authorization", "authn": f"{API}/authn",
+    "commonv1": f"{MODULE}/gen/common/v1", "interceptor": f"{API}/interceptor", "authn": f"{API}/authn",
     "app": f"{API}/app", "process": f"{API}/process", "rpcerr": f"{API}/rpcerr",
     "integrationtest": f"{CROSS}/integrationtest", "dockertest": f"{CROSS}/dockertest", "dbassert": f"{CROSS}/integrationtest/dbassert",
     "tx": f"{CROSS}/tx", "rdb": f"{CROSS}/rdb", "errors": f"{CROSS}/errors", "log": f"{CROSS}/log", "failure": f"{CROSS}/failure",
@@ -42,7 +41,7 @@ IMPORTS = {
     "connect": "connectrpc.com/connect", "protoreflect": "google.golang.org/protobuf/reflect/protoreflect", "wrapperspb": "google.golang.org/protobuf/types/known/wrapperspb",
     "pgx": "github.com/jackc/pgx/v5", "pgconn": "github.com/jackc/pgx/v5/pgconn", "pgxpool": "github.com/jackc/pgx/v5/pgxpool",
     "assert": "github.com/stretchr/testify/assert", "require": "github.com/stretchr/testify/require",
-    "query": f"{ITEM}/query", "usecase": f"{API}/lending/notices/usecase", "mail": f"{API}/external/mail",
+    "query": f"{LENDING}/query", "notices": f"{LENDING}/usecase/procedure/notices", "mail": f"{LENDING}/external/mail",
     "bytes": "bytes", "io": "io", "strconv": "strconv", "context": "context", "fmt": "fmt", "slog": "log/slog", "http": "net/http", "httptest": "net/http/httptest", "httptrace": "net/http/httptrace", "atomic": "sync/atomic",
     "json": "encoding/json/v2", "net": "net", "slices": "slices", "os": "os", "regexp": "regexp", "signal": "os/signal", "strings": "strings", "syscall": "syscall",
     "testing": "testing", "time": "time", "uuid": "uuid",
@@ -60,53 +59,55 @@ class Sample(NamedTuple):
     overlay: bool = False  # 見本と違う所があると分かっていて、資料の側を重ねる
 
 
-CONTRACTS = "implement-in-go/references/crosscutting/contracts.md"
+TRANSACTIONS = "implement-in-go/references/crosscutting/start-and-join-transactions.md"
+TIME_AND_ID = "implement-in-go/references/crosscutting/operation-time-and-id.md"
 SERIALIZABLE = "implement-in-go/references/crosscutting/serializable.md"
 NOTICES = "implement-in-go/assets/snippets/overdue-notices.md"
 LIMIT = "playbook/assets/examples/borrow-limit.md"
 LOGS = "implement-in-go/references/failures/log-attributes.md"
-L = "api/internal/lending/item"
-READ_SQLC = {"sqlcgen": f"{ITEM}/query/sqlcgen"}
+L = "internal/contexts/lending"
+READ_SQLC = {"sqlcgen": f"{LENDING}/query/sqlcgen"}
 SAMPLES = [
-    Sample(CONTRACTS, "type Options struct", "internal/crosscutting/tx/contract.go"),
-    Sample(CONTRACTS, "type Executor interface", "internal/crosscutting/rdb/executor.go"),
+    Sample(TRANSACTIONS, "type Options struct", "internal/crosscutting/tx/contract.go"),
+    Sample(TRANSACTIONS, "type Executor interface", "internal/crosscutting/rdb/executor.go"),
     Sample(SERIALIZABLE, "package rdb", "internal/crosscutting/rdb/serializable_contract.go"),
-    Sample(CONTRACTS, "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
-    Sample(CONTRACTS, "type Clock interface", "internal/crosscutting/clock/clock.go"),
-    Sample(CONTRACTS, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
+    Sample("implement-in-go/references/failures/translate-postgresql-errors.md", "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
+    Sample(TIME_AND_ID, "type Clock interface", "internal/crosscutting/clock/clock.go"),
+    Sample(TIME_AND_ID, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
     Sample("implement-in-go/references/failures/kinds.md", "package errors", "internal/crosscutting/errors/errors.go"),
-    Sample("implement-in-go/references/failures/tables.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
-    Sample("implement-in-go/references/failures/tables.md", "func sendFailure", "api/internal/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
+    Sample("implement-in-go/references/failures/failure-responses.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
+    Sample("implement-in-go/references/failures/http-change-outcome.md", "func sendFailure", "internal/contexts/lending/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
-    Sample("implement-in-go/SKILL.md", "func ParseStatus", "internal/shared/vo/status.go",
+    Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
            'package vo\n\nvar ErrUnknownStatus = errors.Define(errors.ErrInvalidInput, "status_unknown", "知らない状態")\n\n'),
     Sample("implement-in-go/references/model/domain-model.md", "type Item interface", "", reason="下の貸出の例から、返却の可否だけを抜き出している"),
     Sample(LOGS, "type Operation struct", "internal/crosscutting/log/operation.go", "package log\n\n"),
-    Sample(LOGS, "delivery := ", "api/internal/lending/notices/handler/receive.go",
-           "package handler\n\nfunc recordReceived(ctx context.Context, logger *slog.Logger, senderID, requestID, noticeID string, operationID log.OperationID, elapsed time.Duration) {\n",
+    Sample(LOGS, "delivery := ", "api/internal/handler/lending/receive.go",
+           "package lending\n\nfunc recordReceived(ctx context.Context, logger *slog.Logger, senderID, requestID, noticeID string, operationID log.OperationID, elapsed time.Duration) {\n",
            "}\n\nvar _ = recordReceived\n"),
-    Sample(LOGS, "sweep := ", "api/internal/lending/notices/handler/sweep.go",
-           "package handler\n\ntype sweeper interface {\n\tExecute(ctx context.Context, operationID log.OperationID) (usecase.SweepResult, error)\n}\n\n"
+    Sample(LOGS, "sweep := ", "api/internal/handler/lending/sweep.go",
+           "package lending\n\ntype sweeper interface {\n\tExecute(ctx context.Context, operationID log.OperationID) (notices.SweepResult, error)\n}\n\n"
            "func recordSweep(ctx context.Context, logger *slog.Logger, publisher sweeper, sweepID string, operationID log.OperationID, elapsed time.Duration) {\n",
-           "}\n\nvar _ = recordSweep\n", {"usecase": f"{API}/lending/notices/usecase"}),
-    Sample("implement-in-go/references/usecase/usecase.md", "item.IsOnLoan()", "", reason="破る例を並べる。成り立つ例は、下の貸出の例と同じ形である"),
-    Sample(NOTICES, "type PublishOverdueNoticesUsecase struct", "api/internal/lending/notices/usecase/publish.go", "package usecase\n\n",
+           "}\n\nvar _ = recordSweep\n"),
+    Sample("implement-in-go/assets/examples/docs/静的検査.md", "package command", "", reason="layers が止めることを示す違反の例である。止まることは test_layers.py が確かめる"),
+    Sample("implement-in-go/references/usecase/usecase.md", "current.IsOnLoan()", "", reason="破る例を並べる。成り立つ例は、下の貸出の例と同じ形である"),
+    Sample(NOTICES, "type PublishOverdueNoticesUsecase struct", "internal/contexts/lending/usecase/procedure/notices/publish.go", "package notices\n\n",
            "\nfunc NewPublishOverdueNoticesUsecase(m *tx.Manager, r OverdueNoticeRepository, p NoticePublisher, l *slog.Logger, relay contract.RelayID, batch contract.BatchSize) *PublishOverdueNoticesUsecase {\n"
            "\treturn &PublishOverdueNoticesUsecase{tx: m, requests: r, publisher: p, logger: l, relay: relay, batch: batch}\n}\n"),
     Sample("implement-in-go/references/query/query-service.md", "failure.GaveUp", f"{L}/query/exclude_broken.go",
            "package query\n\nfunc excludeBroken(ctx context.Context, logger *slog.Logger, rows []sqlcgen.ListBorrowedItemsRow) ([]readusecase.BorrowedItem, error) {\n\tvar items []readusecase.BorrowedItem\n",
            "\treturn items, nil\n}\n\nvar _ = excludeBroken\n", READ_SQLC),
-    Sample(NOTICES, "type Publisher struct", "api/internal/external/mail/publisher.go", "package mail\n\n"),
-    Sample(NOTICES, "func TestPublisherPublish", "api/internal/external/mail/publisher_test.go"),
+    Sample(NOTICES, "type Publisher struct", "internal/contexts/lending/external/mail/publisher.go", "package mail\n\n"),
+    Sample(NOTICES, "func TestPublisherPublish", "internal/contexts/lending/external/mail/publisher_test.go"),
     Sample("verify-in-go/references/database-tests.md", "ContainerAttach", "", reason="見本の dockertest.go から抜き出している。止まり方ごとに container が残らないことは、手元で動かして確かめる"),
     Sample("verify-in-go/references/database-tests.md", "dockertest.Retry", "internal/crosscutting/integrationtest/open.go",
            "package integrationtest\n\ntype pinger interface{ Ping(ctx context.Context) error }\n\nfunc wait(ctx context.Context, database pinger) (err error) {\n",
            "\treturn err\n}\n\nvar _ = wait\n", {"dockertest": "github.com/ory/dockertest/v4"}),
     Sample("verify-in-go/assets/examples/domain-test.md", "package lending_test", "", reason="test-go-convention.sh が、examples/ のコードとして検査する"),
-    Sample("verify-in-go/references/model-based-testing.md", "func TestRestoreBorrower", "", reason="貸出・返却と復元を持つ別の module と、形式モデルが生成したトレースが要る"),
+    Sample("verify-in-go/assets/examples/model-based-test.md", "func TestRestoreBorrower", "", reason="貸出・返却と復元を持つ別の module と、形式モデルが生成したトレースが要る"),
     Sample("verify-in-go/assets/examples/concurrency-tools.md", "func WaitBlocked", "internal/crosscutting/integrationtest/concurrency.go"),
     Sample("verify-in-go/assets/examples/concurrency-duty.md", "func TestLeaveShiftPreservesOnDuty", f"{L}/usecase/command/duty_concurrency_test.go"),
-    Sample("verify-in-go/references/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
+    Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
     Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
     Sample(LIMIT, "const loanLimit = 10", "", reason="見本の member.go から抜き出している"),
     Sample(LIMIT, "var borrowTxOptions", "", reason="見本の borrow_item.go から抜き出している"),
@@ -212,7 +213,7 @@ class Samples(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_traces_reach_every_answer(self) -> None:
-        traces = json.loads((PROJECT / "api/internal/lending/orchestration/usecase/command/testdata/traces.json").read_text())
+        traces = json.loads((PROJECT / "internal/contexts/lending/usecase/orchestration/testdata/traces.json").read_text())
         answers = {(step["op"], step.get("reason", "")) for trace in traces for step in trace["steps"]}
         self.assertEqual(answers, {("borrow", ""), ("borrow", "loan_limit"), ("borrow", "item_on_loan"), ("return", ""), ("return", "item_not_on_loan")})
 
@@ -241,7 +242,7 @@ class Samples(unittest.TestCase):
 
     def test_only_the_manager_can_join(self) -> None:
         misuses = {
-            "use of internal package": ("api/internal/lending/item/repository", "repository"),
+            "use of internal package": ("internal/contexts/lending/repository", "repository"),
             "missing method": ("internal/crosscutting/tx", "tx"),
         }
         for expected, (directory, package) in misuses.items():
@@ -260,8 +261,8 @@ class Samples(unittest.TestCase):
         self.run_go("vet", "./...")
 
     def test_tests_without_database_pass(self) -> None:
-        self.run_go("test", f"./{L}/domain/...", "./api/internal/lending/member/domain/...", "./api/internal/app", "./api/internal/rpcerr",
-                    "./api/internal/external/...", "./internal/crosscutting/errors", "./internal/crosscutting/failure")
+        self.run_go("test", f"./{L}/domain/...", f"./{L}/external/...", "./internal/shared/...", "./api/internal/app", "./api/internal/process", "./api/internal/rpcerr",
+                    "./internal/crosscutting/errors", "./internal/crosscutting/failure")
 
     @unittest.skipUnless(os.environ.get("SAMPLE_DB"), "SAMPLE_DB=1 で、Docker の PostgreSQL を使うテストも走らせる")
     def test_all_tests_pass(self) -> None:

@@ -2,17 +2,13 @@ version: "2"
 sql:
   - engine: postgresql
     schema: db/migrations
-    queries: db/query/item.sql
-    gen: {go: {package: sqlcgen, out: api/internal/lending/item/repository/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
-  - engine: postgresql
-    schema: db/migrations
-    queries: db/query/member.sql
-    gen: {go: {package: sqlcgen, out: api/internal/lending/member/repository/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
+    queries: [db/query/item.sql, db/query/member.sql]
+    gen: {go: {package: sqlcgen, out: internal/contexts/lending/repository/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
   - engine: postgresql
     schema: db/migrations
     queries: db/query/my_items.sql
-    gen: {go: {package: sqlcgen, out: api/internal/lending/item/query/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
+    gen: {go: {package: sqlcgen, out: internal/contexts/lending/query/sqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
   - engine: postgresql
     schema: db/migrations
     queries: db/query/lending_test_support.sql
-    gen: {go: {package: testsqlcgen, out: api/internal/lending/item/testsqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}
+    gen: {go: {package: testsqlcgen, out: internal/contexts/lending/testsqlcgen, sql_package: pgx/v5, overrides: [{db_type: timestamptz, go_type: time.Time}, {db_type: date, go_type: time.Time}]}}

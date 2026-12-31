@@ -9,7 +9,7 @@ import (
 
 type OperationID uuid.UUID
 
-func (id OperationID) String() string { return uuid.UUID(id).String() }
+func (id OperationID) Value() uuid.UUID { return uuid.UUID(id) }
 
 type Operation struct {
 	ActorType    string
@@ -46,7 +46,7 @@ func (o Operation) Attrs(duration time.Duration) []slog.Attr {
 		attrs = append(attrs, slog.String("request_id", o.RequestID))
 	}
 	if o.OperationID != (OperationID{}) {
-		attrs = append(attrs, slog.String("operation_id", o.OperationID.String()))
+		attrs = append(attrs, slog.String("operation_id", o.OperationID.Value().String()))
 	}
 	if o.ActorID != "" {
 		attrs = append(attrs, slog.String("actor_id", o.ActorID))

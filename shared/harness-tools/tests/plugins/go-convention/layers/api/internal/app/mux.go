@@ -1,15 +1,15 @@
 package app
 
 import (
-	"example.com/library/api/internal/external/identity"
-	"example.com/library/api/internal/lending/loan/handler"
-	"example.com/library/api/internal/lending/loan/query"
-	"example.com/library/api/internal/lending/loan/repository"
+	"example.com/library/api/internal/handler/lending"
+	"example.com/library/internal/contexts/billing/domain/fee"
+	"example.com/library/internal/contexts/lending/query"
+	"example.com/library/internal/contexts/lending/repository"
 )
 
 var (
 	_ repository.LoanRepository
 	_ query.OverdueQuery
-	_ handler.ReturnBook
-	_ identity.Verifier
+	_ lending.ReturnBook
+	_ fee.Repository
 )

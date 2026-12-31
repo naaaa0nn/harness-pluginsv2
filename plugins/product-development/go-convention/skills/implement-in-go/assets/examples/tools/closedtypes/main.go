@@ -90,6 +90,9 @@ func (c *checker) enclosing(stack []ast.Node) *types.Tuple {
 // declarations は、宣言の形を見る。印の付け忘れは、gochecksumtype が何も言わずに通すからである。
 func (c *checker) declarations(file *ast.File) {
 	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok {
+			c.method(fn)
+		}
 		gen, ok := decl.(*ast.GenDecl)
 		if !ok {
 			continue

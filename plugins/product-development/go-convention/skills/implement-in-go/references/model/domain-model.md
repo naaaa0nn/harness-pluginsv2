@@ -4,7 +4,7 @@
 
 この資料で作るのは、集約一つか値オブジェクト一つの、値、コマンド、遷移後の状態、業務イベントである。保存する値とコミット方法が決まっている場合は、必要なリポジトリの interface と復元も実装する。テストを先に書き、失敗を確かめてから実装し、同じテストを通す。
 
-まず業務知識と、各層が担う業務ルールを確認する。操作の可否が現在の状態で変わる場合に限って集約を作る。値を検証して保存するだけなら、値オブジェクトだけを書く（[採用する条件](../../../../internal/implementation-patterns/SKILL.md)）。実装方法は導入先の規約を優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。型の書き方は [業務上の区別を型で表す](../../SKILL.md#2-可否はドメインだけが判断し業務上の区別は型で表す)、拒否の定義は [エラーの定義](../failures/errors.md) に従う。
+まず業務知識と、各層が担う業務ルールを確認する。操作の可否が現在の状態で変わる場合に限って集約を作る。値を検証して保存するだけなら、値オブジェクトだけを書く（[採用する条件](patterns.md)）。実装方法は導入先の規約を優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。型の書き方は [業務上の区別を型で表す](types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)、拒否の定義は [エラーの定義](../failures/errors.md) に従う。
 
 ## 1. あり得ない状態は作れず、決まりに反する記録は読める
 
@@ -17,14 +17,36 @@
 - **具象の状態は非公開にし、非公開の生成関数で必要な値を一度にそろえ、sum type の interface で返す。** 外の package は、状態のゼロ値を作れず、非公開のメソッドを自分で書いて別の実装を作ることもできない。ただし、公開した interface を埋め込んだ struct は、外からでもその interface を満たす。このように外の package で interface を満たす実装は、`closedtypes` が静的解析で検出する。interface の `nil` は残るので、受け取る所で error を返す。
 - **集約の生成関数とコマンドは、必須の値がゼロ値でないことを確かめる。** Go では `ItemID{}` を禁じられず、`closedtypes` もテストコードと `make([]T, n)` は見ない。
 
+### 値オブジェクトには、その値に固有のメソッドだけを置く
+
+**メソッドを書く前に、その値についての業務の決まりを一文で言う。言えなければ、書かない。** 型を開いた時に、業務の計算だけが見えるようにする。汎用のメソッドが並ぶと、どれが決まりなのかを読み手が探すことになる。
+
+| 書くか | 例 | 理由 |
+|---|---|---|
+| 書く | `func (l LentAt) Due() Due` | 「返却期限は、貸した日の14日後である」という決まりである |
+| 書く | `func (c LentCount) Next() LentCount` | 「一冊借りると、冊数が一つ増える」という決まりである |
+| 書く | `func (i ItemID) Value() uuid.UUID` | 決まりではないが、中身を取り出す口が一つ要る。DB、proto、ログへ渡す境界と、集約の判断が呼ぶ |
+| 書かない | `func (i ItemID) String() string { return i.v.String() }` | 包んだ値のメソッドを呼び直すだけである。境界で `id.Value().String()` と書く |
+| 書かない | `func (d Due) String() string { return d.v.Format(...) }` | 日付の書式は、見せる側の都合である。`dto` で整形する |
+| 書かない | `IsZero()`、`Equal()` | どの型にも付けられる。`id == (sharedvo.ItemID{})`、`a == b` で比べる。`time.Time` や slice を包む型は、`==` が同じ値かを表さないので、`a.Value().Equal(b.Value())` のように取り出して比べる |
+| 書かない | `MarshalJSON`、`Scan`、`LogValue`、`Validate` | 値を外へ出す判断が型に埋もれる。検証は `New*` で済んでいる |
+
+- **使う所の無いメソッドを、そろえるために書かない。** ほかの ID にあることは、理由にならない。
+- **テストのためだけのメソッドも書かない。** テストは `==` か `Value()` で比べる。
+- 別の値オブジェクトを包む値は、`Value()` の代わりに、`BorrowPermit.Member()` のように項目の名前で返す。
+
+引き受けるのは、境界で `Value()` を書く手間と、`fmt` や `json` にそのまま渡せなくなることである。
+
+`closedtypes` は、`String`、`IsZero`、`Equal`、`MarshalJSON` などの定番の名前を止める。**ほかの名前が固有かは、機械には決められない。書いた後に、メソッドを一つずつこの表で確かめる。**
+
 ## 2. すべての状態が、すべてのコマンドに答える
 
-**操作を拒む状態にもメソッドを置き、拒否理由を具体エラーで返す。** 集約の状態は DB から読んで初めて分かる。空きの型に `Return` が無ければ、usecase が型 switch で可否を判断することになる。[型 switch を使う箇所](../../SKILL.md#すべての場合に答える)は、`dto` や `marshaller` など、ドメインの値を API の型や DB の行に変換する箇所である。
+**操作を拒む状態にもメソッドを置き、拒否理由を具体エラーで返す。** 集約の状態は DB から読んで初めて分かる。空きの型に `Return` が無ければ、usecase が型 switch で可否を判断することになる。[型 switch を使う箇所](types-and-judgement.md#すべての場合に答える)は、`dto` や `marshaller` など、ドメインの値を API の型や DB の行に変換する箇所である。
 
 ```go
 //sumtype:decl
 type Item interface {
-	Lend(id itemvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) (LendResult, error)
+	Lend(id sharedvo.LoanID, permit vo.BorrowPermit, at itemvo.LentAt) (LendResult, error)
 	Return() (ReturnResult, error)
 	sealed()
 }
@@ -48,13 +70,11 @@ func (available) Return() (ReturnResult, error) {
 
 **コマンドは値レシーバのメソッドにし、新しい値を `<コマンド名>Result` と error で返す。** 書き込みが失敗しても、元の集約は変わらない。イベントは、後の業務が応じるときだけ含める。拒否せずに状態を維持する場合があれば `(Result, bool)` を返す。状態を変更した場合は `true`、維持した場合は `false` を返す。
 
-**時刻、ID、設定は値で受け取る。** 判断に使う時刻を中で読むと、期限の境界を試せず、再試行のたびに判断が変わる。`log/slog`、pgx、Connect、JSON は import しない。`String()`、`LogValuer`、`MarshalJSON`、`Scan`、`Validate()` も実装しない。Go ではこれらが暗黙に呼ばれ、値を外へ出す判断が型に埋もれるからである。捨てるのは、`fmt` や `json` にそのまま渡せる手軽さである。
+**時刻、ID、設定は値で受け取る。** 判断に使う時刻を中で読むと、期限の境界を試せず、再試行のたびに判断が変わる。`log/slog`、pgx、Connect、JSON は import しない。
 
-**人が画面で見て決めた変更は、見ていた `version` を引数で受け取り、今の `version` と違えば拒む。** 更新処理が読み直した `version` を更新の条件にするだけでは、利用者が画面で見ていない変更を上書きする。別の集約の現在の状態も値で受け取る。可否の判断に使った別の集約の状態が並行する処理で変わりうるなら、コミットまで[前提を保つ仕組み](../../../../internal/implementation-patterns/SKILL.md#同時に更新されても守る仕組み)が要る。複数の集約の事実で可否が決まる時も、比べる式はドメインの純粋関数に置く。一方の集約の答えをもう一方が要るなら、[許可を値で返して渡す](../../assets/examples/api/internal/lending/member/domain/member.go)と、判断を飛ばした呼び出しがコンパイルを通らない。usecase は、事実を読んで渡すだけにする。
+**判断の前提も、値で受け取る。** 人が画面で見ていた `version` を受け取る条件は、[守る仕組みの表](../../../../internal/concurrency-control/SKILL.md)が決める。別の集約の現在の状態も値で受け取る。可否の判断に使った別の集約の状態が並行する処理で変わりうるなら、コミットまで[前提を保つ仕組み](../../../../internal/concurrency-control/SKILL.md)が要る。複数の集約の事実で可否が決まる時も、比べる式はドメインの純粋関数に置く。一方の集約の答えをもう一方が要るなら、[許可を値で返して渡す](../../assets/examples/internal/contexts/lending/domain/member/member.go)と、判断を飛ばした呼び出しがコンパイルを通らない。usecase は、事実を読んで渡すだけにする。
 
-**コマンドの可否、遷移後の状態、イベント、値の生成条件は、DB を使わずドメインのテストで網羅する。** RPC のテストだけで確かめると、上限の判定と応答の変換のどちらが間違ったか分からない。DB の制約による拒否と同時実行時の挙動は永続化のテストで、本人の確認は、interceptor を含む入口のテストで確かめる。コマンドの列は、形式モデルが返す期待結果をモデルベーステストで比べ、モデルが扱わない場面はステートフル PBT で確かめる。値を取り出すだけのテストは書かない。使い分けと書き方は[テストの共通規約](../../../verify-in-go/SKILL.md)に従う。
-
-初期状態、`version`、復元、イベント、リポジトリの interface、テストの細部は[集約の形](aggregate-shape.md)に従う。
+初期状態、`version`、復元、イベント、リポジトリの interface は[集約の形](aggregate-shape.md)に従う。テストは[層ごとのテスト](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)を読む。
 
 ## 止まるとき
 

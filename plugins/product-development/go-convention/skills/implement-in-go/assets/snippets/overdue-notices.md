@@ -4,6 +4,8 @@
 
 ## 手順の usecase：要求の回収、送信、記録
 
+置き場は、`internal/contexts/lending/usecase/procedure/notices` である。
+
 `Claim` は、送信済みの記録が無く、リースが切れた要求のリースを取得する。送信先は同じ冪等キーでの重複を防ぐので、`PublishOverdueNoticesUsecase` は成否不明の要求も、リースが切れたら同じキーで再送して完了させる。
 
 `Claim` は別の中継ワーカーが同じ要求のリースを先に取得した場合だけ `ErrNoticeAlreadyClaimed` を返す。巡回はその候補を飛ばす。送信先が対象の通知だけを拒否して `ErrNoticeDestinationRejected` になったときも、巡回は次の候補へ進む。拒否された通知は次の巡回で再処理するので、個別の失敗ログのレベルは `f.Level(failure.NextRun)` で決め、ログには巡回の処理 ID を付ける。
@@ -75,7 +77,7 @@ func (u *PublishOverdueNoticesUsecase) Execute(ctx context.Context, operationID 
 			slog.String("actor_type", "scheduled_job"),
 			slog.String("actor_id", "overdue_notices"),
 			slog.String("operation", "notice.publish"),
-			slog.String("operation_id", operationID.String()),
+			slog.String("operation_id", operationID.Value().String()),
 			slog.String("notice_request_id", c.RequestID().Value()),
 			slog.String("outcome", f.Outcome()),
 		)
@@ -108,7 +110,7 @@ func (u *PublishOverdueNoticesUsecase) publishOne(ctx context.Context, c contrac
 |---|---|---|
 | 未送信の要求が一件ある | 相手が受理した後、`ApplySucceeded` だけを失敗させる。リースが切れてから、もう一度巡回する | 相手は同じ冪等キーの要求を二度受け取り、送信済みの記録は一件だけ残る |
 
-## 外部サービスを呼ぶ実装：`external/mail`
+## 外部サービスを呼ぶ実装：`internal/contexts/lending/external/mail`
 
 手順の usecase が定義した `NoticePublisher` を、`external/{相手}` で実装する。URL、要求の形、応答の意味は、相手の API の仕様から取る。
 
@@ -128,7 +130,7 @@ func NewPublisher(client *http.Client, endpoint string) *Publisher {
 	return &Publisher{client: &direct, endpoint: endpoint}
 }
 
-var _ usecase.NoticePublisher = (*Publisher)(nil)
+var _ notices.NoticePublisher = (*Publisher)(nil)
 
 type sendRequest struct {
 	Body string `json:"body"`
@@ -159,14 +161,14 @@ func statusToError(status int) error {
 	case status >= 200 && status < 300:
 		return nil
 	case status == http.StatusUnprocessableEntity: // 相手の仕様が、送っていないことを保証する
-		return usecase.ErrNoticeDestinationRejected
+		return notices.ErrNoticeDestinationRejected
 	default:
 		return errors.With(errors.OutcomeUnknown(errors.ErrUnavailable), "http_status", strconv.Itoa(status))
 	}
 }
 ```
 
-`withConnected` と `sendFailure` は、接続を一度も得られなかった失敗だけを「届いていない」とする（[変更を依頼した後の失敗](../../references/failures/tables.md#変更を依頼した後の失敗)）。
+`withConnected` と `sendFailure` は、接続を一度も得られなかった失敗だけを「届いていない」とする（[変更を依頼した後の失敗](../../references/failures/http-change-outcome.md)）。
 
 ## テスト：相手を `httptest.Server` にする
 
@@ -198,7 +200,7 @@ Then: 成功し、本文と冪等キーが届いている`,
 			description: `Given: 相手が 422 を返す
 When: 通知を送る
 Then: 送信先が拒否したことを返し、成否不明の印は付かない`,
-			status: http.StatusUnprocessableEntity, wantErr: usecase.ErrNoticeDestinationRejected,
+			status: http.StatusUnprocessableEntity, wantErr: notices.ErrNoticeDestinationRejected,
 		},
 		{
 			id:   "4f02b3",

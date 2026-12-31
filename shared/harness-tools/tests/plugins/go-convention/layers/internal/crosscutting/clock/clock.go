@@ -1,8 +1,9 @@
 package clock
 
 import (
-	"example.com/library/internal/shared/vo" // 指摘: clock は、この shared/vo を import しない
 	"time"
+
+	"example.com/library/internal/contexts/lending/domain/vo" // 指摘: clock は、この domain/vo を import しない
 )
 
 type Clock interface{ Now() time.Time }

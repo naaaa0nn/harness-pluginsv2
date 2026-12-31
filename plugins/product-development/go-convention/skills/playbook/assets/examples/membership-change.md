@@ -44,9 +44,9 @@ func (m Membership) LoanLimit() (int, error) {
 研究会員をわざと書き忘れたまま、`go vet ./...` と `go tool closedtypes ./...` を走らせた。path は途中から示す。
 
 ```text
-member/repository/member_repository.go:41:28: not enough arguments in call to domain.Restore
-member/domain/member_test.go:61:44: not enough arguments in call to domain.Restore
-member/domain/vo/vo.go:54:2: switchに、封じた値が足りない: MembershipResearcher
+repository/member_repository.go:40:38: not enough arguments in call to member.Restore
+domain/member/member_test.go:54:48: not enough arguments in call to member.Restore
+domain/member/vo/membership.go:54:2: switchに、封じた値が足りない: MembershipResearcher
 ```
 
 `go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `member/repository` を飛ばす。
@@ -59,7 +59,7 @@ member/domain/vo/vo.go:54:2: switchに、封じた値が足りない: Membership
            会員の種類に貸出上限が無い
 ```
 
-研究会員が、黙って10冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain` への `closedtypes` も通った。`member/repository` は、次の節で種類を読めるようにして直す。
+研究会員が、黙って10冊や無制限になることはない。研究会員の `case` を足すと、ドメインのテストも、`domain/member` への `closedtypes` も通った。`repository` は、次の節で種類を読めるようにして直す。
 
 ## SQL と保存値は、sqlc と実物の DB で見つける
 

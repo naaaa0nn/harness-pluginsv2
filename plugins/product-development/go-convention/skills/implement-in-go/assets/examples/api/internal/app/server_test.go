@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
@@ -68,6 +69,36 @@ Then: 204 のまま返し、記録は無い`,
 			assert.Equal(t, tt.wantLines, strings.Count(out.String(), "\n"))
 			assert.Equal(t, tt.wantLines == 1, strings.Contains(out.String(), "TestRecoverPanics"), out.String())
 			assert.NotContains(t, out.String(), secret)
+		})
+	}
+}
+
+func TestNewServer(t *testing.T) {
+	t.Parallel()
+	server := app.NewServer("127.0.0.1:0", http.NotFoundHandler())
+	tests := []struct {
+		id, name, description string
+		limit                 time.Duration
+	}{
+		{
+			id: "e4c804", name: "ヘッダーを送り終えない相手を、いつまでも待たない",
+			description: `Given: 本番と同じサーバー
+When: ヘッダーを読む期限を見る
+Then: 期限がある。無いと、遅い相手が接続を占有し続ける`,
+			limit: server.ReadHeaderTimeout,
+		},
+		{
+			id: "e4c805", name: "本文を送り終えない相手を、いつまでも待たない",
+			description: `Given: 本番と同じサーバー
+When: 要求全体を読む期限を見る
+Then: 期限がある`,
+			limit: server.ReadTimeout,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Positive(t, tt.limit)
 		})
 	}
 }

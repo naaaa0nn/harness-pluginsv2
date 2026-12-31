@@ -10,7 +10,7 @@ import (
 
 	"example.com/library/api/internal/app"
 	"example.com/library/api/internal/authn"
-	"example.com/library/api/internal/lending/item/handler"
+	"example.com/library/api/internal/handler/lending"
 	"example.com/library/api/internal/process"
 	lendingv1 "example.com/library/gen/lending/v1"
 	"example.com/library/internal/crosscutting/clock"
@@ -33,14 +33,14 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	if err := handler.CheckPolicies(lendingv1.File_lending_v1_lending_proto.Services().ByName("LendingService")); err != nil {
+	if err := lending.CheckPolicies(lendingv1.File_lending_v1_lending_proto.Services().ByName("LendingService")); err != nil {
 		return err
 	}
 	pool, err := rdb.NewPool(ctx, config.DatabaseURL)
 	if err != nil {
 		return err
 	}
-	defer pool.Close() // serve が、処理中の要求を待ち終えてから閉じる
+	defer pool.Close() // Serve が、処理中の要求を待ち終えてから閉じる
 	readPool, err := rdb.NewPool(ctx, config.ReadDatabaseURL)
 	if err != nil {
 		return err
@@ -54,5 +54,5 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		IDs:           idgen.NewV7(),
 		TokenVerifier: authn.NewRejectAll(),
 	})
-	return serve(ctx, app.NewServer(config.Addr, mux))
+	return process.Serve(ctx, app.NewServer(config.Addr, mux))
 }

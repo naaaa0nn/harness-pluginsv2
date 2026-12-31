@@ -147,7 +147,7 @@ linters:
             - {pkg: connectrpc.com/connect, desc: usecase は入口のプロトコルを知らない}
             - {pkg: google.golang.org/protobuf, desc: usecase は入口のプロトコルを知らない}
         command:
-          files: ["**/usecase/command/**", "!$test"]
+          files: ["**/usecase/command/**", "**/usecase/orchestration/**", "!$test"]
           deny:
             - {pkg: log/slog, desc: command は記録せずに返す}
         entrance:
@@ -191,19 +191,20 @@ formatters:
 
 | 止めるもの | 例 |
 |---|---|
-| usecase が、読んだ集約の状態を見て判断する | `usecase/command` での `l.(type)`、`l.(domain.Returned)`、`l.Status() == domain.StatusReturned` |
+| usecase が、読んだ集約の状態を見て判断する | `usecase/command` での `l.(type)`、`l.(loan.Returned)`、`l.Status() == loan.StatusReturned` |
 | 封じた値の漏れ | `Status` の `switch` か対応表に、`StatusLost` が無い。`if s == A` と `else if s == B` を並べて分ける。`switch s.v` と、包んだ項目で分ける |
 | 知らない値を成功にする | error を返す関数の `switch` に `default` が無い、`default` で `return 0, nil` |
 | `gochecksumtype` に見えない分岐 | `switch any(l).(type)` |
 | 元の値まで変わる書き換え | 状態の型のポインタレシーバ、`l.version++`（`l` がポインタ）、複製していない `next.notes[k] = v` |
 | 次の状態を捨てる | `l.Extend()` だけの行、`next, _ := l.Extend()`、`_, err := l.Return()` |
 | 検証を通っていない値 | `var id loan.BorrowerID`、`loan.Status{}`、`map` に存在しないキーを comma-ok なしで読む式 |
+| 業務の型の、固有でない定番のメソッド | `domain` と `vo` の `String`、`Format`、`IsZero`、`Equal`、`Compare`、`Validate`、`LogValue`、`Scan`、`MarshalJSON`、`UnmarshalText` など |
 | 書き忘れると不正な値が残る項目 | `Receipt{Status: s}` に、値オブジェクトか sum type の `Borrower` が無い |
 | sum type の `nil`、型アサーションでの分岐、ポインタ、外での埋め込み | `return nil`、`append(ls, nil)`、`l.(OnLoan)`、`var l Loan = &Lost{}` |
 | 復元の漏れ | `repository`、`query`、`config`、`cmd`、`app` で、`New*`、`Parse*`、`Restore*` の error を、受けた直後の `if` で `errors.Stored` に通さない |
 | 封じ損ね | `domain` で二つ以上の型が満たす、非公開のメソッドの無い interface。`//sumtype:decl` の無い sum type、`const` で作った列挙、封じた値への代入 |
 
-正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
+正しい書き方は止めない。複製した値の項目だけを変える `next := l; next.version++`、`Clone` した map への書き込み、`domain` と `vo` の外の、`UnmarshalText` などのポインタレシーバ、失敗と一緒に返す空の値、拒むために比べる空の値（`slices.Contains(ids, BorrowerID{})` を含む）、具象型のまま使うポインタ、省略可能な文字列・回数・ポインタのフィールドを省略した `log.Operation{Name: n}` である。`error` を基にした閉じた interface は、網羅分岐に使わないので検査対象にしない。
 
 usecase の検査が止めるのは、集約（次の状態を返すコマンドを持つか、リポジトリが返す型）を分ける所と、そのメソッドかリポジトリが返した封じた値を比べる所だけである。コマンドの結果、集約が返した「次にすること」、入力の種類、ID の比較、`(Result, bool)` の分岐は通し、`usecase/query`、`query`、`handler`、`repository` での変換も通す。
 
@@ -212,6 +213,7 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 次は見つけられないので、レビューで見る。
 
 - usecase での `if l.IsReturned()` と、bool を組み合わせた条件。業務の判断かを、型の形で見分けられない。
+- 定番でない名前の、固有でないメソッド。`ToText()` や、包んだ値を呼び直すだけの `Before()` など。[見分け方](../model/domain-model.md#値オブジェクトにはその値に固有のメソッドだけを置く)で確かめる。
 - 回数や文字列のフィールドの省略。ゼロ値が業務上有効かは型から判定できない。
 - 一つだけの `if s == StatusLost`（usecase の外）と、error を返さない関数の `default`。
 - `make([]T, n)` の空の要素。`append` で作れば生じない。
@@ -220,24 +222,25 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 
 ## 構成に合わせた検査
 
-`layers` は、パッケージの配置に基づいて import 制約を検査する。[勧める構成](package-layout.md)でパッケージごとに許可する import の表は、同梱ソースの変数 `allowed` に記述済みである。勧める構成のまま集約や業務文脈を追加する場合は検査コードの修正は不要で、パッケージの配置規則を変える場合は `allowed` と、パッケージパスを分類する関数 `locate` を修正する。[ソース](../../assets/examples/tools/layers/main.go)を `tools/layers/` にコピーし、`go tool layers ./...` で走らせる。
+`layers` は、パッケージの配置から、コンテキスト、層、集約を読み取り、import 制約を検査する。[勧める構成](package-layout.md)でパッケージごとに許可する import の表は、同梱ソースの変数 `allowed` に記述済みである。勧める構成のまま集約や境界づけられたコンテキストを追加する場合は検査コードの修正は不要で、パッケージの配置規則を変える場合は `allowed` と、パッケージパスを分類する関数 `locate` を修正する。[ソース](../../assets/examples/tools/layers/main.go)を `tools/layers/` にコピーし、`go tool layers ./...` で走らせる。
 
 **導入したら、実際の業務の package に禁止した import を一つ置き、検出されることを確かめてから戻す。** `locate` の分類が実際のパッケージ配置と合わなければ、禁止した import を見逃すことがある。`layers` は、分類できない package に「木に無い置き場」と診断を出す。この診断が出たら除外を足さず、パッケージの配置と `locate` の分類を、導入先が採用した配置規則に合わせる。
 
 | 止めるもの | 例 |
 |---|---|
-| 読む側と入口が、集約に触れる | `query` が `domain` を import する |
+| 別のコンテキストのコードを使う | `contexts/lending` が `contexts/billing` を、`handler/lending` が `contexts/billing` を import する。`crosscutting`、`contracts`、`shared/vo` は、コンテキストを問わず、`allowed` が許す層から使える |
+| 横断の package が、業務を知る | `crosscutting/clock` が `contexts/lending/domain/vo` か `shared/vo` を import する |
+| 一つの集約だけを扱う置き場で、二つの集約を使う | `usecase/command` か `repository` の一つのファイルが、`domain/loan` と `domain/book` を import する。`usecase/orchestration` では使える |
+| 読む側と入口が、集約に触れる | `query` が `domain/loan` を import する |
 | 書く側が、読む側を使う | `usecase/command` が `usecase/query` を import する |
 | 変換が、時計や記録を使う | `repository/marshaller` が `clock` を、`handler/dto` が `log` を import する |
-| usecase と組み立ての外が、トランザクションを始める | `query` や `internal/auth` が `tx` を import する |
+| usecase と組み立ての外が、トランザクションを始める | `query` や `api/internal/auth` が `tx` を import する |
 | 組み立ての外が、実装を知る | `handler` が `repository` を import する |
-| 別の集約の内側を使う | `loan/domain` が `book/domain` を import する |
-| 木に無い置き場 | `loan/model`、`internal/common`、`contexts/loan/domain`（`tools/` の下だけは見ない） |
+| 集約が、別の集約を使う | `domain/loan` が `domain/book` を import する |
+| 業務のロジックを共有する | `shared/vo` が `contexts/lending/domain/loan` を import する。`internal/shared/rule` を作る |
+| 木に無い置き場 | `contexts/lending/model`、`internal/common`、`api/internal/lending/loan/domain`。名前だけが同じ `internal/app/extra` や `scratch/cmd/x/y` も止める |
+| 検査しない `tools/` を通って境界を越える | `crosscutting/clock` が `tools/bridge` を import する |
 
-外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。
+外部 package への依存は `depguard` で検査する。間接の import と `_test.go` は対象外とする。SQL で別のコンテキストの表を読むことと、同じ package の二つのファイルに分けて二つの集約を使うことは、import に現れないので見つけられない。
 
-## 生成コードと CI
-
-生成した型を手で直すと次の生成で修正が消える。SQL や proto だけを更新して生成物を残すと、実装は古い型を使い続ける。
-
-`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。生成物をコミットし、CI では再生成して差分を検査する。[CI のコマンド](../../../verify-in-go/SKILL.md#機械検査)を参照する。
+一つ一つの検査を選んだ理由、違反した時に起きること、例外の足し方は、見本の[静的検査](../../assets/examples/docs/静的検査.md)にある。

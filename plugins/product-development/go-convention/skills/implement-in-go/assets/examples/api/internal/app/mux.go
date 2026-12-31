@@ -8,13 +8,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/library/api/internal/authn"
-	"example.com/library/api/internal/lending/item/handler"
-	"example.com/library/api/internal/lending/item/query"
-	itemrepository "example.com/library/api/internal/lending/item/repository"
-	"example.com/library/api/internal/lending/item/usecase/command"
-	readusecase "example.com/library/api/internal/lending/item/usecase/query"
-	memberrepository "example.com/library/api/internal/lending/member/repository"
-	orchestration "example.com/library/api/internal/lending/orchestration/usecase/command"
+	"example.com/library/api/internal/handler/lending"
+	"example.com/library/api/internal/interceptor"
+	"example.com/library/internal/contexts/lending/query"
+	"example.com/library/internal/contexts/lending/repository"
+	"example.com/library/internal/contexts/lending/usecase/command"
+	"example.com/library/internal/contexts/lending/usecase/orchestration"
+	readusecase "example.com/library/internal/contexts/lending/usecase/query"
 	"example.com/library/internal/crosscutting/clock"
 	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/tx"
@@ -32,16 +32,16 @@ type Deps struct {
 // NewMux は、RPC の入口を組み立てる。本番の run とテストが、同じものを呼ぶ。
 func NewMux(d Deps) http.Handler {
 	manager := tx.NewPostgresManager(d.Pool, d.Logger)
-	items := itemrepository.NewItemRepository(d.Clock)
-	server := handler.NewLendingServer(
-		orchestration.NewBorrowItemUsecase(manager, memberrepository.NewMemberRepository(), items, d.IDs),
+	items := repository.NewItemRepository(d.Clock)
+	server := lending.NewLendingServer(
+		orchestration.NewBorrowItemUsecase(manager, repository.NewMemberRepository(), items, d.IDs),
 		command.NewReturnItemUsecase(manager, items),
 		readusecase.NewListMyItemsUsecase(tx.NewPostgresReadManager(d.ReadPool, d.Logger), query.NewItemQueryService()),
 		d.Clock,
 	)
 	return newHandler(d.Logger, server,
-		handler.OperationLogger(d.Logger, d.Clock.Now, func() string { return d.IDs.NewID().String() }),
-		handler.Authenticate(d.TokenVerifier.Verify),
-		handler.Authorize(),
+		interceptor.OperationLogger(d.Logger, d.Clock.Now, func() string { return d.IDs.NewID().String() }),
+		interceptor.Authenticate(d.TokenVerifier.Verify),
+		lending.Authorize(),
 	)
 }

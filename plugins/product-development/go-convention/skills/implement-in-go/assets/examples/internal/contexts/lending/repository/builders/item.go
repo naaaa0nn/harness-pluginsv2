@@ -1,0 +1,109 @@
+// Package builders は、貸出中か返却済みの蔵書を、本番の書き込み経路で作る。
+package builders
+
+import (
+	"context"
+	"log/slog"
+	"testing"
+	"time"
+	"uuid"
+
+	"github.com/stretchr/testify/require"
+
+	"example.com/library/internal/contexts/lending/domain/item"
+	itemvo "example.com/library/internal/contexts/lending/domain/item/vo"
+	"example.com/library/internal/contexts/lending/domain/vo"
+	"example.com/library/internal/contexts/lending/repository"
+	"example.com/library/internal/crosscutting/clock"
+	"example.com/library/internal/crosscutting/integrationtest"
+	"example.com/library/internal/crosscutting/tx"
+	sharedvo "example.com/library/internal/shared/vo"
+)
+
+// DB は、TestMain が一度だけ設定する。
+var DB integrationtest.Suite
+
+// Member は、登録した利用者を作る。登録は貸出と別の業務で、この見本に書き込み経路が無い。
+func Member(ctx context.Context, t *testing.T, id sharedvo.MemberID) {
+	t.Helper()
+	_, err := DB.Reader.Exec(ctx, "INSERT INTO member VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
+	require.NoError(t, err)
+}
+
+// Item は、空きの蔵書を作る。受け入れは貸出と別の業務で、この見本に書き込み経路が無い。
+func Item(ctx context.Context, t *testing.T, id sharedvo.ItemID) {
+	t.Helper()
+	_, err := DB.Reader.Exec(ctx, "INSERT INTO item VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
+	require.NoError(t, err)
+}
+
+// LentItemBuilder は、利用者が借りた蔵書を作る。
+type LentItemBuilder struct {
+	item   sharedvo.ItemID
+	loan   sharedvo.LoanID
+	member sharedvo.MemberID
+	at     time.Time
+}
+
+func NewLentItemBuilder(member sharedvo.MemberID) LentItemBuilder {
+	return LentItemBuilder{
+		item: sharedvo.NewItemIDFromUUID(uuid.New()), loan: sharedvo.NewLoanIDFromUUID(uuid.New()),
+		member: member, at: time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC),
+	}
+}
+
+func (b LentItemBuilder) WithItem(id sharedvo.ItemID) LentItemBuilder {
+	b.item = id
+	return b
+}
+
+func (b LentItemBuilder) WithLoan(id sharedvo.LoanID) LentItemBuilder {
+	b.loan = id
+	return b
+}
+
+func (b LentItemBuilder) WithLentAt(at time.Time) LentItemBuilder {
+	b.at = at
+	return b
+}
+
+// Build は、貸出中の蔵書を作る。
+func (b LentItemBuilder) Build(ctx context.Context, t *testing.T) {
+	t.Helper()
+	Member(ctx, t, b.member)
+	Item(ctx, t, b.item)
+	b.change(ctx, t, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
+		res, err := item.Lend(b.loan, vo.NewBorrowPermit(b.member), itemvo.NewLentAt(b.at))
+		if err != nil {
+			return err
+		}
+		return items.ApplyLent(ctx, res.Event)
+	})
+}
+
+// BuildReturned は、借りて返した蔵書を作る。
+func (b LentItemBuilder) BuildReturned(ctx context.Context, t *testing.T) {
+	t.Helper()
+	b.Build(ctx, t)
+	b.change(ctx, t, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
+		res, err := item.Return()
+		if err != nil {
+			return err
+		}
+		return items.ApplyReturned(ctx, res.Event)
+	})
+}
+
+func (b LentItemBuilder) change(ctx context.Context, t *testing.T, apply func(context.Context, *repository.ItemRepository, item.Item) error) {
+	t.Helper()
+	items := repository.NewItemRepository(clock.NewSystem())
+	manager := tx.NewPostgresManager(DB.Database.Client(), slog.New(slog.DiscardHandler))
+	_, err := manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
+		item, err := items.FindByID(ctx, b.item)
+		if err != nil {
+			return struct{}{}, err
+		}
+		return struct{}{}, apply(ctx, items, item)
+	})
+	require.NoError(t, err)
+}
