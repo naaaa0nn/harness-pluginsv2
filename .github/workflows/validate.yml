@@ -2,14 +2,21 @@ name: Validate
 
 on:
   push:
+    branches: [main] # ブランチへの push は pull_request で流す。両方で受けると、同じコミットを二度流す
   pull_request:
 
 permissions:
   contents: read
 
+# 新しいコミットが来た PR では、古い実行を止める。main は、どのコミットで落ちたかを残すため止めない
+concurrency:
+  group: validate-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
