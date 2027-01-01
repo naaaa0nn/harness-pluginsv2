@@ -17,6 +17,8 @@ func TestMain(m *testing.M) {
 }
 
 // TestSuiteNewDatabase は、前のテストがどう汚しても、次のテストが元の状態の DB を受け取ることを確かめる。
+//
+//nolint:paralleltest // 返した DB を次のテストが受け取ることを見る
 func TestSuiteNewDatabase(t *testing.T) {
 	const member = "INSERT INTO member VALUES ('018f0000-0000-7000-8000-000000000001')"
 	tests := []struct {
@@ -92,7 +94,7 @@ func TestSuiteNewDatabase(t *testing.T) {
 			dirty:       "DO $$ BEGIN EXECUTE format('ALTER DATABASE %I SET work_mem = ''1MB''', current_database()); END $$", wantReused: false,
 		},
 	}
-	for _, tt := range tests { // 返した DB を次が受け取ることを見るので、直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			var before, after string
 			require.True(t, t.Run("汚す", func(t *testing.T) {

@@ -1,7 +1,7 @@
 version: "2"
 linters:
   default: none
-  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sqlclosecheck, sloglint, testifylint, testpackage, containedctx, durationcheck, revive]
+  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sqlclosecheck, sloglint, testifylint, paralleltest, testpackage, containedctx, durationcheck, revive]
   # OpenTelemetry を使う場合は spancheck を enable に追加する。
   settings:
     govet:

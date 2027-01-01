@@ -9,6 +9,7 @@ import (
 )
 
 func TestName(t *testing.T) {
+	t.Parallel()
 	deadline := time.Now().Add(time.Second)
 	assert.True(t, true) // lint: meaningless assertion
 	assert.False(t, deadline.IsZero())
@@ -22,5 +23,6 @@ func TestName(t *testing.T) {
 }
 
 func TestSkipped(t *testing.T) {
+	t.Parallel()
 	t.Skip("後で直す") // lint: テストを飛ばさない
 }

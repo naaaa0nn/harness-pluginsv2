@@ -54,6 +54,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 | 値レシーバへの代入、`time.Duration` 同士の乗算 | `revive`、`durationcheck` |
 | 必ず通るアサーション、別の goroutine の `require` | `testifylint` |
 | `{pkg}_test` でないテストの package | `testpackage` |
+| `t.Parallel()` の付け忘れ | `paralleltest` |
 
 外部の大きな列挙では、個別の処理が不要な値を `default` にまとめられるよう、`exhaustive` の `default-signifies-exhaustive` を true にする。表でいう「封じた値」は、この module で宣言した、非公開フィールドだけを一つ以上持つ struct 型の列挙の値である。`closedtypes` は、型を宣言したパッケージに同じ型の package 変数が二つ以上あれば、列挙として扱う。別のパッケージから検査するときは公開変数だけを数える。
 
@@ -65,7 +66,7 @@ package ごとに lint の設定を持つと、コードを移動しただけで
 version: "2"
 linters:
   default: none
-  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sloglint, testifylint, testpackage, containedctx, durationcheck, revive]
+  enable: [govet, staticcheck, errcheck, unused, exhaustive, gochecksumtype, nilnil, nilnesserr, nilerr, forbidigo, depguard, bodyclose, noctx, errorlint, nolintlint, rowserrcheck, sloglint, testifylint, paralleltest, testpackage, containedctx, durationcheck, revive]
   # 手書きの SQL がある場合は sqlclosecheck、OpenTelemetry を使う場合は spancheck を enable に追加する。
   settings:
     govet:

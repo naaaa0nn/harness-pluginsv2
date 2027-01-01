@@ -74,6 +74,7 @@ func refusing(before, after string) func(t *testing.T, b balances, level tx.Isol
 
 // TestSerializableIsolation は、低いレベルで起きる異常が、どれも SERIALIZABLE では起きないことを確かめる。
 func TestSerializableIsolation(t *testing.T) {
+	t.Parallel()
 	checkAnomalies(t, append(snapshotAnomalies(), []anomaly{
 		{
 			id:   "d74f03",
@@ -365,6 +366,7 @@ func TestSerializableReadReadOnly(t *testing.T) {
 }
 
 func TestSerializableIgnoresSessionDefaults(t *testing.T) {
+	t.Parallel()
 	checkStarted(t, []started{
 		{
 			id: "d74f27", name: "Run の SERIALIZABLE", start: startRun(tx.Serializable), want: "serializable off off",
