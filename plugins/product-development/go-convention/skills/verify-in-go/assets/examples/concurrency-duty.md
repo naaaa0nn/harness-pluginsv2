@@ -148,10 +148,11 @@ func nextStep(t *testing.T, ctx context.Context, observer *pgxpool.Conn, waiter,
 
 func shiftFixture(t *testing.T, ctx context.Context) (*tx.Manager, postgresShift, *pgxpool.Conn) {
 	t.Helper()
-	pool := suite.Database.Client()
+	db := suite.NewDatabase(t)
+	pool := db.Client()
 	require.GreaterOrEqual(t, pool.Config().MaxConns, int32(3))
 	manager := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler))
-	observer, err := suite.Reader.Acquire(ctx)
+	observer, err := db.Reader.Acquire(ctx)
 	require.NoError(t, err)
 	t.Cleanup(observer.Release)
 	repo := postgresShift{shiftID: uuid.New().String()}
@@ -162,10 +163,11 @@ func shiftFixture(t *testing.T, ctx context.Context) (*tx.Manager, postgresShift
 }
 
 func TestLeaveShiftPreservesOnDuty(t *testing.T) {
+	t.Parallel()
 	// メソッド二つずつの最初の試行。A と B を二つずつ配置する全六通り。
 	orders := []string{"AABB", "ABAB", "ABBA", "BBAA", "BABA", "BAAB"}
 	var overlapped, waited, retries, accepted, refused int
-	for _, order := range orders {
+	for _, order := range orders { // 全六通りの集計を最後に確かめるので、サブテストは直列で走らせる。
 		t.Run(order, func(t *testing.T) {
 			ctx, s := integrationtest.NewScenario(t)
 			manager, repo, observer := shiftFixture(t, ctx)

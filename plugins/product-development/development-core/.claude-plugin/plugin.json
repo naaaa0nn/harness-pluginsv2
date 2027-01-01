@@ -1,6 +1,6 @@
 {
   "name": "development-core",
-  "version": "11.4.0",
+  "version": "12.0.0",
   "description": "業務ルールを実装で守り、違反を検証して修正し、単純さと正しさを保って次の形に変更する。本番で気づけて止められ、訂正できるコードを作る。",
   "author": {
     "name": "NaoyaNakamori"
@@ -9,6 +9,7 @@
     "./skills/playbook",
     "./skills/implementation-strategy",
     "./skills/verification-strategy",
+    "./skills/ci-strategy",
     "./skills/change-strategy"
   ],
   "metadata": {

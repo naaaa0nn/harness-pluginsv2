@@ -20,6 +20,7 @@ import (
 )
 
 func TestItemQueryServiceListBorrowedItems(t *testing.T) {
+	t.Parallel()
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
 	const (
@@ -53,17 +54,18 @@ Then: 一覧は空である`,
 			want: []row{},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
 			// 返してはいけない行
-			builders.NewLentItemBuilder(memberB).Build(ctx, t)
-			builders.NewLentItemBuilder(memberA).BuildReturned(ctx, t)
+			builders.NewLentItemBuilder(memberB).Build(ctx, t, db)
+			builders.NewLentItemBuilder(memberA).BuildReturned(ctx, t, db)
 			for _, item := range tt.lent {
-				item.Build(ctx, t)
+				item.Build(ctx, t, db)
 			}
-			reader := tx.NewPostgresReadManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+			reader := tx.NewPostgresReadManager(db.Client(), slog.New(slog.DiscardHandler))
 
 			items, err := reader.Read(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) ([]readusecase.BorrowedItem, error) {
 				return query.NewItemQueryService().ListBorrowedItems(ctx, memberA)
@@ -104,6 +106,7 @@ Then: 呼び方の誤りとして失敗する`,
 }
 
 func TestItemQueryServiceFindCurrentLoan(t *testing.T) {
+	t.Parallel()
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f21"))
 	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA)
@@ -127,17 +130,18 @@ Then: 存在しないと返す`,
 			wantErr: errors.ErrNotFound,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
-			lentItem.BuildReturned(ctx, t)
+			lentItem.BuildReturned(ctx, t, db)
 			var want readusecase.CurrentLoan
 			if tt.onLoan {
-				lentItem.Build(ctx, t)
-				want = readusecase.CurrentLoan{Item: itemA, Title: builders.Title, Loan: builders.CurrentLoan(ctx, t, itemA)}
+				lentItem.Build(ctx, t, db)
+				want = readusecase.CurrentLoan{Item: itemA, Title: builders.Title, Loan: builders.CurrentLoan(ctx, t, db, itemA)}
 			}
-			reader := tx.NewPostgresReadManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+			reader := tx.NewPostgresReadManager(db.Client(), slog.New(slog.DiscardHandler))
 
 			got, err := reader.Read(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (readusecase.CurrentLoan, error) {
 				return query.NewItemQueryService().FindCurrentLoan(ctx, itemA)

@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
 )
@@ -179,13 +180,14 @@ func (r relay) start(t *testing.T, url string) *pgxpool.Pool {
 	config.MaxConns = 1
 	pool, err := pgxpool.NewWithConfig(t.Context(), config)
 	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	t.Cleanup(func() { integrationtest.ClosePool(t, pool) })
 	return pool
 }
 
 // TestManagerRunOutcome は、PostgreSQLで、コミットの応答だけを失わせる。
 func TestManagerRunOutcome(t *testing.T) {
-	const terminate = `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = '%s'`
+	t.Parallel()
+	const terminate = `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND application_name = '%s'`
 	tests := []struct {
 		id          string
 		name        string
@@ -220,7 +222,7 @@ Then: 成否が不明
 When: COMMIT は DB に届き、応答が無いまま期限が切れる
 Then: 成否が不明
   And: 別の接続から行が見える`,
-			fault:   fault{forward: true, stop: "", silent: true, expires: 2 * time.Second},
+			fault:   fault{forward: true, stop: "", silent: true, expires: 4 * time.Second},
 			wantRow: true,
 		},
 		{
@@ -236,7 +238,9 @@ Then: 成否が不明
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			admin, err := pgx.Connect(t.Context(), adminURL)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			admin, err := pgx.Connect(t.Context(), db.AdminURL())
 			require.NoError(t, err)
 			t.Cleanup(func() { assert.NoError(t, admin.Close(context.Background())) })
 			table := "outcome_" + tt.id
@@ -244,7 +248,7 @@ Then: 成否が不明
 			require.NoError(t, err)
 			tt.fault.stop = strings.ReplaceAll(tt.fault.stop, "%s", table)
 			between := relay{target: admin.PgConn().Conn().RemoteAddr().String(), fault: tt.fault, admin: admin, done: make(chan struct{}), once: &atomic.Bool{}}
-			sut := tx.NewPostgresManager(between.start(t, adminURL+"&application_name="+table), slog.New(slog.DiscardHandler))
+			sut := tx.NewPostgresManager(between.start(t, db.AdminURL()+"&application_name="+table), slog.New(slog.DiscardHandler))
 			ctx, cancel := context.WithTimeout(t.Context(), tt.fault.expires)
 			defer cancel()
 			calls := 0

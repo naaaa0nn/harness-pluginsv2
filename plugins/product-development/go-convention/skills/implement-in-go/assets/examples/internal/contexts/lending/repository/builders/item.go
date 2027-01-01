@@ -21,13 +21,10 @@ import (
 	sharedvo "example.com/library/internal/shared/vo"
 )
 
-// DB は、TestMain が一度だけ設定する。
-var DB integrationtest.Suite
-
 // Member は、登録した利用者を作る。登録は貸出と別の業務で、この見本に書き込み経路が無い。
-func Member(ctx context.Context, t *testing.T, id sharedvo.MemberID) {
+func Member(ctx context.Context, t *testing.T, db integrationtest.Database, id sharedvo.MemberID) {
 	t.Helper()
-	_, err := DB.Reader.Exec(ctx, "INSERT INTO member VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
+	_, err := db.Reader.Exec(ctx, "INSERT INTO member VALUES ($1) ON CONFLICT DO NOTHING", id.Value().String())
 	require.NoError(t, err)
 }
 
@@ -35,24 +32,24 @@ func Member(ctx context.Context, t *testing.T, id sharedvo.MemberID) {
 const Title = "蔵書の題名"
 
 // Item は、空きの蔵書を作る。受け入れは貸出と別の業務で、この見本に書き込み経路が無い。
-func Item(ctx context.Context, t *testing.T, id sharedvo.ItemID) {
+func Item(ctx context.Context, t *testing.T, db integrationtest.Database, id sharedvo.ItemID) {
 	t.Helper()
-	_, err := DB.Reader.Exec(ctx, "INSERT INTO item VALUES ($1, $2) ON CONFLICT DO NOTHING", id.Value().String(), Title)
+	_, err := db.Reader.Exec(ctx, "INSERT INTO item VALUES ($1, $2) ON CONFLICT DO NOTHING", id.Value().String(), Title)
 	require.NoError(t, err)
 }
 
 // CurrentLoan は、蔵書の今の貸出を読む。貸出中でなければ失敗する。
-func CurrentLoan(ctx context.Context, t *testing.T, id sharedvo.ItemID) vo.LoanID {
+func CurrentLoan(ctx context.Context, t *testing.T, db integrationtest.Database, id sharedvo.ItemID) vo.LoanID {
 	t.Helper()
 	var loan string
-	require.NoError(t, DB.Reader.QueryRow(ctx, "SELECT loan_id FROM loan WHERE item_id = $1 AND status = 'on_loan'", id.Value().String()).Scan(&loan))
+	require.NoError(t, db.Reader.QueryRow(ctx, "SELECT loan_id FROM loan WHERE item_id = $1 AND status = 'on_loan'", id.Value().String()).Scan(&loan))
 	return vo.NewLoanIDFromUUID(uuid.MustParse(loan))
 }
 
 // RequireConsistent は、貸出の表に食い違いが無いことを確かめる。
-func RequireConsistent(ctx context.Context, t *testing.T) {
+func RequireConsistent(ctx context.Context, t *testing.T, db integrationtest.Database) {
 	t.Helper()
-	mismatches, err := testsqlcgen.New(DB.Reader).ListMismatchesForTest(ctx)
+	mismatches, err := testsqlcgen.New(db.Reader).ListMismatchesForTest(ctx)
 	require.NoError(t, err)
 	require.Empty(t, mismatches)
 }
@@ -88,11 +85,11 @@ func (b LentItemBuilder) WithReturnedAt(at time.Time) LentItemBuilder {
 }
 
 // Build は、貸出中の蔵書を作る。
-func (b LentItemBuilder) Build(ctx context.Context, t *testing.T) {
+func (b LentItemBuilder) Build(ctx context.Context, t *testing.T, db integrationtest.Database) {
 	t.Helper()
-	Member(ctx, t, b.member)
-	Item(ctx, t, b.item)
-	b.change(ctx, t, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
+	Member(ctx, t, db, b.member)
+	Item(ctx, t, db, b.item)
+	b.change(ctx, t, db, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
 		lent, err := item.Lend(event.NewItemBorrowedEvent(b.item, b.member, vo.NewLentAt(b.at)))
 		if err != nil {
 			return err
@@ -102,11 +99,11 @@ func (b LentItemBuilder) Build(ctx context.Context, t *testing.T) {
 }
 
 // BuildReturned は、借りて返した蔵書を作る。
-func (b LentItemBuilder) BuildReturned(ctx context.Context, t *testing.T) {
+func (b LentItemBuilder) BuildReturned(ctx context.Context, t *testing.T, db integrationtest.Database) {
 	t.Helper()
-	b.Build(ctx, t)
-	loan := CurrentLoan(ctx, t, b.item)
-	b.change(ctx, t, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
+	b.Build(ctx, t, db)
+	loan := CurrentLoan(ctx, t, db, b.item)
+	b.change(ctx, t, db, func(ctx context.Context, items *repository.ItemRepository, item item.Item) error {
 		returned, err := item.Return(loan, vo.NewReturnedAt(b.returnedAt))
 		if err != nil {
 			return err
@@ -115,10 +112,10 @@ func (b LentItemBuilder) BuildReturned(ctx context.Context, t *testing.T) {
 	})
 }
 
-func (b LentItemBuilder) change(ctx context.Context, t *testing.T, apply func(context.Context, *repository.ItemRepository, item.Item) error) {
+func (b LentItemBuilder) change(ctx context.Context, t *testing.T, db integrationtest.Database, apply func(context.Context, *repository.ItemRepository, item.Item) error) {
 	t.Helper()
 	items := repository.NewItemRepository(idgen.NewV7())
-	manager := tx.NewPostgresManager(DB.Database.Client(), slog.New(slog.DiscardHandler))
+	manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
 	_, err := manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
 		item, err := items.FindByID(ctx, b.item)
 		if err != nil {

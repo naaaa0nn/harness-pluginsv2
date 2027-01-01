@@ -8,7 +8,7 @@
 
 ## 開発コアの立場に、Go でどう答えるか
 
-開発コアの三つの戦略の立場を、番号と見出しのまま並べる。
+開発コアの実装・検証・変更の戦略について、立場ごとに Go での答えを並べる。CI には、Go 固有の検査と実行条件を渡す。[Go の検証コマンドと構成](skills/verify-in-go/references/verification-commands.md)で対象を決める。
 
 ### 実装する（実装の戦略）
 
@@ -36,12 +36,11 @@
 | 5 の続き：通すために検査を弱めない | `//nolint` には、対象の規則と理由を必ず書かせる（`nolintlint`）。弱めてよいかの承認には、Go に固有のことは無い | [ツール](skills/implement-in-go/references/code/tooling.md) |
 | 6. 規約を型と lint で強制する条件 | 型、`golangci-lint`、同梱の `closedtypes`（漏れとゼロ値）と `layers`（境界づけられたコンテキスト、集約、層の境界）の順に選ぶ | [ツール](skills/implement-in-go/references/code/tooling.md)<br/>[検査を選んだ理由](skills/implement-in-go/assets/examples/docs/静的検査.md) |
 | 7. 層ごとに検出する違反を決める | 判定は `domain`、SQL と制約は `repository`、コミットの範囲は `usecase`、認可と応答は `NewMux` を通す `handler` のテストで見る。利用者の目的を通す E2E には、Go に固有のことは無い | [ディレクトリごとのテスト](skills/verify-in-go/references/where-to-test.md) |
-| 8. 自分の DB は、本物で確かめる | dockertest で本番と同じ製品と tag の PostgreSQL を起動し、コミットまで通す | [テスト用の DB](skills/verify-in-go/references/database-tests.md) |
+| 8. 自分の DB は、本物で確かめる | dockertest で本番と同じ製品と tag の PostgreSQL を起動し、コミットまで通す。同時に走るテストごとに DB を複製し、並列に流す | [テスト用の DB](skills/verify-in-go/references/database-tests.md) |
 | 9. 赤を見ていないテストは、数えない | 実装前の赤は `go test` で、書いた後の赤は、変更した行に Gremlins をかけて見る | [検証する](skills/verify-in-go/SKILL.md) |
 | 10. 取り消せない誤りは実行前に防ぐ | 外部への送信は `Run` の外に置き、送信対象の回収と送信済みの記録を別の `Run` にする。ほかは Go に固有のことは無い | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 11. 成功に必要な変更でエラーを分類する | `errors.Define` で12種類から一つを選ぶ。途中の層は `%w` で包まず、そのまま返す | [エラー](skills/implement-in-go/references/failures/errors.md) |
 | 12. ログは操作の結果を一度だけ記録する | `log/slog` の logger を境界の部品にだけ注入し、レベルは `failure.Of` の対応表から引く | [ログ](skills/implement-in-go/references/failures/logs.md) |
-| 13. デプロイ経路は一つにし、リリースを分ける | Go に固有のことは無い。パイプラインに載せる Go の検査だけを決める | [検証の構成](skills/verify-in-go/references/verification-commands.md) |
 
 ### 変え続ける（変え続ける戦略）
 

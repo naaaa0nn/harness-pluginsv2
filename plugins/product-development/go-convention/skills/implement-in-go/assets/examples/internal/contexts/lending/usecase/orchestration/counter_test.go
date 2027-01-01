@@ -16,6 +16,7 @@ import (
 	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/idgen"
+	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/tx"
 	sharedvo "example.com/library/internal/shared/vo"
 )
@@ -46,6 +47,7 @@ func (c *movingClock) Now() time.Time { return c.now }
 
 // counter は、実物の DB につないだ貸出機である。操作列の利用者と蔵書の名前を、作るたびに新しい ID に対応させる。
 type counter struct {
+	db       integrationtest.Database
 	borrow   *orchestration.BorrowItemUsecase
 	giveBack *itemcommand.ReturnItemUsecase
 	members  map[string]sharedvo.MemberID
@@ -55,22 +57,23 @@ type counter struct {
 }
 
 // newCounter は、利用者を登録し、それぞれが start の冊数を借りている状態から始める。
-func newCounter(t *testing.T, start map[string]int) *counter {
+func newCounter(t *testing.T, db integrationtest.Database, start map[string]int) *counter {
 	t.Helper()
 	clock := &movingClock{time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)}
-	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+	manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
 	items := repository.NewItemRepository(idgen.NewV7())
 	c := &counter{
+		db:       db,
 		borrow:   orchestration.NewBorrowItemUsecase(manager, repository.NewBorrowerRepository(), items, clock),
 		giveBack: itemcommand.NewReturnItemUsecase(manager, items, clock),
 		members:  map[string]sharedvo.MemberID{}, items: map[string]sharedvo.ItemID{}, clock: clock,
 	}
 	for name, lent := range start {
 		c.members[name] = sharedvo.NewMemberIDFromUUID(uuid.New())
-		builders.Member(t.Context(), t, c.members[name])
+		builders.Member(t.Context(), t, db, c.members[name])
 		for range lent {
 			// 操作列の途中で延滞しないように、後の日に借りたことにする。
-			builders.NewLentItemBuilder(c.members[name]).WithLentAt(clock.now.AddDate(0, 0, 30)).Build(t.Context(), t)
+			builders.NewLentItemBuilder(c.members[name]).WithLentAt(clock.now.AddDate(0, 0, 30)).Build(t.Context(), t, db)
 		}
 	}
 	return c
@@ -80,7 +83,7 @@ func (c *counter) item(t *testing.T, name string) sharedvo.ItemID {
 	t.Helper()
 	if _, ok := c.items[name]; !ok {
 		c.items[name] = sharedvo.NewItemIDFromUUID(uuid.New())
-		builders.Item(t.Context(), t, c.items[name])
+		builders.Item(t.Context(), t, c.db, c.items[name])
 	}
 	return c.items[name]
 }
@@ -93,7 +96,7 @@ func (c *counter) do(t *testing.T, want step) step {
 	case "borrow":
 		err = c.borrow.Execute(t.Context(), orchestration.BorrowItemInput{Member: c.members[want.Member], Item: c.item(t, want.Item)})
 		if err == nil {
-			c.loans = append(c.loans, builders.CurrentLoan(t.Context(), t, c.item(t, want.Item)))
+			c.loans = append(c.loans, builders.CurrentLoan(t.Context(), t, c.db, c.item(t, want.Item)))
 		}
 	case "return":
 		loan := vo.NewLoanIDFromUUID(uuid.New())
@@ -119,7 +122,7 @@ func (c *counter) do(t *testing.T, want step) step {
 // held は、この貸出機の蔵書のうち、貸出中のものと、借りている利用者を読む。
 func (c *counter) held(t *testing.T) map[string]string {
 	t.Helper()
-	rows, err := testsqlcgen.New(suite.Reader).ListLoansForTest(t.Context())
+	rows, err := testsqlcgen.New(c.db.Reader).ListLoansForTest(t.Context())
 	require.NoError(t, err)
 	open := map[string]string{}
 	for _, row := range rows {

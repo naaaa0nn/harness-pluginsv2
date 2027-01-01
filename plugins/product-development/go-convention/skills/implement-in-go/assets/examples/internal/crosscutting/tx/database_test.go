@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
 )
@@ -27,9 +28,9 @@ func execute(ctx context.Context, sql string) error {
 	return rdb.Translate(ctx, err, nil)
 }
 
-func connect(t *testing.T, connections int32) *pgxpool.Pool {
+func connect(t *testing.T, db integrationtest.Database, connections int32) *pgxpool.Pool {
 	t.Helper()
-	config, err := pgxpool.ParseConfig(adminURL)
+	config, err := pgxpool.ParseConfig(db.AdminURL())
 	require.NoError(t, err)
 	require.Equal(t, "127.0.0.1", config.ConnConfig.Host, "使い捨てのローカル DB を使う")
 	config.MaxConns = connections
@@ -40,6 +41,7 @@ func connect(t *testing.T, connections int32) *pgxpool.Pool {
 
 // TestManagerRunDatabase は、PostgreSQLで、処理の終わり方ごとに、残る行と接続を確かめる。
 func TestManagerRunDatabase(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -110,8 +112,11 @@ Then: 内部エラー
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			table := "finish_" + tt.id
-			pool := connect(t, 1)
+			pool := connect(t, db, 1)
+			defer integrationtest.ClosePool(t, pool)
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int UNIQUE DEFERRABLE INITIALLY DEFERRED)")
 			require.NoError(t, err)
 			opened := pool.Stat().NewConnsCount()
@@ -155,13 +160,14 @@ Then: 内部エラー
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantRows, rows)
 			assert.Equal(t, opened, pool.Stat().NewConnsCount())
-			pool.Close() // 漏れた接続があると戻らないので、defer にしない
+
 		})
 	}
 }
 
 // TestReadManagerReadDatabase は、Read の中が一つの時点を読み、書けないことを確かめる。
 func TestReadManagerReadDatabase(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id           string
 		name         string
@@ -181,8 +187,10 @@ Then: 二度とも同じ件数である
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			pool := connect(t, 2)
-			defer pool.Close()
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			pool := connect(t, db, 2)
+			defer integrationtest.ClosePool(t, pool)
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS snapshot; CREATE TABLE snapshot (n int)")
 			require.NoError(t, err)
 			sut := tx.NewPostgresReadManager(pool, slog.New(slog.DiscardHandler))
@@ -265,6 +273,7 @@ func runConcurrent(t *testing.T, run func(ctx context.Context, actor int, pause 
 
 // TestManagerRunDeadlock は、逆の順に二つの行を更新する二つの Run が、両方とも成立することを確かめる。
 func TestManagerRunDeadlock(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -282,8 +291,10 @@ Then: どちらも成立する`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			pool := connect(t, 2)
-			defer pool.Close()
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			pool := connect(t, db, 2)
+			defer integrationtest.ClosePool(t, pool)
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS deadlock; CREATE TABLE deadlock (id int, n int); INSERT INTO deadlock VALUES (1, 0), (2, 0)")
 			require.NoError(t, err)
 			sut := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler))
