@@ -96,7 +96,7 @@ flowchart TB
 | 「業務の決まりとコードが合っているか見て」 | [照合手順](references/acceptance/compare-rules-and-code.md)、立場 5 | 期待値と実績の差と修正箇所 |
 | 「この変更を引き渡せるか」 | [受入手順](references/acceptance/assess-readiness.md)、立場 5・9 | 独立した期待値との差、業務ルールごとの証拠と検出力、受入可否と修正箇所 |
 | 「テストを書いて」「この変更はどの層でどう試す？」 | [テスト設計](references/tests/design-test-cases.md)、立場 1〜9 | 違反の再現条件、観測点、手段と見逃す範囲、依頼されたテスト |
-| 「E2E を足して」 | [E2E の追加と合否](references/tests/e2e.md)。実行計画は[E2E の実行範囲と頻度](references/strategy/ci-strategy.md#e2e-の実行範囲と頻度) | 足す経路とその理由、完了の証拠、実行計画 |
+| 「E2E を足して」 | [E2E の戦略](references/strategy/e2e-strategy.md) → [E2E の書き方](references/tests/e2e.md)。実行計画は[E2E の実行範囲と頻度](references/strategy/ci-strategy.md#e2e-の実行範囲と頻度) | 足す経路とその理由、完了の証拠、実行計画 |
 | 「画面の崩れを画像で比べたい」 | [画像比較](references/tests/visual-comparison.md) | 比較する箇所と要件、差分と基準画像の承認状況 |
 | 「競合を再現するテストを設計して」「DB の制約を試して」 | [DB の制約と競合の試験](references/tests/database-concurrency-tests.md) | 同期点、操作順、観測結果 |
 | 「API、ユースケース、並行再送を試して」 | [本番の処理経路と入口の試験](references/tests/production-path-tests.md) | 応答、保存状態、外部への影響 |
@@ -132,7 +132,7 @@ flowchart TB
 
 **業務ルールの判定はユニットテストで尽くし、DB が強制する業務ルールは実物の DB で確かめ、利用者の目的は E2E で完遂できるか試す。** リポジトリ、ユースケース、API でも、[各層で初めて入る誤り](references/tests/design-test-cases.md#一つの要件を検証するテストの配置)はその層で確かめる。
 
-足す経路は[E2E の追加と合否](references/tests/e2e.md)で決める。画面で確かめる条件は[通常の判定、アクセシビリティツリー、画像比較](references/tests/visual-comparison.md)から選ぶ。
+E2E で狙う壊れ方と足す経路は [E2E の戦略](references/strategy/e2e-strategy.md)で決める。画面で確かめる条件は[通常の判定、アクセシビリティツリー、画像比較](references/tests/visual-comparison.md)から選ぶ。
 
 ### 8. 自分の DB は、本物で確かめる
 
