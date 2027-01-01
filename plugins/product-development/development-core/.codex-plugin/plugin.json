@@ -9,6 +9,7 @@
     "./skills/playbook",
     "./skills/implementation-strategy",
     "./skills/verification-strategy",
+    "./skills/ci-strategy",
     "./skills/change-strategy"
   ],
   "interface": {

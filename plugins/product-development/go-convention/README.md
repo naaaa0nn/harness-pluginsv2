@@ -8,7 +8,7 @@
 
 ## 開発コアの立場に、Go でどう答えるか
 
-開発コアの三つの戦略の立場を、番号と見出しのまま並べる。
+開発コアの実装・検証・変更の戦略について、立場ごとに Go での答えを並べる。CI には、Go 固有の検査と実行条件を渡す。[Go の検証コマンドと構成](skills/verify-in-go/references/verification-commands.md)で対象を決める。
 
 ### 実装する（実装の戦略）
 
@@ -41,7 +41,6 @@
 | 10. 取り消せない誤りは実行前に防ぐ | 外部への送信は `Run` の外に置き、送信対象の回収と送信済みの記録を別の `Run` にする。ほかは Go に固有のことは無い | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 11. 成功に必要な変更でエラーを分類する | `errors.Define` で12種類から一つを選ぶ。途中の層は `%w` で包まず、そのまま返す | [エラー](skills/implement-in-go/references/failures/errors.md) |
 | 12. ログは操作の結果を一度だけ記録する | `log/slog` の logger を境界の部品にだけ注入し、レベルは `failure.Of` の対応表から引く | [ログ](skills/implement-in-go/references/failures/logs.md) |
-| 13. デプロイ経路は一つにし、リリースを分ける | Go に固有のことは無い。パイプラインに載せる Go の検査だけを決める | [検証の構成](skills/verify-in-go/references/verification-commands.md) |
 
 ### 変え続ける（変え続ける戦略）
 

@@ -28,6 +28,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | 使う人が、途中で止まる | [`user-experience`](plugins/product-development/user-experience/README.md) | 「この体験を詰めて」 |
 | 案はあるが、壊れたときに何を失うか分からない | [`technical-design`](plugins/product-development/technical-design/README.md) | 「この設計の案を出して詰めて」 |
 | テストは通ったが、出してよいか自信が無い | [`development-core`](plugins/product-development/development-core/README.md) | 「この変更を引き渡せるか見て」 |
+| どの検査で止め、落ちた後どう直し、どう本番へ置くかを決めたい | [`ci-strategy`](plugins/product-development/development-core/skills/ci-strategy/SKILL.md) | 「CI の戦略を決めて」 |
 | 本番で、いま被害が出ている | [`operations`](plugins/product-development/operations/README.md) | 「本番で被害が出ている」 |
 | 約束が破れても、客から聞くまで分からない | [`operations`](plugins/product-development/operations/README.md) | 「本番で間違いに気づけるようにして」 |
 | 許さない損失に至る経路や、一つ奪われた時の被害の範囲が分からない | [`security-design`](plugins/product-development/security-design/README.md) | 「この機能を脅威モデリングして」「この変更で守りが破れないか見て」 |
@@ -47,7 +48,7 @@ Claude Code と Codex に入れて、何を作るかを決める所から、業�
 | [`business-core`](plugins/product-development/business-core/README.md) | 業務の決まりを反例で試し、決まりと、その理由を資料にする |
 | [`user-experience`](plugins/product-development/user-experience/README.md) | 使う人の用事が終わるまでの一日を描き、画面を使わない案も比べて方法を選び、届くものを決めて、本人の行動で確かめる |
 | [`technical-design`](plugins/product-development/technical-design/README.md) | 設計の案に同じ失敗を当て、だれが何を失うかを比べて、作り方、戻し方、クラウドの構成と費用を決める。Terraform を使うなら、決めた構成をコードにし、適用すると何が消えるかを示す |
-| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形に変更する |
+| [`development-core`](plugins/product-development/development-core/README.md) | 決まった仕様を実装、検証し、不具合を直す。本番で検知・停止・訂正できるコードを作り、次の形に変更する。CI の停止条件、失敗対応、デプロイ経路を決める |
 
 ### 作るプロダクトについて決める：どの段にも横断して問う
 
