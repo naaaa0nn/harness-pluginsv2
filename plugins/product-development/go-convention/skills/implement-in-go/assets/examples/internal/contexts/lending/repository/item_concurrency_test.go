@@ -23,11 +23,11 @@ import (
 )
 
 // changeTogether は、二つの操作に同じ状態の蔵書を読ませ、先の操作がコミットしてから、後の操作に保存させる。between があれば、その間に行う。
-func changeTogether(t *testing.T, id sharedvo.ItemID, change func(ctx context.Context, i int, item item.Item) error, between func(context.Context, *testing.T)) (first, second error) {
+func changeTogether(t *testing.T, db integrationtest.Database, id sharedvo.ItemID, change func(ctx context.Context, i int, item item.Item) error, between func(context.Context, *testing.T, integrationtest.Database)) (first, second error) {
 	t.Helper()
 	ctx, s := integrationtest.NewScenario(t)
 	items := repository.NewItemRepository(idgen.NewV7())
-	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+	manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
 	gates := [2]*integrationtest.Turn{integrationtest.NewTurn(), integrationtest.NewTurn()}
 	var workers [2]<-chan integrationtest.Reply[struct{}]
 	for i := range workers {
@@ -50,18 +50,19 @@ func changeTogether(t *testing.T, id sharedvo.ItemID, change func(ctx context.Co
 	close(gates[0].Proceed)
 	first = integrationtest.Receive(t, ctx, "先の操作の応答", workers[0]).Err
 	if between != nil {
-		between(ctx, t)
+		between(ctx, t, db)
 	}
 	close(gates[1].Proceed)
 	return first, integrationtest.Receive(t, ctx, "後の操作の応答", workers[1]).Err
 }
 
 func TestItemRepositoryConcurrentChange(t *testing.T) {
+	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
 	items := repository.NewItemRepository(idgen.NewV7())
-	lend := func(ctx context.Context, i int, item item.Item) error {
+	lend := func(ctx context.Context, i int, item item.Item, _ vo.LoanID) error {
 		member := [2]sharedvo.MemberID{memberA, memberB}[i]
 		lent, err := item.Lend(event.NewItemBorrowedEvent(itemA, member, vo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC))))
 		if err != nil {
@@ -69,8 +70,7 @@ func TestItemRepositoryConcurrentChange(t *testing.T) {
 		}
 		return items.ApplyLent(ctx, lent)
 	}
-	var loan vo.LoanID // どちらの操作も終わらせようとする貸出
-	giveBack := func(ctx context.Context, _ int, item item.Item) error {
+	giveBack := func(ctx context.Context, _ int, item item.Item, loan vo.LoanID) error {
 		returned, err := item.Return(loan, vo.NewReturnedAt(time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)))
 		if err != nil {
 			return err
@@ -80,23 +80,23 @@ func TestItemRepositoryConcurrentChange(t *testing.T) {
 
 	tests := []struct {
 		id, name, description string
-		given                 func(ctx context.Context, t *testing.T)
-		change                func(ctx context.Context, i int, item item.Item) error
-		between               func(ctx context.Context, t *testing.T) // 先の操作がコミットしてから、後の操作が保存するまでに起きること
-		wantErr               error                                   // 後の操作の答え
-		wantLoans             int                                     // 貸した事実の件数
-		wantReturns           int                                     // 返した事実の件数。貸出の状態とも一致する
-		wantHolder            *sharedvo.MemberID                      // 蔵書Aを借りている利用者
+		given                 func(ctx context.Context, t *testing.T, db integrationtest.Database)
+		change                func(ctx context.Context, i int, item item.Item, loan vo.LoanID) error
+		between               func(ctx context.Context, t *testing.T, db integrationtest.Database) // 先の操作がコミットしてから、後の操作が保存するまでに起きること
+		wantErr               error                                                                // 後の操作の答え
+		wantLoans             int                                                                  // 貸した事実の件数
+		wantReturns           int                                                                  // 返した事実の件数。貸出の状態とも一致する
+		wantHolder            *sharedvo.MemberID                                                   // 蔵書Aを借りている利用者
 	}{
 		{
 			id: "BDD-LENDING-012", name: "二人が同じ蔵書を同時に借りても、貸すのは一人だけである",
 			description: `Given: 蔵書Aは空き
 When: 利用者Aと利用者Bが、同時に蔵書Aを借りる
 Then: 一方だけが成立し、もう一方は貸出中で断る`,
-			given: func(ctx context.Context, t *testing.T) {
-				builders.Item(ctx, t, itemA)
-				builders.Member(ctx, t, memberA)
-				builders.Member(ctx, t, memberB)
+			given: func(ctx context.Context, t *testing.T, db integrationtest.Database) {
+				builders.Item(ctx, t, db, itemA)
+				builders.Member(ctx, t, db, memberA)
+				builders.Member(ctx, t, db, memberB)
 			},
 			change: lend, wantErr: item.ErrItemOnLoan, wantLoans: 1, wantHolder: &memberA,
 		},
@@ -120,19 +120,23 @@ Then: 後の返却は成立せず、返した事実は一件である`,
 			wantErr: item.ErrItemChanged, wantLoans: 1, wantReturns: 1,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
-			tt.given(t.Context(), t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			tt.given(t.Context(), t, db)
+			var loan vo.LoanID
 			if tt.wantReturns > 0 {
-				loan = builders.CurrentLoan(t.Context(), t, itemA)
+				loan = builders.CurrentLoan(t.Context(), t, db, itemA)
 			}
 
-			first, second := changeTogether(t, itemA, tt.change, tt.between)
+			first, second := changeTogether(t, db, itemA, func(ctx context.Context, i int, item item.Item) error {
+				return tt.change(ctx, i, item, loan)
+			}, tt.between)
 
 			require.NoError(t, first)
 			require.ErrorIs(t, second, tt.wantErr)
-			rows := readLendingRows(t.Context(), t)
+			rows := readLendingRows(t.Context(), t, db)
 			require.Len(t, rows.loans, tt.wantLoans, "断られた操作の貸出は残らない")
 			require.Len(t, rows.lents, tt.wantLoans)
 			require.Len(t, rows.returns, tt.wantReturns)
@@ -143,7 +147,7 @@ Then: 後の返却は成立せず、返した事実は一件である`,
 				}
 			}
 			require.Len(t, holders, tt.wantLoans-tt.wantReturns)
-			builders.RequireConsistent(t.Context(), t)
+			builders.RequireConsistent(t.Context(), t, db)
 			if tt.wantHolder != nil {
 				require.Equal(t, tt.wantHolder.Value(), holders[0])
 			}

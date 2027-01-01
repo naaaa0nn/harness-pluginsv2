@@ -20,6 +20,7 @@ import (
 	"example.com/library/internal/contexts/lending/testsqlcgen"
 	"example.com/library/internal/crosscutting/errors"
 	"example.com/library/internal/crosscutting/idgen"
+	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/integrationtest/dbassert"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
@@ -35,9 +36,9 @@ type lendingRows struct {
 	causes      []testsqlcgen.LateReturnSuspension
 }
 
-func readLendingRows(ctx context.Context, t *testing.T) lendingRows {
+func readLendingRows(ctx context.Context, t *testing.T, db integrationtest.Database) lendingRows {
 	t.Helper()
-	q := testsqlcgen.New(suite.Reader)
+	q := testsqlcgen.New(db.Reader)
 	loans, err := q.ListLoansForTest(ctx)
 	require.NoError(t, err)
 	lents, err := q.ListItemLentForTest(ctx)
@@ -57,6 +58,7 @@ type fixedID struct{ id uuid.UUID }
 func (f fixedID) NewID() uuid.UUID { return f.id }
 
 func TestItemRepositoryApply(t *testing.T) {
+	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	newID := uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f41") // 保存する時に付ける ID
@@ -64,7 +66,6 @@ func TestItemRepositoryApply(t *testing.T) {
 	onTime, late := time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC), time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)
 	rowItem, rowMember, rowNew := rdb.UUIDColumn(itemA.Value()), rdb.UUIDColumn(memberA.Value()), rdb.UUIDColumn(newID)
 	sut := repository.NewItemRepository(fixedID{newID})
-	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 	tables := []string{"loan", "item_lent", "item_returned", "member_suspended", "late_return_suspension"}
 
 	tests := []struct {
@@ -113,12 +114,14 @@ Then: 利用者Aの10月27日までの貸出停止と、それがこの返却の
 			},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t) // 全テーブルを空にする
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
 			ctx := t.Context()
-			builders.Member(ctx, t, memberA)
-			builders.Item(ctx, t, itemA)
+			builders.Member(ctx, t, db, memberA)
+			builders.Item(ctx, t, db, itemA)
 			apply := func(ctx context.Context, item item.Item) error {
 				lent, err := item.Lend(event.NewItemBorrowedEvent(itemA, memberA, vo.NewLentAt(lentAt)))
 				if err != nil {
@@ -127,8 +130,8 @@ Then: 利用者Aの10月27日までの貸出停止と、それがこの返却の
 				return sut.ApplyLent(ctx, lent)
 			}
 			if !tt.returnedAt.IsZero() {
-				builders.NewLentItemBuilder(memberA).WithItem(itemA).WithLentAt(lentAt).Build(ctx, t)
-				loan := builders.CurrentLoan(ctx, t, itemA)
+				builders.NewLentItemBuilder(memberA).WithItem(itemA).WithLentAt(lentAt).Build(ctx, t, db)
+				loan := builders.CurrentLoan(ctx, t, db, itemA)
 				apply = func(ctx context.Context, item item.Item) error {
 					returned, err := item.Return(loan, vo.NewReturnedAt(tt.returnedAt))
 					if err != nil {
@@ -137,7 +140,7 @@ Then: 利用者Aの10月27日までの貸出停止と、それがこの返却の
 					return sut.ApplyReturned(ctx, returned)
 				}
 			}
-			before, others := readLendingRows(ctx, t), dbassert.RowDigestsExcept(t, suite.Reader, tables...)
+			before, others := readLendingRows(ctx, t, db), dbassert.RowDigestsExcept(t, db.Reader, tables...)
 
 			_, err := manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
 				item, err := sut.FindByID(ctx, itemA)
@@ -148,22 +151,22 @@ Then: 利用者Aの10月27日までの貸出停止と、それがこの返却の
 			})
 
 			require.NoError(t, err)
-			assert.Equal(t, tt.want(before), readLendingRows(ctx, t))
-			assert.Equal(t, others, dbassert.RowDigestsExcept(t, suite.Reader, tables...))
+			assert.Equal(t, tt.want(before), readLendingRows(ctx, t, db))
+			assert.Equal(t, others, dbassert.RowDigestsExcept(t, db.Reader, tables...))
 		})
 	}
 }
 
 func TestItemRepositoryFindByID(t *testing.T) {
+	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA)
-	manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
 	sut := repository.NewItemRepository(idgen.NewV7())
 
 	tests := []struct {
 		id, name, description string
-		given                 func(ctx context.Context, t *testing.T) item.Item // 読むはずの蔵書を返す
+		given                 func(ctx context.Context, t *testing.T, db integrationtest.Database) item.Item // 読むはずの蔵書を返す
 		wantErr               error
 	}{
 		{
@@ -171,8 +174,8 @@ func TestItemRepositoryFindByID(t *testing.T) {
 			description: `Given: 蔵書Aは借りて返されている
 When: 蔵書Aを読む
 Then: 空きである`,
-			given: func(ctx context.Context, t *testing.T) item.Item {
-				lentItem.BuildReturned(ctx, t)
+			given: func(ctx context.Context, t *testing.T, db integrationtest.Database) item.Item {
+				lentItem.BuildReturned(ctx, t, db)
 				return item.NewAvailable(itemA)
 			},
 		},
@@ -181,10 +184,10 @@ Then: 空きである`,
 			description: `Given: 蔵書Aは一度返され、10月9日にもう一度貸されている
 When: 蔵書Aを読む
 Then: 10月9日からの貸出で貸出中である`,
-			given: func(ctx context.Context, t *testing.T) item.Item {
-				lentItem.BuildReturned(ctx, t)
-				lentItem.WithLentAt(time.Date(2026, 10, 9, 1, 0, 0, 0, time.UTC)).Build(ctx, t)
-				return item.NewOnLoan(itemA, builders.CurrentLoan(ctx, t, itemA), memberA, vo.NewDue(time.Date(2026, 10, 23, 0, 0, 0, 0, time.UTC)))
+			given: func(ctx context.Context, t *testing.T, db integrationtest.Database) item.Item {
+				lentItem.BuildReturned(ctx, t, db)
+				lentItem.WithLentAt(time.Date(2026, 10, 9, 1, 0, 0, 0, time.UTC)).Build(ctx, t, db)
+				return item.NewOnLoan(itemA, builders.CurrentLoan(ctx, t, db, itemA), memberA, vo.NewDue(time.Date(2026, 10, 23, 0, 0, 0, 0, time.UTC)))
 			},
 		},
 		{
@@ -192,26 +195,28 @@ Then: 10月9日からの貸出で貸出中である`,
 			description: `Given: 蔵書Aは登録されていない
 When: 蔵書Aを読む
 Then: 存在しないと返す`,
-			given: func(context.Context, *testing.T) item.Item { return nil }, wantErr: errors.ErrNotFound,
+			given: func(context.Context, *testing.T, integrationtest.Database) item.Item { return nil }, wantErr: errors.ErrNotFound,
 		},
 		{
 			id: "6d3a12", name: "貸した記録の無い貸出は、内部の誤りにする",
 			description: `Given: 蔵書Aの貸出中の貸出に、貸した記録が無い
 When: 蔵書Aを読む
 Then: 保存値の誤りとして失敗する`,
-			given: func(ctx context.Context, t *testing.T) item.Item {
-				lentItem.Build(ctx, t)
-				_, err := suite.Reader.Exec(ctx, "DELETE FROM item_lent") // 本番の書き込みでは作れない
+			given: func(ctx context.Context, t *testing.T, db integrationtest.Database) item.Item {
+				lentItem.Build(ctx, t, db)
+				_, err := db.Reader.Exec(ctx, "DELETE FROM item_lent") // 本番の書き込みでは作れない
 				require.NoError(t, err)
 				return nil
 			},
 			wantErr: errors.ErrStoredValue,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
-			want := tt.given(t.Context(), t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
+			want := tt.given(t.Context(), t, db)
 			got, err := manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (item.Item, error) {
 				return sut.FindByID(ctx, itemA)
 			})
@@ -222,6 +227,7 @@ Then: 保存値の誤りとして失敗する`,
 }
 
 func TestLendingFactsStay(t *testing.T) {
+	t.Parallel()
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	tests := []struct {
 		id, name, description string
@@ -254,13 +260,14 @@ Then: DB が権限の不足で拒む`,
 			sql: []string{"UPDATE loan SET item_id = item_id", "UPDATE loan SET member_id = member_id"},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
-			builders.NewLentItemBuilder(memberA).WithReturnedAt(time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)).BuildReturned(t.Context(), t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			builders.NewLentItemBuilder(memberA).WithReturnedAt(time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)).BuildReturned(t.Context(), t, db)
 
 			for _, sql := range tt.sql {
-				_, err := suite.Database.Client().Exec(t.Context(), sql)
+				_, err := db.Client().Exec(t.Context(), sql)
 				require.Equal(t, "42501", rdb.SQLState(err), sql)
 			}
 		})
@@ -269,6 +276,7 @@ Then: DB が権限の不足で拒む`,
 
 // TestListMismatchesForTest は、競合のテストの最後に流す SQL が、食い違いを本当に見つけることを確かめる。
 func TestListMismatchesForTest(t *testing.T) {
+	t.Parallel()
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	tests := []struct {
 		id, name, description string
@@ -330,15 +338,16 @@ INSERT INTO item_lent SELECT loan_id, timestamptz '2026-11-01' + row_number() OV
 			want: []string{"同時に10冊を超えていた"},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
-			builders.NewLentItemBuilder(memberA).WithReturnedAt(time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)).BuildReturned(ctx, t)
-			_, err := suite.Reader.Exec(ctx, tt.sql) // アプリのロールでは書けない
+			builders.NewLentItemBuilder(memberA).WithReturnedAt(time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)).BuildReturned(ctx, t, db)
+			_, err := db.Reader.Exec(ctx, tt.sql) // アプリのロールでは書けない
 			require.NoError(t, err)
 
-			rows, err := testsqlcgen.New(suite.Reader).ListMismatchesForTest(ctx)
+			rows, err := testsqlcgen.New(db.Reader).ListMismatchesForTest(ctx)
 
 			require.NoError(t, err)
 			var got []string

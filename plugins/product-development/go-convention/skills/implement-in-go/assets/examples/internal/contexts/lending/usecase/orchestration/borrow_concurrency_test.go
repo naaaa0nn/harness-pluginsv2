@@ -46,6 +46,7 @@ func (r observedBorrowers) FindByID(ctx context.Context, id sharedvo.MemberID) (
 }
 
 func TestBorrowItemKeepsLimitWhenConcurrent(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id, name, description string
 		wantErr               error // 後の操作の答え
@@ -59,26 +60,27 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 			wantErr: borrower.ErrLoanLimit,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			clock := &movingClock{time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)}
-			pool := suite.Database.Client()
+			pool := db.Client()
 			require.GreaterOrEqual(t, pool.Config().MaxConns, int32(3)) // 二つの操作用と観測用の接続を確保する
 			ctx, s := integrationtest.NewScenario(t)
-			observer, err := suite.Reader.Acquire(ctx)
+			observer, err := db.Reader.Acquire(ctx)
 			require.NoError(t, err)
 			t.Cleanup(observer.Release)
 
 			memberA := sharedvo.NewMemberIDFromUUID(uuid.New())
 			for range 9 {
-				builders.NewLentItemBuilder(memberA).Build(ctx, t)
+				builders.NewLentItemBuilder(memberA).Build(ctx, t, db)
 			}
 			items := [2]sharedvo.ItemID{sharedvo.NewItemIDFromUUID(uuid.New()), sharedvo.NewItemIDFromUUID(uuid.New())}
 			pids := [2]chan int32{make(chan int32, 1), make(chan int32, 1)}
 			held := integrationtest.NewTurn()
 			borrow := func(i int, held *integrationtest.Turn) <-chan integrationtest.Reply[struct{}] {
-				builders.Item(ctx, t, items[i])
+				builders.Item(ctx, t, db, items[i])
 				sut := orchestration.NewBorrowItemUsecase(
 					tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler)),
 					observedBorrowers{repository.NewBorrowerRepository(), pids[i], held},
@@ -108,12 +110,13 @@ Then: 一方だけが成立して10冊になり、もう一方は上限で断る
 			var due time.Time
 			require.NoError(t, observer.QueryRow(ctx, "SELECT due_on FROM item_lent JOIN loan USING (loan_id) WHERE item_id=$1", items[0].Value().String()).Scan(&due))
 			require.Equal(t, "2026-10-16", due.Format(time.DateOnly), "借りられるかを判断した日から数える")
-			builders.RequireConsistent(ctx, t)
+			builders.RequireConsistent(ctx, t, db)
 		})
 	}
 }
 
 func TestBorrowItemWhenReturnedTogether(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id, name, description string
 		lent                  int   // Given: 利用者Aが10月1日に借りた冊数。蔵書Aを含む
@@ -152,24 +155,25 @@ Then: 借りられて、利用者Aは10冊借りている`,
 			lent: 10, day: 8, waits: true,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			now := fixedClock{time.Date(2026, 10, tt.day, 1, 0, 0, 0, time.UTC)}
 			ctx, s := integrationtest.NewScenario(t)
-			observer, err := suite.Reader.Acquire(ctx)
+			observer, err := db.Reader.Acquire(ctx)
 			require.NoError(t, err)
 			t.Cleanup(observer.Release)
 			memberA := sharedvo.NewMemberIDFromUUID(uuid.New())
 			itemA, itemB := sharedvo.NewItemIDFromUUID(uuid.New()), sharedvo.NewItemIDFromUUID(uuid.New())
-			builders.NewLentItemBuilder(memberA).WithItem(itemA).Build(ctx, t) // 返却期限は10月15日
+			builders.NewLentItemBuilder(memberA).WithItem(itemA).Build(ctx, t, db) // 返却期限は10月15日
 			for range tt.lent - 1 {
-				builders.NewLentItemBuilder(memberA).Build(ctx, t)
+				builders.NewLentItemBuilder(memberA).Build(ctx, t, db)
 			}
-			builders.Item(ctx, t, itemB)
-			loanA := builders.CurrentLoan(ctx, t, itemA)
+			builders.Item(ctx, t, db, itemB)
+			loanA := builders.CurrentLoan(ctx, t, db, itemA)
 
-			manager := tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler))
+			manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
 			items := repository.NewItemRepository(idgen.NewV7())
 			held := integrationtest.NewTurn() // 借り手をロックして読んだ操作を、ここで止める
 			borrow := func(pid chan<- int32, held *integrationtest.Turn) <-chan integrationtest.Reply[struct{}] {
@@ -199,7 +203,7 @@ Then: 借りられて、利用者Aは10冊借りている`,
 			var onLoan int
 			require.NoError(t, observer.QueryRow(ctx, "SELECT count(*) FROM loan WHERE status = 'on_loan'").Scan(&onLoan))
 			require.Equal(t, want, onLoan)
-			builders.RequireConsistent(ctx, t)
+			builders.RequireConsistent(ctx, t, db)
 		})
 	}
 }

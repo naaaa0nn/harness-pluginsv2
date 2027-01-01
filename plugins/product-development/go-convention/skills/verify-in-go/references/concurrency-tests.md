@@ -17,7 +17,7 @@
 3. DB 内での待ちだけは、待つ接続の backend PID を先に取り、別接続から `pg_blocking_pids(待つ側の PID)` に相手の PID が入るまで、期限つきで確認する。返ってくるまでの時間からロック待ちを推測しない。接続プール待ちや別のテストのロック待ちを拾うからである。[PostgreSQL 18 のシステム情報関数](https://www.postgresql.org/docs/18/functions-info.html)
 4. 操作は初回の試行だけ停止点で待機する。`40001`・`40P01` で `fn` は初めから呼ばれる。タイムアウトには止まった段を出し、失敗時も停止点を解放し、ctx を中断して全 goroutine の終了を待つ。結果用 channel は容量を持たせ、worker は結果を返す。`t.Fatal` や `require` はテスト本体から呼ぶ。
 5. 両方の応答と別接続で読んだコミット後の行を比べる。期待は業務の決まりか保存契約から取る。デッドロックの犠牲者や待ち行列の進む順は DB が選ぶ。勝者を名指しするのは、コミット順まで同期で固定したケースに限る。[PostgreSQL 18 のデッドロック](https://www.postgresql.org/docs/18/explicit-locking.html#LOCKING-DEADLOCKS)
-6. 時刻は注入し、同じ DB を使うテストケースに `t.Parallel` を置かない。`-race -shuffle=on` を付ける。`-race` が検出するのは実行した Go のメモリ競合である。実物の DB のネットワーク待ちは仮の時計を進める条件に含まれないので、`testing/synctest` は DB を使わない待機や goroutine のテストに使う。
+6. 時刻は注入する。テストケースごとに [DB を分け](database-tests.md#同時に走るテストごとにdb-を分ける)、`t.Parallel()` を置く。待ちの期限は、ほかのテストが同時に走る負荷でも切れない長さにする。`-race -shuffle=on` を付ける。`-race` が検出するのは実行した Go のメモリ競合である。実物の DB のネットワーク待ちは仮の時計を進める条件に含まれないので、`testing/synctest` は DB を使わない待機や goroutine のテストに使う。
 
 ## 損の大きい決まりでは、リポジトリのメソッドの呼び出し順を列挙する
 

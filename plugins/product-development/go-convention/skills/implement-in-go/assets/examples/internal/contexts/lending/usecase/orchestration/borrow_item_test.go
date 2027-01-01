@@ -33,6 +33,7 @@ type fixedClock struct{ now time.Time }
 func (c fixedClock) Now() time.Time { return c.now }
 
 func TestBorrowItemUsecaseExecute(t *testing.T) {
+	t.Parallel()
 	now := time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC)
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	memberB := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"))
@@ -94,27 +95,28 @@ Then: 蔵書Aは利用者Aに貸出中になり、利用者Aは10冊借りてい
 			member: memberA, lent: 10, returned: true,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
-			builders.Member(ctx, t, memberA)
-			builders.Item(ctx, t, itemA)
+			builders.Member(ctx, t, db, memberA)
+			builders.Item(ctx, t, db, itemA)
 			for i := range tt.lent {
 				if item := builders.NewLentItemBuilder(memberA); i == 0 && tt.returned {
-					item.BuildReturned(ctx, t)
+					item.BuildReturned(ctx, t, db)
 				} else {
-					item.Build(ctx, t)
+					item.Build(ctx, t, db)
 				}
 			}
 			if tt.lentToOther {
-				builders.NewLentItemBuilder(memberB).WithItem(itemA).Build(ctx, t)
+				builders.NewLentItemBuilder(memberB).WithItem(itemA).Build(ctx, t, db)
 			}
-			rows := testsqlcgen.New(suite.Reader)
+			rows := testsqlcgen.New(db.Reader)
 			before, err := rows.ListLoansForTest(ctx)
 			require.NoError(t, err)
 			sut := orchestration.NewBorrowItemUsecase(
-				tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)),
+				tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler)),
 				repository.NewBorrowerRepository(), repository.NewItemRepository(idgen.NewV7()), fixedClock{now},
 			)
 
@@ -130,7 +132,7 @@ Then: 蔵書Aは利用者Aに貸出中になり、利用者Aは10冊借りてい
 				assert.Equal(t, before, after)
 				return
 			}
-			loan := rdb.UUIDColumn(builders.CurrentLoan(ctx, t, itemA).Value())
+			loan := rdb.UUIDColumn(builders.CurrentLoan(ctx, t, db, itemA).Value())
 			assert.ElementsMatch(t, append(before, testsqlcgen.Loan{LoanID: loan, ItemID: rdb.UUIDColumn(itemA.Value()), MemberID: rdb.UUIDColumn(memberA.Value()), Status: "on_loan"}), after)
 			assert.Contains(t, lents, testsqlcgen.ItemLent{LoanID: loan, LentAt: now, DueOn: time.Date(2026, 10, 22, 0, 0, 0, 0, time.UTC)})
 		})
@@ -138,6 +140,7 @@ Then: 蔵書Aは利用者Aに貸出中になり、利用者Aは10冊借りてい
 }
 
 func TestLendingSequence(t *testing.T) {
+	t.Parallel()
 	answers := []string{
 		"borrow ", "borrow overdue", "borrow member_suspended", "borrow loan_limit", "borrow item_on_loan", "return ", "return item_not_on_loan", "return item_changed", "advance ",
 	}
@@ -191,19 +194,21 @@ Then: 蔵書Aは利用者Aに貸出中のままで、蔵書Bは上限で断る`,
 			},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
-			counter := newCounter(t, tt.start)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			counter := newCounter(t, db, tt.start)
 			for _, want := range tt.steps {
 				require.Equal(t, want, counter.do(t, want))
 			}
-			builders.RequireConsistent(t.Context(), t)
+			builders.RequireConsistent(t.Context(), t, db)
 		})
 	}
 
 	t.Run("b6e2a0 モデルが書き出した操作列を、同じ答えで再生する", func(t *testing.T) {
-		suite.Run(t)
+		t.Parallel()
+		db := suite.NewDatabase(t)
 		raw, err := os.ReadFile("testdata/traces.json")
 		require.NoError(t, err)
 		var traces []trace
@@ -212,12 +217,12 @@ Then: 蔵書Aは利用者Aに貸出中のままで、蔵書Bは上限で断る`,
 		seen := map[string]int{}
 		for _, trace := range traces {
 			require.NotEmpty(t, trace.Steps, trace.Source)
-			counter := newCounter(t, trace.Start)
+			counter := newCounter(t, db, trace.Start)
 			for i, want := range trace.Steps {
 				require.Equal(t, want, counter.do(t, want), "%s の %d 手目", trace.Source, i+1)
 				seen[want.Op+" "+want.Reason]++
 			}
-			builders.RequireConsistent(t.Context(), t)
+			builders.RequireConsistent(t.Context(), t, db)
 		}
 		for _, answer := range answers {
 			assert.Positive(t, seen[answer], "再生しなかった答え: %q", answer)
@@ -225,7 +230,8 @@ Then: 蔵書Aは利用者Aに貸出中のままで、蔵書Bは上限で断る`,
 	})
 
 	t.Run("b6e2a1 INV-01 どの順に借りて返しても、決まりどおりに貸し、断る", func(t *testing.T) {
-		suite.Run(t)
+		t.Parallel()
+		db := suite.NewDatabase(t)
 		// 根拠: 決まり1、2、3、8、9、11。モデルの操作列より、蔵書も利用者も日数も多く、長い列を試す。
 		members := []string{"A", "B", "C"}
 		items := make([]string, 24)
@@ -242,7 +248,7 @@ Then: 蔵書Aは利用者Aに貸出中のままで、蔵書Bは上限で断る`,
 		seen := map[string]int{}
 		rapid.Check(t, func(rt *rapid.T) {
 			start := map[string]int{"A": 0, "B": 0, "C": 0}
-			counter := newCounter(t, start)
+			counter := newCounter(t, db, start)
 			played = trace{Source: t.Name(), Start: start}
 			// モデルの状態。日は、始めた日を0として数える。
 			today := 0
@@ -349,7 +355,7 @@ Then: 蔵書Aは利用者Aに貸出中のままで、蔵書Bは上限で断る`,
 					play(rt, step{Op: "advance", Days: days})
 				},
 			})
-			builders.RequireConsistent(t.Context(), t)
+			builders.RequireConsistent(t.Context(), t, db)
 		})
 		for _, answer := range answers {
 			assert.Positive(t, seen[answer], "一度も起きなかった答え: %q", answer)

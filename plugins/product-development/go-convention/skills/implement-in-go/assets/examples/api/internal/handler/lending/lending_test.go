@@ -62,11 +62,11 @@ type fixedClock struct{ now time.Time }
 
 func (c fixedClock) Now() time.Time { return c.now }
 
-func newClient(t *testing.T, logs io.Writer, verifier authn.TokenVerifier) (lendingv1connect.LendingServiceClient, *httptest.Server) {
+func newClient(t *testing.T, db integrationtest.Database, logs io.Writer, verifier authn.TokenVerifier) (lendingv1connect.LendingServiceClient, *httptest.Server) {
 	t.Helper()
 	server := httptest.NewServer(app.NewMux(app.Deps{
-		Pool:          suite.Database.Client(),
-		ReadPool:      suite.Database.Client(),
+		Pool:          db.Client(),
+		ReadPool:      db.Client(),
 		Logger:        slog.New(slog.NewJSONHandler(logs, nil)),
 		Clock:         fixedClock{time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC)},
 		IDs:           idgen.NewV7(),
@@ -83,6 +83,7 @@ func request[T any](token string, msg *T) *connect.Request[T] {
 }
 
 func TestLendingService(t *testing.T) {
+	t.Parallel()
 	const (
 		memberA = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"
 		itemA   = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"
@@ -165,16 +166,17 @@ Then: InvalidArgument と、直す項目の item_id か loan_id が返る`,
 			},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
-			builders.Member(ctx, t, sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberA)))
+			builders.Member(ctx, t, db, sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberA)))
 			for _, id := range []string{itemA, itemB} {
-				builders.Item(ctx, t, sharedvo.NewItemIDFromUUID(uuid.MustParse(id)))
+				builders.Item(ctx, t, db, sharedvo.NewItemIDFromUUID(uuid.MustParse(id)))
 			}
 			var out bytes.Buffer // server.Close で書き終えてから読む
-			client, server := newClient(t, &out, fixedTokenVerifier{tokenA: authn.UserSubject(memberA), tokenC: authn.UserSubject(memberC)})
+			client, server := newClient(t, db, &out, fixedTokenVerifier{tokenA: authn.UserSubject(memberA), tokenC: authn.UserSubject(memberC)})
 
 			for _, c := range tt.calls {
 				var err error
@@ -216,6 +218,7 @@ Then: InvalidArgument と、直す項目の item_id か loan_id が返る`,
 }
 
 func TestLendingServiceLateReturn(t *testing.T) {
+	t.Parallel()
 	const (
 		memberA, memberB = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02", "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f12"
 		itemA            = "0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"
@@ -235,16 +238,17 @@ Then: 先に変わったと断り、蔵書Aは利用者Bに貸出中のままで
 			wantCode: connect.CodeAborted, wantReason: "item_changed",
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx, s := integrationtest.NewScenario(t)
 			item := sharedvo.NewItemIDFromUUID(uuid.MustParse(itemA))
-			builders.NewLentItemBuilder(sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberA))).WithItem(item).Build(ctx, t)
-			builders.Member(ctx, t, sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberB)))
-			loan := builders.CurrentLoan(ctx, t, item).Value().String()
+			builders.NewLentItemBuilder(sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberA))).WithItem(item).Build(ctx, t, db)
+			builders.Member(ctx, t, db, sharedvo.NewMemberIDFromUUID(uuid.MustParse(memberB)))
+			loan := builders.CurrentLoan(ctx, t, db, item).Value().String()
 			turn := integrationtest.NewTurn()
-			client, _ := newClient(t, io.Discard, &pausingVerifier{
+			client, _ := newClient(t, db, io.Discard, &pausingVerifier{
 				TokenVerifier: fixedTokenVerifier{tokenA: authn.UserSubject(memberA), tokenB: authn.UserSubject(memberB)}, turn: turn,
 			})
 			giveBack := func(ctx context.Context) (*connect.Response[lendingv1.ReturnItemResponse], error) {

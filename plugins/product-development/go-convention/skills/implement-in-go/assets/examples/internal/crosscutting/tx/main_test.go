@@ -7,8 +7,8 @@ import (
 	"example.com/library/internal/crosscutting/integrationtest"
 )
 
-var adminURL string
+var suite *integrationtest.Suite
 
 func TestMain(m *testing.M) {
-	os.Exit(integrationtest.Main(m, func(s integrationtest.Suite) { adminURL = s.AdminURL }))
+	os.Exit(integrationtest.Main(m, func(s *integrationtest.Suite) { suite = s }))
 }

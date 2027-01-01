@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/crosscutting/errors"
+	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/rdb"
 	"example.com/library/internal/crosscutting/tx"
 )
@@ -28,6 +29,7 @@ func (rewriter) RewriteQuery(context.Context, *pgx.Conn, string, []any) (string,
 
 // TestManagerOwnsTransaction は、処理がトランザクションを終わらせようとし、その失敗を飲み込んでも、何も確定せず、成立と答えないことを確かめる。
 func TestManagerOwnsTransaction(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -105,14 +107,14 @@ Then: 書いた人の誤りとして、内部エラー
 			sql: []string{"SELECT 1"}, args: []any{rewriter{}}, wantReason: "tx_control",
 		},
 	}
-	pool := connect(t, 1)
-	t.Cleanup(pool.Close)
-	_, err := pool.Exec(t.Context(), `CREATE OR REPLACE PROCEDURE owner_commit() LANGUAGE plpgsql AS 'BEGIN COMMIT; END';
-		CREATE OR REPLACE FUNCTION owner_commit_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN COMMIT; RETURN 1; END'`)
-	require.NoError(t, err)
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "owner_"+tt.id)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_"+tt.id)
+			_, err := b.pool.Exec(t.Context(), `CREATE OR REPLACE PROCEDURE owner_commit() LANGUAGE plpgsql AS 'BEGIN COMMIT; END';
+				CREATE OR REPLACE FUNCTION owner_commit_f() RETURNS int LANGUAGE plpgsql AS 'BEGIN COMMIT; RETURN 1; END'`)
+			require.NoError(t, err)
 			calls := map[string]func(ctx context.Context, e rdb.Executor, sql string) error{
 				"Exec": func(ctx context.Context, e rdb.Executor, sql string) error {
 					_, err := e.Exec(ctx, sql, tt.args...)
@@ -156,6 +158,7 @@ Then: 書いた人の誤りとして、内部エラー
 
 // TestExecutorAccepts は、普段の書き方を拒まないことを確かめる。
 func TestExecutorAccepts(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -172,7 +175,9 @@ func TestExecutorAccepts(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "owner_"+tt.id)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_"+tt.id)
 
 			got, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
 				executor, err := rdb.ExecutorFromContext(ctx)
@@ -196,6 +201,7 @@ func TestExecutorAccepts(t *testing.T) {
 
 // TestExecutorExpires は、処理が終わった後に、持ち出した Executor が使えないことを、一つしかない接続で確かめる。
 func TestExecutorExpires(t *testing.T) {
+	t.Parallel()
 	refusal := errors.Define(errors.ErrPrecondition, "refused", "断る")
 	tests := []struct {
 		id          string
@@ -231,9 +237,11 @@ func TestExecutorExpires(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			table := "expire_" + tt.id
-			pool := connect(t, 1)
-			defer pool.Close()
+			pool := connect(t, db, 1)
+			defer integrationtest.ClosePool(t, pool)
 			_, err := pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+table+"; CREATE TABLE "+table+" (n int)")
 			require.NoError(t, err)
 			sut := tx.NewPostgresManager(pool, slog.New(slog.DiscardHandler))
@@ -275,6 +283,7 @@ func TestExecutorExpires(t *testing.T) {
 
 // TestManagerRunOpenRows は、結果を閉じずに返ったら、COMMIT を送らず、成否不明とも言わないことを確かめる。
 func TestManagerRunOpenRows(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -293,7 +302,9 @@ func TestManagerRunOpenRows(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "owner_"+tt.id)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_"+tt.id)
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tt.isolation}, func(ctx context.Context) (int, error) {
 				if err := execute(ctx, "INSERT INTO "+b.table+" VALUES (3, 0)"); err != nil {
@@ -321,6 +332,7 @@ func TestManagerRunOpenRows(t *testing.T) {
 
 // TestManagerRunBeforeCommit は、COMMIT を送る前に決まった失敗を、fn の返し方に左右されずに伝えることを確かめる。
 func TestManagerRunBeforeCommit(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -360,7 +372,9 @@ func TestManagerRunBeforeCommit(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "owner_"+tt.id)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_"+tt.id)
 			calls := 0
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
@@ -422,6 +436,7 @@ func TestExecutorRecognizesControl(t *testing.T) {
 
 // TestManagerRunSwallowed は、一行を書いた後の SQL の失敗が、DB に届く前のものでも、飲み込めば何も確定しないことを確かめる。
 func TestManagerRunSwallowed(t *testing.T) {
+	t.Parallel()
 	refusal := errors.Define(errors.ErrPrecondition, "refused", "断る")
 	missing := func(ctx context.Context, e rdb.Executor, _ string) error {
 		_, err := e.Exec(ctx, "SELECT $1::int")
@@ -509,7 +524,9 @@ func TestManagerRunSwallowed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "owner_"+tt.id)
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_"+tt.id)
 
 			_, err := b.manager.Run(t.Context(), tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (int, error) {
 				executor, err := rdb.ExecutorFromContext(ctx)
@@ -537,6 +554,7 @@ func TestManagerRunSwallowed(t *testing.T) {
 
 // TestManagerRunParseDeadlock は、解析中の 40P01 の伝え方によらず、初めから再試行することを確かめる。
 func TestManagerRunParseDeadlock(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name     string
 		mapError func(error) error
@@ -545,8 +563,10 @@ func TestManagerRunParseDeadlock(t *testing.T) {
 		{"飲み込む", func(error) error { return nil }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			b := newBalances(t, "owner_parse_a")
-			other := newBalances(t, "owner_parse_b")
+			t.Parallel()
+			db := suite.NewDatabase(t)
+			b := newBalances(t, db, "owner_parse_a")
+			other := newBalances(t, db, "owner_parse_b")
 			tables := [2]string{b.table, other.table}
 			var calls atomic.Int64
 			failures := runConcurrent(t, func(ctx context.Context, actor int, pause func() error) error {

@@ -19,7 +19,7 @@ const (
 	startLimit    = 2 * time.Minute
 	stopLimit     = 30 * time.Second
 	// 標準入力が閉じたら終わる。テストのプロセスが SIGKILL で止まっても、container は残らない。
-	entrypoint = "docker-entrypoint.sh postgres & read -t 60 _ && cat >/dev/null"
+	entrypoint = "docker-entrypoint.sh postgres -c max_connections=$1 & read -t 60 _ && cat >/dev/null"
 )
 
 // Postgres は、このテストの実行だけが使う PostgreSQL である。
@@ -31,7 +31,7 @@ type Postgres struct {
 }
 
 // StartPostgres は、PostgreSQL を起動し、接続できるまで待つ。Docker に届かなければ失敗する。
-func StartPostgres(ctx context.Context, ping func(ctx context.Context, url string) error) (*Postgres, error) {
+func StartPostgres(ctx context.Context, maxConnections int, ping func(ctx context.Context, url string) error) (*Postgres, error) {
 	docker, err := client.New(client.FromEnv)
 	if err != nil {
 		return nil, err
@@ -43,7 +43,7 @@ func StartPostgres(ctx context.Context, ping func(ctx context.Context, url strin
 	resource, err := pool.Run(ctx, image, dockertest.WithTag(version), dockertest.WithoutReuse(),
 		dockertest.WithEnv([]string{"POSTGRES_PASSWORD=" + adminPassword}),
 		dockertest.WithLabels(map[string]string{"com.example.library": "test"}),
-		dockertest.WithEntrypoint([]string{"sh", "-c", entrypoint}),
+		dockertest.WithEntrypoint([]string{"sh", "-c", entrypoint, "sh", fmt.Sprint(maxConnections)}),
 		dockertest.WithContainerConfig(func(c *container.Config) { c.OpenStdin, c.StdinOnce = true, true }),
 		dockertest.WithHostConfig(func(h *container.HostConfig) {
 			h.AutoRemove = true
@@ -63,7 +63,7 @@ func StartPostgres(ctx context.Context, ping func(ctx context.Context, url strin
 	err = dockertest.Retry(ctx, startLimit, 100*time.Millisecond, func() error {
 		attemptCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
-		return ping(attemptCtx, started.AdminURL())
+		return ping(attemptCtx, started.AdminURL("postgres"))
 	})
 	if err != nil {
 		return nil, fmt.Errorf("PostgreSQL の準備が整わない: %w", err)
@@ -72,11 +72,13 @@ func StartPostgres(ctx context.Context, ping func(ctx context.Context, url strin
 }
 
 // AdminURL は、管理者の接続先を返す。
-func (p *Postgres) AdminURL() string { return p.URL("postgres", adminPassword) }
+func (p *Postgres) AdminURL(database string) string {
+	return p.URL(database, "postgres", adminPassword)
+}
 
 // URL は、指定したロールの接続先を返す。
-func (p *Postgres) URL(role, password string) string {
-	return fmt.Sprintf("postgres://%s:%s@%s/postgres?sslmode=disable", role, password, p.host)
+func (p *Postgres) URL(database, role, password string) string {
+	return fmt.Sprintf("postgres://%s:%s@%s/%s?sslmode=disable", role, password, p.host, database)
 }
 
 // Stop は、標準入力を閉じ、container が消えるまで待つ。

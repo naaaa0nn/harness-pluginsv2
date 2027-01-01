@@ -67,32 +67,32 @@ type overlap struct {
 }
 
 // newOverlap は、lent の蔵書を、10月1日から利用者Aに貸している場面を作る。
-func newOverlap(ctx context.Context, t *testing.T, lent ...string) overlap {
+func newOverlap(ctx context.Context, t *testing.T, db integrationtest.Database, lent ...string) overlap {
 	t.Helper()
 	o := overlap{
 		members: map[string]sharedvo.MemberID{"A": sharedvo.NewMemberIDFromUUID(uuid.New()), "B": sharedvo.NewMemberIDFromUUID(uuid.New())},
 		items:   map[string]sharedvo.ItemID{"X": sharedvo.NewItemIDFromUUID(uuid.New()), "Y": sharedvo.NewItemIDFromUUID(uuid.New())},
-		manager: tx.NewPostgresManager(suite.Database.Client(), slog.New(slog.DiscardHandler)),
+		manager: tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler)),
 		now:     fixedClock{time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)}, // 返却期限の10月15日を過ぎている
 	}
 	for _, id := range o.members {
-		builders.Member(ctx, t, id)
+		builders.Member(ctx, t, db, id)
 	}
 	for _, id := range o.items {
-		builders.Item(ctx, t, id)
+		builders.Item(ctx, t, db, id)
 	}
 	for _, name := range lent {
-		builders.NewLentItemBuilder(o.members["A"]).WithItem(o.items[name]).Build(ctx, t)
+		builders.NewLentItemBuilder(o.members["A"]).WithItem(o.items[name]).Build(ctx, t, db)
 	}
 	return o
 }
 
 // prepare は、操作を組み立てる。返す操作が指す貸出は、ここで読む。
-func (o overlap) prepare(ctx context.Context, t *testing.T, op operation, pid chan<- int32, written func(context.Context) error) func(context.Context) (struct{}, error) {
+func (o overlap) prepare(ctx context.Context, t *testing.T, db integrationtest.Database, op operation, pid chan<- int32, written func(context.Context) error) func(context.Context) (struct{}, error) {
 	t.Helper()
 	items := observedItems{repository.NewItemRepository(idgen.NewV7()), pid, written}
 	if op.member == "" {
-		input := command.ReturnItemInput{Item: o.items[op.item], Loan: builders.CurrentLoan(ctx, t, o.items[op.item])}
+		input := command.ReturnItemInput{Item: o.items[op.item], Loan: builders.CurrentLoan(ctx, t, db, o.items[op.item])}
 		return func(ctx context.Context) (struct{}, error) {
 			return struct{}{}, command.NewReturnItemUsecase(o.manager, items, o.now).Execute(ctx, input)
 		}
@@ -110,6 +110,7 @@ func written(context.Context) error { return nil }
 
 // TestWritesOverlap は、先の操作が書いてからコミットするまでの間に、後の操作を始める。
 func TestWritesOverlap(t *testing.T) {
+	t.Parallel()
 	undone := errors.Define(errors.ErrInternal, "undone_for_test", "先の操作を取り消す")
 	tests := []struct {
 		id, name, description string
@@ -183,23 +184,24 @@ Then: 後の操作は待たずに成立する`,
 			first: operation{"A", "X"}, second: operation{"B", "Y"},
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx, s := integrationtest.NewScenario(t)
-			observer, err := suite.Reader.Acquire(ctx)
+			observer, err := db.Reader.Acquire(ctx)
 			require.NoError(t, err)
 			t.Cleanup(observer.Release)
-			scene := newOverlap(ctx, t, tt.lent...)
+			scene := newOverlap(ctx, t, db, tt.lent...)
 			held := integrationtest.NewTurn()
 			pids := [2]chan int32{make(chan int32, 1), make(chan int32, 1)}
-			first := scene.prepare(ctx, t, tt.first, pids[0], func(ctx context.Context) error {
+			first := scene.prepare(ctx, t, db, tt.first, pids[0], func(ctx context.Context) error {
 				if err := held.Pause(ctx); err != nil {
 					return err
 				}
 				return tt.firstErr
 			})
-			second := scene.prepare(ctx, t, tt.second, pids[1], written)
+			second := scene.prepare(ctx, t, db, tt.second, pids[1], written)
 
 			firstReply := integrationtest.Launch(ctx, s, first)
 			integrationtest.Receive(t, ctx, "先の操作が書いた", held.Arrived)
@@ -218,7 +220,7 @@ Then: 後の操作は待たずに成立する`,
 			}
 
 			require.ErrorIs(t, got, tt.wantErr)
-			builders.RequireConsistent(ctx, t)
+			builders.RequireConsistent(ctx, t, db)
 			// 成立した操作の数だけ、貸出と返却が増えている。
 			loans, returns := len(tt.lent), 0
 			for op, err := range map[*operation]error{&tt.first: tt.firstErr, &tt.second: tt.wantErr} {
@@ -240,6 +242,7 @@ Then: 後の操作は待たずに成立する`,
 
 // TestWritesAreAllOrNothing は、書く途中で失敗した操作が、一行も残さないことを確かめる。
 func TestWritesAreAllOrNothing(t *testing.T) {
+	t.Parallel()
 	borrow, giveBack := operation{"B", "Y"}, operation{"", "X"}
 	tests := []struct {
 		id, name, description string
@@ -289,29 +292,35 @@ Then: 失敗し、どの表も変わらない`,
 			op: giveBack,
 		},
 	}
-	for _, tt := range tests { // 同じ実 DB を全ケースが共有するため直列で走らせる。
+	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			suite.Run(t)
+			t.Parallel()
+			db := suite.NewDatabase(t)
 			ctx := t.Context()
-			scene := newOverlap(ctx, t, "X")
+			scene := newOverlap(ctx, t, db, "X")
 			pid := make(chan int32, 1)
 			after := written
 			if tt.refusing != "" {
 				// 既にある行には当てず、これから書く行だけを拒む。
-				_, err := suite.Reader.Exec(ctx, "ALTER TABLE "+tt.refusing+" ADD CONSTRAINT refuse_for_test CHECK (false) NOT VALID")
+				_, err := db.Reader.Exec(ctx, "ALTER TABLE "+tt.refusing+" ADD CONSTRAINT refuse_for_test CHECK (false) NOT VALID")
 				require.NoError(t, err)
 				t.Cleanup(func() {
-					_, err := suite.Reader.Exec(context.WithoutCancel(ctx), "ALTER TABLE "+tt.refusing+" DROP CONSTRAINT refuse_for_test")
+					if t.Failed() {
+						return // 失敗時は DB ごと破棄する
+					}
+					cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+					defer cancel()
+					_, err := db.Reader.Exec(cleanup, "ALTER TABLE "+tt.refusing+" DROP CONSTRAINT refuse_for_test")
 					require.NoError(t, err)
 				})
 			} else {
 				after = func(ctx context.Context) error {
 					var closed bool
-					return suite.Reader.QueryRow(ctx, "SELECT pg_terminate_backend($1, 5000)", <-pid).Scan(&closed)
+					return db.Reader.QueryRow(ctx, "SELECT pg_terminate_backend($1, 5000)", <-pid).Scan(&closed)
 				}
 			}
-			execute := scene.prepare(ctx, t, tt.op, pid, after)
-			before := dbassert.RowDigestsExcept(t, suite.Reader)
+			execute := scene.prepare(ctx, t, db, tt.op, pid, after)
+			before := dbassert.RowDigestsExcept(t, db.Reader)
 
 			_, err := execute(ctx)
 
@@ -320,7 +329,7 @@ Then: 失敗し、どの表も変わらない`,
 			} else {
 				require.ErrorIs(t, err, errors.ErrOutcomeUnknown)
 			}
-			require.Equal(t, before, dbassert.RowDigestsExcept(t, suite.Reader))
+			require.Equal(t, before, dbassert.RowDigestsExcept(t, db.Reader))
 		})
 	}
 }
