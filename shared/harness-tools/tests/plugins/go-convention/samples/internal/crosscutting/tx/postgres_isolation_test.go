@@ -43,6 +43,7 @@ func (p isolationProbe) committed(ctx context.Context, sql string) int {
 
 // TestPostgresIsolationObservesAnomalies は、マネージャーが隠すリトライ前の SQLSTATE を観測する。
 func TestPostgresIsolationObservesAnomalies(t *testing.T) {
+	t.Parallel()
 	const readOne = "SELECT n FROM iso_probe WHERE id=1"
 	const count = "SELECT count(*) FROM iso_probe"
 	const sum = "SELECT sum(n) FROM iso_probe"
@@ -120,9 +121,10 @@ func TestPostgresIsolationObservesAnomalies(t *testing.T) {
 			}},
 		} {
 			t.Run(string(level)+"/"+test.name, func(t *testing.T) {
+				t.Parallel()
 				ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 				defer cancel()
-				pool := connect(t, 3)
+				pool := connect(t, suite.NewDatabase(t), 3)
 				defer pool.Close()
 				observer, err := pool.Acquire(ctx)
 				require.NoError(t, err)
@@ -149,6 +151,7 @@ func rollbackProbe(transaction pgx.Tx) {
 }
 
 func TestManagerRunDoesNotRetryNonRetryable(t *testing.T) {
+	t.Parallel()
 	refused := errors.Define(errors.ErrPrecondition, "probe_refused", "試験の拒否")
 	for _, test := range []struct {
 		name      string
@@ -160,9 +163,10 @@ func TestManagerRunDoesNotRetryNonRetryable(t *testing.T) {
 		{"拒否", "", ""},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 			defer cancel()
-			pool := connect(t, 3)
+			pool := connect(t, suite.NewDatabase(t), 3)
 			defer pool.Close()
 			_, err := pool.Exec(ctx, "DROP TABLE IF EXISTS retry_probe; CREATE TABLE retry_probe (id int PRIMARY KEY, n int); INSERT INTO retry_probe VALUES (1,10),(2,20)")
 			require.NoError(t, err)
@@ -199,9 +203,10 @@ func TestManagerRunDoesNotRetryNonRetryable(t *testing.T) {
 }
 
 func TestManagerRunStopsAfterRepeatedSerializationFailure(t *testing.T) {
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	pool := connect(t, 3)
+	pool := connect(t, suite.NewDatabase(t), 3)
 	defer pool.Close()
 	const attempts = 10 // トランザクション管理の契約の上限
 	_, err := pool.Exec(ctx, "DROP TABLE IF EXISTS retry_limit_probe; CREATE TABLE retry_limit_probe (n int); INSERT INTO retry_limit_probe VALUES (0)")

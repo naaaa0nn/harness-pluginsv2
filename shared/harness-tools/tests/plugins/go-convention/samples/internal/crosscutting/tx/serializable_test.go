@@ -157,6 +157,7 @@ Then: SERIALIZABLE だけが、拒否の根拠と手数料が両立すること�
 
 // TestSerializableMixedControl は、行をロックして数える決まりを、READ COMMITTED と SERIALIZABLE の経路が一緒に守れるかを確かめる。
 func TestSerializableMixedControl(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -184,7 +185,8 @@ Then: SERIALIZABLE の Run がやり直し、一つだけ入る`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "isolation_"+tt.id)
+			t.Parallel()
+			b := newBalances(t, suite.NewDatabase(t), "isolation_"+tt.id)
 
 			b.lockAndReserve(t, tx.Serializable, tt.lock, "3", func() { b.lockAndReserve(t, tt.others, tt.lock, "4", func() {}) })
 
@@ -195,6 +197,7 @@ Then: SERIALIZABLE の Run がやり直し、一つだけ入る`,
 
 // TestSerializableRead は、書き込みが全部 SERIALIZABLE の時に、読み方ごとに、直列に説明できない答えが返るかを確かめる。
 func TestSerializableRead(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		id          string
 		name        string
@@ -261,7 +264,8 @@ Then: 読んだ残高と手数料は、どの順に一つずつ動かしても�
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "isolation_"+tt.id)
+			t.Parallel()
+			b := newBalances(t, suite.NewDatabase(t), "isolation_"+tt.id)
 			var seen [2]int
 
 			b.withdraw(t, tx.Serializable, func() {
@@ -279,6 +283,7 @@ Then: 読んだ残高と手数料は、どの順に一つずつ動かしても�
 
 // TestSerializableUniqueKey は、SERIALIZABLE で一意のキーを足す経路が、先に行の有無を読むかで、答えが変わることを確かめる。
 func TestSerializableUniqueKey(t *testing.T) {
+	t.Parallel()
 	duplicated := errors.Define(errors.ErrAlreadyExists, "duplicated", "すでにある")
 	tests := []struct {
 		id          string
@@ -306,7 +311,8 @@ Then: 初めからやり直し、残高が10でないので足さない`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "isolation_"+tt.id)
+			t.Parallel()
+			b := newBalances(t, suite.NewDatabase(t), "isolation_"+tt.id)
 			_, err := b.pool.Exec(t.Context(), "DROP TABLE IF EXISTS "+b.table+"_key; CREATE TABLE "+b.table+"_key (id int PRIMARY KEY)")
 			require.NoError(t, err)
 			add := func(ctx context.Context) error {
@@ -347,7 +353,8 @@ Then: 初めからやり直し、残高が10でないので足さない`,
 
 // TestSerializableReadReadOnly は、SERIALIZABLE の Read の中で書けないことを確かめる。
 func TestSerializableReadReadOnly(t *testing.T) {
-	b := newBalances(t, "isolation_read_only")
+	t.Parallel()
+	b := newBalances(t, suite.NewDatabase(t), "isolation_read_only")
 
 	_, err := b.reader.Read(t.Context(), tx.Options{Isolation: tx.Serializable}, func(ctx context.Context) (int, error) {
 		return 0, execute(ctx, "INSERT INTO "+b.table+" VALUES (3, 0)")
@@ -454,6 +461,7 @@ func TestSerializableKeepsUnknown(t *testing.T) {
 
 // TestSerializableExecutorFromContext は、SERIALIZABLE を要求する口が、違うレベルの中では失敗することを確かめる。
 func TestSerializableExecutorFromContext(t *testing.T) {
+	t.Parallel()
 	type call = func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error)
 	run := func(level tx.Isolation) call {
 		return func(b balances, ctx context.Context, fn func(context.Context) (int, error)) (int, error) {
@@ -509,7 +517,8 @@ func TestSerializableExecutorFromContext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
-			b := newBalances(t, "isolation_"+tt.id)
+			t.Parallel()
+			b := newBalances(t, suite.NewDatabase(t), "isolation_"+tt.id)
 
 			_, err := tt.begin(b, t.Context(), func(ctx context.Context) (int, error) {
 				executor, err := rdb.SerializableExecutorFromContext(ctx)
