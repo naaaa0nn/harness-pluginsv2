@@ -27,7 +27,7 @@
 |---|---|---|---|
 | [実装の戦略](skills/implementation-strategy/SKILL.md)<br/>`implementation-strategy` | [実装のプレイブック](skills/implementation-strategy/references/playbook.md) | 業務の決まりと、作りたい場面、対象のリポジトリ。あれば、性能や復旧の要件と、それを満たす仕組み | 決まりごとに、判定を置く所と、違反を止める型、DB の制約と、違反を見つけるテスト。頼んだ範囲のスキーマ、マイグレーション、コード。設計だけ頼むこともできる |
 | [検証の戦略](skills/verification-strategy/SKILL.md)<br/>`verification-strategy` | [検証のプレイブック](skills/verification-strategy/references/playbook.md) | 依頼に応じて、検証する決まり、対象の変更や症状、期待する結果の根拠。形式モデルがあればそのモデル | 形式検証した範囲、モデルベーステストで確かめた一致、PBT で探した範囲、モデルへ戻した反例と対応。違反を検出できる検査、不具合の修正、引き渡しの判定、切り替えと切り戻しの試験 |
-| [CI の戦略](skills/ci-strategy/SKILL.md)<br/>`ci-strategy` | [CI の判断の入口](skills/ci-strategy/SKILL.md#頼まれた仕事の入口) | 止めるべき違反、検査と実行記録、待てる時間、配置経路 | 実行と停止の条件、失敗時の担当と修正確認の根拠、成果物の照合と配置経路 |
+| [CI の戦略](skills/ci-strategy/SKILL.md)<br/>`ci-strategy` | [CI の判断の入口](skills/ci-strategy/SKILL.md#頼まれた仕事の入口) | 止めるべき違反、検査と実行記録、待てる時間、デプロイ経路 | 実行と停止の条件、失敗時の担当と修正確認の根拠、並列にする所と縮める経路、成果物の照合とデプロイ経路 |
 | [変え続ける戦略](skills/change-strategy/SKILL.md)<br/>`change-strategy` | [変更のプレイブック](skills/change-strategy/references/playbook.md) | 変えたいことと、今のコード、保存済みのデータ、外の利用者 | 変える必要があるかと、完成形。継ぎ足す案との比較、切り替える順、どこまで戻せるか、古い処理を外す条件と撤去の証拠 |
 
 資料がそろっていなくてもよい。依頼文、コード、依頼者の回答から分かる範囲で進め、期待する結果が決まらない部分だけを止める。
@@ -48,6 +48,7 @@
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |
 | [変更を止める検査と日々の検査を決める](skills/ci-strategy/SKILL.md) | 「CI の戦略を決めて」「日々の検査を整えて」 | CI |
+| [並列に流して待ち時間を縮める](skills/ci-strategy/references/shorten-ci.md) | 「CI が遅い」「テストを並列にして速くして」 | CI |
 | [CI の失敗を調べ、修正を確かめる](skills/ci-strategy/SKILL.md#立場) | 「CI が落ちた」「何回流せば直ったと言える？」 | CI |
 | [本番へ置く仕組みを決める](skills/ci-strategy/SKILL.md#4-デプロイ経路は一つにしリリースを分ける) | 「デプロイのパイプラインを決めて」 | CI |
 | [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番の二重請求の原因を直して」 | 検証 |
