@@ -92,7 +92,7 @@ flowchart TB
 
 | 頼まれたこと | 先に読む箇所 |
 |---|---|
-| 「テストを書いて」 | 先に[層を選ぶ](references/where-to-test.md#置き場を決める)。[五つの規約](references/test-principles.md)と[完全な例](assets/examples/domain-test.md)に、選んだ層の資料を足す |
+| 「テストを書いて」 | 先に[層を選ぶ](references/where-to-test.md#置き場を決める)。[六つの規約](references/test-principles.md)と[完全な例](assets/examples/domain-test.md)に、選んだ層の資料を足す |
 | 「何をどこでテストする？」「このテストはどのディレクトリに置く？」 | [ディレクトリごとのテスト](references/where-to-test.md) |
 | 「BDD の網羅を確かめて」 | [照合コマンド](references/case-table.md#照合コマンド)、[規約 4](references/test-principles.md#4-期待はコードの外から取る) |
 | 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
@@ -106,7 +106,7 @@ flowchart TB
 
 ## どのテストでも守ること
 
-書く前に[五つの規約](references/test-principles.md)を読む。
+書く前に[六つの規約](references/test-principles.md)を読む。
 
 - **[1. 落ちるのを見るまで、テストを信じない](references/test-principles.md#1-落ちるのを見るまでテストを信じない)** 期待との食い違いで落ちるのを見てから実装し、誤ると損害の大きい行は、書いた後にも壊す。
 - **[2. 自分が作ったものは、本物で試す](references/test-principles.md#2-自分が作ったものは本物で試す)** 自分の DB とリポジトリは mock にしない。差し替えは、時計、ID、外部の境界に限る。前提は本番の書き込み経路で作る。

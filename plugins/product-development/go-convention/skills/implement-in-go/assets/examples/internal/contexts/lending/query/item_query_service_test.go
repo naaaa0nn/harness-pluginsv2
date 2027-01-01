@@ -82,6 +82,7 @@ Then: 一覧は空である`,
 }
 
 func TestItemQueryServiceRequiresTransaction(t *testing.T) {
+	t.Parallel()
 	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
 	tests := []struct {
 		id, name, description string
@@ -97,6 +98,7 @@ Then: 呼び方の誤りとして失敗する`,
 	}
 	for _, tt := range tests {
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
 			_, err := query.NewItemQueryService().ListBorrowedItems(t.Context(), memberA)
 			require.ErrorIs(t, err, tt.wantErr)
 			_, err = query.NewItemQueryService().FindCurrentLoan(t.Context(), sharedvo.NewItemIDFromUUID(uuid.New()))

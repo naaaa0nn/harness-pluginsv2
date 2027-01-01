@@ -167,7 +167,7 @@ func TestLeaveShiftPreservesOnDuty(t *testing.T) {
 	// メソッド二つずつの最初の試行。A と B を二つずつ配置する全六通り。
 	orders := []string{"AABB", "ABAB", "ABBA", "BBAA", "BABA", "BAAB"}
 	var overlapped, waited, retries, accepted, refused int
-	for _, order := range orders { // 全六通りの集計を最後に確かめるので、サブテストは直列で走らせる。
+	for _, order := range orders { //nolint:paralleltest // 全六通りの集計を最後に確かめる
 		t.Run(order, func(t *testing.T) {
 			ctx, s := integrationtest.NewScenario(t)
 			manager, repo, observer := shiftFixture(t, ctx)
@@ -323,9 +323,11 @@ func (r pausedDrill) RecordDrill(ctx context.Context, member int) error {
 }
 
 func TestFinishDrillCommitsBothAfterDeadlock(t *testing.T) {
+	t.Parallel()
 	// A と B のどちらの二手目を先に許すかも入れ替える。
 	for _, first := range []int{0, 1} {
 		t.Run(fmt.Sprintf("%dの二手目が先", first), func(t *testing.T) {
+			t.Parallel()
 			ctx, s := integrationtest.NewScenario(t)
 			manager, repo, observer := shiftFixture(t, ctx)
 			var seenDeadlock atomic.Bool

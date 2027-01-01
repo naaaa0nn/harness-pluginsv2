@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"sync/atomic"
+	"sync"
 	"testing"
 	"time"
 
@@ -43,7 +43,12 @@ func (d Database) AdminURL() string { return d.adminURL }
 type Suite struct {
 	server *dockertest.Postgres
 	admin  *pgxpool.Pool
-	next   atomic.Int64
+	origin origin
+	fresh  bool // 使い回さず、毎回複製する
+
+	mu   sync.Mutex
+	idle []string
+	next int
 }
 
 // Main は、TestMain から一度だけ呼ぶ。
@@ -85,13 +90,14 @@ func run(ctx context.Context, m *testing.M, ready func(*Suite), maxConnections i
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+template+" TEMPLATE template0"); err != nil {
 		return 1, err
 	}
-	if err := migrate(ctx, server.AdminURL(template)); err != nil {
+	origin, err := migrate(ctx, server.AdminURL(template))
+	if err != nil {
 		return 1, err
 	}
 	if _, err := admin.Exec(ctx, "ALTER DATABASE "+template+" ALLOW_CONNECTIONS false"); err != nil {
 		return 1, err
 	}
-	ready(&Suite{server: server, admin: admin})
+	ready(&Suite{server: server, admin: admin, origin: origin, fresh: os.Getenv("TEST_DB_FRESH") != ""})
 	return m.Run(), nil
 }
 
@@ -103,33 +109,33 @@ func ping(ctx context.Context, url string) (err error) {
 	return conn.Close(ctx)
 }
 
-func migrate(ctx context.Context, url string) error {
+func migrate(ctx context.Context, url string) (origin, error) {
 	pool, err := rdb.NewPool(ctx, url)
 	if err != nil {
-		return err
+		return origin{}, err
 	}
 	defer pool.Close() // 複製元に接続が残ると CREATE DATABASE が失敗する
 	root, err := moduleRoot()
 	if err != nil {
-		return err
+		return origin{}, err
 	}
 	paths, err := filepath.Glob(filepath.Join(root, "db/migrations/*.sql"))
 	if err != nil {
-		return err
+		return origin{}, err
 	}
 	if len(paths) == 0 {
-		return fmt.Errorf("%s にマイグレーションが無い", root)
+		return origin{}, fmt.Errorf("%s にマイグレーションが無い", root)
 	}
 	for _, path := range paths {
 		sql, err := os.ReadFile(path)
 		if err != nil {
-			return err
+			return origin{}, err
 		}
 		if _, err := pool.Exec(ctx, string(sql)); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+			return origin{}, fmt.Errorf("%s: %w", path, err)
 		}
 	}
-	return nil
+	return readOrigin(ctx, pool)
 }
 
 func moduleRoot() (string, error) {
@@ -147,30 +153,71 @@ func moduleRoot() (string, error) {
 	return "", err
 }
 
-// NewDatabase は、マイグレーションを終えた DB を複製し、このテストだけに渡す。テストが終われば消す。
+// NewDatabase は、マイグレーションを終えた直後と同じ状態の DB を、このテストだけに渡す。
+// 前のテストが返した DB を元に戻して使う。元に戻ったと確かめられなければ、捨てて複製する。
 func (s *Suite) NewDatabase(t *testing.T) Database {
 	t.Helper()
 	ctx := t.Context()
-	name := fmt.Sprintf("test_%d", s.next.Add(1))
-	_, err := s.admin.Exec(ctx, "CREATE DATABASE "+name+" TEMPLATE "+template)
-	require.NoError(t, err)
-	db := Database{adminURL: s.server.AdminURL(name)}
-	t.Cleanup(func() {
-		ClosePool(t, db.app)
-		ClosePool(t, db.Reader)
-		// 閉じ忘れたトランザクションが残っていても消す。
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancel()
-		_, err := s.admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
-		assert.NoError(t, err)
-	})
+	for {
+		name, used := s.take()
+		if !used {
+			_, err := s.admin.Exec(ctx, "CREATE DATABASE "+name+" TEMPLATE "+template+" STRATEGY file_copy")
+			require.NoError(t, err)
+		}
+		db := s.open(t, name)
+		if used {
+			if err := s.origin.restore(ctx, db.Reader); err != nil {
+				t.Logf("%s を使い回さずに捨てる: %v", name, err)
+				ClosePool(t, db.app)
+				ClosePool(t, db.Reader)
+				s.drop(t, name)
+				continue
+			}
+		}
+		t.Cleanup(func() {
+			ClosePool(t, db.app)
+			ClosePool(t, db.Reader)
+			if s.fresh || t.Failed() {
+				s.drop(t, name)
+				return
+			}
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			s.idle = append(s.idle, name)
+		})
+		return db
+	}
+}
 
-	poolParam := fmt.Sprintf("&pool_max_conns=%d", poolSize)
-	db.Reader, err = rdb.NewPool(ctx, db.adminURL+poolParam)
+// take は、返された DB があればその名前を、無ければ新しい名前を返す。空くのは待たない。
+func (s *Suite) take() (name string, used bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if last := len(s.idle) - 1; last >= 0 {
+		name, s.idle = s.idle[last], s.idle[:last]
+		return name, true
+	}
+	s.next++
+	return fmt.Sprintf("test_%d", s.next), false
+}
+
+func (s *Suite) open(t *testing.T, name string) Database {
+	t.Helper()
+	limit := fmt.Sprintf("&pool_max_conns=%d", poolSize)
+	reader, err := rdb.NewPool(t.Context(), s.server.AdminURL(name)+limit)
 	require.NoError(t, err)
-	db.app, err = rdb.NewPool(ctx, s.server.URL(name, appRole, appPassword)+poolParam)
+	app, err := rdb.NewPool(t.Context(), s.server.URL(name, appRole, appPassword)+limit)
 	require.NoError(t, err)
-	return db
+	return Database{app: app, Reader: reader, adminURL: s.server.AdminURL(name)}
+}
+
+// drop は、閉じ忘れたトランザクションが残っていても消す。
+func (s *Suite) drop(t *testing.T, name string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, err := s.admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
+	assert.NoError(t, err)
 }
 
 // ClosePool は、接続が全部返るのを期限つきで待って閉じる。返し忘れがあれば、止まり続けずに失敗する。

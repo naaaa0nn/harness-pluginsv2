@@ -12,6 +12,7 @@ import (
 func open(url string) (*http.Response, error) { return http.Get(url) }
 
 func TestHTTP(t *testing.T) {
+	t.Parallel()
 	request := httptest.NewRequest(http.MethodGet, "/", nil)
 	assert.NotNil(t, request)
 	var body any = map[string]any{"id": "a"}
