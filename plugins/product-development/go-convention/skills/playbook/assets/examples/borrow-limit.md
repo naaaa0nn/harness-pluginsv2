@@ -133,9 +133,9 @@ handler は、変換して usecase を呼び、エラーをそのまま返す。
 ```go
 race := interleave.New(t, db)
 first := race.Start(borrowing(race, now, member, items[0]))
-first.StopBefore(readsItem) // 借り手をロックして読んだ
+first.StopBefore(readsItem) // 蔵書を読む SQL の直前まで進める。借り手はロックして読み終えた
 second := race.Start(borrowing(race, now, member, items[1]))
-second.WaitsFor(first)
+second.WaitsFor(first) // 待たずに終われば、テストは失敗する
 
 require.NoError(t, first.Finish())
 require.ErrorIs(t, second.Finish(), borrower.ErrLoanLimit)
@@ -143,9 +143,9 @@ require.ErrorIs(t, second.Finish(), borrower.ErrLoanLimit)
 require.Equal(t, 10, count, "確定した冊数")
 ```
 
-`borrowing` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。止めるのは DB ドライバの手前なので、リポジトリも SQL も判定も本物である。止める所を決めずに、[割り込みの順を総当たりで試す](../../../verify-in-go/SKILL.md#どのテストでも守ること)テストも置く。
+`borrowing` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。[SQL を送る直前で止める部品](../../../verify-in-go/SKILL.md#どのテストでも守ること) `interleave` は DB ドライバに差し込むので、リポジトリも SQL も判定も本物である。止める所を人が決めず、割り込みの順を総当たりで試す `TestBorrowItemInAnyOrder` も置く。
 
-## 7. 守りを外して赤を見る
+## 7. 守りを外すとテストが落ちるのを見る
 
 一つずつ壊し、落ちたら戻した。
 
@@ -153,11 +153,11 @@ require.Equal(t, 10, count, "確定した冊数")
 |---|---|
 | `>= loanLimit` を `> loanLimit` にする | `TestBorrowerBorrow` の BDD-LENDING-003 と PBT、usecase の b6e205 と BDD-LENDING-005、操作列のテスト、`TestBorrowItemKeepsLimitWhenConcurrent`。11冊の記録は、壊しても断られる |
 | `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` が「待たずに終わった」で落ちる。`TestBorrowItemInAnyOrder` も落ちる |
-| 履歴を読んでからロックする | 同じ二つ。待つ前の履歴で判断し、二件とも貸す |
-| 上限の判断と保存を、別々の `Run` にする | 総当たりの `TestBorrowItemInAnyOrder` は落ちる。`TestBorrowItemKeepsLimitWhenConcurrent` は通る。止めた所では破れないからである |
-| 分離レベルを `RepeatableRead` に上げる | 履歴を読んでからロックする時と同じ |
+| 借り手を読んでからロックする | 同じ二つ。ロックを待つ前に読んだ冊数で判断し、二件とも貸す |
+| 上限の判断と保存を、別々の `Run` にする | 総当たりの `TestBorrowItemInAnyOrder` は落ちる。`TestBorrowItemKeepsLimitWhenConcurrent` は通る。このテストでは、先の操作が保存まで終えてから、後の操作が進むからである |
+| 分離レベルを `RepeatableRead` に上げる | 借り手を読んでからロックする時と同じ |
 
-三行目は、止める所を人が選ぶだけでは、見逃す誤りがあることを示す。
+上限の判断と保存を分けた行は、止める所を人が選ぶだけでは、見逃す誤りがあることを示す。
 
 最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの記録を読むからである。
 

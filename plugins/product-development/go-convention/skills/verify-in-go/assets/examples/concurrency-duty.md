@@ -1,6 +1,13 @@
 # 二つの操作の順の総当たりと、デッドロックの後のリトライを確かめる
 
-当番から離脱した後も、一人以上が残る。訓練の参加記録は二人分を同じトランザクションで確定する。当番のユースケースの外部テスト package に置き、[割り込みの順を決める部品](../../references/concurrency-tests.md#割り込みの順を決める部品)を使う。この例のテストは `command_test` に置く。[テスト用の DB](../../references/database-tests.md)で起動した PostgreSQL に、次のマイグレーションを適用する。`tx.Serializable` と `rdb.SerializableExecutorFromContext` は、[SERIALIZABLE を使う時に足すもの](../../../implement-in-go/SKILL.md#頼まれた仕事の入口)である。
+一つの勤務帯に二人が当番として入っている。この例は、次の二つの決まりを確かめる。
+
+- **離脱**：当番から離脱した後も、一人以上が残る。
+- **訓練**：一回の訓練で、二人の参加回数を同じトランザクションで一つずつ増やす。例では、別々の二回の訓練を同時に記録する。
+
+[割り込みの順を決める部品](../../references/concurrency-tests.md#割り込みの順を決める部品)を使い、止める所は `BEGIN` と `COMMIT` を含む SQL を送る直前である。一つのファイルで読めるように、離脱と訓練の操作もテストの中に書いた。自分の業務では、本番のユースケースを呼ぶ。テストは、そのユースケースの外部テスト package（この例では `command_test`）に置く。
+
+[テスト用の DB](../../references/database-tests.md)で起動した PostgreSQL に、次のマイグレーションを適用する。`tx.Serializable` と `rdb.SerializableExecutorFromContext` は、[SERIALIZABLE を使う時に足すもの](../../../implement-in-go/SKILL.md#頼まれた仕事の入口)である。
 
 ```sql
 -- ロングタームイベント：ある当番に、ある人が入っている
@@ -16,9 +23,9 @@ CREATE TABLE duty_roster (
 | テスト | このテストが示すこと | 示さないこと |
 |---|---|---|
 | `TestLeaveShiftPreservesOnDuty` | 二人の離脱操作を、切り替え二回以下のすべての順で進めても、応答とコミット後の行の組が A→B または B→A の直列実行結果と一致する | 切り替え三回以上の順、三人以上、他経路の更新、SQL 文の内部での割り込み |
-| `TestFinishDrillCommitsBothAfterDeadlock` | 二つのトランザクションが行を逆順に更新してデッドロック（`40P01`）が起きても、どちらがアボートするかによらず、`tx.Manager` がアボートされた操作を最初からリトライし、両方の操作が訓練の参加記録を二人分ずつ確定する | バックオフやリトライ上限 |
+| `TestFinishDrillCommitsBothAfterDeadlock` | 二つのトランザクションが行を逆順に更新してデッドロック（`40P01`）が起きても、どちらがアボートするかによらず、`tx.Manager` がアボートされた操作を最初からリトライし、両方の操作が二人の参加回数を一つずつ増やして確定する | バックオフやリトライ上限 |
 
-`TestLeaveShiftPreservesOnDuty` の分離レベルを一段下げる実験では、検証用にコピーしたコードで PostgreSQL に送る `BEGIN` の `SERIALIZABLE` だけを `REPEATABLE READ` に置き換える。リポジトリは、渡された `tx.Options` が `Serializable` かを確かめるので、`tx.Options` を変えると DB へ届く前に断られる。`BEGIN` だけを替えると、DB の分離性が足りない時を試せる。試す順の中に、二つの離脱操作が別々の行を更新でき、当番が一人も残らなくなる順がある。[PostgreSQL 18 の分離性](https://www.postgresql.org/docs/18/transaction-iso.html)
+`TestLeaveShiftPreservesOnDuty` の分離レベルを一段下げる実験では、作業用にコピーした `tx` package で、PostgreSQL に送る `BEGIN` の `SERIALIZABLE` だけを `REPEATABLE READ` に置き換える。リポジトリは、渡された `tx.Options` が `Serializable` かを確かめるので、`tx.Options` を変えると DB へ届く前に断られる。`BEGIN` だけを替えると、DB の分離性が足りない時を試せる。試す順の中に、二つの離脱操作が別々の行を更新でき、当番が一人も残らなくなる順がある。[PostgreSQL 18 の分離性](https://www.postgresql.org/docs/18/transaction-iso.html)
 
 ```go
 package command_test
@@ -118,7 +125,7 @@ func (r postgresShift) RecordDrill(ctx context.Context, member int) error {
 	return rdb.Translate(ctx, err, nil)
 }
 
-// finishDrill は、訓練の参加記録を二人分まとめて確定する。
+// finishDrill は、一回の訓練について、二人の参加回数をまとめて増やす。
 func finishDrill(ctx context.Context, manager *tx.Manager, repo postgresShift, first, second int) error {
 	_, err := manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, func(ctx context.Context) (struct{}, error) {
 		if err := repo.RecordDrill(ctx, first); err != nil {
@@ -136,8 +143,8 @@ func TestFinishDrillCommitsBothAfterDeadlock(t *testing.T) {
 		return func(ctx context.Context) error { return finishDrill(ctx, manager, repo, first, second) }
 	}
 	a, b := race.Start(drill(0, 1)), race.Start(drill(1, 0))
-	a.StopAfter("SET drills") // 一人目の行をロックした
-	b.StopAfter("SET drills") // 二人目の行をロックした
+	a.StopAfter("SET drills") // 操作 A が、member 0 の行をロックした
+	b.StopAfter("SET drills") // 操作 B が、member 1 の行をロックした
 	a.WaitsFor(b)
 
 	for _, err := range race.FinishAll() { // B も A を待ち、DB がデッドロックを解く
@@ -146,6 +153,6 @@ func TestFinishDrillCommitsBothAfterDeadlock(t *testing.T) {
 	require.Contains(t, race.Refusals(), "40P01", "デッドロックが起きていない")
 	var drills []int32
 	require.NoError(t, reader.QueryRow(t.Context(), "SELECT array_agg(drills) FROM duty_roster WHERE shift_id=$1", repo.shiftID).Scan(&drills))
-	require.Equal(t, []int32{2, 2}, drills, "各参加者に二件分を記録する")
+	require.Equal(t, []int32{2, 2}, drills, "二つの操作が、二人の回数を一つずつ増やす")
 }
 ```
