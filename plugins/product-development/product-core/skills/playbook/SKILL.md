@@ -14,6 +14,7 @@ description: 何を作るかの着想から、コンセプトと世界観を定�
 | [`imagine-what-to-build`](../imagine-what-to-build/SKILL.md) | だれの世界に、どんな変化を起こしたいか | 作り手が続きをやりたくなった場面が、一つある。だれのどんな変化かは、仮でよい |
 | [`shape-concept`](../shape-concept/SKILL.md) | 大切にする体験と、使う人が当たり前に期待できること | 魅力を守る条件から、一つ判断できた。まだ仮でよい |
 | [`try-with-people`](../try-with-people/SKILL.md) | 現実の人の心と行動が動くか | 試す上限を決めてから試し、結果が出たか、作り手に返す条件に達した |
+| [`compare-with-competitors`](../compare-with-competitors/SKILL.md) | 競合と、いまのやり方に対して、何で選ばれ、何では競わないか | 似たものがあると分かったら、どの段でも行う。相手がまねしても残る理由が一つあるか、無いと分かった |
 | [`decide-to-build`](../decide-to-build/SKILL.md) | それに賭けるか | [作ると決める条件](../../internal/product-judgments/SKILL.md#作ると決める条件)に従って作り手が選んだ |
 
 ```mermaid

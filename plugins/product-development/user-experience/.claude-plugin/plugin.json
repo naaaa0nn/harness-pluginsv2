@@ -10,7 +10,8 @@
     "./skills/discover-user-behavior",
     "./skills/explore-user-experience",
     "./skills/formulate-experience",
-    "./skills/formulate-touchpoint"
+    "./skills/formulate-touchpoint",
+    "./skills/design-visuals"
   ],
   "metadata": {
     "harness": {

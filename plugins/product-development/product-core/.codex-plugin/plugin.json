@@ -10,6 +10,7 @@
     "./skills/imagine-what-to-build",
     "./skills/shape-concept",
     "./skills/try-with-people",
+    "./skills/compare-with-competitors",
     "./skills/decide-to-build"
   ],
   "interface": {
