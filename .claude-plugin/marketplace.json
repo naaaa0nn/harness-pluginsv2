@@ -9,7 +9,7 @@
       "name": "product-core",
       "source": "./plugins/product-development/product-core",
       "description": "だれの世界にどんな変化を起こしたいかを本人と一緒に見つけ、いちばん切実に待っている人に深く刺さるかを確かめ、コンセプトと世界観を定め、それに賭けるかを決める",
-      "version": "1.3.3"
+      "version": "1.4.0"
     },
     {
       "name": "business-core",
@@ -21,7 +21,7 @@
       "name": "user-experience",
       "source": "./plugins/product-development/user-experience",
       "description": "使う人の用事が終わるまでの一日を描き、画面を使わない案も含めて方法を比べ、画面や知らせなどの届くものを決めて、選んだ方法の賭けを本人の行動で確かめる",
-      "version": "3.0.2"
+      "version": "3.1.0"
     },
     {
       "name": "development-core",
@@ -39,7 +39,7 @@
       "name": "react-convention",
       "source": "./plugins/product-development/react-convention",
       "description": "利用者が開いて操作し、再読込しても結果を確かめられるReactのフロントエンドを実装・修正する",
-      "version": "5.1.2"
+      "version": "5.2.0"
     },
     {
       "name": "security-design",
