@@ -10,7 +10,7 @@ runtime = Path(sys.argv[0]).name
 arguments = sys.argv[2:]
 local = os.environ["FIXTURE_SOURCE"] == "local"
 root = Path(os.environ["FIXTURE_MARKETPLACE"])
-config = Path(os.environ["CLAUDE_CONFIG_DIR" if runtime == "claude" else "CODEX_HOME"])
+config = Path(os.environ.get("CLAUDE_CONFIG_DIR" if runtime == "claude" else "CODEX_HOME") or Path.home() / f".{runtime}")
 state_path = config / "fixture-state.json"
 state = json.loads(state_path.read_text()) if state_path.is_file() else {"registered": False, "installed": []}
 catalog_path = ".claude-plugin/marketplace.json" if runtime == "claude" else ".agents/plugins/marketplace.json"

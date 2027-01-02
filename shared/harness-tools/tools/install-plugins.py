@@ -18,6 +18,12 @@ class InstallError(ValueError):
     pass
 
 
+def config_directory(runtime):
+    """CLI と同じ既定を使う。Claude Code は、環境変数を入れるだけで全体設定の置き場が変わるので、環境変数には書かない。"""
+    variable, default = {"claude": ("CLAUDE_CONFIG_DIR", ".claude"), "codex": ("CODEX_HOME", ".codex")}[runtime]
+    return Path(os.environ.get(variable) or Path.home() / default)
+
+
 def command(runtime, *arguments, json_output=False):
     args = [runtime, "plugin", *arguments]
     if json_output:
@@ -131,7 +137,7 @@ def stale_files(installed, source):
 
 def verify_install(runtime, item, package, market_root, marketplace, local):
     name, version, source_path = package
-    config = Path(os.environ["CLAUDE_CONFIG_DIR" if runtime == "claude" else "CODEX_HOME"])
+    config = config_directory(runtime)
     cache = config / "plugins/cache" / marketplace / name / version
     if runtime == "claude":
         matched = same_path(item.get("installPath"), cache)
@@ -195,8 +201,6 @@ def main():
     parser.add_argument("--plugin", help="導入・更新する plugin 名。省略すると全件。")
     parser.add_argument("--local", action="store_true", help="この repository をローカルの配布元に使う。")
     args = parser.parse_args()
-    os.environ["CLAUDE_CONFIG_DIR"] = os.environ.get("CLAUDE_CONFIG_DIR") or str(Path.home() / ".claude-personal")
-    os.environ["CODEX_HOME"] = os.environ.get("CODEX_HOME") or str(Path.home() / ".codex-personal")
     try:
         marketplace, packages = matching_catalogs(ROOT)
     except (ValueError, OSError) as error:

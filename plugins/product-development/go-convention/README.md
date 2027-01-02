@@ -31,6 +31,7 @@
 | 1. 実装前に形式検証する条件 | Go に固有のことは無い。Go が受け取るのは、モデルが書き出したトレースである | [モデルのトレース](skills/verify-in-go/references/model-based-testing.md) |
 | 2. モデルの期待値とコードを比べる | 保存したトレースの操作を `go test` で全件実行し、ドメインと、実物の DB を通したリポジトリで比べる | [モデルのトレース](skills/verify-in-go/references/model-based-testing.md) |
 | 3. PBT でモデルの範囲外を探す | rapid の `t.Repeat` で操作の列を生成し、不変条件を確かめる | [ステートフル PBT](skills/verify-in-go/references/stateful-pbt.md) |
+| 3 の続き：外から届く入力の解釈をファジングで試す | 標準の `testing.F` を使い、失敗した入力を `testdata/fuzz/` に残す | [ファジング](skills/verify-in-go/references/fuzzing.md) |
 | 4. 失敗を再生して修正箇所を決める | rapid が縮めた操作列を残し、コードを直す前にモデルで再生する | [反例が見つかったとき](skills/verify-in-go/references/stateful-pbt.md) |
 | 5. 期待値はコードを見る前に決める | 資料の BDD の ID と期待を、テーブル駆動のケース表に転記する | [ケース表](skills/verify-in-go/references/case-table.md) |
 | 5 の続き：通すために検査を弱めない | `//nolint` には、対象の規則と理由を必ず書かせる（`nolintlint`）。弱めてよいかの承認には、Go に固有のことは無い | [ツール](skills/implement-in-go/references/code/tooling.md) |

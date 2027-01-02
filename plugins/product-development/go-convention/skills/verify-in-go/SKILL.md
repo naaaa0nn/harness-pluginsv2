@@ -1,6 +1,6 @@
 ---
 name: verify-in-go
-description: 業務の決まりどおりに動くかを、Go で検証する。Go の「テストを書いて」「何をどこでテストする？」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」「Go で PBT を書いて」「競合のテストを書いて」「モデルのトレースを Go で確かめて」「このテストが揺れる」「このテストは誤りを見つけられるか」と言われたとき、また Go の実装や変更の途中でテストが要るときに使う。形式モデルが書き出した期待結果との比較、ステートフル PBT、実物の DB と同時実行のテスト、壊して赤を見る確認と、共通のテストの形（対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest）で書く・直す。
+description: 業務の決まりどおりに動くかを、Go で検証する。Go の「テストを書いて」「何をどこでテストする？」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」「Go で PBT を書いて」「Go でファジングして」「競合のテストを書いて」「モデルのトレースを Go で確かめて」「このテストが揺れる」「このテストは誤りを見つけられるか」と言われたとき、また Go の実装や変更の途中でテストが要るときに使う。形式モデルが書き出した期待結果との比較、ステートフル PBT、実物の DB と同時実行のテスト、壊して赤を見る確認と、共通のテストの形（対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest）で書く・直す。
 ---
 
 # 実装した理解が正しいかを Go で検証する
@@ -98,6 +98,7 @@ flowchart TB
 | 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
 | 「モデルのトレースを Go で確かめて」 | [モデルベーステスト](references/model-based-testing.md) |
 | 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
+| 「Go でファジングして」「壊れた入力で落ちないか試して」 | [Go の標準のファジング](references/fuzzing.md) |
 | 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/test-usecase.md)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/test-repository.md) |
 | 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行は守りを選んだ層で順序を固定して確かめる)、[同時実行テスト](references/concurrency-tests.md) |
 | 「このテストが揺れる」 | 競合なら[同期と観測](references/concurrency-tests.md#同期と観測)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[DB の分け方](references/database-tests.md#同時に走るテストごとにdb-を分ける)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |

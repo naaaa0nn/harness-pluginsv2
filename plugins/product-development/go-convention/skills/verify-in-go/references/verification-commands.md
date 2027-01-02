@@ -8,6 +8,7 @@
 | 業務の判断 | `testing` と testify のテーブル駆動テスト | 集約の `domain` |
 | 形式モデルとの一致 | 保存したトレースを `go test` で実行。[書き方](model-based-testing.md) | `domain`、`repository` |
 | 操作の順序を変えても、不変条件が成り立つこと | rapid の `t.Repeat` | 同上。[書き方](stateful-pbt.md) |
+| 外から届く入力の解釈 | 標準の `testing.F`。[書き方](fuzzing.md) | 解釈する関数の package |
 | 保存、制約 | dockertest で起動した PostgreSQL。[作り方](database-tests.md) | `repository` |
 | 同時更新、分離レベル、リトライ | PostgreSQL と同期点。[同時操作の観測](concurrency-tests.md)、[トランザクション管理の観測](test-transaction-manager.md) | 守りを選んだ `repository`、`usecase`、`tx` |
 | 取得する条件と並び順 | 同上 | `query` |
