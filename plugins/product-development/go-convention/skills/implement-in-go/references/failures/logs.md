@@ -1,6 +1,11 @@
 # 結果を確定した境界で、一度だけログに残す
 
-**Go では、結果を確定した境界に logger を注入し、途中の層は logger を持たず、エラーを返す。** 例外は、[復元で見つけた記録のおかしい所](../model/restore-from-events.md#おかしい記録も復元を止めずに報告する)である。操作は成功し、エラーに現れないので、復元したリポジトリが記録する。
+**Go では、結果を確定した境界に logger を注入し、途中の層は logger を持たず、エラーを返す。** 例外は、操作が続くか成功し、呼び出し元に返すエラーに現れない失敗である。それを処理した次の部品が、logger を受け取って記録する。
+
+- [復元で見つけた記録のおかしい所](../model/restore-from-events.md#おかしい記録も復元を止めずに報告する)は、復元したリポジトリ。
+- [一覧から除いた壊れた行](../query/query-service.md#3-欠けていることを隠さない)は、クエリサービス。
+- [手順が処理し終えた個別の失敗](../usecase/outbox-delivery.md)は、手順の usecase。
+- [競合によるリトライと、後始末の失敗](../crosscutting/transaction-manager.md#5-ロールバックした試行の副作用を残さない)は、トランザクションマネージャー。
 
 対象の repository にログの規約があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。何を、どのレベルで記録するかは[ログの記録](../../../../internal/operation-logs/SKILL.md)が持つ。実装には `log/slog` を使う。
 
@@ -10,7 +15,7 @@ Go で記録する境界、非同期処理の受付と完了、保護された�
 
 **ログレベルは `failure.Of(err).Level(situation)` が[対応表](errors.md#4-応答とログは一つの判定から作る)の既定から決める。** 記録する側は、[処理の結末の規約](../../../../internal/operation-logs/SKILL.md#4-レベルは受け取った人にしてほしいことで決める)に従って `failure.Answered`、`failure.NextRun`、`failure.GaveUp`、`failure.Settled` のいずれかを渡す。再処理するかは、レベルから決めない。
 
-常駐処理を監視する `Supervise` は、予期しない終了と panic を記録する。停止要求の記録と再起動は[プロセスの起動と停止](../entry/process-lifecycle.md)に従う。
+常駐処理を監視する関数 `Supervise` は、予期しない終了と panic を記録する。`Supervise` の置き場、再起動、停止要求の記録は[プロセスの起動と停止](../entry/process-lifecycle.md)に従う。
 
 ## 2. 記録の欠けは、型とテストで気づけるようにする
 

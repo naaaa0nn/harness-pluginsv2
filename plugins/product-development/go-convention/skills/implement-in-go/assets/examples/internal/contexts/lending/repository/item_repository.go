@@ -17,7 +17,7 @@ import (
 // itemConstraints は、制約の名前から、その制約が守る業務の拒否への対応である。
 var itemConstraints = rdb.Constraints{"loan_item_id_on_loan_key": item.ErrItemOnLoan}
 
-// ItemRepository は、蔵書を PostgreSQL に保存する。貸出と貸出停止の ID は、業務の判断が使わないので、保存する時に付ける。
+// ItemRepository は、蔵書を PostgreSQL に保存する。新しい貸出と貸出停止の ID は、貸す判断も止める判断も使わないので、保存する時に付ける。
 type ItemRepository struct{ ids idgen.Generator }
 
 func NewItemRepository(ids idgen.Generator) *ItemRepository { return &ItemRepository{ids: ids} }
@@ -74,13 +74,11 @@ func (r *ItemRepository) ApplyReturned(ctx context.Context, evt event.ItemReturn
 	if !late {
 		return nil
 	}
-	suspension := rdb.UUIDColumn(r.ids.NewID())
-	if err := q.InsertMemberSuspended(ctx, sqlcgen.InsertMemberSuspendedParams{
-		SuspensionID: suspension, MemberID: rdb.UUIDColumn(suspended.Member().Value()), SuspendedAt: suspended.SuspendedAt().Value(), SuspendedUntil: suspended.SuspendedUntil().Value(),
-	}); err != nil {
+	suspension := r.ids.NewID()
+	if err := q.InsertMemberSuspended(ctx, marshaller.EventToInsertMemberSuspendedParams(suspension, suspended)); err != nil {
 		return rdb.Translate(ctx, err, nil)
 	}
-	if err := q.InsertLateReturnSuspension(ctx, sqlcgen.InsertLateReturnSuspensionParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), SuspensionID: suspension}); err != nil {
+	if err := q.InsertLateReturnSuspension(ctx, marshaller.EventToInsertLateReturnSuspensionParams(suspension, evt)); err != nil {
 		return rdb.Translate(ctx, err, nil)
 	}
 	return nil

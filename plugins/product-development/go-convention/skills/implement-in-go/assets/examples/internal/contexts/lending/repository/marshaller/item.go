@@ -2,6 +2,8 @@
 package marshaller
 
 import (
+	"uuid"
+
 	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
 	"example.com/library/internal/contexts/lending/domain/vo"
@@ -33,4 +35,12 @@ func EventToInsertItemLentParams(loan vo.LoanID, evt event.ItemLentEvent) sqlcge
 
 func EventToInsertItemReturnedParams(evt event.ItemReturnedEvent) sqlcgen.InsertItemReturnedParams {
 	return sqlcgen.InsertItemReturnedParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), ReturnedAt: evt.ReturnedAt().Value()}
+}
+
+func EventToInsertMemberSuspendedParams(suspension uuid.UUID, evt event.MemberSuspendedEvent) sqlcgen.InsertMemberSuspendedParams {
+	return sqlcgen.InsertMemberSuspendedParams{SuspensionID: rdb.UUIDColumn(suspension), MemberID: rdb.UUIDColumn(evt.Member().Value()), SuspendedAt: evt.SuspendedAt().Value(), SuspendedUntil: evt.SuspendedUntil().Value()}
+}
+
+func EventToInsertLateReturnSuspensionParams(suspension uuid.UUID, evt event.ItemReturnedEvent) sqlcgen.InsertLateReturnSuspensionParams {
+	return sqlcgen.InsertLateReturnSuspensionParams{LoanID: rdb.UUIDColumn(evt.Loan().Value()), SuspensionID: rdb.UUIDColumn(suspension)}
 }

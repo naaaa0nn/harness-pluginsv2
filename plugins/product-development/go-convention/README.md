@@ -16,12 +16,12 @@
 |---|---|---|
 | 1. 決まりを一文で言えるまでコードを書かない | 型を書く前に決まりを一文にし、その語を型とコマンドの名前に、断る理由を `Err<拒否の根拠>` の名前にする | [決まりを一文で言えるまで、型を書かない](skills/implement-in-go/references/model/types-and-judgement.md#決まりを一文で言えるまで型を書かない) |
 | 2. 可否はドメインだけが判断し、業務上の区別は型で表す | 値は非公開フィールドの struct、状態は `//sumtype:decl` を付けた interface にする。可否はコマンドが `(Result, error)` で答え、usecase は状態を見て決めない | [可否はドメインだけが判断し、業務上の区別は型で表す](skills/implement-in-go/references/model/types-and-judgement.md#可否はドメインだけが判断し業務上の区別は型で表す)<br/>[ドメインモデル](skills/implement-in-go/references/model/domain-model.md) |
-| 2 の続き：集約はコマンドに使い、最小の範囲にする | 集約を読むのは command だけにする。一覧は、集約を通さずに sqlc の行から表示用の型へ変換する | [クエリサービス](skills/implement-in-go/references/query/query-service.md) |
+| 2 の続き：集約はコマンドに使い、最小の範囲にする | 集約を読むのは、集約を変える usecase（`command` と `orchestration`）だけにする。一覧は、集約を通さずに sqlc の行から表示用の型へ変換する | [クエリサービス](skills/implement-in-go/references/query/query-service.md) |
 | 3. 集約に収まらない決まりは DB に守らせる | 可否はドメインが判断し、判断の前提がコミットまで変わらないことを DB が守る。制約の違反は、制約名の表で具体エラーに戻す。行をロックするなら、ロックする SQL と数える SQL を分ける | [同時に更新されても守る仕組みを選ぶ](internal/concurrency-control/SKILL.md)<br/>[リポジトリ](skills/implement-in-go/references/persistence/repository.md) |
 | 4. 一緒に成り立つべき変更は一つのトランザクションでコミットする | usecase が `tx.Manager` の `Run` に関数で渡す。`BEGIN` と `COMMIT` はマネージャーだけが書く | [一緒に成り立つ変更は、一つの `Run` に置く](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#1-トランザクションの始まりと終わりは一つの部品だけが書く)<br/>[ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 5. 分離レベルは `READ COMMITTED` を原則とする | `tx.Options` に毎回指定し、無ければ始めない。競合時のリトライはマネージャーだけが行う | [分離レベルは `ReadCommitted` を原則とし、毎回名指しする](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる) |
-| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
-| 7. 守れない決まりは守れないと言う | 今の上限を超えた記録も復元できるようにし、上限はコマンドで拒む。型でも検査でも止まらない所は、報告に書く | [守れない決まりは、守れないと言う](internal/concurrency-control/SKILL.md#守れない決まりは守れないと言う) |
+| 6. タイムアウトを失敗とみなさない | `errors.ErrOutcomeUnknown` の印を付けて返し、リトライしない。再送は、対象の ID かバージョンで断れなければ、冪等キーで見分ける | [タイムアウトを失敗とみなさず、成功、失敗、不明を分けて返す](skills/implement-in-go/references/crosscutting/start-and-join-transactions.md#コミットの成否とリトライを区別する)<br/>[冪等キー](skills/implement-in-go/references/crosscutting/idempotency.md) |
+| 7. 守れない決まりは守れないと言う | 同時の操作で破れうる決まりは、検知と訂正の方法が決まるまで公開を止める。今の上限を超えた記録も復元できるようにし、上限はコマンドで拒む。型でも検査でも止まらない所は、報告に書く | [守れない決まりは、守れないと言う](internal/concurrency-control/SKILL.md#守れない決まりは守れないと言う) |
 | 8. 見せてよいかと、操作を成立させてよいかを分ける | interceptor は入口を開く相手だけを表で決め、方針の無い RPC があれば起動しない。見せてよいかは Query が、成立させてよいかはコマンドが、引数の主体から決める | [見せてよいかと、操作を成立させてよいかを分ける](skills/implement-in-go/SKILL.md#見せてよいかと操作を成立させてよいかを分ける)<br/>[入口](skills/implement-in-go/references/entry/handler.md) |
 
 ### 検証する（検証の戦略）
@@ -41,7 +41,7 @@
 | 9. 赤を見ていないテストは、数えない | 実装前の赤は `go test` で、書いた後の赤は、変更した行に Gremlins をかけて見る | [検証する](skills/verify-in-go/SKILL.md) |
 | 10. 取り消せない誤りは実行前に防ぐ | 外部への送信は `Run` の外に置き、送信対象の回収と送信済みの記録を別の `Run` にする。ほかは Go に固有のことは無い | [ユースケース](skills/implement-in-go/references/usecase/usecase.md) |
 | 11. 成功に必要な変更でエラーを分類する | `errors.Define` で12種類から一つを選ぶ。途中の層は `%w` で包まず、そのまま返す | [エラー](skills/implement-in-go/references/failures/errors.md) |
-| 12. ログは操作の結果を一度だけ記録する | `log/slog` の logger を境界の部品にだけ注入し、レベルは `failure.Of` の対応表から引く | [ログ](skills/implement-in-go/references/failures/logs.md) |
+| 12. ログは操作の結果を一度だけ記録する | `log/slog` の logger を、原則として結果を確定する境界の部品にだけ注入し、レベルは `failure.Of` の対応表から引く | [ログ](skills/implement-in-go/references/failures/logs.md) |
 
 ### 変え続ける（変え続ける戦略）
 
@@ -89,7 +89,7 @@
 | [ドメインモデル](skills/implement-in-go/references/model/domain-model.md) | 業務知識、各決まりを担う層やコンポーネント、確定済みの保存契約（保存する値とコミット方法） | 集約または値オブジェクト一つの Go 実装とテスト。必要なリポジトリの interface・復元 |
 | [リポジトリ](skills/implement-in-go/references/persistence/repository.md) | コマンドデータモデル（永続化の資料）、対象の保存単位。あれば DB のスキーマと技術設計の資料 | 保存・復元を担うリポジトリか、手順のリポジトリと、PostgreSQL を通すテスト |
 | [クエリサービス](skills/implement-in-go/references/query/query-service.md) | API のスキーマ、画面のワイヤーフレームと利用者の一日の場面、業務知識、永続化と DB のスキーマ、クエリサービスの interface | 読み取り専用の接続を使うクエリサービスと、PostgreSQL で取得結果を照合するテスト |
-| [ユースケース](skills/implement-in-go/references/usecase/usecase.md) | 対象の処理・クエリ、業務と永続化の設計、接続先の実装。設計で決まっていれば、非機能要件と業務制約を担う層やコンポーネント、呼び出しを禁じる依存先 | command、集約を使わない手順、query のいずれか一つの実装と、手順・コミット範囲のテスト |
+| [ユースケース](skills/implement-in-go/references/usecase/usecase.md) | 対象の処理・クエリ、業務と永続化の設計、接続先の実装。設計で決まっていれば、非機能要件と業務制約を担う層やコンポーネント、呼び出しを禁じる依存先 | 集約を変える usecase、集約を使わない手順、query のいずれか一つの実装と、手順・コミット範囲のテスト |
 | [要求の保護と変換](skills/implement-in-go/references/entry/handler.md)、[プロセスの組み立てと停止](skills/implement-in-go/references/entry/process-lifecycle.md) | API の仕様、呼び出す処理、依存の組み立てと保護の要件 | RPC・受信境界・ワーカーの巡回の実装と、RPC・受信・巡回の公開境界を通すテスト |
 | [テスト](skills/verify-in-go/SKILL.md) | 対象の振る舞い、資料の具体例や不変条件、既存テスト。形式モデルのトレースがあれば使う | 公開 API で観測する Go テスト。必要に応じて実 DB、モデルベーステスト、ステートフル PBT を使う検査 |
 

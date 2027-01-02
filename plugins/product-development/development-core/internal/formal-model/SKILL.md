@@ -23,7 +23,7 @@ description: 形式モデルで反例を探すときの道具の選び方、モ�
 
 **新しく決まりや守りを選ぶときは、それが無い状態で、防ぎたい結果が起きる順序を先に見る。** 狙った違反が出ることを赤と呼ぶ。その一件を防ぐものを足し、同じ順序で防げることを確かめる。引き受けるのは、足すたびに確かめ直す手間である。決まりや守りがそろった案を受け取ったときは、[一つずつ外して赤を見る](references/check-detection.md)。
 
-**赤が出なくても、要らないと言うのは最後である。** [違反が出ない理由と守りごとの確かめ方](../verification-principles/references/why-checks-miss-violations.md)に従う。
+**守りを外しても赤が出ないだけでは、その守りを要らないと判断しない。** [違反が出ない理由と守りごとの確かめ方](../verification-principles/references/why-checks-miss-violations.md)に従う。
 
 ## モデル自体を検証する
 

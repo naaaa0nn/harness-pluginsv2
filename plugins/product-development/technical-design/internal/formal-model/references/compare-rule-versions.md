@@ -23,8 +23,9 @@ onlyIntended: check {
 ```
 
 ```sh
-alloy exec -q -c changed -r 0 -t json -o changed rule.als
-alloy exec -q -c onlyIntended -t none -o only-intended rule.als
+changed=$(mktemp -d)   # 答えが変わる場面を書き出す所
+alloy exec -q -c changed -r 0 -t json -o "$changed" rule.als
+alloy exec -q -c onlyIntended -t none -o "$(mktemp -d)" rule.als
 ```
 
 `changed` は、答えが変わる場面を一件ずつ書き出す。この例では、学生が五冊から九冊を借りている五件である。`onlyIntended` は、意図しない変化と、変わるはずなのに変わらない場面の両方を反例にする。`newLends` を全員十冊と書き間違えると、一般の人が五冊以上を借りている場面が反例になる。
