@@ -109,7 +109,7 @@ func (u *PublishOverdueNoticesUsecase) publishOne(ctx context.Context, c contrac
 }
 ```
 
-この断片のテストは、送信の応答を翻訳する所までである。手順のテストには、少なくとも次の一件を置く。確かめ方は[Go で検証する](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)に従う。
+この断片のテストは、送信の応答を翻訳する所までである。手順のテストには、少なくとも次の一件を置く。
 
 | 前提 | 順序 | 見ること |
 |---|---|---|
@@ -117,9 +117,7 @@ func (u *PublishOverdueNoticesUsecase) publishOne(ctx context.Context, c contrac
 
 ## 外部サービスを呼ぶ実装：`internal/contexts/lending/external/mail`
 
-手順の usecase が定義した `NoticePublisher` を、`external/{相手}` で実装する。URL、要求の形、応答の意味は、相手の API の仕様から取る。
-
-**相手の応答を、呼ぶ側が決めた error に翻訳する。** 拒否、成否不明の印、種類の決め方は、[HTTP で依頼した変更の成否](../../references/failures/http-change-outcome.md)に従う。
+URL、要求の形、応答の意味は、相手の API の仕様から取る。**相手の応答を、呼ぶ側が決めた error に翻訳する。** 拒否、成否不明の印、種類の決め方と、`withConnected`、`sendFailure` は、[HTTP で依頼した変更の成否](../../references/failures/http-change-outcome.md)にある。
 
 ```go
 // Publisher は、延滞の通知をメールの配信サービスへ送る。
@@ -174,8 +172,6 @@ func statusToError(status int) error {
 	}
 }
 ```
-
-`withConnected` と `sendFailure` は、接続を一度も得られなかった失敗だけを「届いていない」とする（[変更を依頼した後の失敗](../../references/failures/http-change-outcome.md)）。
 
 ## テスト：相手を `httptest.Server` にする
 

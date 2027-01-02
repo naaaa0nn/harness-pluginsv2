@@ -1,5 +1,5 @@
 -- 表の種類：リソースは、出来事と独立に在るもの。イベントは、起きたこと。
--- ロングタームイベントは、始まりと終わりがあり、途中の状態を持つイベントである。
+-- ロングタームイベントは、始まりと終わりがあり、その間が続くイベントである。
 CREATE TABLE member (member_id uuid PRIMARY KEY); -- リソース。登録した利用者
 CREATE TABLE item (                  -- リソース。蔵書の一冊
   item_id uuid PRIMARY KEY,

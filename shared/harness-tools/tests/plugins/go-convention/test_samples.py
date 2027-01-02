@@ -2,7 +2,7 @@
 """見本の Go プロジェクトが、規約の検査をすべて通り、資料のコードと一致することを確かめる。
 
 見本が使わないコード（外部への送信、直列化、当番の例など）は、見本の複製に資料と samples/ のファイルを重ねて検査する。
-見本に同じファイルがあれば、重ねずに一致を確かめる。差し込み先の無いコードを資料へ足すと落ちる。
+見本に同じファイルがあれば、重ねずに一致を確かめる。replaces を持つコードは、見本のその部分だけを置き換えて検査する。差し込み先の無いコードを資料へ足すと落ちる。
 """
 import json
 import os
@@ -56,7 +56,7 @@ class Sample(NamedTuple):
     after: str = ""
     names: dict[str, str] = {}  # IMPORTS と違う package を指す名前
     reason: str = ""
-    overlay: bool = False  # 見本と違う所があると分かっていて、資料の側を重ねる
+    replaces: str = ""  # 見本のファイルの、この部分だけを資料のコードに置き換える
 
 
 TRANSACTIONS = "implement-in-go/references/crosscutting/start-and-join-transactions.md"
@@ -73,8 +73,8 @@ SAMPLES = [
     Sample("implement-in-go/references/failures/translate-postgresql-errors.md", "type Constraints map", "internal/crosscutting/rdb/translate.go", "package rdb\n"),
     Sample(TIME_AND_ID, "type Clock interface", "internal/crosscutting/clock/clock.go"),
     Sample(TIME_AND_ID, "type Generator interface", "internal/crosscutting/idgen/idgen.go"),
-    Sample("implement-in-go/references/failures/kinds.md", "package errors", "internal/crosscutting/errors/errors.go"),
-    Sample("implement-in-go/references/failures/failure-responses.md", "package failure", "internal/crosscutting/failure/failure.go", overlay=True),
+    Sample("implement-in-go/references/failures/failure-responses.md", "var exceptions = ", "internal/crosscutting/failure/failure.go",
+           replaces="// exceptions は、理由コードで指した例外のすべてである。ほかの場所では変えない。\nvar exceptions = map[string]exception{}\n"),
     Sample("implement-in-go/references/failures/http-change-outcome.md", "func sendFailure", "internal/contexts/lending/external/mail/failure.go", "// Package mail は、通知を送る。\npackage mail\n\n", "\nfunc WithConnected(ctx context.Context) (context.Context, *atomic.Bool) { return withConnected(ctx) }\n\nfunc SendFailure(err error, connected bool) error { return sendFailure(err, connected) }\n"),
     Sample("implement-in-go/references/failures/errors.md", "errors.Stored(err", "", reason="利用者のリポジトリの例から、保存値の拒否だけを抜き出している"),
     Sample("implement-in-go/references/model/types-and-judgement.md", "func ParseStatus", "internal/contexts/lending/domain/vo/status.go",
@@ -114,7 +114,6 @@ SAMPLES = [
     Sample("verify-in-go/assets/examples/recorded-run-test.md", "func TestBorrowRecorded", "", reason="test_recorded_run.py が、貸出とモデルを添えて動かす"),
     Sample("change-in-go/references/compare-old-and-new-rules.md", "func TestMembershipLoanLimitChange", f"{L}/domain/vo/membership_change_test.go", "package vo_test\n\n"),
     Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
-    Sample("playbook/assets/examples/membership-change.md", "func (m Membership) LoanLimit", "", reason="種類をわざと書き忘れ、closedtypes が落とすことを示す例である"),
 ]
 
 
@@ -176,9 +175,15 @@ class Samples(unittest.TestCase):
             if not sample.file:
                 continue
             (code,) = [block for block in blocks(sample.doc) if sample.mark in block] or [""]
+            if sample.replaces:
+                path = cls.module / sample.file
+                text = path.read_text()
+                assert text.count(sample.replaces) == 1, f"{sample.file} に、置き換える部分が一つだけある形でない"
+                path.write_text(text.replace(sample.replaces, code))
+                continue
             code = formatted(with_imports(sample.before + bodies(code, cls.module, sample.file) + sample.after, sample.names))
             original, path = PROJECT / sample.file, cls.module / sample.file
-            if original.exists() and not sample.overlay:
+            if original.exists():
                 if original.read_text() != code:
                     cls.different.append(f"{sample.doc} と {sample.file}")
                 continue

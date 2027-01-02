@@ -17,7 +17,7 @@ description: 業務領域に一つ、その業務の約束を書く。いちば�
 
 ## 業務の約束を書く手順
 
-一つの資料は、[一つの業務領域](../../internal/business-modeling/references/domain-boundaries.md)だけを扱う。
+一つの資料は、[一つの業務領域](../../internal/business-modeling/references/domain-boundaries.md)だけを扱う。書く前に、業務領域のディレクトリの `README.md` に ``業務領域ID: `<語>` `` の一行があるかを見る。無ければ、[置き場の決まり](../../internal/business-documents/references/business-document-placement.md)に従って先に作る。
 
 1. だれが何に困っているかを集め、応えるものを[業務の対象の選び方](../../internal/business-scope/SKILL.md)に従って選ぶ。繰り返し起きる問題は[起きる理由から](../../internal/business-modeling/references/problems-and-obligations.md#問題は繰り返し起きる理由から書く)捉え、業務を決める人が単独では変えられない取り決めである[定め](../../internal/business-modeling/references/problems-and-obligations.md#定めを問題に言い換えない)と区別する。
 2. [約束を一つ選び](references/choose-business-promise.md)、[テンプレート](assets/templates/business-promise.md)に、[書き方](references/write-business-promise.md)に従って、場面、約束、手放したものの順に書く。書く前に[書き方の例](assets/examples/米の共同購入の業務の約束.md)を読む。合意の扱いは[答えと根拠の残し方](../../internal/decisions-and-mismatches/references/answer-states.md)に従う。

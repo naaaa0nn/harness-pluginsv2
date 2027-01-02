@@ -11,16 +11,15 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 ## 業務知識を書くときの五つの立場
 
-- **例外を足す前に、別の判断を同じ言葉で呼んでいないかを疑う。** 依頼にある例外でも、手順 5 で見つけた抜けでも、先に[決まりを作った理由と、当事者が困った理由を並べる](../../internal/document-consistency/references/resolve-mismatches.md#例外を足す前に捉え方を疑う)。
-  - 理由が別々の問題を指すなら、言葉を分ける案を業務を決める人に示す。
-  - 何を正しい結果とするかを一文で断定できない時や、期待結果が一つに決まらずテストにできない時も、文を直す前に[一つの名前に二つの話が入っていないか](../../internal/business-modeling/references/business-knowledge.md#1-概念とその関係)を疑う。
-  - 例外を残すのは、業務を決めた人が、例外を別の理由で選んだと言える時だけである。
+- **例外を足す前に、別の判断を同じ言葉で呼んでいないかを疑う。** 依頼にある例外でも、手順 5 で見つけた抜けでも、先に[決まりを作った理由と、当事者が困った理由を並べる](../../internal/document-consistency/references/doubt-the-framing.md)。例外を残すのは、業務を決めた人が、別の理由で選んだと言える時だけである。
 - **決まりを書く前に、[その決まりが必要かを確かめる](../../internal/business-modeling/references/rules-for-promises.md)。** 原理原則から[いつも成り立つことを断定し](../../internal/business-modeling/references/business-knowledge.md#2-常に成り立つ条件)、個々の決まりを導く。導けない決まりは、[業務の対象かと根拠を確かめ](../../internal/business-scope/SKILL.md#対象かどうかを四つの順に問う)、答えが出ないまま確定しない。
 - **人が気をつければ守れることを、決まりにしない。** プロダクトが確かめて断るか、結果を決められることだけを決まりにする。人に任せることは、だれが何をするかを前提として短く書き、守られるとは約束しない。申し出た本人が変えられる値も、判定の条件にしない。値を変えるだけで満たせるからである。
 - **画面もクエリも一つも無いとして、なお意味を持つ決まりだけを書く。** 見せ方を頼まれて迷ったら、変えるとだれかの資格、権利、判定、開示の可否が変わるかで決める。判断の理由には約束、権利、損失を使い、見やすさだけの要望は対象から外して報告する。
 - **決まっていない判断は「未決事項」に書く。** [合意と、そこから導ける結果](../../internal/decisions-and-mismatches/references/answer-states.md)だけを書き、残りは業務を決める人に問う。
 
 ## 1. 答えを集める
+
+書く前に、業務領域のディレクトリの `README.md` に ``業務領域ID: `<語>` `` の一行があるかを見る。無ければ、[置き場の決まり](../../internal/business-documents/references/business-document-placement.md)に従って先に作る。
 
 合意と根拠を集める。決まりの理由は、業務を決めた人の説明か根拠資料で確かめる。理由を作らず、根拠が無い場合は「未確認」と記して報告で問う。
 
@@ -32,7 +31,7 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 概念、そのパターン、概念どうしの関係から書く。[答えを分ける違い（本質）](../../internal/business-modeling/references/principles.md#業務の原則が満たす条件)でパターンを分け、[決まりの理由を原理原則までたどる](../../internal/business-modeling/references/principles.md#原理は調べ原則は業務を決める人に問う)。[業務を捉える五つの問い](../../internal/business-modeling/references/business-knowledge.md)に答えながら、ひな形の注記の問いを埋める。図と表は[使い分け](references/notation.md)に従う。
 
-書く前に、選んだ節のうち、結果が間違っていたらいちばん困ると言われた節を基準にする。表の左列から、その節の答えが分かれる所に最も近い例を一つ選び、ほかの例とまとめずに、その例だけを読む。例は書き方だけを示す。例にある決まりを、自分の業務に持ち込まない。
+書く前に、選んだ節のうち、結果が間違っていたらいちばん困ると言われた節を基準にする。聞けなければ、先頭に置いた節を基準にする。表の左列から、その節の答えが分かれる所に最も近い例を一つ選び、ほかの例とまとめずに、その例だけを読む。例は書き方だけを示す。例にある決まりを、自分の業務に持ち込まない。
 
 | 自分の業務で、答えが分かれる所 | 例 |
 |---|---|
@@ -52,7 +51,7 @@ description: 合意済みの概念、決まり、計算、条件と結果を、�
 
 ## 4. BDD を書く
 
-業務が返す答えごとに一件置く。成立する操作ごと、断る理由ごと、計算ごとに、[具体例の場面を選び](../../internal/bdd/references/choose-scenarios.md)、[前提、要求や出来事、結果を書き](../../internal/bdd/references/write-steps.md)、見出しに[具体例ごとの ID](../../internal/bdd/references/scenario-ids.md) を付ける。改訂では番号を保つ。業務知識と永続化のどちらで扱うかは、[選んだ場面を置く資料](../../internal/bdd/references/scenario-placement.md)で決める。
+業務が返す答えごとに一件置く。成立する操作ごと、断る理由ごと、計算ごと、出来事が起きた順で答えが変わる場面ごとに、[具体例の場面を選び](../../internal/bdd/references/choose-scenarios.md)、[前提、要求や出来事、結果を書き](../../internal/bdd/references/write-steps.md)、見出しに[具体例ごとの ID](../../internal/bdd/references/scenario-ids.md) を付ける。改訂では番号を保つ。業務知識と永続化のどちらで扱うかは、[選んだ場面を置く資料](../../internal/bdd/references/scenario-placement.md)で決める。
 
 ## 5. 抜けを探し、検査する
 

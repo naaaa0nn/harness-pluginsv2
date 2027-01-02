@@ -78,7 +78,7 @@ flowchart TB
     linkStyle 7,8,9,10,11 stroke:#ff1f2a,stroke-width:2px
 ```
 
-原則、約束、決まりは、決めるたびに [`discover-principles`](skills/discover-principles/SKILL.md) で崩れそうな一件をぶつけ、耐えてから次へ進む。工程6では、AI は作成した各資料を同じ事例に当てはめ、資料ごとの判断が食い違わないかを確かめる。続けて、組み合わせや順番を試す道具の Alloy と Quint から、問いに合うものを使う。[工程を進める条件と戻り先](skills/playbook/SKILL.md)
+原則、約束、決まりは、決めるたびに [`discover-principles`](skills/discover-principles/SKILL.md) で崩れそうな一件をぶつけ、終わる条件を満たしてから次へ進む。工程6では、AI は作成した各資料を同じ事例に当てはめ、資料ごとの判断が食い違わないかを確かめる。続けて、組み合わせや順番を試す道具の Alloy と Quint から、問いに合うものを使う。[工程を進める条件と戻り先](skills/playbook/SKILL.md)
 
 工程2で業務の原則を選んでもらう時と、反例で決まりの答えが割れた時は、業務を決める人の答えが要る。[`grill` を入れていれば、その対話を任せられる](#ほかの-plugin-と組み合わせる)。
 
@@ -146,7 +146,7 @@ flowchart TB
 
 **常に成り立つ条件と断る条件は、業務知識に書く。操作が重なる、同じ操作が再び届く、途中で止まるときに、何を残してどの操作を断るかは永続化に書く。どの条件が無いと、どんな順番で決まりが破れるかも、永続化に書き切る。** 守る仕組みを替えても条件が同じなら、業務を決める人に戻る必要は無い。
 
-業務の約束、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/document-boundaries/SKILL.md#資料の境界)に、各資料が決める結果は[資料が決める業務上の結果](internal/document-boundaries/SKILL.md#資料が決める業務上の結果)に、資料の依存の向きは[資料の関係](internal/document-boundaries/references/evidence-and-references.md)の図にある。
+業務の約束、業務知識、業務連携、永続化のどれが何を決めるかは[資料の境界](internal/document-boundaries/SKILL.md#資料の境界)に、資料の依存の向きは[資料の関係](internal/document-boundaries/references/evidence-and-references.md)の図にある。
 
 ユーザー体験と技術設計は、業務の約束、業務知識、業務連携で確定した判断を根拠にする。永続化では、利用者が何を確認できるべきかによって記録すべき事実が変わる箇所だけ、それを確かめてから確定する。
 

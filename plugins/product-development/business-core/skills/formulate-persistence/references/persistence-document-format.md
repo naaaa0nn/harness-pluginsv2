@@ -10,6 +10,8 @@
 
 - 固定の `## BDD` の節に、保証を左右する変化を Before と After の行で示す。[置く資料](../../../internal/bdd/references/scenario-placement.md)、[場面](../../../internal/bdd/references/choose-scenarios.md)、[ステップ](../../../internal/bdd/references/write-steps.md)、[ID](../../../internal/bdd/references/scenario-ids.md)の決まりに従う。
 
-## 外部処理で BDD にする場面
+## 保持期間は、説明と照合に要る期間から決める
 
-合意した外部処理で残る行や次の処理が変わる場面は、[場面の選び方](../../../internal/bdd/references/choose-scenarios.md)に従い、Before と After を持つ BDD で示す。
+説明期間内の判断については、その判断が参照した事実と規則の version もたどれるようにする。たとえば説明期間内の承認が、一つ前の期間の条件表を参照していれば、古い条件表も保持する必要がある。表を参照した最後の判断が説明期間外になり、ほかの保証にも不要なら、説明のための保持を終える。
+
+業務知識が定める[後で再現する結果](../../../internal/business-modeling/references/business-knowledge.md#後で知る必要がある事実)と消す期限、[業務連携の照合期間](../../../internal/business-modeling/references/business-collaboration.md)から、どの事実をいつまで保持するかを決める。どの時点の答えが要るかがどちらにも無ければ、[業務を決める人に問う](../../design-tables/SKILL.md#残す事実は後で答える問いから決める)。

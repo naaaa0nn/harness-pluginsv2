@@ -36,7 +36,7 @@
 
 ## イベント
 
-- **成立した行為か出来事一つに型一つで、名前は「対象＋過去形＋`Event`」にする。** 蔵書を貸したなら `ItemLentEvent`、生成関数は `NewItemLentEvent`、ファイルは `item_lent_event.go` である。`Lent` だけでは、何を貸したかも、貸出中という状態なのか、貸したという出来事なのかも分からない。出来事そのものでない型には付けない。
+- **成立した行為か出来事一つに型一つで、名前は「対象＋過去形＋`Event`」にする。** 蔵書を貸したなら `ItemLentEvent`、生成関数は `NewItemLentEvent`、ファイルは `item_lent_event.go` である。`Lent` だけでは、対象も、状態か出来事かも分からない。出来事そのものでない型には付けない。
 - 出来事が起きた時刻を、判断に使わなくても持つ（[時刻を取る所](../crosscutting/operation-time-and-id.md)）。
 - 生成関数は公開しない。二つ以上の集約が使うイベントだけは[`domain/event`](../code/package-layout.md#集約と値オブジェクトを分ける)に置き、公開する。値を取り出す関数は、呼び出し側が読むものだけにする。
 
@@ -45,11 +45,8 @@
 保存契約が決まっていれば、集約と同じ package にリポジトリの interface を一つ置く。名前と戻り値は[interface とメソッド](../code/interfaces.md)に、コードは[蔵書のリポジトリの interface](../../assets/examples/internal/contexts/lending/domain/item/repository.go)に従う。
 
 - `FindByID` は、完全な集約を返す。まだ集約が無い操作の判断の材料は、コマンドを持つ初期状態の型で返す。
-
 - 復元に使う公開の生成関数は、コマンドが何を返すかで決める。
   - **コマンドが次の状態を返す集約**：`Restore<状態名>` を公開し、コマンドの次状態と同じ非公開の生成関数を通す。
   - **コマンドがイベントだけを返す集約**：状態を組み立てるのは復元だけなので、`Restore` を分けず、`New<状態名>` を公開する（[例](../../assets/examples/internal/contexts/lending/domain/item/on_loan.go)）。
 - 復元に使う生成関数を呼ぶのは、DB の行を集約に変換するリポジトリの `marshaller` とテストだけにする。
 - 復元では、保存値だけで判定できない外の事実は、判定し直さない。
-
-[集約と値オブジェクトのテスト](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)で、復元とコマンドの結果を確かめる。
