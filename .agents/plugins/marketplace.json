@@ -15,7 +15,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "1.3.3"
+      "version": "1.4.0"
     },
     {
       "name": "business-core",
@@ -41,7 +41,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity",
-      "version": "3.0.2"
+      "version": "3.1.0"
     },
     {
       "name": "development-core",
@@ -81,7 +81,7 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Developer Tools",
-      "version": "5.1.2"
+      "version": "5.2.0"
     },
     {
       "name": "security-design",
