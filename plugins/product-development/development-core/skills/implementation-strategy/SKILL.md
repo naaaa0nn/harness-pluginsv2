@@ -75,7 +75,7 @@ description: 機能、API と DB のスキーマ、同時更新を設計・実�
 
 他館へ取り置きを頼んでタイムアウトした時、成立したかは分からない。**再送するのは、重複しても損害が出ないと言える時だけである。** 未成立が確定している、読み取りだけである、受け手が実行する時点まで同じ冪等キーで防げる、重複を許すと損失を受ける人が決めた、のどれかに当たる時をいう。言えなければ、「確認中」として成否を照合する。操作の成否を確定できなければ、確認期限と担当者を決め、その担当者に成否の確認を引き継ぐ。「確認中」を終端状態にしない。その場で結果を返せず、未達の解消が遅れることを引き受ける。
 
-自分が要求を受ける側でも、重複配信を前提に作る。[冪等キーと再開](references/consistency/replay-and-retry.md)、[外部との照合](references/consistency/protect-changing-premises.md#外部サービスの成否が分からない時の終わらせ方)、[成否不明の応答](references/schema/api-schema.md)で決める。
+自分が要求を受ける側でも、重複配信を前提に作る。[冪等キーと再開](references/consistency/replay-and-retry.md)、[外部との照合](references/consistency/protect-changing-premises.md#外部サービスの確保と成否が分からない時の終わらせ方)、[成否不明の応答](references/schema/api-schema.md)で決める。
 
 ## 7. 守れない決まりは守れないと言う
 
