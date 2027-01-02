@@ -29,9 +29,9 @@
 | 立場 | Go ではどうするか | 読む所 |
 |---|---|---|
 | 1. 実装前に形式検証する条件 | Go に固有のことは無い。Go が受け取るのは、モデルが書き出したトレースである | [モデルのトレース](skills/verify-in-go/references/model-based-testing.md) |
-| 2. モデルの期待値とコードを比べる | 保存したトレースの操作を `go test` で全件実行し、ドメインと、実物の DB を通したリポジトリで比べる | [モデルのトレース](skills/verify-in-go/references/model-based-testing.md) |
+| 2. モデルの期待値とコードを比べる | 保存したトレースの操作を `go test` で全件実行し、ドメインと、実物の DB を通したリポジトリで比べる。同時に動く操作では、実行の記録をモデルが説明できるかも調べる | [モデルのトレース](skills/verify-in-go/references/model-based-testing.md) |
 | 3. PBT でモデルの範囲外を探す | rapid の `t.Repeat` で操作の列を生成し、不変条件を確かめる | [ステートフル PBT](skills/verify-in-go/references/stateful-pbt.md) |
-| 3 の続き：外から届く入力の解釈をファジングで試す | 標準の `testing.F` を使い、失敗した入力を `testdata/fuzz/` に残す | [ファジング](skills/verify-in-go/references/fuzzing.md) |
+| 3 の続き：外から届く入力をファジングで試す | 外の入力を最初に受け取る関数に標準の `testing.F` を使い、失敗した入力を `testdata/fuzz/` に残す | [ファジング](skills/verify-in-go/references/fuzzing.md) |
 | 4. 失敗を再生して修正箇所を決める | rapid が縮めた操作列を残し、コードを直す前にモデルで再生する | [反例が見つかったとき](skills/verify-in-go/references/stateful-pbt.md) |
 | 5. 期待値はコードを見る前に決める | 資料の BDD の ID と期待を、テーブル駆動のケース表に転記する | [ケース表](skills/verify-in-go/references/case-table.md) |
 | 5 の続き：通すために検査を弱めない | `//nolint` には、対象の規則と理由を必ず書かせる（`nolintlint`）。弱めてよいかの承認には、Go に固有のことは無い | [ツール](skills/implement-in-go/references/code/tooling.md) |
@@ -50,7 +50,7 @@
 | 1. 足す前に、消せるものを探す | package の中で使われない非公開の識別子は `unused` が、どの `main` からも届かない関数は `deadcode` が挙げる。どちらも候補で、消してよい証拠ではない | [1 節](skills/change-in-go/SKILL.md#1-足す前に消せるものを探す) |
 | 2. 使われないものは、作らない | interface は使う側が、呼ぶメソッドだけで定義する。要求されない公開関数と型を外す | [2 節](skills/change-in-go/SKILL.md#2-使われないものは作らない) |
 | 3. 初めから知っていたら書く形に直す | 条件が増えて、`if` や `bool` の引数を足すと、同じ決まりを直す場所か違反を見逃す場所が増えるなら、業務の区別を型にし、その型のメソッドに答えさせる。どちらも増えないと示せる時だけ、足した形でよい | [3 節](skills/change-in-go/SKILL.md#3-初めから知っていたら書く形に直す) |
-| 4. 理解が変わったら、型も名前もテストも全部変更する | 新しい決まりから取った期待で、今のコードのテストが落ちるのを見てから、型と名前を変える。直し忘れた所は、ビルド、`gochecksumtype`、`closedtypes` に挙げさせる | [4 節](skills/change-in-go/SKILL.md#4-型も名前もテストも全部変更する) |
+| 4. 理解が変わったら、型も名前もテストも全部変更する | 新しい決まりから取った期待で、今のコードのテストが落ちるのを見てから、型と名前を変える。直し忘れた所は、ビルド、`gochecksumtype`、`closedtypes` に挙げさせる。新旧の判定を並べ、変えたい場面だけが変わったかを確かめる | [4 節](skills/change-in-go/SKILL.md#4-型も名前もテストも全部変更する) |
 | 5. 一斉に切り替えられないものは、段階を踏む | 新旧の形の差は `dto` と `marshaller` の変換で受け、ドメインの型は新しい理解だけを持つ。DB の値は読む側を先に広げ、公開した関数は `Deprecated:` を付けて残す | [5 節](skills/change-in-go/SKILL.md#5-一斉に替えられないものは段階を踏む) |
 | 6. 古い形を残さない | 消した識別子を使う Go のコードはビルドが挙げる。DB の行、送信済みのイベント、配布済みのクライアントは挙がらないので、使われていないことを別に確かめる | [6 節](skills/change-in-go/SKILL.md#6-古い形を残さない) |
 
