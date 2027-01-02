@@ -1,8 +1,8 @@
 # 例：一人10冊までを、型から競合のテストまで通す
 
-[図書館の貸出](../../../implement-in-go/assets/examples/docs/lending/問題設定.md)の「一人が同時に借りられるのは10冊まで」を、工程 1 から 7 まで通す。コードは工程ごとの要点だけを示す。全体は、動く Go プロジェクトの[読み方](../../../implement-in-go/assets/examples/docs/実装の読み方.md)からたどれる。
+[図書館の貸出](../../../implement-in-go/assets/examples/docs/lending/問題設定.md)の「一人が同時に借りられるのは10冊まで」を、工程 1 から 7 まで通す。工程ごとに、何を決め、どのテストが落ちるのを見たかを示す。コードは写さず、動く Go プロジェクトのファイルを指す。全体は[読み方](../../../implement-in-go/assets/examples/docs/実装の読み方.md)からたどれる。
 
-Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判定や排他制御などを一つずつ変更し、実際に失敗したテストの出力から該当する行を抜き出した。
+Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。落ちたテストは、見本の複製で実際に一つずつ壊して確かめたものである。
 
 ## 1. 決まりを一文で言う
 
@@ -14,7 +14,10 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
 | 10冊借りている利用者が借りる | 断る。理由は `ErrLoanLimit` |
 | 9冊借りている利用者が、二台の貸出機で同時に借りる | 片方だけが成立する |
 
-三つ目は、二つの貸出要求が同じ冊数を読んで個別に判定すると、片方だけが成立することを保証できない。同時の操作で結果が変わる決まりなので、型を書く前に[形式検証](../../../implement-in-go/assets/examples/docs/lending/形式検証/貸出の形式検証.md)をする。冊数を確かめ直さずに確定すると11冊になることと、確かめ直すことと残すことを分けても11冊になることが、反例で分かる。工程 3 と 4 で、この二つを守る方法を選ぶ。
+三つ目は、二つの貸出要求が同じ冊数を読んで個別に判定すると、片方だけが成立することを保証できない。同時の操作で結果が変わる決まりなので、型を書く前に[形式検証](../../../implement-in-go/assets/examples/docs/lending/形式検証/貸出の形式検証.md)をする。[反例](../../../implement-in-go/assets/examples/docs/lending/形式検証/検証の記録.md#二台の貸出機が同時に操作する)から、上限を守る条件が二つ分かる。
+
+- **利用者をロックしてから、借り手を読む。** 外すと、二台とも9冊と読んで順に貸し、11冊になる。工程 3 で守る。
+- **時計は、記録を読んだ後に読む。** 外すと、待つ間に返却で空いた枠の貸出が、空く前の時刻で残り、その時刻には11冊借りていたことになる。工程 4 で守る。
 
 ## 2. 型とドメインの判断
 
@@ -24,84 +27,35 @@ Go 1.27.3 と PostgreSQL 18 のコンテナで動かした。貸出上限の判�
 |---|---|---|
 | BDD-LENDING-002 | 9 | `ItemBorrowedEvent` が返る |
 | BDD-LENDING-003 | 10 | `ErrLoanLimit` |
-| a81f30 | 11 | `ErrLoanLimit` |
+| `a81f30` | 11 | `ErrLoanLimit` |
 
-判定の無い `Borrow` で、003 と a81f30 が落ちる。拒否の順を見る PBT も落ちる。
+上限の判定が無い [`Borrow`](../../../implement-in-go/assets/examples/internal/contexts/lending/domain/borrower/borrower.go) では、BDD-LENDING-003 と `a81f30` が落ちる。拒否の順を見る PBT の `a81f31` も落ちる。
 
 ```text
 --- FAIL: TestBorrowerBorrow/BDD-LENDING-003_10冊借りている利用者は、11冊目を借りられない
     Error: Expected error with "借りられる冊数の上限に達した" in chain but got nil.
 ```
 
-冊数は、復元の時に受け取った「貸出中の期限」の数で数え、DB を読まない。入力の確認と、延滞、貸出停止の判断は、ここでは省く。見本では、どれも上限より先に断る。
+冊数は、復元の時に受け取った貸出中の返却期限の数で数え、DB を読まない。延滞と貸出停止は、上限より先に断る。
 
-```go
-const loanLimit = 10
-
-// Borrow は、もう一冊借りる。
-func (b Borrower) Borrow(item sharedvo.ItemID, at vo.LentAt) (event.Borrowed, error) {
-	if len(b.dues) >= loanLimit { // dues は、返していない貸出の期限
-		return event.Borrowed{}, ErrLoanLimit
-	}
-	return event.NewBorrowed(b.id, item, at), nil
-}
-```
-
-蔵書の `Lend` は、この `ItemBorrowedEvent` を引数に取る。渡し忘れた貸出は、コンパイルを通らない。ゼロ値と、別の蔵書のイベントは、`Lend` が断る。`ItemBorrowedEvent` は保存せず、残すのは `Lend` が返す `ItemLentEvent` だけである。
+`Borrow` が返す `ItemBorrowedEvent` を、蔵書の `Lend` が引数に取る。借り手の答えを渡し忘れた貸出は、コンパイルを通らない。ゼロ値と、別の蔵書のイベントは、`Lend` が断る。保存するのは、`Lend` が返す `ItemLentEvent` だけである。
 
 ## 3. DB の守りと保存
 
-冊数は、この貸出が書き換えない、ほかの貸出の行で決まる。だから、利用者（リソースの `member`）の行をロックしてから、別の SQL 文で、貸出中の期限と、貸出停止の最後の日を読む。この二つは一つの文で読む。
+冊数は、この貸出が書き換えない、ほかの貸出の行で決まる。[守る仕組みを選ぶ順](../../../../internal/concurrency-control/SKILL.md)に当てると、親の行の悲観ロックになる。親の行は、利用者の `member` の行である。
 
-```sql
--- name: LockMember :one
-SELECT member_id FROM member WHERE member_id = $1 FOR UPDATE;
+[`BorrowerRepository.FindByID`](../../../implement-in-go/assets/examples/internal/contexts/lending/repository/borrower_repository.go) が、[二つの SQL 文](../../../implement-in-go/assets/examples/db/query/borrower.sql)を順に送る。
 
--- name: ListBorrowerHistory :many
-SELECT l.item_id, l.loan_no, l.member_id, l.lent_at, l.due_on, r.returned_at, p.last_day
-FROM loan l LEFT JOIN loan_return r USING (item_id, loan_no) LEFT JOIN loan_penalty p USING (item_id, loan_no)
-WHERE l.member_id = $1
-ORDER BY l.item_id, l.loan_no;
-```
+1. `LockMember` が、利用者の行を `FOR NO KEY UPDATE` でロックする。
+2. `ListOnLoanAndSuspension` が、貸出中の返却期限と、最も遅い貸出停止の最後の日を、一つの文で読む。
 
-`BorrowerRepository.FindByID` は、この二つを順に呼んで `Borrower` を復元し、断らない。冊数を増やすどの経路も、先に `LockMember` を呼ぶ。
+`FOR UPDATE` にしない理由と、期限と貸出停止を一つの文で読む理由は、[永続化の「操作の競合」](../../../implement-in-go/assets/examples/docs/lending/永続化.md#操作の競合)にある。`FindByID` は、借りられるかを判断しない。冊数を増やすどの経路も、先に `LockMember` を呼ぶ。
 
-保存のテストは、書いた後の全行を読む。`ApplyLent` は、ロングタームイベントの `loan` を貸出中で足し、イベントの `item_lent` に貸した日時と期限を残す。`item_lent` への書き込みを抜くと、制約には当たらず、行の比較で落ちた。
-
-```text
---- FAIL: TestItemRepositoryApply/4b7d01_貸すと、貸したことが残る
-```
+保存のテストは、書いた後の全行を読む。`ApplyLent` から `item_lent` への書き込みを抜くと、DB の制約には当たらず、`TestItemRepositoryApply` の `4b7d01` が行の比較で落ちた。
 
 ## 4. usecase とトランザクション
 
-利用者が借り、蔵書を貸し、保存するまでを、一つの `Run` に置く。
-
-```go
-// borrowTxOptions は、「一人10冊まで」を守る。borrowers.FindByID が利用者の行をロックしてから履歴を読むので、
-// 同じ利用者が借りる操作は一つずつ進む。待った後に最新の履歴を読むため、READ COMMITTED にする。
-var borrowTxOptions = tx.Options{Isolation: tx.ReadCommitted}
-
-lentAt := vo.NewLentAt(u.clock.Now()) // 時刻は、Run の前に一度だけ決める
-_, err := u.tx.Run(ctx, borrowTxOptions, func(ctx context.Context) (struct{}, error) {
-	borrower, err := u.borrowers.FindByID(ctx, input.Member) // 先にロックする
-	if err != nil {
-		return struct{}{}, err
-	}
-	borrowed, err := borrower.Borrow(input.Item, lentAt)
-	if err != nil {
-		return struct{}{}, err
-	}
-	item, err := u.items.FindByID(ctx, input.Item)
-	if err != nil {
-		return struct{}{}, err
-	}
-	lent, err := item.Lend(borrowed)
-	if err != nil {
-		return struct{}{}, err
-	}
-	return struct{}{}, u.items.ApplyLent(ctx, lent)
-})
-```
+借り手を読む、蔵書を読む、時計を読む、二つの集約に判断させる、保存する、の順で、[一つの `Run`](../../../implement-in-go/assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go) に置く。並びの理由は[実装の読み方](../../../implement-in-go/assets/examples/docs/実装の読み方.md#なぜ-orchestration-を集約の外に置くか)にある。分離レベルは `READ COMMITTED` を名指しし、ロックを待った後に最新の貸出を読む。
 
 `borrowers.FindByID` を `Run` の外で呼ぶと、接続プールで代わりに読むことはせず、エラーを返した。
 
@@ -110,11 +64,13 @@ Error: Received unexpected error:
        コンテキストにトランザクションが無い
 ```
 
-この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に無ければ、もう一度借りてもらってよい。先の貸出が後から成立していても、同じ蔵書の二度目は断り、二重には貸さない。断る理由は「貸出中」とは限らず、10冊目だったなら「上限」になる。だから、断られたら、理由によらず一覧をもう一度見てもらう。再送を受けるなら、キーも同じ `Run` に入れる。
+この例の貸出は、冪等キーを受けない。応答が消えた時は、`errors.ConfirmBy` の文面で、借りている蔵書の一覧を確かめてもらう。一覧に無ければ、もう一度借りてもらってよい。
+
+先の貸出が後から成立していても、同じ蔵書の二度目は断り、二重には貸さない。断る理由は「貸出中」とは限らず、10冊目だったなら「上限」になる。だから、断られたら、理由によらず一覧をもう一度見てもらう。再送を受けるなら、キーも同じ `Run` に入れる。
 
 ## 5. 入口
 
-handler は、変換して usecase を呼び、エラーをそのまま返す。テストは、本番と同じ `app.NewMux` を `httptest` に載せ、生成したクライアントで呼ぶ。
+handler は、変換して usecase を呼び、エラーをそのまま返す。[テスト](../../../implement-in-go/assets/examples/api/internal/handler/lending/lending_test.go)は、本番と同じ `app.NewMux` を `httptest` に載せ、生成したクライアントで呼ぶ。
 
 | 要求 | 確かめた応答 |
 |---|---|
@@ -124,41 +80,20 @@ handler は、変換して usecase を呼び、エラーをそのまま返す。
 
 上限の拒否も同じ変換を通るので、入口では繰り返さない。
 
-認証の interceptor を組み立てから外すと、主体を得られず、正しい要求も断られて落ちた。方針の表から一つの Procedure を消すと、登録の前の `CheckPolicies` が「手続きの方針が無い」を返した。
+認証の interceptor を組み立てから外すと、主体を得られず、正しい要求も断られて落ちた。方針の表から一つの Procedure を消すと、登録の前に呼ぶ `CheckPolicies` のテスト `c0a4d1` が「手続きの方針が無い」で落ちた。
 
 ## 6. 二台から同時に借りる
 
-9冊借りている利用者で、先の操作を借り手を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを見てから、先の操作を進める。
+[借り手の競合のテスト](../../../implement-in-go/assets/examples/internal/contexts/lending/usecase/orchestration/borrow_concurrency_test.go)で、本番のコンストラクタで組んだ `BorrowItemUsecase` を二つ同時に動かす。[SQL を送る直前で止める部品](../../../verify-in-go/SKILL.md#どのテストでも守ること) `interleave` は DB ドライバに差し込むので、リポジトリも SQL も判定も本物である。
 
-```go
-race := interleave.New(t, db)
-first := race.Start(borrowing(race, now, member, items[0]))
-first.StopBefore(readsItem) // 蔵書を読む SQL の直前まで進める。借り手はロックして読み終えた
-second := race.Start(borrowing(race, now, member, items[1]))
-second.WaitsFor(first) // 待たずに終われば、テストは失敗する
-
-require.NoError(t, first.Finish())
-require.ErrorIs(t, second.Finish(), borrower.ErrLoanLimit)
-// 別の接続で、確定した冊数を count に読む。
-require.Equal(t, 10, count, "確定した冊数")
-```
-
-`borrowing` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。[SQL を送る直前で止める部品](../../../verify-in-go/SKILL.md#どのテストでも守ること) `interleave` は DB ドライバに差し込むので、リポジトリも SQL も判定も本物である。止める所を人が決めず、割り込みの順を総当たりで試す `TestBorrowItemInAnyOrder` も置く。
+- **狙った一つの順**（BDD-LENDING-011）：9冊借りている利用者で、先の操作を借り手を読んだ直後に止める。後の操作が先の操作のロックを待ったことを見てから、先の操作を進める。先は成立し、後は `ErrLoanLimit` で断られる。別の接続で読んだ冊数は10である。
+- **順の総当たり**（`b6e2e1`）：止める所を人が決めず、割り込みの順を変えて同じ結果を確かめる。
 
 ## 7. 守りを外すとテストが落ちるのを見る
 
-一つずつ壊し、落ちたら戻した。
+判定、ロック、読む順、`Run` の範囲、分離レベル、時計の位置を一つずつ壊し、落ちたら戻した。壊した所と落ちたテストは、見本の[テストの資料](../../../implement-in-go/assets/examples/docs/テスト.md#道具が作れない誤り)にまとめてある。そこから、次の二つが分かる。
 
-| 壊した所 | 落ちたテストと出力 |
-|---|---|
-| `>= loanLimit` を `> loanLimit` にする | `TestBorrowerBorrow` の BDD-LENDING-003 と PBT、usecase の b6e205 と BDD-LENDING-005、操作列のテスト、`TestBorrowItemKeepsLimitWhenConcurrent`。11冊の記録は、壊しても断られる |
-| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` が「待たずに終わった」で落ちる。`TestBorrowItemInAnyOrder` も落ちる |
-| 借り手を読んでからロックする | 同じ二つ。ロックを待つ前に読んだ冊数で判断し、二件とも貸す |
-| 上限の判断と保存を、別々の `Run` にする | 総当たりの `TestBorrowItemInAnyOrder` は落ちる。`TestBorrowItemKeepsLimitWhenConcurrent` は通る。このテストでは、先の操作が保存まで終えてから、後の操作が進むからである |
-| 分離レベルを `RepeatableRead` に上げる | 借り手を読んでからロックする時と同じ |
-
-上限の判断と保存を分けた行は、止める所を人が選ぶだけでは、見逃す誤りがあることを示す。
-
-最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの記録を読むからである。
+- **狙った一つの順だけでは、見逃す誤りがある。** 保存だけを別の `Run` に分けると、BDD-LENDING-011 は通り、総当たりの `b6e2e1` は落ちた。BDD-LENDING-011 では、先の操作が保存まで終えてから、後の操作が進むからである。
+- **分離レベルを上げれば安全になるとは限らない。** `REPEATABLE READ` にすると、借り手を読んでからロックする時と同じテストが落ちた。ロックを待った後も、待つ前のスナップショットの記録を読むからである。
 
 この例が示すのは、二つの貸出が重なった時までである。同じロックを通らずに `loan` へ書く経路があれば、10冊は守れない。

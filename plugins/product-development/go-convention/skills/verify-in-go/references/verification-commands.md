@@ -7,12 +7,12 @@
 | 分岐の漏れ、検証していない値、依存の向き | `golangci-lint`、`closedtypes`、`layers` | `.golangci.yml`、`tools/` |
 | 業務の判断 | `testing` と testify のテーブル駆動テスト | 集約の `domain` |
 | 形式モデルとの一致 | 保存したトレースを `go test` で実行。[書き方](model-based-testing.md) | `domain`、`repository` |
-| 同時に動かした実行が、形式モデルで起こりうること | 記録を `quint verify` で照らす。[書き方](model-based-testing.md#同時に動かした実行の記録をモデルに照らす) | 競合を試す `repository`、`usecase` |
-| 操作の順序を変えても、不変条件が成り立つこと | rapid の `t.Repeat` | 同上。[書き方](stateful-pbt.md) |
+| 同時に動かした実行が、形式モデルで起こりうること | 記録を `quint verify` で照らす。[書き方](model-based-testing.md#同時に動かした実行の記録をモデルに照らす) | 競合を試す `usecase` |
+| 操作の順序を変えても、不変条件が成り立つこと | rapid の `t.Repeat`。[書き方](stateful-pbt.md) | `domain`。DB を通すなら `usecase` |
 | 外から届く入力の解釈 | 標準の `testing.F`。[書き方](fuzzing.md) | 外の入力を最初に受け取る関数の package |
 | 保存、制約 | dockertest で起動した PostgreSQL。[作り方](database-tests.md) | `repository` |
 | 同時更新、分離レベル、リトライ | PostgreSQL と同期点。[同時操作の観測](concurrency-tests.md)、[トランザクション管理の観測](test-transaction-manager.md) | 業務の決まりは `usecase`、業務によらない性質は `tx` |
-| 取得する条件と並び順 | 同上 | `query` |
+| 取得する条件と並び順 | dockertest で起動した PostgreSQL | `query` |
 | API のレスポンス、認可、エラーの変換 | 本番と同じ組み立てのサーバーを `httptest` で起動する | `handler` |
 | データ競合 | `go test -race` | すべて |
 | テストが検出できない欠陥 | Gremlins | 変更した行 |
@@ -36,6 +36,7 @@ Pull Request では下の CI ジョブ表にある検査の成否をマージ条
 | 静的検査 | 下記のフォーマット検査、`go mod tidy -diff`、`go vet ./...`、`golangci-lint run ./...`、`go tool closedtypes ./...`、`go tool layers ./...` |
 | テスト | `go test -race -shuffle=on -count=1 ./...` |
 | 生成物の差分 | `go generate ./... && git status --porcelain && test -z "$(git status --porcelain)"`（`git diff` は、新しく増えたファイルを見逃す）。生成物はコミットし、SQL や proto を更新したら再生成する。古い生成物を残すと、実装は古い型を使い続ける |
+| トレースの再生成 | 形式モデルがある module では、[モデルから書き出し直し、Git にあるトレースと一致することを確かめる](model-based-testing.md) |
 | 脆弱性 | `go tool govulncheck ./...` |
 | テストの見逃し | `go tool gremlins unleash --diff <比較する ref> --fail-on=timed-out,errored`（重要な変更行に絞り、比較用の履歴を取得する）。[実行条件と結果の判定](mutation-results.md) |
 
@@ -56,7 +57,7 @@ fi
 毎晩、PBT の試行回数を増やして実行する。`-rapid.checks` は、rapid を import した package でしか使えず、ほかの package に渡すとエラーになる。そのため、対象の package を指定する。
 
 ```bash
-go test -count=1 ./internal/contexts/lending/domain/item -rapid.checks=100000
+go test -count=1 ./internal/contexts/lending/domain/borrower -rapid.checks=100000
 ```
 
 失敗したら、rapid が縮めた操作列を残し、[モデルでの再生](handle-counterexamples.md)から始める。

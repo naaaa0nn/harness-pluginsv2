@@ -1,16 +1,16 @@
 # 例：貸出の上限を、会員の種類で変える
 
-[一人10冊までの例](borrow-limit.md)が動いている所へ、新しい決まりが来た。同じ module で、実際に変えて動かした。
+[一人10冊までの例](borrow-limit.md)が動いている所へ、新しい決まりが来た。見本の Go プロジェクトの複製を、実際に変えて動かした。
 
 **貸出が成立する時、その利用者が借りている蔵書は、その一冊を含めて、一般会員は10冊以下、研究会員は20冊以下である。**
 
 数が変わったのではなく、上限の決まり方が変わった。だから、定数を直さず、会員の種類を型にする。いまの利用者を全員、一般会員とみなすことは、業務を決める人が答える。
 
-決まりが変わったので、本来は[形式検証](../../../verify-in-go/SKILL.md#検証の順序と次へ進む条件)もやり直す。この例ではしていない。省ける条件は、[元の例](borrow-limit.md)と同じである。
+決まりが変わったので、形式検証もやり直す。この例は、型と移行の手順だけを示し、形式検証を載せていない。載せていないことは、省いてよいことを意味しない。省けるのは、[省ける条件](../../../verify-in-go/SKILL.md#検証の順序と次へ進む条件)を満たした時だけである。
 
 ## 新しい期待で、今のコードの赤を見る
 
-19冊の研究会員は20冊目を借りられ、20冊なら断る。この二件を、型を変える前のテーブル駆動テストに追加する。今の `Restore` は種類を受け取らないので、期限の一覧だけを渡す。
+19冊の研究会員は20冊目を借りられ、20冊なら断る。この二件を、型を変える前のテーブル駆動テストに追加する。見本の `NewBorrower` は種類を受け取らないので、期限の一覧と貸出停止だけを渡す。
 
 ```text
 --- FAIL: TestBorrowerBorrow/BDD-LENDING-031_19冊借りている研究会員は20冊目を借りられる
@@ -22,7 +22,7 @@
 
 ## 型を変え、ビルドと検査に直す所を挙げさせる
 
-`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、`Restore` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も同じ `vo` package に置く。`Borrow` は `b.membership.LoanLimit()` を呼び、冊数と比べる。
+`Membership` を封じた値（非公開フィールドだけを持つ構造体と、種類ごとのパッケージ変数）で表し、復元に使う `NewBorrower` の引数に足す。上限は種類だけで決まるので、`Membership` のメソッドにし、定数と `ErrLoanLimitUndefined` も、返却期限などと同じ `domain/vo` に置く。`Borrow` は `b.membership.LoanLimit()` を呼び、冊数と比べる。
 
 ```go
 const (
@@ -44,14 +44,14 @@ func (m Membership) LoanLimit() (int, error) {
 研究会員をわざと書き忘れたまま、`go vet ./...` と `go tool closedtypes ./...` を走らせた。path は途中から示す。
 
 ```text
-repository/borrower_repository.go:43:30: not enough arguments in call to borrower.Restore
-domain/borrower/borrower_test.go:142:52: not enough arguments in call to borrower.Restore
-domain/borrower/vo/membership.go:39:2: switchに、封じた値が足りない: MembershipResearcher
+repository/marshaller/borrower.go:28:40: not enough arguments in call to borrower.NewBorrower
+domain/borrower/borrower_test.go:35:50: not enough arguments in call to borrower.NewBorrower
+domain/vo/membership.go:43:2: switchに、封じた値が足りない: MembershipResearcher
 ```
 
-`go build ./...` は、出力の二行目にあるテストコードの `Restore` の引数不足を報告しない。`closedtypes` は、ビルドの通らない `repository` を飛ばす。
+`go build ./...` は、出力の二行目にあるテストコードの引数不足を報告しない。`closedtypes` は、ビルドの通らない package を飛ばす。
 
-テストで `Restore` に種類を渡すと、今度は `LoanLimit` に研究会員の `case` がなくて、研究会員の二件とも落ちた。19冊のほうを示す。
+テストで `NewBorrower` に種類を渡すと、今度は `LoanLimit` に研究会員の `case` がなくて、研究会員の二件とも落ちた。19冊のほうを示す。
 
 ```text
 --- FAIL: TestBorrowerBorrow/BDD-LENDING-031_19冊借りている研究会員は20冊目を借りられる
@@ -63,17 +63,12 @@ domain/borrower/vo/membership.go:39:2: switchに、封じた値が足りない: 
 
 ## SQL と保存値は、sqlc と実物の DB で見つける
 
-会員の種類は、リソースである `member` の列にし、ロックする文で一緒に読む。`LockMember` は、会員の種類を変更中のトランザクションを待った後に、変更後の種類を返す。
-
-```sql
--- name: LockMember :one
-SELECT member_id, membership FROM member WHERE member_id = $1 FOR UPDATE;
-```
+会員の種類は、リソースである `member` の列にし、ロックする文で一緒に読む。[`LockMember`](../../../implement-in-go/assets/examples/db/query/borrower.sql) の `SELECT` に `membership` を足すだけで、ロックの強さ `FOR NO KEY UPDATE` は変えない。会員の種類を変更中のトランザクションがあれば、待った後に、変更後の種類を返す。
 
 列を足す前に sqlc を走らせると、生成が止まった。
 
 ```text
-db/query/borrower.sql:2:19: column "membership" does not exist
+db/query/borrower.sql:8:1: column "membership" does not exist
 ```
 
 古いコードが会員の種類を指定せずに `member` に行を追加しても `membership` に `'general'` が入るよう、列を追加するときは `DEFAULT` を付ける。
@@ -84,7 +79,7 @@ ALTER TABLE member
   CONSTRAINT member_membership_check CHECK (membership IN ('general', 'researcher'));
 ```
 
-`BorrowerRepository` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
+`marshaller` の `RowsToBorrower` は `ParseMembership` で値に戻し、失敗を `errors.Stored` に通す。通し忘れると、`closedtypes` が「errors.Stored に通していない」と挙げた。
 
 ビルドと `closedtypes` が何も言わず、DB のテストだけが見つけたものもある。`DEFAULT` を付けずに列を足すと、`member` に行を足す所が落ちた。
 

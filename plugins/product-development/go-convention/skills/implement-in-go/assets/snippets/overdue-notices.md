@@ -13,6 +13,7 @@
 ```go
 // OverdueNoticeRepository は、延滞の通知の要求を回収し、結果を記録する。
 type OverdueNoticeRepository interface {
+	// ListClaimable は、候補を読むだけで、ロックしない。回収できるかは、Claim が一件ずつ確かめる。
 	ListClaimable(ctx context.Context, batch contract.BatchSize) ([]contract.ClaimCandidate, error)
 	// Claim は、書き込みだが、取得したリースを返す。リースは DB で初めて決まり、送信と記録に要るからである。
 	Claim(ctx context.Context, relay contract.RelayID, c contract.ClaimCandidate) (contract.Claim, error)
@@ -28,9 +29,13 @@ var ErrNoticeDestinationRejected = errors.Define(errors.ErrPrecondition, "notice
 
 var ErrNoticeAlreadyClaimed = errors.Define(errors.ErrConflict, "notice_already_claimed", "別の中継が通知を回収した")
 
+// listTxOptions は、一つの文で候補を読む。読んだ後に別の中継が回収した候補は、Claim が断る。
+var listTxOptions = tx.Options{Isolation: tx.ReadCommitted}
+
 // PublishOverdueNoticesUsecase は、延滞の通知の要求を一件ずつ回収し、送り、記録する。
 type PublishOverdueNoticesUsecase struct {
 	tx        *tx.Manager
+	reads     *tx.ReadManager
 	requests  OverdueNoticeRepository // 手順の usecase が定義する interface
 	publisher NoticePublisher       // 手順の usecase が定義する、外部へ送る interface。送った後の時間切れと切断には、成否不明の印を付けて返す
 	logger    *slog.Logger
@@ -45,7 +50,7 @@ type SweepResult struct {
 
 func (u *PublishOverdueNoticesUsecase) Execute(ctx context.Context, operationID log.OperationID) (SweepResult, error) {
 	result := SweepResult{Scope: "overdue_notices"}
-	candidates, err := u.tx.Run(ctx, claimTxOptions, func(ctx context.Context) ([]contract.ClaimCandidate, error) {
+	candidates, err := u.reads.Read(ctx, listTxOptions, func(ctx context.Context) ([]contract.ClaimCandidate, error) {
 		return u.requests.ListClaimable(ctx, u.batch)
 	})
 	if err != nil {
@@ -114,7 +119,7 @@ func (u *PublishOverdueNoticesUsecase) publishOne(ctx context.Context, c contrac
 
 手順の usecase が定義した `NoticePublisher` を、`external/{相手}` で実装する。URL、要求の形、応答の意味は、相手の API の仕様から取る。
 
-**相手の応答を、呼ぶ側が決めた error に翻訳する。** 変更が成立していないと相手が保証する応答だけを、拒否として返す。そのほかの失敗は、届いたかが分からないので成否不明の印を付ける。
+**相手の応答を、呼ぶ側が決めた error に翻訳する。** 拒否、成否不明の印、種類の決め方は、[HTTP で依頼した変更の成否](../../references/failures/http-change-outcome.md)に従う。
 
 ```go
 // Publisher は、延滞の通知をメールの配信サービスへ送る。
@@ -162,6 +167,8 @@ func statusToError(status int) error {
 		return nil
 	case status == http.StatusUnprocessableEntity: // 相手の仕様が、送っていないことを保証する
 		return notices.ErrNoticeDestinationRejected
+	case status >= 400 && status < 500 && status != http.StatusRequestTimeout && status != http.StatusConflict && status != http.StatusTooManyRequests: // こちらの要求か認証情報の誤りで、待っても直らない。409 は、同じ冪等キーの要求を処理中という答えで、待てば解消する
+		return errors.With(errors.OutcomeUnknown(errors.ErrInternal), "http_status", strconv.Itoa(status))
 	default:
 		return errors.With(errors.OutcomeUnknown(errors.ErrUnavailable), "http_status", strconv.Itoa(status))
 	}
@@ -217,6 +224,22 @@ Then: いまは利用できないことを、成否不明の印を付けて返�
 When: 通知を送る
 Then: 転送先を追わず、成否不明の印を付けて返す`,
 			status: http.StatusFound, wantErr: errors.ErrUnavailable, wantUnknown: true,
+		},
+		{
+			id:   "4f02b5",
+			name: "認証情報の誤りは、待てば直る失敗にしない",
+			description: `Given: 相手が 401 を返す
+When: 通知を送る
+Then: 内部エラーを、成否不明の印を付けて返す`,
+			status: http.StatusUnauthorized, wantErr: errors.ErrInternal, wantUnknown: true,
+		},
+		{
+			id:   "4f02b6",
+			name: "送りすぎの拒否は、待てば直る失敗にする",
+			description: `Given: 相手が 429 を返す
+When: 通知を送る
+Then: いまは利用できないことを、成否不明の印を付けて返す`,
+			status: http.StatusTooManyRequests, wantErr: errors.ErrUnavailable, wantUnknown: true,
 		},
 	}
 	for _, tt := range tests {

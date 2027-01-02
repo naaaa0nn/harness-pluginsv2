@@ -295,15 +295,25 @@ class FormalVerificationTest(unittest.TestCase):
         self.expect_record(command, command.replace("withinCapacity", "withinLimit"), "モデルに無い: withinLimit")
 
     def test_every_condition_needs_its_evidence(self):
-        found = "| 確定する時に数え直す | `stepAsRead` | `withinCapacity` | 二人とも残り1を読み、二人とも確定した | 見つかった |"
         self.expect_record("| `stepAsRead` |", "| ― |", "外したモデルの名前が無い")
         self.expect_record("| `stepAsRead` |", "| `stepRead` |", "モデルに無い: stepRead")
         self.expect_record("| `withinCapacity` |", "| ― |", "落ちた性質の名前が無い")
         self.expect_record("二人とも残り1を読み、二人とも確定した", "―", "外すと起きたことが無い")
         for old, new in (("| 見つかった |", "|  |"), ("| 見つかった |", "| 違反なし |"), ("防ぐ：数え直しが断る", "防ぐ"), ("未確認：変える操作をモデルに入れていない", "未確認：<理由>")):
             self.expect_record(old, new, "のどれでもない")
-        self.expect_record(found + "\n", "", "外すと違反が見つかった条件が無い")
         self.expect_record("| 条件 | 外したモデル |", "| 決まり | 外したモデル |", "外した条件の表が一つだけあり")
+
+    def test_verification_without_a_violation_says_it_is_unconfirmed(self):
+        """違反が一件も出なかった検証は、未確認と書けば受け付け、ほかの条件が防いだとだけ書けば断る。"""
+        found = "| 確定する時に数え直す | `stepAsRead` | `withinCapacity` | 二人とも残り1を読み、二人とも確定した | 見つかった |"
+        prevented = "| 確定する時に数え直す | `stepAsRead` | ― | ― | ほかの条件か前提が防ぐ：席の一意制約が断る |"
+        unknown = "| 前提：定員は変わらない | ― | ― | ― | 未確認：変える操作をモデルに入れていない |\n"
+        self.assertIn(unknown, RECORDED)
+        honest = RECORDED.replace(found, prevented).replace("見つかった1件、ほかの条件か前提が防ぐ1件", "見つかった0件、ほかの条件か前提が防ぐ2件")
+        self.write(RECORD, honest)
+        self.expect(0)
+        self.write(RECORD, honest.replace(unknown, "").replace("3件。見つかった0件", "2件。見つかった0件").replace("未確認1件", "未確認0件"))
+        self.expect(1, "「見つかった」の条件も「未確認」の条件も無い")
 
     def test_condition_that_changes_nothing_is_recorded_and_counted(self):
         counts = "未確認1件。"

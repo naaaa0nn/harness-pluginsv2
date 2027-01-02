@@ -54,8 +54,9 @@ cases: run {} for 5 expect 1
 ```
 
 ```sh
-alloy exec -q -c neverOver -t none -o alloy-check lending.als
-alloy exec -q -c cases -r 0 -t json -o alloy-cases lending.als
+cases=$(mktemp -d)   # 一手の解を書き出す所
+alloy exec -q -c neverOver -t none -o "$(mktemp -d)" lending.als
+alloy exec -q -c cases -r 0 -t json -o "$cases" lending.als
 ```
 
 `-r 0` で指定範囲の解を列挙する。前の状態の制約だけでは、初期状態からは到達できない状態も入りうる。到達可能性が要件なら別に確かめる。Alloy 6.2.0 では、時相モデルの `var` を含む実行列をこの方法で全件列挙できず、変化する集合も JSON に現れない。時相モデルを併用する場合、書き出しには同じ決まりを参照する一手の関係を用意する。
@@ -104,7 +105,7 @@ quint run lending.qnt --main=lending --mbt --invariant=neverOver \
 
 トレースを実装のテストへ渡すときは、`--out-itf` で ITF 形式（JSON）に書き出す。
 
-シード、試行数、ステップ数、実行器の版を固定し、実際に通った異なる（前の状態、操作、引数）の組を数える。結果はその範囲の一致を示す。試行数だけでは組の網羅は分からない。
+シード、試行数、ステップ数、実行器のバージョンを固定し、実際に通った異なる（前の状態、操作、引数）の組を数える。結果はその範囲の一致を示す。試行数だけでは組の網羅は分からない。
 
 ## 両方のモデルを使う場合
 

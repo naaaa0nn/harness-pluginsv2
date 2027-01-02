@@ -7,7 +7,7 @@
 
 [割り込みの順を決める部品](../../references/concurrency-tests.md#割り込みの順を決める部品)を使い、止める所は `BEGIN` と `COMMIT` を含む SQL を送る直前である。一つのファイルで読めるように、離脱と訓練の操作もテストの中に書いた。自分の業務では、本番のユースケースを呼ぶ。テストは、そのユースケースの外部テスト package（この例では `command_test`）に置く。
 
-[テスト用の DB](../../references/database-tests.md)で起動した PostgreSQL に、次のマイグレーションを適用する。`tx.Serializable` と `rdb.SerializableExecutorFromContext` は、[SERIALIZABLE を使う時に足すもの](../../../implement-in-go/SKILL.md#頼まれた仕事の入口)である。
+[テスト用の DB](../../references/database-tests.md)で起動した PostgreSQL に、次のマイグレーションを適用する。`tx.Serializable` と `rdb.SerializableExecutorFromContext` は、全部の層の見本には無い。[分離レベルの決まり](../../../implement-in-go/SKILL.md#いつも守ること)からたどれる「直列化可能な分離レベルの規約」に従って足す。`suite` は、見本の `usecase/command/main_test.go` と同じく、package の `TestMain` で用意する。
 
 ```sql
 -- ロングタームイベント：ある当番に、ある人が入っている

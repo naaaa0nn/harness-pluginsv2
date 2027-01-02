@@ -13,7 +13,7 @@
 
 ## 1. 読む側は、書く側から分け、何も変えられない
 
-**リポジトリの `Find` や集約を使わず、`usecase/query` が定義した interface を満たす Query を作る。[usecase が始めた読み取り専用のトランザクション](../crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる)だけを使う。** Query は pool を受け取らず、`rdb.ExecutorFromContext` でトランザクションを取得する。無ければ error を返す。画面の項目追加で集約に取得関数を増やさずに済む代わりに、読み取り用の型と変換が必要になる。import 制約を検査する `layers` が、Query のパッケージから集約の package への import を止める。集約を作らない記録を表示するだけなら、既存のリポジトリに読み取りを追加してよい。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
+**リポジトリの `Find` や集約を使わず、`usecase/query` が定義した interface を満たす Query を作る。[usecase が始めた読み取り専用のトランザクション](../crosscutting/start-and-join-transactions.md#2-忘れたら動くのでなく止まる)だけを使う。** 画面の項目追加で集約に取得関数を増やさずに済む代わりに、読み取り用の型と変換が必要になる。import 制約を検査する `layers` が、Query のパッケージから集約の package への import を止める。集約を作らない記録を表示するだけなら、その記録を保存する手順のリポジトリに読み取りを追加してよい。その読み取りは、リポジトリの interface を定義した `usecase/procedure` の usecase が、`tx.ReadManager` の `Read` の中で呼ぶ。`usecase/query` は、リポジトリの interface を import できない。保存された事実から状態を導く純粋関数は、`domain/vo` に置き、集約を持ち込まずに両方から使ってよい。
 
 ## 2. 同じ時点のスナップショットで結果を作る
 

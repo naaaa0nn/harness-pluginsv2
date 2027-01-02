@@ -22,7 +22,6 @@ tool (
 	example.com/library/tools/layers
 	github.com/go-gremlins/gremlins/cmd/gremlins
 	github.com/sqlc-dev/sqlc/cmd/sqlc
-	go.uber.org/mock/mockgen
 	golang.org/x/vuln/cmd/govulncheck
 )
 ```
@@ -225,6 +224,8 @@ usecase の検査が止めるのは、集約（次の状態を返すコマンド
 ## 構成に合わせた検査
 
 `layers` は、パッケージの配置から、コンテキスト、層、集約を読み取り、import 制約を検査する。[勧める構成](package-layout.md)でパッケージごとに許可する import の表は、同梱ソースの変数 `allowed` に記述済みである。勧める構成のまま集約や境界づけられたコンテキストを追加する場合は検査コードの修正は不要で、パッケージの配置規則を変える場合は `allowed` と、パッケージパスを分類する関数 `locate` を修正する。[ソース](../../assets/examples/tools/layers/main.go)を `tools/layers/` にコピーし、`go tool layers ./...` で走らせる。
+
+`internal/crosscutting/` に package を足す時は、同梱ソースの変数 `crosscutting` に名前を足し、使ってよい置き場の `allowed` の行にも足す。足さなければ、`layers` はその package を「木に無い置き場」と診断する。テストだけが使う package なら、どちらでもなく、関数 `shared` が `dockertest` と `integrationtest` を並べている所に足す。
 
 **導入したら、実際の業務の package に禁止した import を一つ置き、検出されることを確かめてから戻す。** `locate` の分類が実際のパッケージ配置と合わなければ、禁止した import を見逃すことがある。`layers` は、分類できない package に「木に無い置き場」と診断を出す。この診断が出たら除外を足さず、パッケージの配置と `locate` の分類を、導入先が採用した配置規則に合わせる。
 

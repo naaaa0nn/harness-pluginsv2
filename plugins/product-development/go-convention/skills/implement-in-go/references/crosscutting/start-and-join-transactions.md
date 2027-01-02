@@ -22,7 +22,7 @@
 
 **`COMMIT` を送った後は、不成立の証拠が無ければ、マネージャーは成否不明の印（`errors.ErrOutcomeUnknown`）を付けて返し、リトライしない。** 先のコミットで業務の変更が成立していれば、マネージャーがリトライすると同じ変更が二重に成立しうる。[成否不明の後の照合・再送・引き継ぎ](../failures/resume-failed-operations.md#照合再送引き継ぎを決める)は操作ごとの処理契約で決める。
 
-**DB が同時更新の競合で試行をアボートした場合（40001、40P01）、`tx.Manager` だけが `fn` を読み取りからリトライする。** usecase に同じループを重ねず、するかどうかも選ばせない。`fn` に入れてよいのは、ロールバックして初めから実行しても、副作用が残らない処理だけである。[副作用を残さない実装](transaction-manager.md#5-ロールバックした試行の副作用を残さない)に従う。
+**DB が同時更新の競合で試行をアボートした場合（40001、40P01）、`tx.Manager` だけが `fn` を読み取りからリトライする。** usecase に同じループを重ねず、するかどうかも選ばせない。`fn` は初めから実行し直されるので、[副作用を残さない実装](transaction-manager.md#5-ロールバックした試行の副作用を残さない)に従う。
 
 ## tx.Manager、tx.ReadManager と tx.Options
 
@@ -39,7 +39,7 @@ type Manager struct {
 func NewPostgresManager(pool *pgxpool.Pool, logger *slog.Logger) *Manager
 
 // Run は、fn を一つのトランザクションの中で実行し、コミットした試行の値を返す。error の時は、必ず T のゼロ値を返す。
-// fn が error を返したら、書き込みをロールバックして、その error を返す。ただし Serializable では、先にコミットで読んだものを確かめ、コミットが失敗したら、fn の error でなくコミットの失敗を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
+// fn が error を返したら、書き込みをロールバックして、その error を返す。SQL の失敗を飲み込んで nil を返したら、ErrRolledBack を返す。
 // DB が 40001 か 40P01 を返したら、fn が付け替えても飲み込んでも、fn の初めからリトライする。回数と待ち時間はマネージャーが持ち、上限に達したら「同時更新で競合した」を返す。
 // COMMIT を送った後に、不成立の証拠が無ければ、成否不明の印（errors.ErrOutcomeUnknown）を付けて返し、リトライしない。
 func (m *Manager) Run[T any](ctx context.Context, opts Options, fn func(ctx context.Context) (T, error)) (T, error)
@@ -74,7 +74,7 @@ var (
 
 型引数を持つメソッドを使えない Go では、`tx.Run(ctx, m, opts, fn)` の形の package 関数にする。返す値が無い操作は、`struct{}` を返す。
 
-`Serializable` は、通常の二つの分離レベルで守れない決まりに限って追加する。[直列化可能な分離レベルの規約](serializable.md)
+`Serializable` は、見本の `tx` には無い。要る時に足す型と処理は、[直列化可能な分離レベルの規約](serializable.md)が持つ。
 
 ## rdb.Executor
 

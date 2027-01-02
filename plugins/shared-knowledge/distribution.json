@@ -8,5 +8,6 @@
   "verification-principles": ["business-core", "technical-design", "development-core", "product-core", "security-design", "security-convention"],
   "using-recommendations": ["development-core", "go-convention", "react-convention", "technical-design", "security-convention"],
   "failure-kinds": ["development-core", "go-convention"],
-  "operation-logs": ["development-core", "go-convention"]
+  "operation-logs": ["development-core", "go-convention"],
+  "concurrency-control": ["development-core", "go-convention"]
 }

@@ -4,7 +4,7 @@
 
 ## 作業の前に読む資料
 
-- [ハーネスの原則](.agents/rules/harness-principles.md) は、判断と指示をどこに置くかを定める。
+- [ハーネスの原則](.agents/rules/harness-principles.md) は、最も少ない分量で最も大きく成果を変えるために、何を書き、どこに置き、変えるときに何をそろえ、だれに添削させるかを定める。
 - [配布契約](.agents/rules/plugin-package-contract.md) は、package の配置、公開入口と参照の範囲を定める。
 - [検証の規約](.agents/rules/deterministic-validation.md) は、変更に必要な検証と機械が判定する条件を定める。
 
