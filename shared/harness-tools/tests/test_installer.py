@@ -72,6 +72,17 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(len(self.installed("claude")), 2)
         self.assertEqual(len(self.installed("codex")), 2)
 
+    def test_without_variables_uses_the_cli_defaults(self):
+        for variable in ("CLAUDE_CONFIG_DIR", "CODEX_HOME"):
+            del self.env[variable]
+        self.env["HOME"] = str(self.root)
+        for runtime in ("claude", "codex"):
+            (self.root / runtime).rename(self.root / f".{runtime}")
+        result = self.install("--plugin", "one")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.installed(".claude")), 1)
+        self.assertEqual(len(self.installed(".codex")), 1)
+
     def test_nonzero_cli_exit_is_failure(self):
         result = self.install("--plugin", "one", fault="command")
         self.assertEqual(result.returncode, 1)

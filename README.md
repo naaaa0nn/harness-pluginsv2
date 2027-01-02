@@ -138,7 +138,7 @@ bash "$repo/install-plugins.sh" --local --plugin operations
 bash "$repo/install-plugins.sh" --local --runtime codex
 ```
 
-Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時はそれぞれ利用者のホームディレクトリの `.claude-personal`、`.codex-personal` を使うので、別の場所の設定で動かしているなら、この環境変数で指定する。導入処理は、有効な version、配布元、導入先の中身を照合する。version が同じまま配布元の中身が変わっていると、Claude Code は導入済みの中身を入れ替えないので、該当する plugin を示して失敗する。Claude Code の対話セッションに反映するときは再起動する。
+Claude Code は `CLAUDE_CONFIG_DIR`、Codex は `CODEX_HOME` を使う。未設定時は、各 CLI の既定と同じく、利用者のホームディレクトリの `.claude`、`.codex` を使う。別の場所の設定で動かしているなら、この環境変数で指定する。導入処理は、有効な version、配布元、導入先の中身を照合する。version が同じまま配布元の中身が変わっていると、Claude Code は導入済みの中身を入れ替えないので、該当する plugin を示して失敗する。Claude Code の対話セッションに反映するときは再起動する。
 
 Codex は既定で、skill の名前だけをモデルに渡し、説明文を渡さない。説明文も使って選ばせたいときは、`codex features disable omit_skill_descriptions` で設定する。skill が多いと、説明文は短く切られる。
 

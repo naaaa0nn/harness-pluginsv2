@@ -44,6 +44,7 @@
 | [API と DB の変更を、使っている相手を壊さずに移行する](skills/change-strategy/references/transition/move-in-stages.md) | 「この列を足す移行を書いて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 変え続ける |
 | [テストを設計する](skills/verification-strategy/references/tests/design-test-cases.md) | 「この変更はどの層でどう試す？」「テストを書いて」 | 検証 |
 | [決まりを形式検証する](skills/verification-strategy/references/strategy/check-business-rules-in-model.md)・[モデルの期待結果を実行結果と比べる](skills/verification-strategy/references/strategy/compare-model-traces.md) | 「形式検証して」「モデルとコードが合っているか確かめて」「モデルからテストを作って」 | 検証 |
+| [決まりを変えて、答えが変わる場面を調べる](skills/change-strategy/references/simplification/compare-old-and-new-rules.md) | 「決まりを変えて、ほかの場面が変わっていないか見て」 | 変え続ける |
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |

@@ -111,6 +111,8 @@ SAMPLES = [
     Sample("verify-in-go/assets/examples/model-based-test.md", "func TestRestoreBorrower", "", reason="貸出・返却と復元を持つ別の module と、形式モデルが生成したトレースが要る"),
     Sample("verify-in-go/assets/examples/concurrency-tools.md", "func WaitBlocked", "internal/crosscutting/integrationtest/concurrency.go"),
     Sample("verify-in-go/assets/examples/concurrency-duty.md", "func TestLeaveShiftPreservesOnDuty", f"{L}/usecase/command/duty_concurrency_test.go"),
+    Sample("verify-in-go/assets/examples/recorded-run-test.md", "func TestBorrowRecorded", "", reason="test_recorded_run.py が、貸出とモデルを添えて動かす"),
+    Sample("change-in-go/references/compare-old-and-new-rules.md", "func TestMembershipLoanLimitChange", f"{L}/domain/vo/membership_change_test.go", "package vo_test\n\n"),
     Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
     Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
     Sample(LIMIT, "const loanLimit = 10", "", reason="見本の borrower.go から抜き出している"),

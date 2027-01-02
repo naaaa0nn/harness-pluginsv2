@@ -7,7 +7,9 @@
 | 分岐の漏れ、検証していない値、依存の向き | `golangci-lint`、`closedtypes`、`layers` | `.golangci.yml`、`tools/` |
 | 業務の判断 | `testing` と testify のテーブル駆動テスト | 集約の `domain` |
 | 形式モデルとの一致 | 保存したトレースを `go test` で実行。[書き方](model-based-testing.md) | `domain`、`repository` |
+| 同時に動かした実行が、形式モデルで起こりうること | 記録を `quint verify` で照らす。[書き方](model-based-testing.md#同時に動かした実行の記録をモデルに照らす) | 競合を試す `repository`、`usecase` |
 | 操作の順序を変えても、不変条件が成り立つこと | rapid の `t.Repeat` | 同上。[書き方](stateful-pbt.md) |
+| 外から届く入力の解釈 | 標準の `testing.F`。[書き方](fuzzing.md) | 外の入力を最初に受け取る関数の package |
 | 保存、制約 | dockertest で起動した PostgreSQL。[作り方](database-tests.md) | `repository` |
 | 同時更新、分離レベル、リトライ | PostgreSQL と同期点。[同時操作の観測](concurrency-tests.md)、[トランザクション管理の観測](test-transaction-manager.md) | 守りを選んだ `repository`、`usecase`、`tx` |
 | 取得する条件と並び順 | 同上 | `query` |
@@ -46,6 +48,8 @@ if [ -n "$unformatted" ]; then
     exit 1
 fi
 ```
+
+形式モデルと競合のテストがある module では、[実行記録をモデルに照らすスクリプト](../assets/examples/recorded-run-test.md)も、競合を扱うコードかモデルが変わったときと、毎晩の検査で走らせる。
 
 既知の脆弱性はコードが変わらなくても増えるため、`govulncheck` は定期実行する。
 

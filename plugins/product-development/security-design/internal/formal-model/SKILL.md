@@ -43,7 +43,11 @@ description: 形式モデルで反例を探すときの道具の選び方、モ�
 
 ## 実装とモデルの答えを比べる
 
-実装のテストを作るときは[モデルが出した期待結果を照合する](references/model-based-testing.md)。実装で起きた失敗を切り分けるときは[観測した操作列をモデルで再生する](references/replay-implementation-failure.md)。
+実装のテストを作るときは[モデルが出した期待結果を照合する](references/model-based-testing.md)。同時に動く操作があるなら、[実装の実行記録をモデルに照らす](references/check-recorded-run.md)。実装で起きた失敗を切り分けるときは[観測した操作列をモデルで再生する](references/replay-implementation-failure.md)。
+
+## 決まりを変えたときに、答えが変わる場面を調べる
+
+変えたい場面だけが変わったかは、[新旧の決まりで答えが変わる場面を列挙して](references/compare-rule-versions.md)確かめる。
 
 ## 検証に時間がかかる場合
 

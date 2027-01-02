@@ -1,6 +1,6 @@
 {
   "name": "business-core",
-  "version": "16.0.0",
+  "version": "16.1.0",
   "description": "業務の原理原則を見つけ、業務領域ごとの約束と決まり、領域間の取り決めをそこから導き、一件ずつの探索と形式検証で反例を探す",
   "author": {
     "name": "NaoyaNakamori"
