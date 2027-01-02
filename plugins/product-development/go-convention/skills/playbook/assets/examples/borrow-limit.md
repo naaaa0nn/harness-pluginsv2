@@ -128,24 +128,22 @@ handler は、変換して usecase を呼び、エラーをそのまま返す。
 
 ## 6. 二台から同時に借りる
 
-9冊借りている利用者で、先の操作を借り手を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを、別の接続で見てから、先の操作を進める。
+9冊借りている利用者で、先の操作を借り手を読んだ直後に止め、後の操作を走らせる。後の操作が先の操作のロックを待ったことを見てから、先の操作を進める。
 
 ```go
-first := borrow(0, held)
-integrationtest.Receive(t, ctx, "先の操作が借り手を読んだ", held.Arrived)
-second := borrow(1, nil)
-integrationtest.WaitBlocked(t, ctx, observer,
-	integrationtest.Receive(t, ctx, "待つ側の PID", pids[1]), integrationtest.Receive(t, ctx, "ロックを持つ側の PID", pids[0]), second)
-close(held.Proceed)
+race := interleave.New(t, db)
+first := race.Start(borrowing(race, now, member, items[0]))
+first.StopBefore(readsItem) // 借り手をロックして読んだ
+second := race.Start(borrowing(race, now, member, items[1]))
+second.WaitsFor(first)
 
-require.NoError(t, integrationtest.Receive(t, ctx, "先の操作の応答", first).Err)
-rejected := integrationtest.Receive(t, ctx, "後の操作の応答", second)
+require.NoError(t, first.Finish())
+require.ErrorIs(t, second.Finish(), borrower.ErrLoanLimit)
 // 別の接続で、確定した冊数を count に読む。
 require.Equal(t, 10, count, "確定した冊数")
-require.ErrorIs(t, rejected.Err, borrower.ErrLoanLimit)
 ```
 
-`borrow` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。包むのは `BorrowerRepository` だけで、接続の PID を知らせ、読んだ後に止める。SQL と判定は本物が行う。`-race -shuffle=on -count=30` でも通った。
+`borrowing` は、本番のコンストラクタで組んだ `BorrowItemUsecase` を呼ぶ。止めるのは DB ドライバの手前なので、リポジトリも SQL も判定も本物である。止める所を決めずに、[割り込みの順を総当たりで試す](../../../verify-in-go/SKILL.md#どのテストでも守ること)テストも置く。
 
 ## 7. 守りを外して赤を見る
 
@@ -154,10 +152,12 @@ require.ErrorIs(t, rejected.Err, borrower.ErrLoanLimit)
 | 壊した所 | 落ちたテストと出力 |
 |---|---|
 | `>= loanLimit` を `> loanLimit` にする | `TestBorrowerBorrow` の BDD-LENDING-003 と PBT、usecase の b6e205 と BDD-LENDING-005、操作列のテスト、`TestBorrowItemKeepsLimitWhenConcurrent`。11冊の記録は、壊しても断られる |
-| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` と、延滞の返却と貸出を重ねる `TestBorrowItemRefusesOverdueBorrowerWhenReturnedTogether` の b6e2c1、b6e2c2。どれも「ロックを待たずに完了」。ほかのテストは通る |
-| 履歴を読んでからロックする | 同じ三件。冊数は `expected: 10`、`actual: 11`。b6e2c1 は罰則期間、b6e2c2 は「先に変わった」で断るはずが、返却の前の履歴で判断し、どちらも延滞で断る |
-| 上限の判断と保存を、別々の `Run` にする | `TestBorrowItemKeepsLimitWhenConcurrent` だけ。`expected: 10`、`actual: 11` |
+| `FOR UPDATE` を外す | `TestBorrowItemKeepsLimitWhenConcurrent` が「待たずに終わった」で落ちる。`TestBorrowItemInAnyOrder` も落ちる |
+| 履歴を読んでからロックする | 同じ二つ。待つ前の履歴で判断し、二件とも貸す |
+| 上限の判断と保存を、別々の `Run` にする | 総当たりの `TestBorrowItemInAnyOrder` は落ちる。`TestBorrowItemKeepsLimitWhenConcurrent` は通る。止めた所では破れないからである |
 | 分離レベルを `RepeatableRead` に上げる | 履歴を読んでからロックする時と同じ |
+
+三行目は、止める所を人が選ぶだけでは、見逃す誤りがあることを示す。
 
 最後の行は、分離レベルを上げれば安全になるとは限らないことを示す。待った後も、待つ前のスナップショットの記録を読むからである。
 

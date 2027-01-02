@@ -101,8 +101,8 @@ flowchart TB
 | 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
 | 「Go でファジングして」「壊れた入力で落ちないか試して」 | [Go の標準のファジング](references/fuzzing.md) |
 | 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/test-usecase.md)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/test-repository.md) |
-| 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行は守りを選んだ層で順序を固定して確かめる)、[同時実行テスト](references/concurrency-tests.md) |
-| 「このテストが揺れる」 | 競合なら[同期と観測](references/concurrency-tests.md#同期と観測)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[DB の分け方](references/database-tests.md#同時に走るテストごとにdb-を分ける)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
+| 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行はトランザクションを張る所で順序を決めて確かめる)、[同時実行テスト](references/concurrency-tests.md) |
+| 「このテストが揺れる」 | 競合なら[割り込みの順を決める部品](references/concurrency-tests.md#割り込みの順を決める部品)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[DB の分け方](references/database-tests.md#同時に走るテストごとにdb-を分ける)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
 | 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/mutation-results.md#ミューテーションテストの結果の確認) |
 | 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/handle-counterexamples.md)から始める |
 
@@ -114,7 +114,7 @@ flowchart TB
 - **[2. 自分が作ったものは、本物で試す](references/test-principles.md#2-自分が作ったものは本物で試す)** 自分の DB とリポジトリは mock にしない。差し替えは、時計、ID、外部の境界に限る。前提は本番の書き込み経路で作る。
 - **[3. 公開 API の振る舞いをテストする](references/test-principles.md#3-公開-api-の振る舞いをテストする)** 公開 API だけを通し、対象の関数ごとに一つの表で検証する。
 - **[4. 期待は、コードの外から取る](references/test-principles.md#4-期待はコードの外から取る)** 資料、依頼、API の仕様から取り、現行コードの出力を期待結果にしない。
-- **[5. 同時実行は守りを選んだ層で、順序を固定して確かめる](references/test-principles.md#5-同時実行は守りを選んだ層で順序を固定して確かめる)** 仕組みを選んだ層に、外すと落ちるテストを置く。`time.Sleep` で順序を作らない。
+- **[5. 同時実行は、トランザクションを張る所で、順序を決めて確かめる](references/test-principles.md#5-同時実行はトランザクションを張る所で順序を決めて確かめる)** 業務の決まりの競合はユースケースで、業務によらない性質はトランザクション管理で試す。SQL を送る直前で操作を止め、次に進める操作をテストが決める。`time.Sleep` で順序を作らない。
 
 ## 機械検査
 

@@ -1,8 +1,9 @@
 package orchestration_test
 
+// BDD の資料: docs/lending/問題設定.md
+
 import (
 	"context"
-	"log/slog"
 	"testing"
 	"time"
 	"uuid"
@@ -10,50 +11,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"example.com/library/internal/contexts/lending/domain/borrower"
-	"example.com/library/internal/contexts/lending/domain/event"
 	"example.com/library/internal/contexts/lending/domain/item"
-	"example.com/library/internal/contexts/lending/repository"
 	"example.com/library/internal/contexts/lending/repository/builders"
-	"example.com/library/internal/contexts/lending/usecase/command"
-	"example.com/library/internal/contexts/lending/usecase/orchestration"
 	"example.com/library/internal/crosscutting/errors"
-	"example.com/library/internal/crosscutting/idgen"
 	"example.com/library/internal/crosscutting/integrationtest"
 	"example.com/library/internal/crosscutting/integrationtest/dbassert"
+	"example.com/library/internal/crosscutting/integrationtest/interleave"
 	"example.com/library/internal/crosscutting/rdb"
-	"example.com/library/internal/crosscutting/tx"
 	sharedvo "example.com/library/internal/shared/vo"
 )
-
-// observedItems は、始めた接続の PID を知らせ、書いた後、コミットの前に written を呼ぶ。
-type observedItems struct {
-	item.Repository
-	pid     chan<- int32
-	written func(ctx context.Context) error
-}
-
-func (r observedItems) FindByID(ctx context.Context, id sharedvo.ItemID) (item.Item, error) {
-	pid, err := integrationtest.BackendPID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	r.pid <- pid // 一つの操作で一度だけ読む。やり直すと、ここで止まって時間切れになる
-	return r.Repository.FindByID(ctx, id)
-}
-
-func (r observedItems) ApplyLent(ctx context.Context, evt event.ItemLentEvent) error {
-	if err := r.Repository.ApplyLent(ctx, evt); err != nil {
-		return err
-	}
-	return r.written(ctx)
-}
-
-func (r observedItems) ApplyReturned(ctx context.Context, evt event.ItemReturnedEvent) error {
-	if err := r.Repository.ApplyReturned(ctx, evt); err != nil {
-		return err
-	}
-	return r.written(ctx)
-}
 
 // operation は、書く操作の一つである。member があれば借り、無ければ返す。
 type operation struct{ member, item string }
@@ -62,7 +28,6 @@ type operation struct{ member, item string }
 type overlap struct {
 	members map[string]sharedvo.MemberID
 	items   map[string]sharedvo.ItemID
-	manager *tx.Manager
 	now     fixedClock
 }
 
@@ -72,7 +37,6 @@ func newOverlap(ctx context.Context, t *testing.T, db integrationtest.Database, 
 	o := overlap{
 		members: map[string]sharedvo.MemberID{"A": sharedvo.NewMemberIDFromUUID(uuid.New()), "B": sharedvo.NewMemberIDFromUUID(uuid.New())},
 		items:   map[string]sharedvo.ItemID{"X": sharedvo.NewItemIDFromUUID(uuid.New()), "Y": sharedvo.NewItemIDFromUUID(uuid.New())},
-		manager: tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler)),
 		now:     fixedClock{time.Date(2026, 10, 20, 1, 0, 0, 0, time.UTC)}, // 返却期限の10月15日を過ぎている
 	}
 	for _, id := range o.members {
@@ -87,37 +51,24 @@ func newOverlap(ctx context.Context, t *testing.T, db integrationtest.Database, 
 	return o
 }
 
-// prepare は、操作を組み立てる。返す操作が指す貸出は、ここで読む。
-func (o overlap) prepare(ctx context.Context, t *testing.T, db integrationtest.Database, op operation, pid chan<- int32, written func(context.Context) error) func(context.Context) (struct{}, error) {
+// start は、操作を始める。返す操作が指す貸出は、ここで読む。
+func (o overlap) start(ctx context.Context, t *testing.T, db integrationtest.Database, race *interleave.Race, op operation) *interleave.Actor {
 	t.Helper()
-	items := observedItems{repository.NewItemRepository(idgen.NewV7()), pid, written}
 	if op.member == "" {
-		input := command.ReturnItemInput{Item: o.items[op.item], Loan: builders.CurrentLoan(ctx, t, db, o.items[op.item])}
-		return func(ctx context.Context) (struct{}, error) {
-			return struct{}{}, command.NewReturnItemUsecase(o.manager, items, o.now).Execute(ctx, input)
-		}
+		return race.Start(returning(ctx, t, db, race, o.now, o.items[op.item]))
 	}
-	// 借りる操作は、借り手のロックを待つ前の PID を知らせる。
-	borrowers := observedBorrowers{repository.NewBorrowerRepository(), pid, nil}
-	items.pid = make(chan int32, 1)
-	return func(ctx context.Context) (struct{}, error) {
-		return struct{}{}, orchestration.NewBorrowItemUsecase(o.manager, borrowers, items, o.now).
-			Execute(ctx, orchestration.BorrowItemInput{Member: o.members[op.member], Item: o.items[op.item]})
-	}
+	return race.Start(borrowing(race, o.now, o.members[op.member], o.items[op.item]))
 }
-
-func written(context.Context) error { return nil }
 
 // TestWritesOverlap は、先の操作が書いてからコミットするまでの間に、後の操作を始める。
 func TestWritesOverlap(t *testing.T) {
 	t.Parallel()
-	undone := errors.Define(errors.ErrInternal, "undone_for_test", "先の操作を取り消す")
 	tests := []struct {
 		id, name, description string
 		lent                  []string // Given: 利用者Aが延滞している蔵書
 		first, second         operation
 		waits                 bool  // 後の操作が、先の操作のコミットを待つか
-		firstErr              error // 先の操作を、コミットせずに取り消す理由
+		cut                   bool  // 先の操作の接続を、コミットの前に切るか
 		wantErr               error // 後の操作の答え
 	}{
 		{
@@ -135,11 +86,11 @@ Then: 後の操作は先の操作を待ち、やり直さずに貸出中で断�
 			first: operation{"A", "X"}, second: operation{"B", "X"}, waits: true, wantErr: item.ErrItemOnLoan,
 		},
 		{
-			id: "b6e2d3", name: "先に借りる操作が取り消されたら、待っていた人が借りられる",
+			id: "b6e2d3", name: "先に借りる操作の接続が切れたら、待っていた人が借りられる",
 			description: `Given: 蔵書Xは空き
-When: 利用者Aが蔵書Xを借りる操作のコミットの前に、利用者Bが蔵書Xを借り、利用者Aの操作が取り消される
+When: 利用者Aが蔵書Xを借りる操作のコミットの前に、利用者Bが蔵書Xを借り、利用者Aの操作の接続が切れる
 Then: 利用者Bの操作は待った後に成立する`,
-			first: operation{"A", "X"}, second: operation{"B", "X"}, waits: true, firstErr: undone,
+			first: operation{"A", "X"}, second: operation{"B", "X"}, waits: true, cut: true,
 		},
 		{
 			id: "b6e2d4", name: "遅れた返却を二台で同時に確定しても、返却も貸出停止も一件である",
@@ -188,42 +139,33 @@ Then: 後の操作は待たずに成立する`,
 		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
 			t.Parallel()
 			db := suite.NewDatabase(t)
-			ctx, s := integrationtest.NewScenario(t)
-			observer, err := db.Reader.Acquire(ctx)
-			require.NoError(t, err)
-			t.Cleanup(observer.Release)
+			ctx := t.Context()
 			scene := newOverlap(ctx, t, db, tt.lent...)
-			held := integrationtest.NewTurn()
-			pids := [2]chan int32{make(chan int32, 1), make(chan int32, 1)}
-			first := scene.prepare(ctx, t, db, tt.first, pids[0], func(ctx context.Context) error {
-				if err := held.Pause(ctx); err != nil {
-					return err
-				}
-				return tt.firstErr
-			})
-			second := scene.prepare(ctx, t, db, tt.second, pids[1], written)
+			race := interleave.New(t, db)
 
-			firstReply := integrationtest.Launch(ctx, s, first)
-			integrationtest.Receive(t, ctx, "先の操作が書いた", held.Arrived)
-			secondReply := integrationtest.Launch(ctx, s, second)
-			var got error
+			first := scene.start(ctx, t, db, race, tt.first)
+			first.StopBeforeCommit()
+			second := scene.start(ctx, t, db, race, tt.second)
+			var firstErr, got error
 			if tt.waits {
-				integrationtest.WaitBlocked(t, ctx, observer,
-					integrationtest.Receive(t, ctx, "待つ側の PID", pids[1]), integrationtest.Receive(t, ctx, "待たせる側の PID", pids[0]), secondReply)
+				second.WaitsFor(first)
 			} else {
-				got = integrationtest.Receive(t, ctx, "後の操作が、先の操作のコミットを待たずに終わる", secondReply).Err
+				got = second.Finish() // 先の操作のコミットを待たずに終わる
 			}
-			close(held.Proceed)
-			require.ErrorIs(t, integrationtest.Receive(t, ctx, "先の操作の応答", firstReply).Err, tt.firstErr)
+			if tt.cut {
+				first.Disconnect()
+				firstErr = errors.ErrOutcomeUnknown
+			}
+			require.ErrorIs(t, first.Finish(), firstErr)
 			if tt.waits {
-				got = integrationtest.Receive(t, ctx, "後の操作の応答", secondReply).Err
+				got = second.Finish()
 			}
 
 			require.ErrorIs(t, got, tt.wantErr)
 			builders.RequireConsistent(ctx, t, db)
 			// 成立した操作の数だけ、貸出と返却が増えている。
 			loans, returns := len(tt.lent), 0
-			for op, err := range map[*operation]error{&tt.first: tt.firstErr, &tt.second: tt.wantErr} {
+			for op, err := range map[*operation]error{&tt.first: firstErr, &tt.second: tt.wantErr} {
 				switch {
 				case err != nil:
 				case op.member == "":
@@ -233,9 +175,77 @@ Then: 後の操作は待たずに成立する`,
 				}
 			}
 			var gotLoans, gotReturns, gotSuspensions int
-			require.NoError(t, observer.QueryRow(ctx, "SELECT (SELECT count(*) FROM loan), (SELECT count(*) FROM item_returned), (SELECT count(*) FROM member_suspended)").
+			require.NoError(t, db.Reader.QueryRow(ctx, "SELECT (SELECT count(*) FROM loan), (SELECT count(*) FROM item_returned), (SELECT count(*) FROM member_suspended)").
 				Scan(&gotLoans, &gotReturns, &gotSuspensions))
 			require.Equal(t, [3]int{loans, returns, returns}, [3]int{gotLoans, gotReturns, gotSuspensions}, "貸出、返却、貸出停止の件数")
+		})
+	}
+}
+
+// TestWritesAfterSameRead は、二つの操作に同じ蔵書の状態を読ませ、先の操作がコミットしてから、後の操作に書かせる。
+func TestWritesAfterSameRead(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		id, name, description string
+		lent                  []string // Given: 利用者Aに貸出中の蔵書
+		first, second         operation
+		between               *operation // 先の操作のコミットの後、後の操作が書く前に終わる操作
+		wantErr               error      // 後の操作の答え
+		wantLoans             int        // 貸した事実の件数
+		wantReturns           int        // 返した事実の件数
+		wantHolder            string     // 蔵書Xを借りている利用者
+	}{
+		{
+			id: "BDD-LENDING-012", name: "二人が同じ蔵書を同時に借りても、貸すのは一人だけである",
+			description: `Given: 蔵書Aは空き
+When: 利用者Aと利用者Bが、同時に蔵書Aを借りる
+Then: 一方だけが成立し、もう一方は貸出中で断る`,
+			first: operation{"A", "X"}, second: operation{"B", "X"}, wantErr: item.ErrItemOnLoan, wantLoans: 1, wantHolder: "A",
+		},
+		{
+			id: "BDD-LENDING-013", name: "返却が重なっても、次の人の貸出は終わらない",
+			description: `Given: 二台の貸出機が、利用者Aに貸出中の蔵書Aを返そうとしている
+And: 一台目が返却を終え、続けて利用者Bが蔵書Aを借りた
+When: 二台目が、利用者Aの貸出を見たまま返却を確定しようとする
+Then: 二台目の返却は成立せず、蔵書Aは利用者Bに貸出中のままである`,
+			lent: []string{"X"}, first: operation{"", "X"}, second: operation{"", "X"}, between: &operation{"B", "X"},
+			wantErr: item.ErrItemChanged, wantLoans: 2, wantReturns: 1, wantHolder: "B",
+		},
+		{
+			id: "4b7d10", name: "同じ貸出の返却が重なったら、返した事実は一件だけ残る",
+			description: `Given: 蔵書Aは利用者Aに貸出中
+When: 二つの操作が、同じ貸出を見てから、順に返却を確定する
+Then: 後の返却は成立せず、返した事実は一件である`,
+			lent: []string{"X"}, first: operation{"", "X"}, second: operation{"", "X"},
+			wantErr: item.ErrItemChanged, wantLoans: 1, wantReturns: 1,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, db := t.Context(), suite.NewDatabase(t)
+			scene := newOverlap(ctx, t, db, tt.lent...)
+			race := interleave.New(t, db)
+
+			first, second := scene.start(ctx, t, db, race, tt.first), scene.start(ctx, t, db, race, tt.second)
+			first.StopAfter(readsItem)
+			second.StopAfter(readsItem)
+			require.NoError(t, first.Finish())
+			if tt.between != nil {
+				require.NoError(t, scene.start(ctx, t, db, race, *tt.between).Finish())
+			}
+			require.ErrorIs(t, second.Finish(), tt.wantErr)
+
+			var loans, returns int
+			var holders []string
+			require.NoError(t, db.Reader.QueryRow(ctx, "SELECT (SELECT count(*) FROM loan), (SELECT count(*) FROM item_returned), ARRAY(SELECT member_id::text FROM loan WHERE status = 'on_loan')").Scan(&loans, &returns, &holders))
+			require.Equal(t, [2]int{tt.wantLoans, tt.wantReturns}, [2]int{loans, returns}, "貸出と返却の件数")
+			if tt.wantHolder == "" {
+				require.Empty(t, holders)
+			} else {
+				require.Equal(t, []string{scene.members[tt.wantHolder].Value().String()}, holders)
+			}
+			builders.RequireConsistent(ctx, t, db)
 		})
 	}
 }
@@ -298,8 +308,6 @@ Then: 失敗し、どの表も変わらない`,
 			db := suite.NewDatabase(t)
 			ctx := t.Context()
 			scene := newOverlap(ctx, t, db, "X")
-			pid := make(chan int32, 1)
-			after := written
 			if tt.refusing != "" {
 				// 既にある行には当てず、これから書く行だけを拒む。
 				_, err := db.Reader.Exec(ctx, "ALTER TABLE "+tt.refusing+" ADD CONSTRAINT refuse_for_test CHECK (false) NOT VALID")
@@ -313,16 +321,16 @@ Then: 失敗し、どの表も変わらない`,
 					_, err := db.Reader.Exec(cleanup, "ALTER TABLE "+tt.refusing+" DROP CONSTRAINT refuse_for_test")
 					require.NoError(t, err)
 				})
-			} else {
-				after = func(ctx context.Context) error {
-					var closed bool
-					return db.Reader.QueryRow(ctx, "SELECT pg_terminate_backend($1, 5000)", <-pid).Scan(&closed)
-				}
 			}
-			execute := scene.prepare(ctx, t, db, tt.op, pid, after)
 			before := dbassert.RowDigestsExcept(t, db.Reader)
+			race := interleave.New(t, db)
 
-			_, err := execute(ctx)
+			writing := scene.start(ctx, t, db, race, tt.op)
+			if tt.refusing == "" {
+				writing.StopBeforeCommit()
+				writing.Disconnect()
+			}
+			err := writing.Finish()
 
 			if tt.refusing != "" {
 				require.Equal(t, "23514", rdb.SQLState(err))
