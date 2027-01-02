@@ -5,13 +5,9 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/stretchr/testify/require"
-
-	"example.com/library/internal/crosscutting/rdb"
 )
 
+// Turn は、SQL の外で、操作を一度だけ止める。SQL の前で止めるなら interleave を使う。
 type Turn struct {
 	Arrived chan struct{}
 	Proceed chan struct{}
@@ -81,36 +77,5 @@ func Receive[T any](t *testing.T, ctx context.Context, stage string, ready <-cha
 		t.Fatalf("%s: %v", stage, ctx.Err())
 		var zero T
 		return zero
-	}
-}
-
-func BackendPID(ctx context.Context) (int32, error) {
-	executor, err := rdb.ExecutorFromContext(ctx)
-	if err != nil {
-		return 0, err
-	}
-	var pid int32
-	err = executor.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&pid)
-	return pid, err
-}
-
-func WaitBlocked[T any](t *testing.T, ctx context.Context, observer *pgxpool.Conn, waiter, holder int32, completed <-chan Reply[T]) {
-	t.Helper()
-	poll := time.NewTicker(5 * time.Millisecond)
-	defer poll.Stop()
-	for {
-		var blocked bool
-		err := observer.QueryRow(ctx, "SELECT $2 = ANY(pg_blocking_pids($1))", waiter, holder).Scan(&blocked)
-		require.NoError(t, err, "PID %d が PID %d を待つことの観測", waiter, holder)
-		if blocked {
-			return
-		}
-		select {
-		case early := <-completed:
-			t.Fatalf("PID %d が PID %d のロックを待たずに完了: %+v", waiter, holder, early)
-		case <-ctx.Done():
-			t.Fatalf("PID %d が PID %d を待たなかった: %v", waiter, holder, ctx.Err())
-		case <-poll.C:
-		}
 	}
 }

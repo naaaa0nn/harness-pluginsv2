@@ -157,6 +157,85 @@ Then: 利用者Aの10月27日までの貸出停止と、それがこの返却の
 	}
 }
 
+// TestItemRepositoryApplyAfterChange は、読んだ後に別の操作が状態を変えていたら、断って何も書かないことを確かめる。
+func TestItemRepositoryApplyAfterChange(t *testing.T) {
+	t.Parallel()
+	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))
+	memberA := sharedvo.NewMemberIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f02"))
+	lentItem := builders.NewLentItemBuilder(memberA).WithItem(itemA)
+	returnedAt := vo.NewReturnedAt(time.Date(2026, 10, 8, 1, 0, 0, 0, time.UTC))
+	sut := repository.NewItemRepository(idgen.NewV7())
+	lend := func(ctx context.Context, read item.Item, _ vo.LoanID) error {
+		lent, err := read.Lend(event.NewItemBorrowedEvent(itemA, memberA, vo.NewLentAt(time.Date(2026, 10, 1, 1, 0, 0, 0, time.UTC))))
+		if err != nil {
+			return err
+		}
+		return sut.ApplyLent(ctx, lent)
+	}
+	giveBack := func(ctx context.Context, read item.Item, loan vo.LoanID) error {
+		returned, err := read.Return(loan, returnedAt)
+		if err != nil {
+			return err
+		}
+		return sut.ApplyReturned(ctx, returned)
+	}
+
+	tests := []struct {
+		id, name, description string
+		lent                  bool // Given: 蔵書Aは貸出中
+		apply                 func(ctx context.Context, read item.Item, loan vo.LoanID) error
+		wantErr               error
+	}{
+		{
+			id: "4b7d05", name: "空きと読んだ後に貸し出されていたら、貸出中で断る",
+			description: `Given: 蔵書Aを空きと読んだ後に、別の操作が蔵書Aを貸した
+When: 読んだ蔵書Aを貸して保存する
+Then: 一意索引の違反を、貸出中と答える。どの表も変わらない`,
+			apply: lend, wantErr: item.ErrItemOnLoan,
+		},
+		{
+			id: "4b7d06", name: "貸出中と読んだ後に返されていたら、先に変わったと断る",
+			description: `Given: 蔵書Aを貸出中と読んだ後に、別の操作が同じ貸出を返した
+When: 読んだ蔵書Aを返して保存する
+Then: 終わらせる貸出が無いので、先に変わったと答える。どの表も変わらない`,
+			lent: true, apply: giveBack, wantErr: item.ErrItemChanged,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.id+" "+tt.name, func(t *testing.T) {
+			t.Parallel()
+			ctx, db := t.Context(), suite.NewDatabase(t)
+			manager := tx.NewPostgresManager(db.Client(), slog.New(slog.DiscardHandler))
+			run := func(fn func(ctx context.Context) (item.Item, error)) (item.Item, error) {
+				return manager.Run(ctx, tx.Options{Isolation: tx.ReadCommitted}, fn)
+			}
+			find := func(ctx context.Context) (item.Item, error) { return sut.FindByID(ctx, itemA) }
+			var loan vo.LoanID
+			if tt.lent {
+				lentItem.Build(ctx, t, db)
+				loan = builders.CurrentLoan(ctx, t, db, itemA)
+			} else {
+				builders.Member(ctx, t, db, memberA)
+				builders.Item(ctx, t, db, itemA)
+			}
+			read, err := run(find)
+			require.NoError(t, err)
+			if tt.lent {
+				_, err = run(func(ctx context.Context) (item.Item, error) { return read, giveBack(ctx, read, loan) })
+				require.NoError(t, err)
+			} else {
+				lentItem.Build(ctx, t, db)
+			}
+			before := dbassert.RowDigestsExcept(t, db.Reader)
+
+			_, err = run(func(ctx context.Context) (item.Item, error) { return read, tt.apply(ctx, read, loan) })
+
+			require.ErrorIs(t, err, tt.wantErr)
+			assert.Equal(t, before, dbassert.RowDigestsExcept(t, db.Reader))
+		})
+	}
+}
+
 func TestItemRepositoryFindByID(t *testing.T) {
 	t.Parallel()
 	itemA := sharedvo.NewItemIDFromUUID(uuid.MustParse("0193a3c1-7a4e-7c2e-9f10-5b8d2e6a4f03"))

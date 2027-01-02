@@ -109,7 +109,8 @@ SAMPLES = [
            "\treturn err\n}\n\nvar _ = wait\n", {"dockertest": "github.com/ory/dockertest/v4"}),
     Sample("verify-in-go/assets/examples/domain-test.md", "package lending_test", "", reason="test-go-convention.sh が、examples/ のコードとして検査する"),
     Sample("verify-in-go/assets/examples/model-based-test.md", "func TestRestoreBorrower", "", reason="貸出・返却と復元を持つ別の module と、形式モデルが生成したトレースが要る"),
-    Sample("verify-in-go/assets/examples/concurrency-tools.md", "func WaitBlocked", "internal/crosscutting/integrationtest/concurrency.go"),
+    Sample("verify-in-go/references/concurrency-tests.md", "second.WaitsFor(first)", "", reason="見本の borrow_concurrency_test.go を短くした抜粋である"),
+    Sample("verify-in-go/references/concurrency-tests.md", "interleave.Explore", "", reason="見本の borrow_concurrency_test.go を短くした抜粋である"),
     Sample("verify-in-go/assets/examples/concurrency-duty.md", "func TestLeaveShiftPreservesOnDuty", f"{L}/usecase/command/duty_concurrency_test.go"),
     Sample("verify-in-go/assets/examples/recorded-run-test.md", "func TestBorrowRecorded", "", reason="test_recorded_run.py が、貸出とモデルを添えて動かす"),
     Sample("change-in-go/references/compare-old-and-new-rules.md", "func TestMembershipLoanLimitChange", f"{L}/domain/vo/membership_change_test.go", "package vo_test\n\n"),
@@ -117,7 +118,7 @@ SAMPLES = [
     Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
     Sample(LIMIT, "const loanLimit = 10", "", reason="見本の borrower.go から抜き出している"),
     Sample(LIMIT, "var borrowTxOptions", "", reason="見本の borrow_item.go から抜き出している"),
-    Sample(LIMIT, "integrationtest.Receive(t, ctx", "", reason="見本の borrow_concurrency_test.go から抜き出している"),
+    Sample(LIMIT, "interleave.New(t, db)", "", reason="見本の borrow_concurrency_test.go から抜き出している"),
     Sample("playbook/assets/examples/membership-change.md", "func (m Membership) LoanLimit", "", reason="種類をわざと書き忘れ、closedtypes が落とすことを示す例である"),
 ]
 
