@@ -21,7 +21,6 @@ description: 業務の目的と問題、原理原則、業務領域の境界、�
 | 概念が、リソース、イベント、ロングタームイベント、導いた答えのどれか。どのテーブルにするか | [テーブル設計](../../skills/design-tables/SKILL.md) |
 | 業務上の操作をどの事実で判定し、どの事実を同時に確定するか | [永続化](../../skills/formulate-persistence/SKILL.md) |
 | 導くか、照合するか、だれに問うかが、どの条件で切り替わるか | [判断が切り替わる条件](references/decision-boundaries.md) |
-
-## 決まりの文を見せない確認
-
-決まりの理由から答えが出るかは、[決まりを見せずに答えを導く確認](references/derive-without-rule.md)で確かめる。
+| 業務の答えと理由を、人にどう聞くか | [人に聞く時の問い方](references/ask-people.md) |
+| 決まりの理由から、答えを導けるか | [決まりの文を見せない確認](references/derive-without-rule.md) |
+| 人によって、答えと理由が割れないか | [人による判断の割れ](references/derive-without-rule.md#人による判断の割れを確かめる) |

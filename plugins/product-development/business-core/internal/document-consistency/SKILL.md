@@ -8,11 +8,9 @@ description: 資料の節の埋め方、資料どうしが合うかの確かめ�
 | 問い | 資料 |
 |---|---|
 | テンプレートの固定の節を、どう埋めるか | [固定の節](references/fixed-sections.md) |
+| 例外を足したくなったら、先に何を疑うか | [捉え方の疑い方](references/doubt-the-framing.md) |
 | 合わない一件を受け取ったら、どう直すか | [決まりの直し方](references/resolve-mismatches.md) |
-
-## 資料を書き終えたときの確認
-
-[同じ一件で保証と次の判断の前提を照合し](#同じ一件で保証と次の判断の前提を照合する)、資料が[検証を指さない](../document-boundaries/references/evidence-and-references.md#資料から検証を指さない)ことを確かめる。結果は[改訂で確かめたこと](references/report-confirmation.md)として報告する。
+| 確かめたことを、どう報告するか | [改訂で確かめたことの報告](references/report-confirmation.md) |
 
 ## 同じ一件で保証と次の判断の前提を照合する
 

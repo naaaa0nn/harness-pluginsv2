@@ -1,12 +1,8 @@
 # 識別子を改名した後に残る名前をどう探すか
 
-どの道具も、今の `GOOS`、`GOARCH`、tag の組に入るファイルだけを見る。配る組ごとに走らせる。結果は Go 1.27.3、`golang.org/x/tools` v0.54.0、gopls v0.25.0、staticcheck v0.8.2 で確かめた。
-
-## 名前は gopls で変え、残りを検索する
-
 `gopls rename -w <ファイル:行:列> <新しい名前>` かエディタで変える。参照をたどり、[コンパイルエラーを起こしうる変更を見つけて断る](https://go.dev/gopls/features/transformation)。
 
-gopls で構造体のフィールド `Status` を `State` に改名して試した。
+gopls v0.25.0 と Go 1.27.3 で、構造体のフィールド `Status` を `State` に改名して試した。
 
 | 所 | 結果 |
 |---|---|

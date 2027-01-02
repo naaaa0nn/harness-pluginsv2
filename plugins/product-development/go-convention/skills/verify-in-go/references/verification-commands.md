@@ -1,6 +1,6 @@
 # Go での検証の構成
 
-検証に使うツール、コマンド、実行時期を示す。ディレクトリごとに何を確かめるかは[ディレクトリごとのテスト](where-to-test.md)にある。既存の CI 構成に従う。足りない検証を CI に加えるのは、CI の変更も頼まれている時である。頼まれていなければ、加える候補と根拠を返す。
+既存の CI 構成に従う。足りない検証を CI に加えるのは、CI の変更も頼まれている時である。頼まれていなければ、加える候補と根拠を返す。
 
 | 検証 | ツール | 書く場所 |
 |---|---|---|
@@ -20,23 +20,21 @@
 
 ## いつ、何を実行するか
 
-コードを書いている間は、変更した package だけを対象にする。
+コードを書いている間は、変更した package だけを対象にする。コミット前には、CI と同じコマンドで「静的検査」と「テスト」を通す。
 
 ```bash
 go vet ./internal/contexts/lending/...
 go test -race -shuffle=on ./internal/contexts/lending/...
 ```
 
-コミット前にはローカルで、下の CI ジョブ表の「静的検査」と「テスト」を CI と同じコマンドで通す。
-
-Pull Request では下の CI ジョブ表にある検査の成否をマージ条件にする。
+Pull Request では、次の検査の成否をマージ条件にする。
 
 | job | コマンド |
 |---|---|
 | 静的検査 | 下記のフォーマット検査、`go mod tidy -diff`、`go vet ./...`、`golangci-lint run ./...`、`go tool closedtypes ./...`、`go tool layers ./...` |
 | テスト | `go test -race -shuffle=on -count=1 ./...` |
-| 生成物の差分 | `go generate ./... && git status --porcelain && test -z "$(git status --porcelain)"`（`git diff` は、新しく増えたファイルを見逃す）。生成物はコミットし、SQL や proto を更新したら再生成する。古い生成物を残すと、実装は古い型を使い続ける |
-| トレースの再生成 | 形式モデルがある module では、[モデルから書き出し直し、Git にあるトレースと一致することを確かめる](model-based-testing.md) |
+| 生成物の差分 | `go generate ./... && git status --porcelain && test -z "$(git status --porcelain)"`。生成物はコミットする |
+| トレースの再生成 | 形式モデルがある module では、モデルから書き出し直し、Git にあるトレースと一致することを確かめる |
 | 脆弱性 | `go tool govulncheck ./...` |
 | テストの見逃し | `go tool gremlins unleash --diff <比較する ref> --fail-on=timed-out,errored`（重要な変更行に絞り、比較用の履歴を取得する）。[実行条件と結果の判定](mutation-results.md) |
 

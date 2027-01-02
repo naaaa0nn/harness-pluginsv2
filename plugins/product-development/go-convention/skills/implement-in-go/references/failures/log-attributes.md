@@ -18,8 +18,6 @@
 
 ## 境界で属性を組み立てる
 
-並行処理から同じ記録用の値を書き換えると、記録時に一部の属性が欠けたり、別の処理の値で上書きされたりする。
-
 `Operation` は境界が操作ごとに作る。RPC では interceptor が `WithOperation` で `Operation` を ctx に格納し、interceptor と handler が同じ `Operation` を同期的に更新する。goroutine を並行して動かす処理では、ログに必要な値を記録する側へ返し、その処理が記録する。
 
 ```go
@@ -79,8 +77,6 @@ func (o Operation) Attrs(duration time.Duration) []slog.Attr {
 
 ## 受信境界とワーカーの記録
 
-受付と完了の記録が別々の呼び出し ID だけを持つと、受け取った要求が後で処理されたかを追えない。
-
 受信境界は、送信元の認証と対象 ID の変換を終え、受信の処理契約に沿って結果を確定した時点で記録する。この例では受付が確定したので INFO にする。ワーカーは、非同期処理の依頼に保存した処理 ID を完了ログの `operation_id` に設定する。
 
 ```go
@@ -96,7 +92,7 @@ delivery := log.Operation{
 logger.LogAttrs(ctx, slog.LevelInfo, "通知の受け取りを確定した", delivery.Attrs(elapsed)...)
 ```
 
-巡回処理の呼び出し元は、巡回処理が返した範囲と件数を一つの要約ログに記録する。一部成功の要約は INFO で残し、個別の失敗は同じ処理 ID を付けて記録する。次の例は、失敗した対象を次の巡回が自動で拾うと処理契約で決まっているので、`f.Level` に `failure.NextRun` を渡す。拾われず、人が直すなら `failure.GaveUp` を渡す（[レベルを変える条件](../../../../internal/operation-logs/SKILL.md#4-レベルは受け取った人にしてほしいことで決める)）。
+巡回の要約は、呼び出し元が一件で記録する。次の例は、失敗した対象を次の巡回が自動で拾うと処理契約で決まっているので、`f.Level` に `failure.NextRun` を渡す。拾われず、人が直すなら `failure.GaveUp` を渡す（[レベルを変える条件](../../../../internal/operation-logs/SKILL.md#4-レベルは受け取った人にしてほしいことで決める)）。
 
 ```go
 result, err := publisher.Execute(ctx, operationID)

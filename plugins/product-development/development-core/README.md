@@ -43,14 +43,14 @@
 | [DB のスキーマを決める](skills/implementation-strategy/references/schema/database-schema.md) | 「テーブルを作って」 | 実装 |
 | [API と DB の変更を、使っている相手を壊さずに移行する](skills/change-strategy/references/transition/move-in-stages.md) | 「この列を足す移行を書いて」「この項目を消すと、どのクライアントが動かなくなるか見て」 | 変え続ける |
 | [テストを設計する](skills/verification-strategy/references/tests/design-test-cases.md) | 「この変更はどの層でどう試す？」「テストを書いて」 | 検証 |
-| [決まりを形式検証する](skills/verification-strategy/references/strategy/check-business-rules-in-model.md)・[モデルの期待結果を実行結果と比べる](skills/verification-strategy/references/strategy/compare-model-traces.md) | 「形式検証して」「モデルとコードが合っているか確かめて」「モデルからテストを作って」 | 検証 |
+| [決まりを形式検証する](skills/verification-strategy/references/strategy/choose-verification-methods.md#形式検証する業務ルール)・[モデルの期待結果を実行結果と比べる](skills/verification-strategy/references/strategy/compare-model-traces.md) | 「形式検証して」「モデルとコードが合っているか確かめて」「モデルからテストを作って」 | 検証 |
 | [決まりを変えて、答えが変わる場面を調べる](skills/change-strategy/references/simplification/compare-old-and-new-rules.md) | 「決まりを変えて、ほかの場面が変わっていないか見て」 | 変え続ける |
 | [lint などの静的検査を整える](skills/verification-strategy/references/static-analysis/configure-static-checks.md) | 「この間違いを機械で止めて」 | 検証 |
 | [決まりとコードのずれを探す](skills/verification-strategy/references/acceptance/compare-rules-and-code.md) | 「業務の決まりとコードが合っているか見て」 | 検証 |
 | [不具合を直す](skills/verification-strategy/references/recovery/correct-defects.md) | 「このバグを直して」 | 検証 |
 | [変更を止める検査と日々の検査を決める](skills/ci-strategy/SKILL.md) | 「CI の戦略を決めて」「日々の検査を整えて」 | CI |
 | [並列に流して待ち時間を縮める](skills/ci-strategy/references/shorten-ci.md) | 「CI が遅い」「テストを並列にして速くして」 | CI |
-| [CI の失敗を調べ、修正を確かめる](skills/ci-strategy/SKILL.md#立場) | 「CI が落ちた」「何回流せば直ったと言える？」 | CI |
+| [CI の失敗を調べ、修正を確かめる](skills/ci-strategy/SKILL.md) | 「CI が落ちた」「何回流せば直ったと言える？」 | CI |
 | [本番へ置く仕組みを決める](skills/ci-strategy/SKILL.md#4-デプロイ経路は一つにしリリースを分ける) | 「デプロイのパイプラインを決めて」 | CI |
 | [本番の被害を止めて原因を直す](skills/verification-strategy/SKILL.md#本番で被害が出ているとき) | 「本番の二重請求の原因を直して」 | 検証 |
 | [不要な処理・検査を減らす](skills/change-strategy/references/simplification/remove-unused-code-and-checks.md) | 「不要な処理を減らして」「不要なテストを整理して」 | 変え続ける |

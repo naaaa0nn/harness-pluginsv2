@@ -35,7 +35,7 @@
 | 4. 失敗を再生して修正箇所を決める | rapid が縮めた操作列を残し、コードを直す前にモデルで再生する | [反例が見つかったとき](skills/verify-in-go/references/stateful-pbt.md) |
 | 5. 期待値はコードを見る前に決める | 資料の BDD の ID と期待を、テーブル駆動のケース表に転記する | [ケース表](skills/verify-in-go/references/case-table.md) |
 | 5 の続き：通すために検査を弱めない | `//nolint` には、対象の規則と理由を必ず書かせる（`nolintlint`）。弱めてよいかの承認には、Go に固有のことは無い | [ツール](skills/implement-in-go/references/code/tooling.md) |
-| 6. 規約を型と lint で強制する条件 | 型、`golangci-lint`、同梱の `closedtypes`（漏れとゼロ値）と `layers`（境界づけられたコンテキスト、集約、層の境界）の順に選ぶ | [ツール](skills/implement-in-go/references/code/tooling.md)<br/>[検査を選んだ理由](skills/implement-in-go/assets/examples/docs/静的検査.md) |
+| 6. 規約を型と lint で強制する条件 | 型、`golangci-lint`、同梱の `closedtypes`（漏れとゼロ値）と `layers`（境界づけられたコンテキスト、集約、層の境界）の順に選ぶ | [ツール](skills/implement-in-go/references/code/tooling.md)<br/>[型の漏れ](skills/implement-in-go/references/code/type-leaks.md)<br/>[検査を選んだ理由](skills/implement-in-go/assets/examples/docs/静的検査.md) |
 | 7. 層ごとに検出する違反を決める | 判定は `domain`、SQL と制約は `repository`、コミットの範囲は `usecase`、認可と応答は `NewMux` を通す `handler` のテストで見る。利用者の目的を通す E2E には、Go に固有のことは無い | [ディレクトリごとのテスト](skills/verify-in-go/references/where-to-test.md) |
 | 8. 自分の DB は、本物で確かめる | dockertest で本番と同じ製品と tag の PostgreSQL を起動し、コミットまで通す。同時に走るテストごとに DB を分け、並列に流す | [テスト用の DB](skills/verify-in-go/references/database-tests.md) |
 | 9. 赤を見ていないテストは、数えない | 実装前の赤は `go test` で、書いた後の赤は、変更した行に Gremlins をかけて見る | [検証する](skills/verify-in-go/SKILL.md) |

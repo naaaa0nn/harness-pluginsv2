@@ -2,11 +2,7 @@
 
 **usecase は実行順とコミット範囲を決め、業務の可否は判断しない。** この資料では、集約を変える usecase をまとめて command と呼ぶ。置き場は、一つの集約を変えるなら `usecase/command`、二つ以上なら `usecase/orchestration` である。
 
-一つの集約を変える command は集約を読み、その集約のコマンドを一度呼んで結果を保存する。二つ以上の集約が協力する command は、一方が返した業務イベントをもう一方に渡す（[理由](../model/domain-model.md#集約どうしは業務イベントでつなぐ)、[例](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)）。
-
-この資料で作るのは、command、集約を使わない手順、query のいずれか一つである。SQL が一つで値をそのまま返すだけの query は、[単独のテストを置かず `handler` で通す](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)。テストを置く層で、実 DB、リポジトリ、トランザクション管理を通すテストを先に書き、失敗を確かめてから実装し、同じテストを通す。
-
-対象の repository で決まっている書き方があれば、それを優先する（[推奨の適用基準](../../../../internal/using-recommendations/SKILL.md)）。集約を変えるなら command、集約を使わないなら手順、状態を変えないなら query にする。未決なら[採用する条件](../model/patterns.md)に従う。コードは、[集約を変える command](../../assets/examples/internal/contexts/lending/usecase/command/return_item.go)と[集約を使わない手順](../../assets/snippets/overdue-notices.md)に示す。
+集約を変えるなら command、集約を使わないなら手順、状態を変えないなら query にする。集約を作らない記録の表示で、[その記録を保存する手順のリポジトリに読み取りを足す](../query/query-service.md#1-読む側は書く側から分け何も変えられない)場合は、手順に置く。未決なら[採用する条件](../model/patterns.md)に従う。例は、[一つの集約](../../assets/examples/internal/contexts/lending/usecase/command/return_item.go)、[二つの集約](../../assets/examples/internal/contexts/lending/usecase/orchestration/borrow_item.go)、[手順](../../assets/snippets/overdue-notices.md)である。
 
 ## 1. 業務の可否を判断せず、コマンドに答えさせる
 
@@ -26,7 +22,7 @@
 
 query は `tx.ReadManager` の `Read` で始める（[例](../../assets/examples/internal/contexts/lending/usecase/query/list_my_items.go)）。渡す分離レベル（`ReadCommitted`、`RepeatableRead`、[`Serializable`](../crosscutting/serializable.md)）は、[読み取りだけのトランザクションの選び方](../../../../internal/concurrency-control/SKILL.md#分離レベルは-read-committed-を原則とする)で決め、文を足す時は選び直す。引き受けるのは、一つの SQL でも `BEGIN` と `COMMIT` の往復が増えることである。
 
-**複数の集約を一緒に更新するなら、各コマンドと書き込みを一つの `Run` に置く。** 既存の usecase を呼び合わせると、コミットが分かれるか、入れ子の `Run` として拒まれる。手順の一部が重複しても、既存の usecase は呼び合わせない。同時更新時に整合性を守る仕組みを選び、`tx.Options` の変数に指定し、理由をコメントに書く。複数の集約の事実で可否が決まるなら、読んだ事実をドメインの関数に渡し、その事実をコミットまで保つ。再送の扱いは[冪等キーの契約](../crosscutting/idempotency.md)に従う。
+**複数の集約を一緒に更新するなら、各コマンドと書き込みを一つの `Run` に置く。** 既存の usecase を呼び合わせると、コミットが分かれるか、入れ子の `Run` として拒まれる。手順の一部が重複しても、呼び合わせない。同時更新時に整合性を守る仕組みを選び、`tx.Options` の変数に指定し、理由をコメントに書く。複数の集約の事実で可否が決まるなら、読んだ事実をドメインの関数に渡し、その事実をコミットまで保つ。再送の扱いは[冪等キーの契約](../crosscutting/idempotency.md)に従う。
 
 [外部への送信は Outbox の回収と送信の規約に従う](outbox-delivery.md)。登録だけの手順は、一つの `Run` でリポジトリを一度呼ぶ。
 
@@ -40,18 +36,15 @@ query は `tx.ReadManager` の `Read` で始める（[例](../../assets/examples
 
 データの修復も、通常の操作と同じ集約のコマンドとコミット範囲を通す。DB の行を直接書き換えない。修復の操作は、二度実行しても結果が変わらないようにし、呼び出し元が AI でも人でも、許可した対象範囲の外は拒む。
 
-[手順とコミット範囲を確かめるテスト](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)に従う。
+依存先の制限は、次で確かめる。本番のコードが pgx と Connect、protobuf の package を直接 import していないことは、[`depguard`](../code/tooling.md#golangciyml) で見る。sqlc と proto の生成コードを直接 import していないことは、[`layers`](../code/tooling.md#構成に合わせた検査) で見る。`layers` は、module の外の package を見ない。どちらも無ければ、`go list -f '{{.Imports}}'` で見る。`tx` が pgx に依存するので、`go list -deps` には pgx が必ず出る。呼んではいけない相手に間接的にも届かないことは、`go list -deps` で見る。
 
-[検査](../../../verify-in-go/SKILL.md#機械検査)に加え、二つを確かめる。本番のコードが pgx と Connect、protobuf の package を直接 import していないことは、[`depguard`](../code/tooling.md#golangciyml) で見る。sqlc と proto の生成コードを直接 import していないことは、[`layers`](../code/tooling.md#構成に合わせた検査) で見る。`layers` は、module の外の package を見ない。どちらも無ければ、`go list -f '{{.Imports}}'` で見る。`tx` が pgx に依存するので、`go list -deps` には pgx が必ず出る。呼んではいけない相手に間接的にも届かないことは、`go list -deps` で見る。
-
-## 止まるとき
+## 止まる条件と、報告すること
 
 次の条件に当たれば、影響する実装を保留し、依頼者に不足と理由を伝える。
 
-- 判断の持ち主、トランザクションの境界、守る仕組み、上限の値のどれかが決まっていない。
-- 集約の状態を表す型に必要なコマンドメソッドが無いか、保存型が決まらず書き込みの形が変わる。
+- 判断の持ち主、トランザクションの境界、守る仕組み、上限の値、保存型、外部送信の処理契約のどれかが決まっていない。
+- 集約の状態を表す型に、必要なコマンドメソッドが無い。
 - 手順に業務の判断が要る。または、呼んではいけない相手からしか要る事実を得られない。
-- 外部送信の処理契約が未決なら、[Outbox の停止条件](outbox-delivery.md)に従う。
 - 途中の失敗を実物で起こせない。
 
 報告には、入出力と依存、`tx.Options` の根拠、非機能要件を担う部品、手順のコミット範囲と冪等キー、検証結果、担う BDD の ID を書く。

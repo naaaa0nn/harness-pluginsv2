@@ -1,6 +1,6 @@
 ---
 name: verify-in-go
-description: 業務の決まりどおりに動くかを、Go で検証する。Go の「テストを書いて」「何をどこでテストする？」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」「Go で PBT を書いて」「Go でファジングして」「競合のテストを書いて」「モデルのトレースを Go で確かめて」「このテストが揺れる」「このテストは誤りを見つけられるか」と言われたとき、また Go の実装や変更の途中でテストが要るときに使う。形式モデルが書き出した期待結果との比較、ステートフル PBT、実物の DB と同時実行のテスト、壊して赤を見る確認と、共通のテストの形（対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest）で書く・直す。
+description: 業務の決まりどおりに動くかを、Go で検証する。Go の「テストを書いて」「この集約のテストを書いて」「保存した結果の BDD をテストにして」「この取得を実物の DB で確かめて」「usecase のテストを書いて」「API のテストを書いて」「何をどこでテストする？」「何を mock にしてよいか」「テストデータの作り方を決めて」「BDD の網羅を確かめて」「Go で PBT を書いて」「Go でファジングして」「Go で競合のテストを書いて」「モデルのトレースを Go で確かめて」「このテストが揺れる」「このテストは誤りを見つけられるか」と言われたとき、また Go の実装や変更の途中でテストが要るときに使う。形式モデルが書き出した期待結果との比較、ステートフル PBT、実物の DB と同時実行のテスト、壊して赤を見る確認と、共通のテストの形（対象一つにテスト関数一つ、テーブル駆動、id / name / description と資料の BDD の転記、差し替えてよい境界、決定的な Builder と持ち主の書き込み経路、dockertest）で書く・直す。
 ---
 
 # 実装した理解が正しいかを Go で検証する
@@ -8,6 +8,49 @@ description: 業務の決まりどおりに動くかを、Go で検証する。G
 **自分が実装した部品は実物を使い、誤りを入れるとテストが落ちることまで確かめる。差し替えは時計、ID、外部の境界に限る。** 内部の部品を差し替えると、本番で接続できなくてもテストが通る。
 
 対象の repository にテストの規約があれば、それを優先する（[推奨の適用基準](../../internal/using-recommendations/SKILL.md)）。表とループの形は、どの層でも[完全な例](assets/examples/domain-test.md)にそろえる。
+
+## 頼まれ方から探す
+
+| 頼まれたこと | 先に読む箇所 |
+|---|---|
+| 「テストを書いて」 | 先に[層を選ぶ](references/where-to-test.md#置き場を決める)。[六つの規約](references/test-principles.md)と[完全な例](assets/examples/domain-test.md)に、選んだ層の資料を足す |
+| 「何をどこでテストする？」「このテストはどのディレクトリに置く？」 | [ディレクトリごとのテスト](references/where-to-test.md) |
+| 「BDD の網羅を確かめて」 | [照合コマンド](references/case-table.md#照合コマンド)、[規約 4](references/test-principles.md#4-期待はコードの外から取る) |
+| 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
+| 「モデルのトレースを Go で確かめて」「競合の実行がモデルどおりか調べて」 | [モデルベーステスト](references/model-based-testing.md) |
+| 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
+| 「Go でファジングして」「壊れた入力で落ちないか試して」 | [Go の標準のファジング](references/fuzzing.md) |
+| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/test-usecase.md)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/test-repository.md) |
+| 「Go で競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行はトランザクションを張る所で順序を決めて確かめる)、[同時実行テスト](references/concurrency-tests.md) |
+| 「このテストが揺れる」 | 競合なら[割り込みの順を決める部品](references/concurrency-tests.md#割り込みの順を決める部品)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[DB の分け方](references/database-tests.md#同時に走るテストごとにdb-を分ける)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
+| 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/mutation-results.md#ミューテーションテストの結果の確認) |
+| 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/handle-counterexamples.md)から始める |
+
+## どのディレクトリで、何をテストするか
+
+**一つの誤りは、それを直接観測できる最も内側のディレクトリでテストし、外側では、組み合わせた時に初めて起きる誤りだけを確かめる。** 迷う時は[テストする層を選ぶ](references/where-to-test.md#置き場を決める)。
+
+| 対象 | テストの書き方 |
+|---|---|
+| 集約・値オブジェクト | [可否、状態、イベント](references/test-domain.md) |
+| リポジトリ | [保存した行と復元](references/test-repository.md) |
+| usecase・Outbox | [手順とコミットの範囲](references/test-usecase.md) |
+| query・usecase/query | [取得結果と読み取り時点](references/test-query.md) |
+| RPC・受信・巡回 | [入口の保護と応答](references/test-handler.md) |
+| 外部サービスの呼び出し | [変換と失敗の扱い](references/test-principles.md#2-自分が作ったものは本物で試す) |
+| 競合 | [同時実行の再現と観測](references/concurrency-tests.md) |
+| トランザクション管理 | [分離レベル、リトライ、終了](references/test-transaction-manager.md) |
+
+## どのテストでも守ること
+
+書く前に[六つの規約](references/test-principles.md)を読む。
+
+1. 落ちるのを見るまで、テストを信じない。
+2. 自分が作ったものは、本物で試す。前提は本番の書き込み経路で作る。
+3. 公開 API の振る舞いをテストする。
+4. 期待は、コードの外から取る。
+5. 同時実行は、トランザクションを張る所で、順序を決めて確かめる。
+6. すべてのテストを並列に走らせる。
 
 ## 検証の輪：失敗をモデルで再生し、決まりと守りを直す
 
@@ -46,6 +89,8 @@ flowchart TB
     linkStyle 2,3 stroke:#ff1f2a
 ```
 
+**どの方法にも、見つけられない誤りがある。違う誤りを見つける方法を重ね、最後に、テスト自体が誤りを見つけるかを試す。** 例のテストは思いつかなかった場合を、PBT は性質に書かなかった誤りと同時の操作を、モデルとの比較はモデルが省いたことを、競合のテストは並べた数を超える操作の重なりを、ミューテーションテストは実装に書き忘れた決まりを、見つけられない。
+
 決まりかモデルを直したら形式検証に戻り、コードを直したら違反が最初に入った層から検証し直す。
 
 - **操作の順、同時の操作、関係の組み合わせで結果が変わる決まりは、実装前に形式検証する。** テストは決まりに忠実なコードを通すので、決まり自体の穴を見つけられない。形式検証は Go の検証作業の範囲外で、Go のテストでは形式モデルが書き出したトレースを使う。
@@ -74,62 +119,13 @@ flowchart TB
 
 形式検証が必要な決まりで形式検証を省けるのは、業務の決まりを決める人が、決まりが破れた時にだれが何を失うかを自分の言葉で述べ、引き受けた時だけである。手間、急ぎ、テストで足りることは理由にならない。単純な計算や一つの境界で結果が決まる決まりは、具体例と必要な PBT で確かめる。
 
-## どのディレクトリで、何をテストするか
-
-**一つの誤りは、それを直接観測できる最も内側のディレクトリでテストし、外側では、組み合わせた時に初めて起きる誤りだけを確かめる。** 同じ組み合わせを全部の層で試すと、決まりを一つ変えるたびに全部のテストを直すことになる。迷う時は[テストする層を選ぶ](references/where-to-test.md#置き場を決める)。
-
-| 対象 | テストの書き方 |
-|---|---|
-| 集約・値オブジェクト | [可否、状態、イベント](references/test-domain.md) |
-| リポジトリ | [保存した行と復元](references/test-repository.md) |
-| usecase・Outbox | [手順とコミットの範囲](references/test-usecase.md) |
-| query・usecase/query | [取得結果と読み取り時点](references/test-query.md) |
-| RPC・受信・巡回 | [入口の保護と応答](references/test-handler.md) |
-| 外部サービスの呼び出し | [変換と失敗の扱い](references/test-external.md) |
-| 競合 | [同時実行の再現と観測](references/concurrency-tests.md) |
-| トランザクション管理 | [分離レベル、リトライ、終了](references/test-transaction-manager.md) |
-
-## 頼まれ方から探す
-
-| 頼まれたこと | 先に読む箇所 |
-|---|---|
-| 「テストを書いて」 | 先に[層を選ぶ](references/where-to-test.md#置き場を決める)。[六つの規約](references/test-principles.md)と[完全な例](assets/examples/domain-test.md)に、選んだ層の資料を足す |
-| 「何をどこでテストする？」「このテストはどのディレクトリに置く？」 | [ディレクトリごとのテスト](references/where-to-test.md) |
-| 「BDD の網羅を確かめて」 | [照合コマンド](references/case-table.md#照合コマンド)、[規約 4](references/test-principles.md#4-期待はコードの外から取る) |
-| 「何を mock にしてよいか」「テストデータの作り方を決めて」 | [規約 2](references/test-principles.md#2-自分が作ったものは本物で試す) |
-| 「モデルのトレースを Go で確かめて」「競合の実行がモデルどおりか調べて」 | [モデルベーステスト](references/model-based-testing.md) |
-| 「Go で PBT を書いて」 | 先の操作で結果が変わるなら[ステートフル PBT](references/stateful-pbt.md)。値の組み合わせだけで破れる性質なら、[検証の輪](#検証の輪失敗をモデルで再生し決まりと守りを直す)にある、`rapid.Check` の中で操作を一度だけ呼ぶ形 |
-| 「Go でファジングして」「壊れた入力で落ちないか試して」 | [Go の標準のファジング](references/fuzzing.md) |
-| 「すでにある保存処理の結果とロールバックを確かめて」 | SQL と制約は `repository`、コミットの範囲は [`usecase` のテスト](references/test-usecase.md)で確かめる。[検証の構成](references/verification-commands.md)、[テスト用の DB](references/database-tests.md)、[記録を観測する層と比べ方](references/test-repository.md) |
-| 「競合のテストを書いて」 | [規約 5](references/test-principles.md#5-同時実行はトランザクションを張る所で順序を決めて確かめる)、[同時実行テスト](references/concurrency-tests.md) |
-| 「このテストが揺れる」 | 競合なら[割り込みの順を決める部品](references/concurrency-tests.md#割り込みの順を決める部品)、DB を使わない待機や goroutine なら、仮の時計で進める `testing/synctest`。DB の行や起動の待ちなら[DB の分け方](references/database-tests.md#同時に走るテストごとにdb-を分ける)、PBT ならシードでの再現（[手順](references/stateful-pbt.md#公開コマンドの列を生成し操作ごとに結果と状態を確かめる)）。再実行で合格にしない |
-| 「このテストは誤りを見つけられるか」 | [規約 1](references/test-principles.md#1-落ちるのを見るまでテストを信じない)、[ミューテーションテストの結果の確認](references/mutation-results.md#ミューテーションテストの結果の確認) |
-| 探索的テストや本番で見つかった一件を直す | 観測を操作の列に直し、[反例が見つかったとき](references/handle-counterexamples.md)から始める |
-
-## どのテストでも守ること
-
-書く前に[六つの規約](references/test-principles.md)を読む。
-
-- **[1. 落ちるのを見るまで、テストを信じない](references/test-principles.md#1-落ちるのを見るまでテストを信じない)** 期待との食い違いで落ちるのを見てから実装し、誤ると損害の大きい行は、書いた後にも壊す。
-- **[2. 自分が作ったものは、本物で試す](references/test-principles.md#2-自分が作ったものは本物で試す)** 自分の DB とリポジトリは mock にしない。差し替えは、時計、ID、外部の境界に限る。前提は本番の書き込み経路で作る。
-- **[3. 公開 API の振る舞いをテストする](references/test-principles.md#3-公開-api-の振る舞いをテストする)** 公開 API だけを通し、対象の関数ごとに一つの表で検証する。
-- **[4. 期待は、コードの外から取る](references/test-principles.md#4-期待はコードの外から取る)** 資料、依頼、API の仕様から取り、現行コードの出力を期待結果にしない。
-- **[5. 同時実行は、トランザクションを張る所で、順序を決めて確かめる](references/test-principles.md#5-同時実行はトランザクションを張る所で順序を決めて確かめる)** 業務の決まりの競合はユースケースで、業務によらない性質はトランザクション管理で試す。SQL を送る直前で操作を止め、次に進める操作をテストが決める。`time.Sleep` で順序を作らない。
-
 ## 機械検査
 
-手元と CI で同じコマンドを使う。lint、`closedtypes`、`layers`、race、生成物の差分、脆弱性、PBT、変異テストを、いつ、どのコマンドで走らせるかは[検証の構成](references/verification-commands.md)に従う。層の実装では、`go build ./...` と対象 package のテストも通す。ケースの識別と BDD の対応は、[照合コマンド](references/case-table.md#照合コマンド)で検査する。BDD をどのテストが担うか、期待結果が正しいか、差し替えが妥当かはレビューで確認する。
+手元と CI で同じコマンドを使う。何をいつ走らせるかは[検証の構成](references/verification-commands.md#いつ何を実行するか)に従い、ケースの識別と BDD の対応は[照合コマンド](references/case-table.md#照合コマンド)で検査する。BDD をどのテストが担うか、期待結果が正しいか、差し替えが妥当かはレビューで確認する。
 
 ## 止まるとき
 
-次のいずれかなら、テストの実装を保留し、不足を依頼者に伝える。
-
-- 公開 API から結果を観測できない。
-- 内部を差し替えないとテストを書けない。
-- 前提を作れず、直接投入を許す例外にも当たらない。
-- 使えるツールでは結果を観測できない。
-
-判断に迷うのがケースの名前と並びだけなら、資料に最も近い形を選んで進む。
+公開 API か使えるツールで結果を観測できない、内部を差し替えないと書けない、前提を作れず直接投入を許す例外にも当たらない、のいずれかなら、テストの実装を保留し、不足を依頼者に伝える。
 
 ## 返すもの
 
