@@ -29,7 +29,7 @@ type ListOnLoanAndSuspensionRow struct {
 }
 
 // 貸出中の貸出ごとに一行を返す。何も借りていなければ、貸出の列が NULL の一行になる。
-// 返却は LockMember を待たない。期限と貸出停止を別の文で読むと、その間に確定した返却で、どちらも無い借り手に見え、断るべき人に貸す。
+// 返却は LockMember を待たない。貸出停止、期限の順に別の文で読むと、その間に確定した返却で、どちらも無い借り手に見え、断るべき人に貸す。
 func (q *Queries) ListOnLoanAndSuspension(ctx context.Context, memberID pgtype.UUID) ([]ListOnLoanAndSuspensionRow, error) {
 	rows, err := q.db.Query(ctx, listOnLoanAndSuspension, memberID)
 	if err != nil {

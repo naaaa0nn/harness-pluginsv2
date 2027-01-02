@@ -8,7 +8,7 @@
 
 - `openLending` は、ほかのテストと共有しない空の保存先で貸出を組み立てる。
 - `PauseAfterRead` は、指定した蔵書の貸出を、読み取りの直後で止める。到達を知らせる channel と、続行させる channel を返す。
-- `WaitReadOrBlocked` は、指定した蔵書の貸出が、読み取りを終えるかロック待ちになるまで期限つきで待つ。止め方とロック待ちの確かめ方は[同期と観測](../../references/concurrency-tests.md#同期と観測)に従う。
+- `WaitReadOrBlocked` は、指定した蔵書の貸出が、読み取りを終えるかロック待ちになるまで期限つきで待つ。止め方とロック待ちの確かめ方は[割り込みの順を決める部品](../../references/concurrency-tests.md#割り込みの順を決める部品)に従う。
 - `HeldItems` は、確定した行を別の接続で読み直す。
 
 ```go

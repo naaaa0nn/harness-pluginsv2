@@ -1,6 +1,6 @@
 {
   "name": "security-convention",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "セキュリティの困りごとごとに GitHub の設定・道具・設計手法を比べ、条件に合う守りを選ぶ。構成の組み込み、点検、検査の自動化も行う。",
   "author": {
     "name": "NaoyaNakamori"

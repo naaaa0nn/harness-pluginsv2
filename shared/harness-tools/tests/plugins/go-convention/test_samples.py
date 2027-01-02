@@ -63,7 +63,6 @@ TRANSACTIONS = "implement-in-go/references/crosscutting/start-and-join-transacti
 TIME_AND_ID = "implement-in-go/references/crosscutting/operation-time-and-id.md"
 SERIALIZABLE = "implement-in-go/references/crosscutting/serializable.md"
 NOTICES = "implement-in-go/assets/snippets/overdue-notices.md"
-LIMIT = "playbook/assets/examples/borrow-limit.md"
 LOGS = "implement-in-go/references/failures/log-attributes.md"
 L = "internal/contexts/lending"
 READ_SQLC = {"sqlcgen": f"{LENDING}/query/sqlcgen"}
@@ -93,8 +92,8 @@ SAMPLES = [
     Sample("implement-in-go/assets/examples/docs/静的検査.md", "package command", "", reason="layers が止めることを示す違反の例である。止まることは test_layers.py が確かめる"),
     Sample("implement-in-go/references/usecase/usecase.md", "current.IsOnLoan()", "", reason="破る例を並べる。成り立つ例は、下の貸出の例と同じ形である"),
     Sample(NOTICES, "type PublishOverdueNoticesUsecase struct", "internal/contexts/lending/usecase/procedure/notices/publish.go", "package notices\n\n",
-           "\nfunc NewPublishOverdueNoticesUsecase(m *tx.Manager, r OverdueNoticeRepository, p NoticePublisher, l *slog.Logger, relay contract.RelayID, batch contract.BatchSize) *PublishOverdueNoticesUsecase {\n"
-           "\treturn &PublishOverdueNoticesUsecase{tx: m, requests: r, publisher: p, logger: l, relay: relay, batch: batch}\n}\n"),
+           "\nfunc NewPublishOverdueNoticesUsecase(m *tx.Manager, reads *tx.ReadManager, r OverdueNoticeRepository, p NoticePublisher, l *slog.Logger, relay contract.RelayID, batch contract.BatchSize) *PublishOverdueNoticesUsecase {\n"
+           "\treturn &PublishOverdueNoticesUsecase{tx: m, reads: reads, requests: r, publisher: p, logger: l, relay: relay, batch: batch}\n}\n"),
     Sample("implement-in-go/references/query/query-service.md", "failure.GaveUp", f"{L}/query/exclude_broken.go",
            "package query\n\nfunc excludeBroken(ctx context.Context, logger *slog.Logger, rows []sqlcgen.ListBorrowedItemsRow) ([]readusecase.BorrowedItem, error) {\n\tvar items []readusecase.BorrowedItem\n",
            "\treturn items, nil\n}\n\nvar _ = excludeBroken\n\n"
@@ -115,10 +114,6 @@ SAMPLES = [
     Sample("verify-in-go/assets/examples/recorded-run-test.md", "func TestBorrowRecorded", "", reason="test_recorded_run.py が、貸出とモデルを添えて動かす"),
     Sample("change-in-go/references/compare-old-and-new-rules.md", "func TestMembershipLoanLimitChange", f"{L}/domain/vo/membership_change_test.go", "package vo_test\n\n"),
     Sample("verify-in-go/assets/examples/stateful-pbt.md", "package lending_test", "", reason="rapid と、別の module の被験体が要る"),
-    Sample(LIMIT, 'id: "BDD-LENDING-002"', "", reason="テストの表の行だけを示す"),
-    Sample(LIMIT, "const loanLimit = 10", "", reason="見本の borrower.go から抜き出している"),
-    Sample(LIMIT, "var borrowTxOptions", "", reason="見本の borrow_item.go から抜き出している"),
-    Sample(LIMIT, "interleave.New(t, db)", "", reason="見本の borrow_concurrency_test.go から抜き出している"),
     Sample("playbook/assets/examples/membership-change.md", "func (m Membership) LoanLimit", "", reason="種類をわざと書き忘れ、closedtypes が落とすことを示す例である"),
 ]
 
@@ -278,7 +273,7 @@ class Samples(unittest.TestCase):
 
     def test_tests_without_database_pass(self) -> None:
         self.run_go("test", f"./{L}/domain/...", f"./{L}/external/...", "./internal/shared/...", "./api/internal/app", "./api/internal/process", "./api/internal/rpcerr",
-                    "./internal/crosscutting/errors", "./internal/crosscutting/failure")
+                    "./internal/crosscutting/errors", "./internal/crosscutting/failure", "./internal/crosscutting/rdb")
 
     @unittest.skipUnless(os.environ.get("SAMPLE_DB"), "SAMPLE_DB=1 で、Docker の PostgreSQL を使うテストも走らせる")
     def test_all_tests_pass(self) -> None:

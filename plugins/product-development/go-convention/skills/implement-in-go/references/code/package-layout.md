@@ -43,9 +43,9 @@ db/                                migrations/ と、sqlc に渡す query/
 tools/                             この repository の検査
 ```
 
-テストだけが使う置き場は三つである。Builder は組み立てる対象の実装の直下の `builders/` に、mock は interface を所有する package の直下の `mock/` に、テストが全行を読む SQL の生成先はコンテキストの直下の `testsqlcgen/` に置く。どこで何をテストするかは、[Go で検証する](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)にある。
+`crosscutting` の下の `dockertest` と `integrationtest` は、テストだけが使う。業務のコードの側で、テストだけが使う置き場は三つである。Builder は組み立てる対象の実装の直下の `builders/` に、mock は interface を所有する package の直下の `mock/` に、テストが全行を読む SQL の生成先はコンテキストの直下の `testsqlcgen/` に置く。どこで何をテストするかは、[Go で検証する](../../../verify-in-go/SKILL.md#どのディレクトリで何をテストするか)にある。
 
-`go:generate` から `go tool sqlc generate` と `go tool mockgen` を使い、生成先を `sqlcgen` と所有 package 直下の `mock` にする。
+`go:generate` から `go tool sqlc generate` を使い、生成先を `sqlcgen` にする。[mock が要る時](libraries.md#見本で使うツール)は `go tool mockgen` も使い、生成先を所有 package 直下の `mock` にする。
 
 ## 分け方の理由
 

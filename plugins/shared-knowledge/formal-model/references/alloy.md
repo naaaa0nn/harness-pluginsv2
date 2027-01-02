@@ -47,7 +47,7 @@
 
 [Alloy の実行方法](alloy-execution.md#cli-で対象の検査を走らせる) を読み、Alloy の version と実行した command を確かめる。所要時間が課題なら [高速化](speed-up.md) を読む。
 
-小さく動く見本は、この資料を使う skill の `assets/examples/` に置く。見本では、操作の三つの条件、場面の存在を確かめる run、expect の置き方を読む。
+この資料を使う skill の `assets/examples/` に Alloy のモデルがあれば、動く見本として、操作の三つの条件、場面の存在を確かめる run、expect の置き方を読む。
 
 ## 判定を保留する条件
 

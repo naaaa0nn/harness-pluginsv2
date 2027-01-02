@@ -11,4 +11,4 @@
 | Quint の TLC | 通常の `quint verify --backend tlc` は、有限モデルの到達可能な状態を探索する。`--max-steps` で深さを伸ばす形にはせず、人や物の集合を広げる。完走したかは出力で確かめる |
 | `quint run` | `--seed` を変えて回し、`--max-steps` で各試行の長さを、`--max-samples` で試行数を増やす。シード指定時は試行数も明示する |
 
-仕様と引数は [Alloy の言語仕様](https://alloytools.org/spec.html)、[Apalache の実行資料](https://apalache-mc.org/docs/apalache/running.html)、[TLC の実行資料](https://lamport.azurewebsites.net/tla/current-tools.pdf)、[Quint の実行方法](quint-execution.md#検査を実行する)と、利用する版のヘルプで確認する。
+仕様と引数は [Alloy の言語仕様](https://alloytools.org/spec.html)、[Apalache の実行資料](https://apalache-mc.org/docs/apalache/running.html)、[TLC の実行資料](https://lamport.azurewebsites.net/tla/current-tools.pdf)、[Quint の実行方法](quint-execution.md#検査を実行する)と、利用するバージョンのヘルプで確認する。

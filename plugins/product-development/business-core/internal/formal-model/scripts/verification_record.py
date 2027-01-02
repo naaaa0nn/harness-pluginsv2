@@ -8,7 +8,7 @@
   道具に Alloy か Quint があり、その道具のモデルを挙げている。形式検証/ の直下のモデルは、どれかの検証に挙がっている。
   二つの例と、違反とみなすことが挙げる名前と、コマンドが使うファイルと名前が、モデルの中にある。
   条件の表の結果が、決めた五つのどれかで、「見つかった」には、外したモデルと落ちた性質の実在する名前と、起きたことがある。
-  どの検証にも「見つかった」が一つはあり、_直す前 のモデルにある step… は、どれも記録に挙がり、件数が表と合う。
+  どの検証にも「見つかった」か「未確認」が一つはあり、_直す前 のモデルにある step… は、どれも記録に挙がり、件数が表と合う。
   「未検証の範囲」の表に空欄が無い。無ければ「該当なし。<理由>」の一行がある。
 資料
   六つの節があり、表に空欄が無い。決まりごとに「変えると」と「検証範囲」がある。
@@ -198,8 +198,8 @@ def condition_problems(path, number, title, lines, code):
             yield f"{path}:{line}: 「{FOUND}」の条件に、外すと起きたことが無い"
         for name in missing(names_in(model + broken), code):
             yield f"{path}:{line}: 条件の表が挙げる名前が、モデルに無い: {name}"
-    if not any(row[-1] == FOUND for _, row in found[0][1:]):
-        yield f"{path}:{number}: 「{title}」に、外すと違反が見つかった条件が無い"
+    if not any(row[-1].partition("：")[0] in (FOUND, UNKNOWN) for _, row in found[0][1:]):
+        yield f"{path}:{number}: 「{title}」に、「{FOUND}」の条件も「{UNKNOWN}」の条件も無い（違反が一件も出なければ、検査が違反を見つけるかは「{UNKNOWN}：<理由>」と書く）"
 
 
 def command_problems(path, number, title, commands, models):

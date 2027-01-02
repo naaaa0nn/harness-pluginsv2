@@ -10,10 +10,10 @@
 
 **handler は主体を取得し、`dto` で要求を usecase の入力に変換する。usecase を一つ呼び、エラーは `return nil, err` で返す。** handler ごとに `errors.Is` で判定して `connect.NewError` を作ると、同じ拒否が別の Code になる。最外層の interceptor が応答への変換とログ出力を一度だけ行う。handler は欠けた値を既定値に丸めず、[操作の時刻](../crosscutting/operation-time-and-id.md)も取らない。
 
-`dto` package には、生成型が無い JSON の API の struct を除き、要求と応答を変換する純粋関数 `<元>To<先>` だけを置く。結果が sum type なら、具象型ごとに `case` を書く[型 switch](../code/tooling.md#型の漏れと検証していない値を止める)で変換する。通信形式には proto の生成型を使い、同じ項目の struct は作らない。struct を `dto` に置くのは生成型が無い JSON の API に限る。RPC ごとに応答を変える必要があれば、理由コードを持つ具体エラーの定義を変更するか、API の仕様を変更するか、RPC ごとの応答の例外を理由とともに[対応表](../failures/errors.md#4-応答とログは一つの判定から作る)に追加する。
+`dto` package には、生成型が無い JSON の API の struct を除き、要求と応答を変換する純粋関数 `<元>To<先>` だけを置く。結果が sum type なら、具象型ごとに `case` を書く[型 switch](../code/tooling.md#型の漏れと検証していない値を止める)で変換する。通信形式には proto の生成型を使い、同じ項目の struct は作らない。応答を変える必要があれば、理由コードを持つ具体エラーの定義を変更するか、API の仕様を変更するか、応答の例外を理由とともに[対応表](../failures/errors.md#4-応答とログは一つの判定から作る)に追加する。例外は、同じ理由を返すすべての RPC に効く。一つの RPC だけを変えるなら、具体エラーを分ける。
 
 - **巡回**：集約を変える command を使う巡回では、ワーカーが[対象を決める基準の時刻](../crosscutting/operation-time-and-id.md)を一度取得し、query で候補を選び、候補ごとに command を呼ぶ。個別の失敗への対処とログ出力もワーカーが担う。集約を使わない手順なら、ワーカーは `Execute` を一度呼び、処理結果の要約をログに記録する。
-- **受信境界**：受信処理は、メッセージを `contracts` が定める型に変換し、集約を使わない usecase の手順を呼ぶ。受け取りの確定と再処理は[処理契約](../failures/resume-failed-operations.md#照合再送引き継ぎを決める)に従い、コミット結果が不明なメッセージに対して取った対応を記録する。
+- **受信境界**：受信処理は、メッセージを `contracts` が定める型に変換し、[集約を変えるなら command、使わないなら手順](../usecase/usecase.md)を一つ呼ぶ。受け取りの確定と再処理は[処理契約](../failures/resume-failed-operations.md#照合再送引き継ぎを決める)に従い、コミット結果が不明なメッセージに対して取った対応を記録する。
 
 ## 2. 保護は、忘れたら拒む
 

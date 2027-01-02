@@ -25,7 +25,7 @@
 
 | スキル | 一周するとき | 受け取るもの | 返すもの |
 |---|---|---|---|
-| [実装の戦略](skills/implementation-strategy/SKILL.md)<br/>`implementation-strategy` | [実装のプレイブック](skills/implementation-strategy/references/playbook.md) | 業務の決まりと、作りたい場面、対象のリポジトリ。あれば、性能や復旧の要件と、それを満たす仕組み | 決まりごとに、判定を置く所と、違反を止める型、DB の制約と、違反を見つけるテスト。頼んだ範囲のスキーマ、マイグレーション、コード。設計だけ頼むこともできる |
+| [実装の戦略](skills/implementation-strategy/SKILL.md)<br/>`implementation-strategy` | [実装のプレイブック](skills/implementation-strategy/references/playbook.md) | 業務の決まりと、作りたい場面、対象のリポジトリ。あれば、性能や復旧の要件と、それを満たす仕組み | 決まりごとに、判定を置く所と、違反を止める型、DB の制約と、違反を見つけるテスト。頼んだ範囲のスキーマ、新しいテーブルを作るマイグレーション、コード。設計だけ頼むこともできる |
 | [検証の戦略](skills/verification-strategy/SKILL.md)<br/>`verification-strategy` | [検証のプレイブック](skills/verification-strategy/references/playbook.md) | 依頼に応じて、検証する決まり、対象の変更や症状、期待する結果の根拠。形式モデルがあればそのモデル | 形式検証した範囲、モデルベーステストで確かめた一致、PBT で探した範囲、モデルへ戻した反例と対応。違反を検出できる検査、不具合の修正、引き渡しの判定、切り替えと切り戻しの試験 |
 | [CI の戦略](skills/ci-strategy/SKILL.md)<br/>`ci-strategy` | [CI の判断の入口](skills/ci-strategy/SKILL.md#頼まれた仕事の入口) | 止めるべき違反、検査と実行記録、待てる時間、デプロイ経路 | 実行と停止の条件、失敗時の担当と修正確認の根拠、並列にする所と縮める経路、成果物の照合とデプロイ経路 |
 | [変え続ける戦略](skills/change-strategy/SKILL.md)<br/>`change-strategy` | [変更のプレイブック](skills/change-strategy/references/playbook.md) | 変えたいことと、今のコード、保存済みのデータ、外の利用者 | 変える必要があるかと、完成形。継ぎ足す案との比較、切り替える順、どこまで戻せるか、古い処理を外す条件と撤去の証拠 |
@@ -146,7 +146,7 @@
 | 違反を何で検出し、どの検査で変更を止め、修正を何で確かめ、検査済みの成果物をどう本番に置くか | セキュリティ検査が判定する条件と、検査・承認を強制する権限と経路 | 必要な検査と承認、まだ止められない経路を、守りを決める人に示す |
 | 切り替えをどう試し、出した後に検知・停止・訂正できるよう何を実装するか | だれから使わせ、いつ広げるか。本番で何を見て誰を呼び、いつ止めて何が戻れば終わりか | 影響する約束と、試した検知・停止・訂正の手段を、本番を動かす人に示す |
 
-仕様の資料は、この plugin では直さない。直すのは、その仕様を決める人である。
+仕様の内容は、この plugin では決めない。決めるのは、その仕様を決める人である。決まった答えを資料に書くか、記載案を渡すかは、[変更を止める条件](internal/decisions-and-mismatches/references/change-authority.md)に従う。
 
 ## ほかの plugin と組み合わせる
 
